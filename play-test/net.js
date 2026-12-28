@@ -37,8 +37,15 @@ const bucket=(n,b)=>{let k=b,t=now();return()=>{const x=now();k=Math.min(b,k+(x-
 // test bench: delay (one way, ms), jitter and loss, applied to what arrives. Reliable messages stay in order
 function lagged(fn,reliable){let last=0;return d=>{const L=N.lab;if(!L)return fn(d);if(!reliable&&Math.random()<L.loss)return;
  let at=now()*1000+L.d+Math.random()*L.j;if(reliable){if(Math.random()<L.loss)at+=L.d*2+50;at=last=Math.max(at,last)}setTimeout(()=>fn(d),at-now()*1000)}}
-function connect(path,on){return new Promise((ok,bad)=>{const w=new WebSocket(N.url.replace(/^http/,'ws')+path);let first=true;
- w.onmessage=e=>{let m;try{if(typeof e.data!=='string'||e.data.length>20000)return;m=JSON.parse(e.data)}catch(x){return}if(!m||typeof m!=='object')return;if(first){first=false;ok({w,m})}else on(m)};
+// ---- when no direct line opens: both channels over the socket of the invite service. Same messages, same checks ----
+const enc=new TextEncoder(),dec=new TextDecoder();
+function pipe(w,gap,wid){const c={},head=wid==null?0:2;let out=[],last=-1,due=false,tm=0;
+ const flush=()=>{due=false;clearTimeout(tm);tm=0;if(!out.length||w.readyState!==1)return;last=now();const n=out.reduce((a,o)=>a+5+o.b.length,head),b=new Uint8Array(n),v=new DataView(b.buffer);let i=head;if(head)v.setUint16(0,wid);for(const o of out){b[i]=o.k;v.setUint32(i+1,o.b.length);b.set(o.b,i+5);i+=5+o.b.length}out=[];w.send(b)};
+ const mk=id=>({id,readyState:'open',get bufferedAmount(){return w.bufferedAmount},close(){this.readyState='closed'},send(d){const t=typeof d==='string';if(id===1)out=out.filter(o=>o.k!==1); // of the quick kind only the newest counts
+  out.push({k:id+(t?4:0),b:t?enc.encode(d):new Uint8Array(ArrayBuffer.isView(d)?d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength):d.slice(0))});if(due)return;if(now()-last>=gap){due=true;queueMicrotask(flush)}else if(!tm)tm=setTimeout(flush,gap)}});
+ c.u=mk(1);c.r=mk(2);c.take=b=>{const v=new DataView(b);let i=head,n=0;while(i+5<=b.byteLength&&n++<64){const k=v.getUint8(i),l=v.getUint32(i+1);i+=5;if(l>b.byteLength-i)return;const d=b.slice(i,i+l);i+=l;const ch=(k&3)===1?c.u:(k&3)===2?c.r:null;if(ch&&ch.readyState==='open'&&ch.onmessage)ch.onmessage({data:k&4?dec.decode(d):d})}};return c}
+function connect(path,on){return new Promise((ok,bad)=>{const w=new WebSocket(N.url.replace(/^http/,'ws')+path);let first=true;w.binaryType='arraybuffer';
+ w.onmessage=e=>{if(e.data instanceof ArrayBuffer){if(w.bin)w.bin(e.data);return}let m;try{if(typeof e.data!=='string'||e.data.length>20000)return;m=JSON.parse(e.data)}catch(x){return}if(!m||typeof m!=='object')return;if(first){first=false;ok({w,m})}else on(m)};
  w.onclose=()=>{if(first){first=false;bad(new Error(path==='/host'?'Could not get a code right now. Try again in a few minutes.':'No match has that code. It may have expired. Ask your friend for a new link.'))}else on({t:'closed'})}})}
 const say=(w,o)=>{if(w&&w.readyState===1)w.send(JSON.stringify(o))};
 // Free helpers that tell a browser its own public address. One is enough; several help when a network blocks one, and show if the network is of the kind that blocks direct play
@@ -63,7 +70,7 @@ function put(c,data){if(!c||c.readyState!=='open')return;if(c.id===1&&c.buffered
 // A room outlives its matches. phase 'lobby': everyone is connected and the host picks the map; phase 'play': a match runs
 N.host=async function(){noOffer();if(A.isRunning()&&(A.range||A.player.foot))throw new Error('Be in a tank in a normal match first.');N.leave();N.mode='host';N.who=new Map();N.nid=1;if(A.isRunning())begin();else N.phase='lobby';
  try{await N.recode()}catch(e){N.leave();throw e}if(N.phase==='lobby')lobbyShow();return N.code};
-N.recode=async()=>{const old=N.ws;N.ws=null;N.code=null;if(old)try{old.close()}catch(e){}let w0=null;const{w,m}=await connect('/host',m=>{if(N.ws===w0)hostSig(m)});if(N.mode!=='host'){w.close();return}if(m.t!=='code')throw new Error('No code came back.');w0=N.ws=w;N.ice=m.ice;N.code=m.code;for(const p of N.peers)p.old=true;ui()};
+N.recode=async()=>{const old=N.ws;N.ws=null;N.code=null;if(old&&N.peers.some(p=>p.via===old))say(old,{t:'lock',open:false});else if(old)try{old.close()}catch(e){}let w0=null;const{w,m}=await connect('/host',m=>{if(m.t==='gone'||m.t==='closed')for(const p of N.peers.slice())if(p.via===w0&&(m.t==='closed'||p.wid===m.id))dropPeer(p);if(N.ws===w0)hostSig(m)});if(N.mode!=='host'){w.close();return}if(m.t!=='code')throw new Error('No code came back.');w0=N.ws=w;w.bin=b=>{if(b.byteLength<7)return;const id=new DataView(b).getUint16(0),p=N.peers.find(q=>q.via===w&&q.wid===id);if(p)p.pipe.take(b)};N.ice=m.ice;N.code=m.code;for(const p of N.peers)p.old=true;ui()};
 const eraOf=k=>((A.mapEntry&&A.mapEntry(k)||{}).era)==='vn'?'vn':'ww2',setEra=k=>{A.sel.era=A.era=eraOf(k)};
 function begin(){limits(true);N.ships=0;N.gen=1;N.ev=[];N.tickT=0;N.tickN=0;N.changed=new Set();N.M=A.M;for(const t of A.tanks)fresh(t);N.phase='play';if(A.dropMatch)A.dropMatch()}
 const tellAll=o=>{for(const p of N.peers)if(p.hi)reply(p,{...o,id:p.id})},lobbyMsg=()=>({t:'lobby',end:!!A.ended,map:A.sel.map,go:!!N.starting,on:N.phase==='play',L:[[0,cleanName(N.name),N.phase==='play'?A.player.key||'':A.sel.veh,hostSide()],...N.peers.filter(p=>p.hi).map(p=>[p.id,p.name,p.pick||'',p.side])]});
@@ -80,7 +87,9 @@ function hostSig(m){if(N.mode!=='host')return;if(m.t==='stale'){N.code=null;ui()
  const p=N.peers.find(q=>q.wid===m.id&&!q.old);
  if(m.t==='gone'){if(p&&!p.hi)setTimeout(()=>{if(!p.hi)dropPeer(p)},3000);return} // they gave up: the seat is free again
  if(m.t==='knock'){if(!Number.isInteger(m.id)||N.peers.length>=N.max-1){say(N.ws,{t:'no',id:m.id});return}addPeer(m.id)}
+ else if(m.t==='relay'&&p&&!p.via)goRound(p);
  else if(m.t==='sig'&&p&&m.s)p.pc.sig(m.s)}
+function goRound(p){const u=p.u,r=p.r;p.via=N.ws;p.hi=false;p.pipe=pipe(N.ws,45,p.wid);p.u=p.pipe.u;p.r=p.pipe.r;p.u.onmessage=u.onmessage;p.r.onmessage=r.onmessage;u.onmessage=r.onmessage=r.onclose=p.pc.onconnectionstatechange=null;try{p.pc.close()}catch(e){}ui()}
 function addPeer(wid){const id=N.nextId=(N.nextId||0)%200+1,p={id,wid,name:'Player',q:[],seq:0,credit:0,starve:0,lag:0.15,seen:now(),pts:0,bad:0,ready:false,uOk:bucket(60,30),rOk:bucket(4,10),t0:now(),inBytes:0};N.peers.push(p);
  p.pc=peerConn(N.ice,s=>say(N.ws,{t:'sig',id:wid,s}));p.u=p.pc.createDataChannel('u',UNREL);p.r=p.pc.createDataChannel('r',REL);p.u.binaryType='arraybuffer';
  const guard=(ok,f)=>e=>{if(!ok()||p.dead){strike(p);return}p.inBytes+=e.data.byteLength||e.data.length||0;try{f(p,e.data)}catch(x){strike(p)}};
@@ -89,7 +98,7 @@ function addPeer(wid){const id=N.nextId=(N.nextId||0)%200+1,p={id,wid,name:'Play
  p.to=setTimeout(()=>{if(!p.hi)dropPeer(p)},40000);ui();
  describe(p.pc).then(()=>say(N.ws,{t:'sig',id:wid,s:{type:'offer',sdp:p.pc.localDescription.sdp}}))}
 function strike(p){if(++p.bad>40)dropPeer(p)} // a broken or hostile page is dropped
-function dropPeer(p){if(p.dead)return;p.dead=true;clearTimeout(p.to);N.peers=N.peers.filter(q=>q!==p);try{p.pc.close()}catch(e){}
+function dropPeer(p){if(p.dead)return;p.dead=true;clearTimeout(p.to);if(p.via)say(p.via,{t:'no',id:p.wid});N.peers=N.peers.filter(q=>q!==p);try{p.pc.close()}catch(e){}
  const t=p.idx!=null&&A.tanks[p.idx];if(t&&t.net===p){t.net=null;delete t.update;t.throttle=t.steer=0;t.mg=false;N.ev.push(['T',...row(p.idx)])}
  if(N.mode==='host'){if(N.phase==='lobby'&&p.hi&&!p.why)note(p.name+' left','bad');else if(p.ready)note(p.name+' left. The AI has their tank.','bad');else if(!p.why)note(p.hi?p.name+' could not get in. Ask them to try again.':'A friend could not get in. '+reason(p.pc,'Your','Their'),'bad');if(N.phase==='lobby')tellAll(lobbyMsg())}ui();lobbyFill()}
 N.kick=id=>{const p=N.peers.find(q=>q.id===id);if(p)dropPeer(p)};
@@ -203,13 +212,14 @@ function stateFor(p,c){const out=new Uint8Array(5+OWNB+c.byteLength),v=new DataV
 
 // ================= GUEST =================
 N.join=async function(code){N.leave();noOffer();code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==8)throw new Error('A code has 8 letters and numbers.');N.mode='guest';N.up=false;N.snaps=[];N.evq=[];N.seq=0;N.pend=[];N.hist=[];N.ms=0;N.sendT=0;N.view=null;N.men=new Map();N.err=[];N.who=new Map();N.inMap=false;N.seats=[];N.phase=null;N.stat='Reaching your friend...';
- return new Promise(async(ok,bad)=>{let settled=false;const yes=()=>{settled=true;ok(true)},stop=e=>{const inMap=N.inMap;N.leave();if(inMap&&A.isRunning())A.toLobby();if(settled)tell('You are not in the match',e.message);else bad(e)};try{const{w,m}=await connect('/join?code='+code,m=>{if(N.ws!==w)return;if(m.t==='sig'&&m.s)N.pc.sig(m.s);else if(m.t==='no')stop(new Error('The match is full or over.'));else if(m.t==='closed'&&!N.up)N.ws=null});
+ return new Promise(async(ok,bad)=>{let settled=false;const yes=()=>{settled=true;ok(true)},stop=e=>{const inMap=N.inMap;N.leave();if(inMap&&A.isRunning())A.toLobby();if(settled)tell('You are not in the match',e.message);else bad(e)};try{const{w,m}=await connect('/join?code='+code,m=>{if(N.via===w){if(m.t==='closed'||m.t==='no')N.r.onclose();return}if(N.ws!==w)return;if(m.t==='relay'){if(!N.hi)round();return}if(m.t==='sig'&&m.s)N.pc.sig(m.s);else if(m.t==='no')stop(new Error('The match is full or over.'));else if(m.t==='closed'&&!N.up)N.ws=null});
   N.ws=w;const pc=N.pc=peerConn(m.ice,s=>say(w,{t:'sig',s}));N.u=pc.createDataChannel('u',UNREL);N.r=pc.createDataChannel('r',REL);N.u.binaryType='arraybuffer';
-  const uOk=bucket(60,60),rOk=bucket(80,400);
+  const uOk=bucket(60,60),rOk=bucket(80,400),ask=()=>{if(N.pc===pc&&!N.hi&&!N.via){N.stat='No direct line. Trying another way...';say(w,{t:'relay'})}};
+  const round=()=>{const{u,r}=N,q=pipe(w,60);N.via=w;N.ws=null;w.bin=q.take;for(const k of['onmessage','onopen','onclose']){q.u[k]=u[k];q.r[k]=r[k];u[k]=r[k]=null}pc.onconnectionstatechange=null;pc.close();N.u=q.u;N.r=q.r;N.r.onopen()};setTimeout(ask,12000);
   N.u.onmessage=lagged(e=>{if(uOk()&&N.mode==='guest')try{onState(e.data)}catch(x){N.badState=(N.badState||0)+1}});
   N.r.onmessage=lagged(e=>{if(!rOk()||N.mode!=='guest')return;try{onTell(e.data,yes,stop)}catch(x){console.warn('net',x)}},true);
   N.r.onopen=()=>put(N.r,JSON.stringify({t:'hello',name:cleanName(N.name),rules:rules(),key:A.sel.veh}));
-  N.r.onclose=()=>{if(N.pc===pc)lost('The host left, so the match is over.')};pc.onconnectionstatechange=()=>{if(N.pc===pc&&pc.connectionState==='failed'){if(!N.hi)stop(noWay(pc));else lost('Lost the connection to the host.')}};
+  N.r.onclose=()=>{if(N.pc===pc)lost('The host left, so the match is over.')};pc.onconnectionstatechange=()=>{if(N.pc===pc&&pc.connectionState==='failed'){if(!N.hi)ask();else lost('Lost the connection to the host.')}};
   setTimeout(()=>{if(N.pc===pc&&!N.hi)stop(noWay(pc))},35000)}catch(e){stop(e)}})};
 const noWay=pc=>Object.assign(new Error('Your browser and the host\'s could not connect. '+reason(pc,'Your','The host\'s')),{again:true});
 function lost(why){if(N.mode!=='guest'||!N.phase)return;N.leave();A.toLobby();N.lastNote=why;tell('You are out of the match',why)}
@@ -219,7 +229,7 @@ function onTell(d,ok,stop){if(typeof d!=='string'||d.length>65536)return;const m
  if(m.t==='lobby'){if(!(window.MAP_LIST||[]).some(x=>x.key===m.map)||!Array.isArray(m.L))return;if(m.end&&N.up){setTimeout(()=>{if(N.mode==='guest')onTell(JSON.stringify({...m,end:false}),ok,stop)},1500);return} // the round's last moments are still being shown
   const first=!N.phase,was=N.phase;N.hi=true;N.heard=now();N.phase='lobby';N.up=false;N.myId=m.id;N.room={map:m.map,go:m.go===true,on:m.on===true};
   if(first){N.keep={...A.sel};if(N.ws){const w=N.ws;N.ws=null;w.close()}}
-  N.seats=m.L.slice(0,8).filter(q=>Array.isArray(q)&&Number.isInteger(q[0])).map(q=>[q[0],cleanName(q[1]),pickOk(q[2]),SIDES.includes(q[3])?q[3]:'US']);{const me=N.seats.find(q=>q[0]===m.id);N.side=me?me[3]:'US'}
+  N.seats=m.L.slice(0,8).filter(q=>Array.isArray(q)&&Number.isInteger(q[0])).map(q=>[q[0],cleanName(q[1]),pickOk(q[2]),SIDES.includes(q[3])?q[3]:'US']);{const me=N.seats.find(q=>q[0]===m.id);if(me&&!first&&now()-(N.sideAt||-9)<3)me[3]=N.side;else N.side=me?me[3]:'US'}
   if(was==='play'){N.who=new Map();if(A.isRunning())lobby0.call(A);lobbySoon()}else if(first){lobbyShow();ok(true)}else lobbyFill();ui();return}
  if(m.t==='welcome'&&(!N.hi||N.phase==='lobby')){lobbyHide();if(A.ended)lobby0.call(A);N.phase='play';N.up=false;N.sky={};N.civ=new Map();N.heard=now();N.snaps=[];N.evq=[];N.seq=0;N.pend=[];N.hist=[];N.ms=0;N.sendT=0;N.view=null;N.men=new Map();N.who=new Map();if(!(window.MAP_LIST||[]).some(x=>x.key===m.map)||!OWN.includes(m.team)||!m.team||!Number.isInteger(m.seed))return stop(new Error('bad welcome'));N.hi=true;N.id=m.id;N.seed=m.seed>>>0;N.lay=Number.isInteger(m.lay)&&m.lay>=0&&m.lay<64?m.lay:null;if(!N.keep)N.keep={...A.sel};
   const T0=freeTanks(m.map,m.team),key=T0.includes(A.sel.veh)?A.sel.veh:T0[0]||null;Object.assign(A.sel,{map:m.map,team:m.team,foot:null});if(key)A.sel.veh=key;setEra(m.map);limits(true);N.inMap=true;N.stat='Loading the map...';const pc0=N.pc;A.resumeWx=typeof m.wx==='string'&&/^[a-z0-9_]{1,20}$/i.test(m.wx)?m.wx:null;
@@ -342,7 +352,7 @@ const step0=A.step;let lastStep=0;A.step=function(dt){lastStep=now();if(N.mode==
 let pump=null;function tick(){if(!N.mode)return;if(!A.isRunning()){if(N.phase==='play'&&!A.ended){if(N.mode==='host')hostLobby();else if(N.up)N.leave()}return}if(N.phase!=='play')return;let gap=now()-lastStep;if(gap<0.12)return;gap=Math.min(gap,0.3);while(gap>0){const d=Math.min(0.05,gap);gap-=d;A.step(d);if(!N.mode||A.ended)break}}
 function startPump(){if(pump)return;try{pump=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'})));pump.onmessage=tick}catch(e){pump=setInterval(tick,50)}}startPump();
 N.leave=function(){const m=N.mode;N.mode=null;N.phase=null;limits(false);N.starting=false;N.seed=N.lay=null;lobbyHide();N.hi=N.up=false;N.code=null;if(N.ws){const w=N.ws;N.ws=null;w.onmessage=null;try{w.close()}catch(e){}}
- if(m==='host')for(const p of N.peers.slice())dropPeer(p);N.peers=[];N.who=new Map();if(m==='guest'){if(N.pc)try{N.pc.close()}catch(e){}N.pc=null;if(N.keep){Object.assign(A.sel,N.keep);N.keep=null}}ui()};
+ if(m==='host')for(const p of N.peers.slice())dropPeer(p);N.peers=[];N.who=new Map();if(m==='guest'){if(N.pc)try{N.pc.close()}catch(e){}N.pc=null;if(N.via){const w=N.via;N.via=null;w.onmessage=null;try{w.close()}catch(e){}}if(N.keep){Object.assign(A.sel,N.keep);N.keep=null}}ui()};
 // the game saves the running match every second and offers it again after a reload. A shared match is never saved, and that offer never covers an invite.
 // (its timer holds the original save function, so the stop sits in getStats, which only the save calls)
 if(A.getStats){const f=A.getStats;A.getStats=function(){if(N.mode)throw new Error('a shared match is not saved');return f.apply(this,arguments)}}
@@ -398,7 +408,7 @@ addEventListener('keydown',e=>{if(e.code!==PKEY||e.repeat||e.ctrlKey||e.metaKey|
 function guideRow(){const g=document.getElementById('guide');if(!g||!g.children.length||g.querySelector('.netkey'))return;const b=el('b','U',g);b.className='netkey';el('span','Players',g)}
 // who is in the match and how good each line is
 function fill(){if(!list)return;const t=now(),L=[];
- if(N.mode==='host'){L.push([-1,N.name==='Player'?'You':N.name+' (you)','host','#9fd08a']);for(const p of N.peers){const gap=t-p.seen;L.push([p.id,p.name,!p.hi?'connecting':p.wait?'picking a side':!p.ready?'loading the map':gap>2?'not answering, '+Math.round(gap)+' s':'connected'+(p.team===A.playerTeam?'':' · other side')+(p.rtt?' · '+p.rtt+' ms':''),!p.ready?'#e8c860':gap>2?'#e07a6a':'#9fd08a'])}}
+ if(N.mode==='host'){L.push([-1,N.name==='Player'?'You':N.name+' (you)','host','#9fd08a']);for(const p of N.peers){const gap=t-p.seen;L.push([p.id,p.name,!p.hi?'connecting':p.wait?'picking a side':!p.ready?'loading the map':gap>2?'not answering, '+Math.round(gap)+' s':'connected'+(p.team===A.playerTeam?'':' · other side')+(p.via?' · through the server':p.rtt?' · '+p.rtt+' ms':''),!p.ready?'#e8c860':gap>2?'#e07a6a':'#9fd08a'])}}
  else if(N.up){const gap=t-N.heard;L.push([-1,N.name==='Player'?'You':N.name+' (you)',gap>2?'connection lost, '+Math.round(gap)+' s':'connected'+(N.rtt?' · '+N.rtt+' ms':''),gap>2?'#e07a6a':'#9fd08a']);for(const[id,q]of N.who)L.push([-1,id===0&&q.name==='Player'?'Your friend':q.name,(id===0?'host':'in the match')+(A.tanks[q.i]&&A.player&&A.tanks[q.i].team!==A.player.team?' · other side':''),'#9fd08a'])}
  const key=JSON.stringify(L);if(key===listKey)return;listKey=key;list.textContent='';el('b','In this match: '+L.length+' of '+N.max,list,'display:block;margin-top:8px');
  for(const[id,n,st,c]of L){const r=el('div','',list,'margin:3px 0');el('span','● ',r,'color:'+c);el('span',n,r,'font-weight:700');el('span',' '+st,r,'color:'+c+';font-size:13px');if(id>=0){const b=el('button','remove',r,'margin-left:8px;font-size:12px');b.addEventListener('click',()=>N.kick(id))}}
@@ -447,7 +457,7 @@ function lobbyFill(){if(!lob||N.phase!=='lobby')return;const host=N.mode==='host
  const f=el('div','',c,'margin-top:20px;display:flex;gap:10px;flex-wrap:wrap');if(host){const b=btn(f,'START THE MATCH',()=>N.start(),'padding:14px 28px;cursor:pointer;font:700 20px '+FONT+';background:#c9b36a;color:#1a190f;border:0');b.id='netstart'}else if(N.room.on){const b=btn(f,'JOIN THE MATCH',()=>{b.disabled=true;b.textContent='Joining...';put(N.r,'{"t":"go"}')},'padding:14px 28px;cursor:pointer;font:700 20px '+FONT+';background:#c9b36a;color:#1a190f;border:0');b.id='netgo'}else el('div',N.room.go?'Loading...':'Waiting for '+hn+' to start.',f,'padding:12px 0;font-size:18px');
  btn(f,host?'Close the lobby':'Leave',()=>{N.leave();A.toLobby()},'padding:14px 18px;cursor:pointer;background:#3a3828;color:#e8e2cc;border:1px solid #6b6545;font:600 16px '+FONT);lob.scrollTop=top}
 // a player picks a side; a tank the new side does not have makes way for one it has (lobbyFill)
-N.setSide=tm=>{if(!SIDES.includes(tm)||N.phase!=='lobby')return;if(N.mode==='host'){A.sel.team=tm;return sync()}N.side=tm;const me=N.seats.find(q=>q[0]===N.myId);if(me)me[3]=tm;if(freeTanks(N.room.map,tm).includes(A.sel.veh))tellPick();lobbyFill()};
+N.setSide=tm=>{if(!SIDES.includes(tm)||N.phase!=='lobby')return;if(N.mode==='host'){A.sel.team=tm;return sync()}N.side=tm;N.sideAt=now();const me=N.seats.find(q=>q[0]===N.myId);if(me)me[3]=tm;if(freeTanks(N.room.map,tm).includes(A.sel.veh))tellPick();lobbyFill()};
 const tellPick=()=>put(N.r,JSON.stringify({t:'pick',key:A.sel.veh,side:N.side}));
 const sync=()=>{if(A.saveSel)A.saveSel();tellAll(lobbyMsg());lobbyFill()};
 function lobbyTick(){if(lobAt&&now()>=lobAt)lobbyShow();if(ago%4===1){if(N.mode==='host'&&N.phase==='lobby')tellAll(lobbyMsg());else if(N.mode==='host')tellWaiting();else if(N.mode==='guest'&&N.phase==='lobby')put(N.r,'{"t":"here"}')}}

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Armor Hub tank prototype</title>
+<meta name="claude:search" content="A playable browser tank game prototype with a chunky 1990s PS1-style look. You drive one WWII tank in a 5 v 5 match against AI tanks on small maps inspired by Normandy towns, capturing three points. It has third-person and gunner-sight views, ricochets, component damage and touch controls for phones in landscape.">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Archivo+Narrow:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#efe9d6;--olive:#3c4127;--sand:#c9b98a;--red:#d8574a;--blue:#5b8fd8}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1c17;color:var(--ink);font:15px/1.4 'Archivo Narrow',system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#gl.smooth{image-rendering:auto}
+canvas#gl{position:fixed;inset:0;width:100vw;height:100vh;image-rendering:pixelated;image-rendering:crisp-edges;display:block;filter:saturate(.52) contrast(1.14) brightness(.96) sepia(.14) hue-rotate(22deg)}
+#hud{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none}
+.hide{display:none!important}
+.px{font-family:VT323,monospace;letter-spacing:.5px}
+/* menu */
+#menu,#end,#dead,#turn{position:fixed;inset:0;overflow:auto;z-index:20;background:radial-gradient(circle at 70% 20%,#4a4f33 0,#23251b 60%,#16170f 100%);padding:clamp(14px,3vw,36px)}
+#menu h1{font:700 clamp(30px,5vw,52px)/1.05 'Archivo Narrow',sans-serif;margin:0 0 4px;color:#f3ead0}
+#menu .sub{color:#c7c0a5;margin:0 0 18px;max-width:62ch}
+.row{margin:10px 0 4px;font-weight:700;color:#d9cfa9}
+.wxrow{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:#d9cfa9}.wxrow select{font:inherit;font-size:13px;padding:4px 6px;min-height:30px;max-width:170px;background:#2a2a20;color:#eee6c8;border:1px solid #6b6447;border-radius:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.opts{display:flex;flex-wrap:wrap;gap:0 26px;align-items:flex-end;max-width:980px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.chip{min-height:44px;padding:8px 16px;border-radius:6px;background:#33361f;border:2px solid #4d5133;color:#e9e2c8}
+.chip.on,.veh.on{background:#8a7a43;border-color:#d7c27b;color:#15150f}
+#vehs,#dvehs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;max-width:980px}
+.veh{text-align:left;padding:10px 12px;border-radius:6px;background:#2d3020;border:2px solid #4d5133;display:flex;flex-direction:column;gap:2px;min-height:44px}
+.veh b{font-size:16px}.veh span{font-size:13px;opacity:.85}
+#deploy{display:block;position:sticky;bottom:8px;z-index:2;box-shadow:0 4px 16px rgba(0,0,0,.55)}
+#deploy,#again{margin-top:18px;min-height:52px;padding:10px 28px;border-radius:6px;background:#d7c27b;color:#17170f;font-weight:700;font-size:18px}
+.help{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;max-width:980px;font-size:14px;color:#cfc8ad}
+.help div{background:rgba(0,0,0,.25);padding:10px 12px;border-radius:6px}
+.note{font-size:13px;color:#a9a288;margin-top:12px;max-width:80ch}
+#turn{display:flex;align-items:center;justify-content:center;text-align:center;font-size:22px;z-index:40}
+#end,#dead{display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;background:rgba(15,15,10,.82)}
+#end h2,#dead h2{font:700 44px/1 'Archivo Narrow';margin:0 0 8px}
+/* HUD */
+#hudwrap{position:fixed;inset:0;pointer-events:none;z-index:5}
+#pts{position:fixed;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+.pt{width:44px;height:34px;background:rgba(20,20,15,.65);border:2px solid #d8d2bb;position:relative;display:flex;align-items:center;justify-content:center;border-radius:3px;overflow:hidden}
+.pt b{position:relative;z-index:2;font:700 18px VT323,monospace}.pt i{position:absolute;left:0;bottom:0;height:5px}
+.pt.us{background:rgba(60,100,180,.75)}.pt.ger{background:rgba(180,60,50,.75)}
+#hold{position:fixed;top:92px;left:50%;transform:translateX(-50%);padding:3px 12px;white-space:nowrap;font-weight:700;font-size:16px;color:#fff;background:#9c2f25;border-radius:3px;z-index:3}
+#hold.good{background:#2f5f9e}#hold.hide{display:none}
+#clock{position:fixed;top:46px;left:50%;transform:translateX(-50%);font:22px VT323,monospace;text-shadow:0 1px 0 #000}
+#feed{position:fixed;top:8px;left:10px;max-width:calc(50vw - 92px);font:17px/1.15 VT323,monospace;text-shadow:0 1px 0 #000,0 0 3px #000}#feed div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(0,0,0,.32);padding:0 5px;margin-bottom:2px;border-radius:2px;width:fit-content;max-width:100%}#feed .us{color:#9cc0ff}#feed .ger{color:#ff9b8f}
+#mini{position:fixed;top:8px;right:8px;width:min(34vh,210px);height:min(34vh,210px);border:2px solid #2a271f;background:#d8cfb0;image-rendering:pixelated}
+#panel{position:fixed;left:10px;bottom:10px;width:230px;background:rgba(18,18,12,.62);padding:8px 10px;border-radius:4px;font:16px VT323,monospace}
+#vname{font:700 15px 'Archivo Narrow'}#vcls{opacity:.75;font-size:14px;margin-bottom:4px}
+.bar{display:grid;grid-template-columns:52px 1fr 40px;align-items:center;gap:6px;height:16px}.bar span{font-size:15px}
+.bar i{display:block;height:7px;background:#9fbf6a}.bar i.lo{background:#e0624f}.bar em{font-style:normal;text-align:right}
+#status{color:#ff8a70;min-height:18px}
+#weap{position:fixed;right:10px;bottom:10px;background:rgba(18,18,12,.62);padding:8px 10px;border-radius:4px;font:18px VT323,monospace;min-width:170px}
+#ammo b{opacity:.55;font-weight:400}#ammo b.on{opacity:1;color:#ffe14a}
+#relw{height:6px;background:#333;margin:4px 0}#rel{height:6px;background:#ffe14a;width:100%}
+#fps{opacity:.5;font-size:14px}
+#aiminfo{position:fixed;left:50%;top:calc(50% + 26px);transform:translateX(-50%);font:18px VT323,monospace;text-align:center;text-shadow:0 1px 0 #000,0 0 3px #000;color:#e9e3cc}#aiminfo .ok{color:#b9ff8a}#aiminfo .no{color:#ffb19f}
+#sens{width:min(260px,60vw);height:40px;accent-color:#d7c27b}
+.msg{position:fixed;left:50%;top:max(22%,82px);transform:translateX(-50%);font:24px VT323,monospace;padding:4px 12px;background:rgba(0,0,0,.55);opacity:0;transition:opacity .2s;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+.msg.show{opacity:1}.msg.good{color:#b9ff8a}.msg.bad{color:#ffb19f}
+#prompt{position:fixed;left:50%;top:78px;transform:translateX(-50%);display:flex;flex-direction:column;gap:5px;align-items:center;font:700 26px/1.15 VT323,monospace;pointer-events:none}
+#prompt div{padding:6px 16px;border-radius:4px;background:rgba(20,16,10,.86);border:2px solid #d7c27b;color:#f6edcf;white-space:nowrap}#prompt kbd{font:inherit;background:#f1e3b4;color:#17150d;border-radius:3px;padding:0 8px;margin:0 2px}
+#prompt .fire{background:rgba(150,28,14,.92);border-color:#ffb36b;color:#fff;font-size:32px;animation:pfire .7s ease-in-out infinite alternate}#prompt .ok{border-color:#9fd36a;color:#d8ffb0;font-size:22px}#prompt .low{font-size:20px}
+@keyframes pfire{to{background:rgba(214,60,20,.95)}}@media (prefers-reduced-motion:reduce){#prompt .fire{animation:none}}
+body.sight #prompt,body.binos #prompt{left:12px;top:32%;transform:none;align-items:flex-start;font-size:22px;max-width:25vw}body.sight #prompt div,body.binos #prompt div{white-space:normal}body.sight #prompt .fire,body.binos #prompt .fire{font-size:26px}
+body:not(.touch) #bExt{display:none}
+body.touch #prompt{font-size:20px}body.touch #prompt .fire{font-size:23px}
+#guide{position:fixed;right:10px;bottom:104px;background:rgba(18,18,12,.62);border-radius:4px;padding:5px 9px;font:15px/1.1 VT323,monospace;display:grid;grid-template-columns:auto auto;gap:1px 9px;color:#e9e3cc}#guide b{color:#ffe9a8;font-weight:400;text-align:right}
+body.touch #guide,#guide.hide{display:none}@media (max-height:560px){#guide{display:none}}
+#sightui{position:fixed;right:12px;top:42%;font:20px VT323,monospace;text-align:right;color:#ffe9a8;text-shadow:0 1px 0 #000}
+#spa{pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-top:6px}
+#spa button{min-width:46px;min-height:44px;background:rgba(30,30,20,.8);border:2px solid #8a7a43;border-radius:4px;font:18px VT323,monospace}
+#fs{position:fixed;right:calc(min(34vh,210px) + 18px);top:8px;pointer-events:auto;background:rgba(30,30,20,.7);border:1px solid #6b6547;border-radius:4px;min-height:36px;padding:4px 10px;font:16px VT323,monospace;z-index:6}
+#bigmap{position:fixed;inset:0;z-index:12;background:#1f1e19;pointer-events:auto}
+#mapcv{position:absolute;inset:0 0 44px 0;width:100%;height:calc(100% - 44px)}
+#mapbar{position:absolute;left:0;right:0;bottom:0;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font:22px VT323,monospace;background:#2b2a22;color:#f1e9cf}
+#closemap{min-height:40px;padding:4px 16px;background:#d7c27b;color:#111;border-radius:4px;font-weight:700}
+/* touch */
+#touchzone{position:fixed;inset:0;z-index:4;display:none;pointer-events:auto}
+body.touch #touchzone{display:block}
+#tbtn{display:none}body.touch #tbtn{display:block}
+.tb{position:fixed;z-index:6;pointer-events:auto;border-radius:50%;background:rgba(30,30,20,.55);border:2px solid rgba(230,220,180,.55);font:700 15px 'Archivo Narrow';color:#f1e9cf}
+/* right-thumb cluster, laid out so nothing touches at 740x360 and up: FIRE in the corner, AP/HE above it, MG/SIGHT/SMOKE next ring, ZOOM/REPAIR outer ring. Top of the cluster is 216px above the bottom, below the minimap even at 360px tall */
+#bFire{right:16px;bottom:44px;width:90px;height:90px;background:rgba(150,50,40,.62);font-size:18px}
+#bAmmo{right:34px;bottom:146px;width:54px;height:54px}
+#bMG{right:116px;bottom:14px;width:60px;height:60px}
+#bSight{right:120px;bottom:88px;width:60px;height:60px}
+#bSmoke{right:128px;bottom:162px;width:54px;height:54px;font-size:12px;background:rgba(90,90,90,.6)}#bSmoke.dim{opacity:.4}
+#bZoom{right:188px;bottom:34px;width:56px;height:56px;font-size:13px}
+#bRepair{right:192px;bottom:104px;width:54px;height:54px;font-size:12px;background:rgba(40,80,40,.6)}#bRepair.dim{opacity:.4}
+.tb{text-shadow:0 1px 2px #000}.tb.down,#spa button.down{background:rgba(215,194,123,.75)!important;color:#15150f;text-shadow:none}
+.veh.lock{opacity:.5;cursor:not-allowed}.veh .cost{color:#e9d58a}
+#pts2{color:#e9d58a}
+#bMap{right:calc(min(34vh,210px) + 18px);top:8px;width:56px;height:44px;border-radius:8px}
+#bInside{right:calc(min(34vh,210px) + 146px);top:8px;width:64px;height:44px;border-radius:8px;font-size:13px}#bHatch{right:calc(min(34vh,210px) + 150px);top:58px;width:60px;height:44px;border-radius:8px;font-size:13px}#bLight{right:calc(min(34vh,210px) + 150px);top:106px;width:60px;height:34px;border-radius:8px;font-size:12px}#bNV{right:calc(min(34vh,210px) + 84px);top:106px;width:60px;height:34px;border-radius:8px;font-size:12px}#bLight.hide,#bNV.hide{display:none}#bNV.on,#bLight.on,#bHatch.on,#bInside.on{background:rgba(120,100,50,.75)}
+/* BINOCS: outer ring of the thumb cluster, above REPAIR and left of SMOKE; top edge 220px above the bottom stays under the minimap at 360px tall */
+#bBino{right:196px;bottom:166px;width:54px;height:54px;font-size:11px}#bBino.on{background:rgba(120,100,50,.75)}
+#bFire.mark{background:rgba(170,40,30,.8);border-color:#ffb3a0}
+/* engine fire: big flashing button, shown only while your engine burns; on PC it's clickable too (or press E) */
+#bExt{display:block;left:50%;transform:translateX(-50%);bottom:78px;width:auto;min-width:150px;height:46px;padding:0 16px;border-radius:10px;font-size:18px;letter-spacing:.06em;background:rgba(190,30,20,.85);border-color:#ffc9a8;animation:extf .5s steps(2,jump-none) infinite alternate;z-index:8}
+#bExt.hide{display:none}
+@keyframes extf{from{background:rgba(190,30,20,.9)}to{background:rgba(110,18,12,.75)}}
+@media(prefers-reduced-motion:reduce){#bExt{animation:none}}
+/* redeploy: one tap heavy */
+#dHeavy{width:min(100%,520px);margin:0 auto 10px;min-height:64px;background:linear-gradient(180deg,#cdb877,#a8945a);color:#16160f;border:2px solid #e3cf8a;text-align:center;align-items:center}#dHeavy b{font-size:24px;letter-spacing:.12em}#dHeavy span{color:#2d2816}#dHeavy .cost{color:#5a1f12;font-weight:700}
+#dHeavy.lock{background:linear-gradient(180deg,#4a4a3a,#35352a);color:#a9a48c;border-color:#5a5947}#dHeavy.lock span{color:#9a957e}#dHeavy.lock .cost{color:#c98a70}
+#cfg{position:fixed;right:calc(min(34vh,210px) + 18px);top:50px;pointer-events:auto;background:rgba(30,30,20,.7);border:1px solid #6b6547;border-radius:4px;min-height:36px;padding:4px 10px;font:16px VT323,monospace;z-index:6}
+body.touch #cfg{top:58px;width:64px;height:44px;padding:2px;font-size:13px;line-height:1;border-radius:8px}@media (max-width:860px){body.touch #cfg{right:calc(min(34vh,210px) + 82px)}}
+.vrow{display:grid;grid-template-columns:minmax(130px,1fr) minmax(90px,1.3fr) 46px;gap:10px;align-items:center;min-height:36px;font-size:15px}.vrow input{width:100%;accent-color:#4b5130}.vrow b{text-align:right}
+.krow{display:grid;grid-template-columns:1fr 104px 104px;gap:6px;align-items:center;margin:3px 0;font-size:15px}.kbtn{min-height:34px;padding:4px 6px;border-radius:5px;background:#c2b387;border:2px solid #8f835c;color:#24231a;font-size:14px}.kbtn.on{background:#4b5130;color:#f0e6c6}
+#aiminfo:not(:empty){background:rgba(18,18,12,.6);padding:2px 8px;border-radius:3px}
+body.cfg .co-wrap{display:none}
+#radio{position:fixed;left:10px;bottom:190px;width:min(290px,30vw);display:flex;flex-direction:column;gap:3px;align-items:flex-start;font:17px/1.15 VT323,monospace}#radio div{background:rgba(16,18,12,.8);border-left:3px solid #8fae5c;color:#efe8cd;padding:3px 8px;border-radius:2px;overflow-wrap:anywhere}#radio b{color:#b9d98a;font-weight:400;margin-right:4px}#radio .hot{border-left-color:#e0624f}#radio .hot b{color:#ffb19f}body.touch #radio{font-size:14px;width:min(200px,26vw)}body.touch #radio div:nth-last-child(n+4){display:none}
+#keymap{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:0 26px}#settings .wide{grid-column:1/-1}body.touch .kwrap{display:none}
+body.binos #aiminfo{display:none}
+body.sight #aiminfo{left:calc(50% + 14vh);top:calc(50% + 30px);transform:none;text-align:left}
+body.touch #fs{right:calc(min(34vh,210px) + 82px);width:56px;height:44px;padding:2px;font-size:14px;line-height:1;border-radius:8px}
+body.touch #weap{bottom:10px;top:auto;right:256px;font-size:17px;min-width:140px;padding:5px 8px;transform:none}
+body.touch #panel{bottom:auto;top:76px;width:200px;font-size:14px;padding:5px 8px;transform:none}
+body.touch #feed{font-size:16px}body.touch #feed div:nth-child(n+4){display:none}
+body.touch .msg{white-space:normal;text-align:center;max-width:max(220px,calc(100vw - 440px));font-size:22px;line-height:1.15}
+body.touch #sightui{top:auto;bottom:92px;right:256px}body.touch #spa{flex-wrap:nowrap}body.touch #spa button{min-width:44px}
+body.touch #fps{display:none}
+@media (max-width:700px){body.touch #fs{right:calc(min(34vh,210px) + 18px);top:58px}}
+/* narrow landscape phones (740x360): INSIDE would run into the capture-point boxes at the top centre, so it drops under MAP */
+@media (min-width:701px) and (max-width:860px){body.touch #bInside{right:calc(min(34vh,210px) + 18px);top:58px;width:56px}}
+#joy{position:fixed;width:110px;height:110px;border-radius:50%;border:2px solid rgba(230,220,180,.5);background:rgba(0,0,0,.2);display:none;z-index:5;pointer-events:none}
+#knob{position:absolute;left:30px;top:30px;width:50px;height:50px;border-radius:50%;background:rgba(230,220,180,.55)}
+@media (max-height:420px){#panel{transform:scale(.85);transform-origin:top left}#weap{transform:scale(.9);transform-origin:top right}}
+/* short screens (phones in landscape): compact menu so Deploy and the main picks fit without much scrolling; Deploy also sticks to the bottom */
+@media (max-height:520px){#menu{padding:10px 16px}#menu h1{font-size:24px;margin:0 0 2px}#menu .sub{font-size:13px;margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ .row{margin:6px 0 3px;font-size:14px}.chip{min-height:40px;padding:6px 12px}
+ #vehs,#dvehs{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}.veh{padding:5px 9px;gap:0;line-height:1.2}.veh b{font-size:15px}.veh span{font-size:12px}
+ #deploy{margin-top:10px;min-height:48px}#dead h2,#end h2{font-size:32px}#dead p{margin:4px 0 8px}#dvehs{width:100%}}
+@media(prefers-reduced-motion:reduce){.msg{transition:none}}
+#resume{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(12,13,9,.82)}
+#resume .rsbox{max-width:440px;background:var(--paper);color:var(--pink);padding:20px 24px;border-radius:2px}
+#resume h2{margin:0 0 8px;font-size:clamp(24px,6vh,34px);line-height:1}
+#resume p{margin:0 0 16px;font:16px/1.4 'Courier New',monospace}
+#resume .rsb{display:flex;gap:10px;flex-wrap:wrap}
+#resume button{min-height:46px;padding:0 18px;border:2px solid var(--pink);border-radius:2px;background:none;color:var(--pink);font:700 17px 'Archivo Narrow',system-ui,sans-serif;cursor:pointer}
+#resume #rsGo{background:var(--rust);border-color:var(--rust);color:#fff}
+#resume button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+/* ---------- title screen, sheets, debrief, replay (poster / briefing look) ---------- */
+:root{--paper:#d9cca5;--paper2:#cbbd93;--pink:#2a2a1d;--rust:#8e3b2b;--oliv:#4b5130}
+.screen{position:fixed;inset:0;z-index:22;overflow:hidden;background:radial-gradient(ellipse at 30% 35%,#4a4d32 0,#2a2c1d 55%,#141510 100%);color:var(--ink)}
+.grain{position:absolute;inset:-60%;pointer-events:none;z-index:9;opacity:.16;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain .9s steps(5) infinite}
+.vign{position:absolute;inset:0;pointer-events:none;z-index:8;box-shadow:inset 0 0 18vh rgba(0,0,0,.75)}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-7%,4%)}40%{transform:translate(5%,-6%)}60%{transform:translate(-3%,8%)}80%{transform:translate(8%,2%)}100%{transform:translate(0,0)}}
+@media(prefers-reduced-motion:reduce){.grain{animation:none}}
+.tl{position:relative;z-index:2;height:100%;display:flex;gap:clamp(12px,3vw,40px);align-items:center;justify-content:center;padding:max(12px,3vh) max(14px,3vw)}
+.poster{position:relative;flex:0 1 auto;width:min(46vw,64vh + 120px,520px);height:min(100%,640px);background:var(--paper);color:var(--pink);border-radius:2px;padding:clamp(10px,2.6vh,26px) clamp(12px,2.4vw,28px);display:flex;flex-direction:column;transform:rotate(-1.2deg);box-shadow:0 10px 30px rgba(0,0,0,.6),inset 0 0 40px rgba(110,80,30,.35);overflow:hidden;
+ background-image:radial-gradient(circle at 80% 12%,rgba(120,80,30,.18) 0,transparent 28%),radial-gradient(circle at 12% 88%,rgba(90,60,20,.22) 0,transparent 30%),linear-gradient(180deg,#ddd0aa,#cbbd92)}
+.poster:after{content:'';position:absolute;inset:6px;border:2px solid rgba(42,42,29,.55);pointer-events:none}
+.ptop{font:clamp(11px,2.4vh,14px)/1.1 'Courier New',Courier,monospace;letter-spacing:.12em;text-transform:uppercase;border-bottom:2px solid var(--pink);padding-bottom:4px;display:flex;justify-content:space-between;gap:8px}
+.stencil{font-family:Stencil,'Stencil Std','Archivo Narrow',Impact,'Arial Narrow',sans-serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.poster h1{margin:clamp(4px,1.6vh,14px) 0 0;font-size:clamp(34px,min(15vh,9vw),96px);line-height:.86;color:var(--pink);
+ background:radial-gradient(circle at 20% 30%,rgba(217,204,165,.75) 0 1.5px,transparent 2.5px) 0 0/23px 19px,radial-gradient(circle at 70% 60%,rgba(217,204,165,.6) 0 1px,transparent 2px) 0 0/17px 13px,linear-gradient(var(--pink),#3d3b28);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.poster h1 span{color:var(--rust);-webkit-text-fill-color:var(--rust)}
+.psub{font:700 clamp(12px,3vh,20px)/1.1 'Archivo Narrow',sans-serif;letter-spacing:.32em;text-transform:uppercase;margin-top:4px;color:#4a4430}
+.pfig{flex:1 1 auto;min-height:0;position:relative;margin:clamp(2px,1vh,10px) 0}
+.pfig svg{position:absolute;inset:0;width:100%;height:100%}
+.pfoot{font:clamp(11px,2.3vh,14px)/1.25 'Courier New',Courier,monospace;border-top:2px solid var(--pink);padding-top:4px;display:flex;justify-content:space-between;gap:10px}
+.stamp{position:absolute;right:8%;top:30%;transform:rotate(-14deg);border:3px solid rgba(142,59,43,.82);color:rgba(142,59,43,.85);padding:2px 8px;font:700 clamp(12px,3vh,20px)/1.05 'Courier New',monospace;letter-spacing:.12em;text-align:center;mix-blend-mode:multiply;z-index:3}
+.tnav{flex:0 1 330px;display:flex;flex-direction:column;gap:clamp(6px,1.6vh,12px);max-height:100%}
+.tbtn{position:relative;text-align:left;min-height:46px;height:clamp(46px,16.5vh,76px);padding:0 16px 0 18px;background:linear-gradient(180deg,#3b3f27,#2c2f1d);border:2px solid #61653f;border-radius:3px;color:#ece3c4;display:flex;flex-direction:column;justify-content:center;box-shadow:0 3px 0 #1a1b12,0 6px 14px rgba(0,0,0,.4)}
+.tfs{position:absolute;top:10px;right:12px;z-index:5;background:linear-gradient(180deg,#3b3f27,#2c2f1d);border:2px solid #61653f;border-radius:3px;color:#ece3c4;font:700 clamp(13px,3.2vh,17px)/1 'Archivo Narrow',Impact,sans-serif;letter-spacing:.12em;padding:8px 12px;min-height:40px;cursor:pointer}.tfs.hide{display:none}
+.tbtn b{font:700 clamp(18px,5vh,28px)/1 'Archivo Narrow',Impact,sans-serif;letter-spacing:.14em}
+.tbtn small{font:clamp(11px,2.6vh,14px)/1.15 'Courier New',monospace;color:#b9b18f;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbtn:before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:#8a7a43}
+.tbtn.main{background:linear-gradient(180deg,#cdb877,#a8945a);color:#16160f;border-color:#e3cf8a}.tbtn.main small{color:#3a341f}.tbtn.main:before{background:var(--rust)}
+.tbtn:active,.tbtn:hover{filter:brightness(1.12)}.tbtn:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+.tver{font:13px/1.2 'Courier New',monospace;color:#8e8a6f;text-align:right}
+/* sheets: settings, how to play, customize, coming soon */
+.sheet{position:relative;z-index:2;height:100%;overflow:auto;padding:max(10px,2.4vh) max(14px,3vw)}
+.shead{display:flex;align-items:center;gap:14px;margin-bottom:max(6px,1.5vh);position:sticky;top:0;z-index:3}
+.back{min-height:44px;padding:6px 14px;background:#2c2f1d;border:2px solid #61653f;border-radius:3px;font:700 15px 'Archivo Narrow';letter-spacing:.08em;color:#ece3c4}
+.shead h2{margin:0;font-size:clamp(22px,6vh,36px);color:#efe5c5;text-shadow:0 2px 0 #000}
+.dossier{background:var(--paper);color:var(--pink);border-radius:2px;padding:12px 16px;box-shadow:0 6px 20px rgba(0,0,0,.5),inset 0 0 30px rgba(110,80,30,.3);max-width:980px}
+.dossier .row{color:#3a3523;margin:0 0 4px;font:700 13px 'Courier New',monospace;letter-spacing:.1em;text-transform:uppercase}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px 26px}
+.dossier .chip{background:#c2b387;border-color:#8f835c;color:#24231a}.dossier .chip.on{background:#4b5130;border-color:#2a2c1d;color:#f0e6c6}
+.dossier #sens{accent-color:#4b5130}
+.dossier .hint{font:12px/1.25 'Courier New',monospace;color:#5a523a;margin-top:3px}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;max-width:980px}
+.hgrid .dossier{font-size:14px;line-height:1.35}.hgrid b{font:700 13px 'Courier New',monospace;letter-spacing:.1em;text-transform:uppercase;display:block;border-bottom:1px solid #8f835c;margin-bottom:4px}
+#custroot{position:relative;z-index:2;height:100%}
+#menu .back{margin-right:10px;vertical-align:middle}
+/* press photographer: debrief photos, front page, viewer */
+.debrief.haspress{max-height:none}
+#press{grid-column:1/-1;text-align:left}
+.pthumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pth{padding:0;border:0;background:#111;width:clamp(92px,15vw,138px);aspect-ratio:3/2;overflow:hidden;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.45);transform:rotate(-1deg)}
+.pth:nth-child(2n){transform:rotate(1.2deg)}.pth img{width:100%;height:100%;object-fit:cover;display:block}
+.pth.paper{aspect-ratio:3/4;width:clamp(74px,11vw,104px);background:#e9e1cc}.pth.paper img{object-fit:cover;object-position:top}
+.pnone{font:italic 14px Georgia,serif;margin:6px 0}
+#pview{position:fixed;inset:0;z-index:40;background:rgba(8,8,6,.9);display:flex;align-items:center;justify-content:center;padding:10px}
+#pview .pvbox{max-width:min(96vw,980px);max-height:96vh;display:flex;flex-direction:column;align-items:center;gap:8px}
+#pview img{max-width:100%;max-height:calc(96vh - 120px);object-fit:contain;box-shadow:0 6px 24px rgba(0,0,0,.6)}
+#pview p{color:#e9e3d4;font:italic 15px/1.35 Georgia,serif;margin:0;text-align:center;max-width:720px}
+#pview .pvb{display:flex;gap:10px}#pview .pvb button{min-height:44px;min-width:110px}
+/* debrief */
+#end{z-index:22;background:rgba(14,14,9,.86);display:flex;align-items:center;justify-content:center;padding:max(8px,2vh) max(10px,2.5vw);overflow:auto}
+.debrief{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(10px,2.4vw,26px);width:min(100%,980px);max-height:100%;background:var(--paper);color:var(--pink);padding:clamp(10px,2.4vh,22px) clamp(12px,2.4vw,26px);border-radius:2px;box-shadow:0 10px 34px rgba(0,0,0,.7),inset 0 0 40px rgba(110,80,30,.3);text-align:left}
+.debrief:after{content:'';position:absolute;inset:5px;border:2px solid rgba(42,42,29,.5);pointer-events:none}
+.dtag{font:700 clamp(11px,2.5vh,14px) 'Courier New',monospace;letter-spacing:.14em;border-bottom:2px solid var(--pink);padding-bottom:3px}
+#end h2{font:700 clamp(32px,11vh,64px)/1 Stencil,'Archivo Narrow',Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;margin:clamp(4px,1.4vh,10px) 0 2px;color:var(--pink)}
+#end h2.win{color:#3d5427}#end h2.loss{color:var(--rust)}
+#endw{margin:0 0 6px;font:clamp(12px,2.8vh,15px)/1.3 'Courier New',monospace}
+.mvp{border:2px dashed #6f6646;padding:6px 10px;font:clamp(12px,2.8vh,15px)/1.25 'Courier New',monospace}.mvp b{display:block;font:700 clamp(16px,4.2vh,22px)/1.05 'Archivo Narrow',sans-serif}
+.mvp .us{color:#2f4f86}.mvp .ger{color:var(--rust)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 8px}
+.stats div{border-bottom:1px solid #a99c72;padding:2px 0 3px}.stats b{display:block;font:700 clamp(18px,5.6vh,30px)/1 VT323,monospace}.stats span{font:clamp(10px,2.3vh,12px)/1.1 'Courier New',monospace;text-transform:uppercase;letter-spacing:.05em}
+.dbtns{display:flex;gap:10px;margin-top:clamp(6px,2vh,14px)}
+#again,#endMenu{margin:0;min-height:48px;padding:8px 22px;border-radius:3px;font:700 17px 'Archivo Narrow';letter-spacing:.08em}
+#deadMenu{margin-top:14px;min-height:44px;padding:8px 22px;border-radius:3px;background:transparent;border:2px solid #a9a27c;color:#e9e2c6;font:700 17px 'Archivo Narrow';letter-spacing:.06em}
+#again{background:#4b5130;color:#f0e6c6}#endMenu{background:transparent;border:2px solid #4b5130;color:#2a2a1d}
+.sstamp{position:absolute;right:5%;top:8%;transform:rotate(12deg);border:3px solid currentColor;padding:1px 8px;font:700 clamp(12px,3vh,18px) 'Courier New',monospace;letter-spacing:.14em;opacity:.7;mix-blend-mode:multiply}
+@media (max-width:560px){.debrief{grid-template-columns:1fr}}
+/* shooting range */
+body.range #pts,body.range #clock,body.range #feed,body.range #radio,body.range.touch #panel,body.range #pts2{display:none}
+#tRange b{white-space:nowrap;font-size:clamp(15px,4.2vh,24px);letter-spacing:.05em}
+#rcard{position:fixed;left:10px;top:10px;z-index:5;width:min(290px,23vw);background:rgba(18,18,12,.78);border-radius:4px;padding:8px 10px;font:17px/1.15 VT323,monospace;color:#efe8cd}
+body.range #rpBtn{left:auto;right:10px;top:232px}
+#rshot{display:block;width:100%;margin-bottom:6px;border-radius:2px}#rshot.hide{display:none}body.touch #rshot{display:none}
+#rcard h4{margin:0 0 4px;font:inherit;color:#ffe9a8}#rcard p{margin:3px 0}#rcard .res{font-size:25px;line-height:1.05}#rcard .good{color:#a5e573}#rcard .bad{color:#ff8a75}#rcard .out{color:#ffc53d}
+.rb{display:grid;grid-template-columns:58px 1fr auto;gap:6px;align-items:center;margin-top:2px}.rb i{position:relative;height:8px;background:#000}.rb u,.rb s{position:absolute;left:0;top:0;bottom:0}.rb u{background:#d0503a}.rb s{background:#8fbf5a}.rb em{font-style:normal}
+.rbt{display:flex;gap:6px;margin-top:8px}.rbt button{flex:1;min-height:36px;border-radius:4px;border:1px solid #61653f;background:#33361f;color:#efe8cd;font:16px VT323,monospace;pointer-events:auto}
+#rsetup{position:fixed;right:10px;top:10px;z-index:8;width:min(340px,44vw);max-height:calc(100vh - 20px);overflow:auto;background:rgba(24,24,16,.94);border:2px solid #61653f;border-radius:6px;padding:12px 14px;color:#efe8cd;pointer-events:auto;font:16px/1.25 'Archivo Narrow',sans-serif}
+#rsetup h3{margin:0 0 6px;font-size:22px}#rsetup label{display:block;margin:10px 0 4px}#rsetup select{width:100%;min-height:42px;background:#33361f;color:#efe8cd;border:2px solid #4d5133;border-radius:4px;font:inherit;padding:0 8px}#rsetup input{width:100%}
+#rFaces,#rMode,#rKits,#rGun,#rFuse{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px}#rsetup .chip{min-height:36px;padding:4px 10px}#rMode .chip{flex:1;min-height:44px;font-weight:700}#rKits .kit{flex:1 1 45%;text-align:left}#rKits b,#rKits small{display:block}#rKits small{font-size:12px;opacity:.8}#rTankBox.hide,#rFootBox.hide{display:none}#rcard .more b{color:#ffe9a8;font-weight:400}
+body.foot #panel{display:none}body.foot #aiminfo{left:calc(50% - 70px);top:auto;bottom:16px;white-space:nowrap}body.touch.foot #aiminfo{left:10px;bottom:10px;transform:none;text-align:left;font-size:15px}body.foot #bInside,body.foot #bHatch,body.foot #bLight,body.foot #bNV,body.foot #bMG,body.foot.range #bMap,body.foot #bBino{display:none}body.foot #bNV:not(.hide){display:block}body.foot #guide{bottom:128px}
+#dFoot{width:100%;max-width:980px;margin:0 0 10px;padding:8px 10px;background:rgba(75,81,48,.45);border:2px solid #d7c27b;border-radius:6px;text-align:left}.dfh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:6px}.dfh b{font-size:19px;letter-spacing:.06em}.dfs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}#dead>*{flex-shrink:0}#dead>#dFoot{box-sizing:border-box}.veh.inf{border-color:#7d8a4c}#vehs .veh.inf.on{border-color:#ffe14a}
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:10px}#rQuit{min-height:40px;padding:4px 12px;border-radius:4px;border:2px solid #a9a27c;background:#2c2f1d;color:#efe8cd;font:700 15px 'Archivo Narrow',sans-serif;letter-spacing:.05em}
+#rsetup{padding-bottom:0}.rfoot{position:sticky;bottom:0;margin:12px -14px 0;padding:10px 14px 8px;background:#181810;border-top:2px solid #61653f;text-align:center}.rfoot small{display:block;margin-top:5px;font-size:14px;color:#c9bf9c}body.touch .rfoot small{display:none}
+#rGo{width:100%;min-height:60px;border-radius:5px;border:3px solid #ffe9a8;background:#c8402a;color:#fff;font:700 25px 'Archivo Narrow',sans-serif;letter-spacing:.06em;box-shadow:0 0 0 0 rgba(255,233,168,.6);animation:rgo 1.4s ease-out infinite}#rGo:hover{background:#dd5038}
+@keyframes rgo{to{box-shadow:0 0 0 14px rgba(255,233,168,0)}}@media (prefers-reduced-motion:reduce){#rGo{animation:none}}
+#settings #cfgQuit{margin-left:auto}#cfgQuit.hide{display:none}
+body.touch #rcard{width:min(230px,27vw);font-size:14px;top:6px;left:6px;padding:5px 7px}body.touch #rcard .res{font-size:19px}
+/* replay */
+#rpBtn{position:fixed;left:10px;top:calc(50% + 34px);z-index:7;pointer-events:auto;min-height:44px;padding:6px 14px;border-radius:4px;background:rgba(142,59,43,.85);border:2px solid #e9c98a;font:20px VT323,monospace;color:#fff2d6;letter-spacing:.06em;animation:rpp 1s ease-in-out infinite alternate}
+@keyframes rpp{to{background:rgba(180,70,50,.95)}}
+#rp{position:fixed;inset:0;z-index:30;pointer-events:auto}
+#rp .lb{position:absolute;left:0;right:0;height:11vh;background:#050504;display:flex;align-items:center;justify-content:space-between;padding:0 4vw;font:clamp(15px,4vh,22px) VT323,monospace;color:#d8cfb0;letter-spacing:.08em}
+#rp .top{top:0}#rp .bot{bottom:0}#rp .rec{color:#ff6a50}
+#brief{position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:6;text-align:center;font:clamp(18px,5vh,30px)/1.1 VT323,monospace;color:#efe5c5;text-shadow:0 2px 0 #000,0 0 8px #000;letter-spacing:.1em;opacity:0;transition:opacity .6s;pointer-events:none;white-space:nowrap}
+#brief small{display:block;font-size:.7em;color:#c9bf9c}#brief.show{opacity:1}
+@media (max-height:520px){.tbtn{padding:0 12px 0 16px}}
+
+/* era switch (title + deployment) */
+.era{display:flex;gap:6px;height:clamp(38px,11vh,52px);flex:0 0 auto}
+.erab{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#24261a;border:2px solid #4d5133;border-radius:3px;color:#b9b18f;min-height:38px;padding:0 6px}
+.erab b{font:700 clamp(15px,4.2vh,20px)/1 'Archivo Narrow',Impact,sans-serif;letter-spacing:.16em}.erab small{font:clamp(10px,2.4vh,12px)/1.1 'Courier New',monospace;opacity:.8}
+.erab.on{background:#4b5130;border-color:#d7c27b;color:#f3ead0;box-shadow:inset 0 -3px 0 #8e3b2b}.erab[data-era=vn].on{background:#3c4a36;box-shadow:inset 0 -3px 0 #9bb07a}
+.erab:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
+/* loading: WWII typed briefing card + map sheet; Vietnam radio operator's map overlay */
+#loading{z-index:26}
+.ld{position:relative;z-index:2;height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(10px,2.5vw,28px);padding:max(10px,3vh) max(12px,3vw)}
+.ldcard{position:relative;flex:0 1 auto;width:min(48vw,520px);max-height:100%;overflow:hidden;background:linear-gradient(180deg,#ddd0aa,#cbbd92);color:#2a2a1d;padding:clamp(8px,2.6vh,22px) clamp(10px,2.2vw,24px);transform:rotate(-.8deg);box-shadow:0 10px 30px rgba(0,0,0,.6),inset 0 0 40px rgba(110,80,30,.35);font:clamp(11px,3.3vh,15px)/1.3 'Courier New',Courier,monospace}
+.ldcard:after{content:'';position:absolute;inset:5px;border:2px solid rgba(42,42,29,.5);pointer-events:none}
+.ldhd{display:flex;justify-content:space-between;gap:8px;letter-spacing:.1em;text-transform:uppercase;border-bottom:2px solid #2a2a1d;padding-bottom:3px;font-size:.86em}
+.ldcard h2{margin:clamp(3px,1.4vh,10px) 0 0;font-size:clamp(24px,10vh,54px);line-height:.92;color:#2a2a1d}
+.lddate{font-weight:700;letter-spacing:.06em;margin:2px 0 clamp(3px,1.2vh,8px)}
+.ldtype{white-space:pre-wrap;min-height:4.2em}.ldtype:after{content:'▌';animation:ldc .8s steps(1) infinite}
+@keyframes ldc{50%{opacity:0}}
+.ldbar{margin-top:clamp(4px,1.6vh,12px);border-top:1px dashed #6f6646;padding-top:4px;display:flex;justify-content:space-between;gap:8px;white-space:nowrap}.ldbar b{letter-spacing:.02em}
+.ldst{position:absolute;right:7%;bottom:22%;transform:rotate(-11deg);border:3px solid rgba(142,59,43,.82);color:rgba(142,59,43,.85);padding:1px 8px;font:700 clamp(11px,3vh,18px)/1.05 'Courier New',monospace;letter-spacing:.12em;mix-blend-mode:multiply}
+.ldsheet{position:relative;flex:0 0 auto;width:min(38vw,calc(100vh - 40px),560px);aspect-ratio:1;background:#d6caa2;transform:rotate(1.4deg);box-shadow:0 8px 24px rgba(0,0,0,.55);padding:6px}
+.ldsheet canvas{display:block;width:100%;height:100%}
+.ldsheet i{position:absolute;width:18%;height:6%;background:rgba(222,214,186,.75);top:-2%;left:41%;transform:rotate(-4deg);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.ld.vn{background:radial-gradient(ellipse at 40% 40%,#2f3a2c 0,#1b2219 60%,#0e120d 100%)}
+.vnmap{position:relative;flex:0 0 auto;width:min(52vw,calc(100vh - 40px),600px);aspect-ratio:1;background:#8f9a7c;border:2px solid #3b4632;box-shadow:0 8px 24px rgba(0,0,0,.6);padding:5px}
+.vnmap canvas{display:block;width:100%;height:100%}
+.vnlog{flex:0 1 auto;width:min(36vw,340px);max-height:100%;overflow:hidden;background:rgba(18,24,16,.85);border:2px solid #4d5a40;border-radius:3px;padding:clamp(6px,2vh,14px) clamp(8px,1.6vw,14px);color:#b9c8a0;font:clamp(11px,3.3vh,15px)/1.35 'Courier New',Courier,monospace}
+.vnlog h2{margin:0 0 2px;font:700 clamp(20px,8vh,40px)/1 'Archivo Narrow',Impact,sans-serif;letter-spacing:.08em;color:#e4ecd0;text-transform:uppercase}
+.vnlog .cs{color:#e8c46a;letter-spacing:.08em}.vnlog .dim{opacity:.7}.vnlog .ldtype{min-height:5.6em;color:#d6e2bd}
+.vnlog .ldbar{border-top-color:#4d5a40}
+@media(prefers-reduced-motion:reduce){.ldtype:after{animation:none}}
+
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="eastTint" style="position:fixed;inset:0;pointer-events:none;display:none"><div style="position:absolute;inset:0;mix-blend-mode:soft-light"></div><div style="position:absolute;inset:0;opacity:.1;mix-blend-mode:overlay;background:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>&quot;)"></div></div>
+<canvas id="hud"></canvas>
+<div id="touchzone"></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="hudwrap" class="hide">
+ <div id="pts"></div><div id="clock" class="px"></div><div id="hold" class="hide" role="status"></div><div id="feed"></div>
+ <canvas id="mini"></canvas>
+ <div id="radio" aria-live="polite"></div>
+ <div id="rcard" class="hide"><canvas id="rshot" class="hide" width="540" height="270" aria-label="Close-up of the hit"></canvas><div id="rinfo" aria-live="polite"></div><div class="rbt"><button id="rOpen">Change tanks</button><button id="rNew">New target</button></div><div class="rbt"><button id="rMenu">Main menu (Esc)</button></div></div>
+ <div id="rsetup" class="hide"><div class="rhead"><h3>Shooting range</h3><button id="rQuit">‹ MAIN MENU</button></div>
+  <div id="rMode"></div><div id="rTankBox"><label for="rMe">Your tank</label><select id="rMe"></select></div>
+  <div id="rFootBox" class="hide"><label>Your launcher</label><div id="rKits"></div><label>Your gun</label><div id="rGun"></div><label>Satchel fuse</label><div id="rFuse"></div></div>
+  <label for="rTgt">Target</label><select id="rTgt"></select>
+  <label for="rFace">Target faces <b id="rFaceV"></b></label><div id="rFaces"></div><input id="rFace" type="range" min="0" max="345" step="15">
+  <label for="rDist">Distance <b id="rDistV"></b></label><input id="rDist" type="range" min="50" max="800" step="50">
+  <div class="rfoot"><button id="rGo">▶ START SHOOTING</button><small>or press Enter, or click the range</small></div></div>
+ <div id="panel"><div id="vname"></div><div id="vcls"></div><div id="bars"></div><div id="status"></div><div id="pts2"></div></div>
+ <div id="weap"><div id="ammo"></div><div id="relw"><div id="rel"></div></div><div><span id="spd"></span> <span id="fps"></span></div></div>
+ <div id="msg" class="msg"></div><div id="prompt" aria-live="polite"></div><div id="guide" class="hide"></div><div id="brief"></div><button id="rpBtn" class="hide">▶ REPLAY</button><div id="aiminfo"></div>
+ <div id="sightui" class="hide"><div id="milsread"></div><div id="spa" class="hide"><button id="mMode">MILS</button><button id="mDn10">−10</button><button id="mDn">−1</button><button id="mUp">+1</button><button id="mUp10">+10</button></div></div>
+ <button id="fs">Full screen</button><button id="cfg">Sound &amp; controls</button>
+ <div id="tbtn"><button class="tb" id="bFire">FIRE</button><button class="tb" id="bInside">INSIDE</button><button class="tb" id="bHatch">HATCH</button><button class="tb hide" id="bLight">LIGHT</button><button class="tb hide" id="bNV">NIGHT</button><button class="tb" id="bMG">MG</button><button class="tb" id="bSight">SIGHT</button><button class="tb" id="bAmmo">AP</button><button class="tb" id="bZoom">ZOOM 1</button><button class="tb" id="bRepair">REPAIR</button><button class="tb" id="bSmoke">SMOKE 2</button><button class="tb" id="bMap">MAP</button><button class="tb" id="bBino">BINOCS</button></div><button class="tb hide" id="bExt">EXTINGUISH</button>
+</div>
+<div id="bigmap" class="hide"><canvas id="mapcv"></canvas><div id="mapbar"><span id="range">Tap the map to range a spot</span><button id="closemap">Close</button></div></div>
+<div id="title" class="screen"><div class="grain"></div><div class="vign"></div><button id="tFs" class="tfs">&#x26F6; FULL SCREEN</button>
+ <div class="tl">
+  <div class="poster" aria-label="Armor Hub, tank command">
+   <div class="ptop"><span id="pEra">Normandy · June 1944</span><span id="pForm">Form T-44</span></div>
+   <h1 class="stencil">Armor<br><span>Hub</span></h1>
+   <div class="psub">Tank Command</div>
+   <div class="pfig"><svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="6" height="6" fill="#c9a56a"/><rect width="2.2" height="6" fill="#b5854f"/></pattern></defs>
+    <circle cx="250" cy="96" r="72" fill="url(#hatch)" opacity=".75"/>
+    <g fill="#2a2a1d" opacity=".9"><path d="M0 150 C60 140 110 146 170 142 S300 138 400 146 L400 170 L0 170Z"/></g>
+    <g fill="#2b2b1e">
+     <path d="M78 104 L96 88 L300 88 L326 106 L318 112 L84 112Z"/>
+     <path d="M70 114 L332 114 C346 114 352 122 346 132 L330 146 L86 146 L66 128 C62 122 64 114 70 114Z"/>
+     <path d="M150 88 L162 64 C170 56 230 54 246 62 L262 88Z"/>
+     <rect x="236" y="70" width="128" height="7" rx="2"/><rect x="356" y="68" width="14" height="11" rx="2"/>
+     <rect x="186" y="50" width="22" height="9" rx="3"/><path d="M200 50 L204 30 L206 30 L204 50Z"/>
+    </g>
+    <g fill="#d9cca5" opacity=".55"><circle cx="104" cy="130" r="8"/><circle cx="140" cy="132" r="9"/><circle cx="176" cy="132" r="9"/><circle cx="212" cy="132" r="9"/><circle cx="248" cy="132" r="9"/><circle cx="284" cy="132" r="9"/><circle cx="318" cy="128" r="7"/></g>
+    <g fill="#2a2a1d" opacity=".55"><path d="M20 44 l14 -3 l4 3 l-4 3Z"/><path d="M40 30 l18 -4 l5 4 l-5 4Z"/><path d="M58 50 l12 -3 l4 3 l-4 3Z"/></g>
+   </svg><div class="stamp">For<br>Training</div></div>
+   <div class="pfoot"><span id="pFoot">5 v 5 · AI crews</span><span>Armor Hub numbers</span></div>
+  </div>
+  <nav class="tnav">
+   <div class="era" role="group" aria-label="Era"><button class="erab" data-era="ww2"><b>WWII</b><small>1944–45</small></button><button class="erab" data-era="vn"><b>VIETNAM</b><small>1968</small></button></div>
+   <button class="tbtn main" id="tPlay"><b>PLAY</b><small>Map, side and tank, then deploy</small></button>
+   <button class="tbtn" id="tRange"><b>SHOOTING RANGE</b><small>In a tank or on foot, see the damage</small></button>
+   <button class="tbtn" id="tCustom"><b>CUSTOMIZE</b><small>Camo, netting and kit on your tank</small></button>
+   <button class="tbtn" id="tSet"><b>SETTINGS</b><small>Aim, voices, look, quality</small></button>
+   <button class="tbtn" id="tHow"><b>HOW TO PLAY</b><small>Controls and the basics</small></button>
+   <div class="tver">Prototype · single player</div>
+  </nav>
+ </div>
+</div>
+<div id="settings" class="screen hide"><div class="grain"></div><div class="vign"></div><div class="sheet">
+ <div class="shead"><button class="back" data-back="1">‹ BACK</button><h2 class="stencil">Settings</h2><button class="back hide" id="cfgQuit">MAIN MENU</button></div>
+ <div class="dossier sgrid">
+  <div class="wide"><div class="row">Volume</div><div id="vols"></div></div>
+  <div><div class="row">Aim sensitivity <span id="sensv"></span></div><input id="sens" type="range" min="0.4" max="2.5" step="0.1" aria-label="Aim sensitivity"></div>
+  <div><div class="row">Aim helper</div><div class="chips"><button class="chip" id="helper">Aim helper</button></div><div class="hint">Shows armour, zone and whether you can pen under the crosshair.</div></div>
+  <div><div class="row">Blood and gore</div><div class="chips"><button class="chip" id="goreBtn">Gore</button><button class="chip" id="bloodBtn">Blood</button></div><div class="hint">Gore is wounds and lost limbs. Blood is spray, pools and splatter on walls.</div></div>
+  <div><div class="row">Key guide</div><div class="chips"><button class="chip" id="guideBtn">Key guide</button></div><div class="hint">The small list of keys at the right edge while you play on a computer.</div></div>
+  <div><div class="row">Voices</div><div class="chips"><button class="chip" id="voice">Voices: on</button></div><div class="hint">Infantry chatter and crew callouts spoken aloud.</div></div>
+  <div><div class="row">Helicopter music</div><div class="chips"><button class="chip" id="heliMus">Helicopter music: on</button></div><div class="hint">The music the UH-1 crews blast as they come in (Vietnam maps).</div></div>
+  <div class="wide kwrap"><div class="row">Keys and mouse</div><div class="hint">Click a slot, then press a key or mouse button. Esc cancels, Backspace clears it. The wheel always zooms.</div><div id="keymap"></div><div class="chips"><button class="chip" id="kreset">Reset keys</button></div></div>
+  <div><div class="row">Look</div><div class="chips" id="slooks"></div></div>
+  <div><div class="row">Quality</div><div class="chips" id="squals"></div></div>
+ </div>
+</div></div>
+<div id="howto" class="screen hide"><div class="grain"></div><div class="vign"></div><div class="sheet">
+ <div class="shead"><button class="back" data-back="1">‹ BACK</button><h2 class="stencil">How to play</h2></div>
+ <div class="hgrid">
+  <div class="dossier"><b>The job</b>Five tanks a side. Nobody holds a base at the start: take A, B and C from your side across. Hold more when time runs out, or hold all three for 2 minutes. Park at a base you hold to restock shells. Kills and captures earn tank points for heavies and SPAs.</div>
+
+    <div class="dossier"><b>PC</b><br>W A S D drive · mouse aims (click to lock the mouse) · left click or Space fires · hold middle mouse or G for the MG · Shift or right click: gunner sight on, again for off · Z or wheel: 3 zoom levels · 1 AP, 2 HE · H repair · V smoke · M map · Q commander out of the hatch and back in · O sound and controls. Every key can be changed in Settings.</div>
+    <div class="dossier"><b>On foot</b><br>Pick it at Deployment or after you are knocked out, then spawn behind the lines or on a point your side holds. W A S D move · Shift sprint · C crouch, or slide while sprinting · Space jump · hold right click to aim · left click fires (hold it for automatic guns) or sets the satchel · R reload · 1 gun, 2 launcher, 3 satchel, or the wheel · F take a satchel back. Health comes back out of the fire. Rockets and ammunition refill on a point you hold.</div>
+    <div class="dossier"><b>Phone (landscape)</b><br>Left thumb anywhere on the left drives · drag on the right to aim · FIRE, MG, SIGHT, AP/HE, ZOOM (3 levels), REPAIR, SMOKE and MAP buttons on the right</div>
+    <div class="dossier"><b>SPA</b><br>Stop to fire. In the sight, MILS switches to indirect fire: set mils with the buttons, R/F or the wheel. Tap the map to read the distance and the hub's mils for it.</div>
+ </div>
+ <p class="note" style="max-width:980px">Mediums, lights and recon are free. Heavies cost 3 tank points and SPAs 2; you earn 1 per kill and 1 per capture. Prototype. * marks a number the hub doesn't show yet. Sounds are synthesized placeholders. Single player for now; multiplayer comes later.</p>
+</div></div>
+<div id="custom" class="screen hide"><div class="grain"></div><div class="vign"></div><div id="custroot"></div></div>
+<div id="soon" class="screen hide"><div class="grain"></div><div class="vign"></div><div class="sheet">
+ <div class="shead"><button class="back" data-back="1">‹ BACK</button><h2 class="stencil">Customize</h2></div>
+ <div class="dossier" style="max-width:520px">Camo, netting and kit for your tank are coming soon.</div>
+</div></div>
+<div id="menu" class="hide">
+ <h1><button class="back" id="mBack">‹ MENU</button>Deployment</h1>
+ <p class="sub">Pick the ground, the side, and a tank or a rifle. Five tanks a side, AI crews on both teams.</p>
+ <div class="opts">
+  <div class="grp"><div class="row">Era</div><div class="chips" id="eras"></div></div>
+  <div class="grp"><div class="row">Map</div><div class="chips" id="maps"></div><div class="wxrow hide" id="todrow">Time <span class="chips" id="tods"></span></div><label class="wxrow">Weather <select id="wxsel"></select></label></div>
+  <div class="grp"><div class="row">Side</div><div class="chips" id="teams"></div></div>
+ </div>
+ <div class="row">Fight as</div><div id="vehs"></div><p class="note hide" id="vnote"></p>
+ <div class="opts">
+  <div class="grp"><div class="row">Look</div><div class="chips" id="looks"></div></div>
+  <div class="grp"><div class="row">Quality</div><div class="chips" id="quals"></div></div>
+ </div>
+ <button id="deploy">Deploy</button>
+
+</div>
+<div id="loading" class="screen hide" aria-live="polite"><div class="grain"></div><div class="vign"></div><div class="ld" id="ldbox"></div></div>
+<div id="dead" class="hide"><h2>Knocked out</h2><p id="dpts">Pick your next vehicle.</p><div id="dFoot"></div><button id="dHeavy" class="veh heavy hide" data-heavy="1"></button><div id="dvehs"></div><button id="deadMenu">Return to lobby</button></div>
+<div id="end" class="hide"><div class="debrief">
+ <div><div class="dtag">AFTER ACTION REPORT</div><h2 id="endt"></h2><p id="endw"></p><div class="mvp" id="mvp"></div></div>
+ <div><div class="dtag">YOUR TANK</div><div class="stats" id="stats"></div><div class="dbtns"><button id="again">PLAY AGAIN</button><button id="endMenu">MAIN MENU</button></div></div>
+ <div id="press" class="hide"></div>
+ <div class="sstamp" id="estamp"></div>
+</div></div>
+<div id="rp" class="hide"><div class="lb top"><span><span class="rec">●</span> REPLAY</span><span id="rpv"></span></div><div class="lb bot"><span id="rps">0.35x</span><span>tap to skip</span></div></div>
+<div id="turn" class="hide"><div>Turn your phone sideways to play.</div></div>
+<script src="three.min.js"></script>
+<script src="maps/manifest.js"></script>
+<script src="maps.js"></script>
+<script src="maploader.js"></script>
+<script src="data.js"></script>
+<script src="sounds.js"></script>
+<script src="sndpack.js"></script>
+<script src="audio.js"></script>
+<script src="snd/shell.js"></script>
+<script src="snd/scream.js"></script>
+<script src="world.js"></script>
+<script src="models.js"></script>
+<script src="units.js"></script>
+<script src="gore.js"></script>
+<script src="tracers.js"></script>
+<script src="commander.js"></script>
+<script src="night.js"></script>
+<script src="searchlight.js"></script>
+<script src="wp.js"></script>
+<script src="press.js"></script>
+<script src="interior.js"></script>
+<script src="ambience.js"></script>
+<script src="music/heli/tracks.js"></script>
+<script src="helis.js"></script>
+<script src="weather.js"></script>
+<script src="callouts.js"></script>
+<script src="lines.js"></script>
+<script src="talk.js"></script>
+<script src="voices.js"></script>
+<script src="vopack.js"></script>
+<script src="anzac.js"></script><!-- Australian side (allies:AUS): voice line hook AUS_LINES -->
+<script src="radio.js"></script>
+<script src="tune.js"></script>
+<script src="music.js"></script>
+<script src="custom.js"></script>
+<script src="range.js"></script>
+<script src="ac130.js"></script>
+<script src="ui.js"></script>
+<script src="resume.js"></script>
+<script>window.AH_INVITE_URL="https://armorhub-invites.tiny-breeze-5321.workers.dev"</script>
+<script src="net.js"></script>
+</body>
+</html>

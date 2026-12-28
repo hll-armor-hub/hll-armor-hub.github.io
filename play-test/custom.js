@@ -208,7 +208,7 @@ const PAINTC={},PAINTK=[];
 function painted(pp,sch,s,off,vkey,part){const h=vkey+'|'+part+'|'+pp.cls.length+'|'+[s.scheme,s.cov,s.wear,s.seed,s.cs].join(',');let g=PAINTC[h];if(g)return g;
  g=new T.BufferGeometry();g.setAttribute('position',pp.g.attributes.position);g.setAttribute('normal',pp.g.attributes.normal);g.setAttribute('color',new T.BufferAttribute(new Float32Array(pp.orig.length),3));
  paint(pp,g,sch,s,off,vkey);PAINTC[h]=g;PAINTK.push(h);if(PAINTK.length>150){const o=PAINTK.shift();delete PAINTC[o]}return g}
-const CSPALE=C(0xd0cdbd); // the pale underside of the Firefly's 17-pounder (models.js bakes it; kept through every scheme)
+const CSPALE=C(0xd0cdbd).map(q=>q*1.3); // the pale underside of the Firefly's 17-pounder (models.js bakes it; kept through every scheme)
 function csMask(pp){if(pp.csm)return pp.csm;const n=pp.cls.length,m=new Uint8Array(n),o=pp.orig;for(let i=0;i<n;i++){const a=i*3;
   if(!pp.cls[i]){if(Math.abs(o[a]-CSPALE[0])<0.02&&Math.abs(o[a+1]-CSPALE[1])<0.02&&Math.abs(o[a+2]-CSPALE[2])<0.02)m[i]=1}else if(pp.kk[i]<0.52)m[i]=2}return pp.csm=m}
 function paint(pp,g,sch,s,off,vkey){const ca=g.attributes.color.array,pa=g.attributes.position.array,n=pp.cls.length;
@@ -219,7 +219,7 @@ function paint(pp,g,sch,s,off,vkey){const ca=g.attributes.color.array,pa=g.attri
   const jit=1+(fr()-0.5)*0.05+(sch.flat?0:0);
   for(let j=i;j<i+3;j++){const a=j*3;const cm=csm?csm[j]:0;if(!pp.cls[j]&&cm!==1){ca[a]=pp.orig[a];ca[a+1]=pp.orig[a+1];ca[a+2]=pp.orig[a+2];continue}
    p[0]=pa[a]+off[0];p[1]=pa[a+1]+off[1];p[2]=pa[a+2]+off[2];nn[0]=pp.nrm[a];nn[1]=pp.nrm[a+1];nn[2]=pp.nrm[a+2];
-   const c=fc||sch.fn(p,nn,x);let k=(cm?0.7:pp.kk[j])*jit,f=cm===1?0:pp.ff[j];
+   const c=fc||sch.fn(p,nn,x);let k=(cm?0.85:pp.kk[j])*jit,f=cm===1?0:pp.ff[j];
    // wear: mud low on the hull, dust on top, darker scuffs
    const w=s.wear,mn=vn(p[0]*1.3,p[1]*2.2,p[2]*1.3,x.seed+5);f=cl(f+w*sst(1.25,0.35,p[1])*(0.25+0.6*mn),0,0.85);
    let r=c[0]*k,gg=c[1]*k,b=c[2]*k;const dst=w*0.25*(nn[1]>0.6?1:0.35)*vn(p[0]*0.9+4,p[1],p[2]*0.9,x.seed+9);

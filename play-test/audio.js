@@ -86,8 +86,8 @@ window.SFX=(function(){
   if(!netCurve){netCurve=new Float32Array(2049);for(let i=0;i<2049;i++)netCurve[i]=Math.tanh((i/1024-1)*3)}
   const w=ctx.createWaveShaper(),o=ctx.createGain();w.curve=netCurve;o.gain.value=NETGAIN;
   return [f('highpass',400,0.8),f('highpass',320,0.7),f('peaking',1900,0.9,6),w,f('lowpass',3300,0.9),f('lowpass',3700,0.7),o].reduce((a,n)=>(a.connect(n),n),src)}
- function voice(b64,vol,done,onNet){if(!ctx||ctx.state!=='running'||!enabled)return null;let src=null,dead=false;const end=()=>{if(!dead){dead=true;talking.delete(end);done&&done()}};talking.add(end);
-  const play=b=>{if(dead)return;src=ctx.createBufferSource();src.buffer=b;src.playbackRate.value=0.985+Math.random()*0.03;const g=ctx.createGain();if(onNet&&NETFX){const e=ctx.createGain();e.gain.value=evenGain(b);src.connect(e);g.gain.value=vol;netFx(e).connect(g)}else{g.gain.value=vol*evenGain(b);src.connect(g)}g.connect(voiceOut);src.onended=()=>{g.disconnect();end()};src.start()};
+ function voice(b64,vol,done,onNet,rate){if(!ctx||ctx.state!=='running'||!enabled)return null;let src=null,dead=false;const end=()=>{if(!dead){dead=true;talking.delete(end);done&&done()}};talking.add(end);
+  const play=b=>{if(dead)return;src=ctx.createBufferSource();src.buffer=b;src.playbackRate.value=(0.985+Math.random()*0.03)*(rate||1);const g=ctx.createGain();if(onNet&&NETFX){const e=ctx.createGain();e.gain.value=evenGain(b);src.connect(e);g.gain.value=vol;netFx(e).connect(g)}else{g.gain.value=vol*evenGain(b);src.connect(g)}g.connect(voiceOut);src.onended=()=>{g.disconnect();end()};src.start()};
   if(takes.has(b64))play(takes.get(b64));else{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);ctx.decodeAudioData(u.buffer,b=>{takes.set(b64,b);play(b)},end)}
   return ()=>{if(src&&!dead)try{src.stop()}catch(e){}end()}}
  // ---------- shells in flight (Kevin's picks, snd/shell.js): what you hear is worked out from the shell you see ----------

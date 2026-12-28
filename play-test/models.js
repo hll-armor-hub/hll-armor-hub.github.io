@@ -414,12 +414,11 @@ MK.cromwell=(v,c)=>{const h=new GB(),t=new GB(),g=new GB();const L=v.dim.L,W=v.d
 // ammo stowage), the armoured radio box on the turret rear, a loader's hatch cut in the roof, British stowage, and the long 17-pounder
 // with its countershading: the forward half of the barrel pale underneath and dark on top, so at a distance the gun reads as a short 75
 const CSPALE=0xd0cdbd; // custom.js knows this colour: it keeps it through every camo scheme
-function csBarrel(g,rb,rm,z0,z1,base,dark,pale){const N=14,M=16,P=[],Cc=[],Nn=[],cb=new T.Color(base),cd=new T.Color(dark),cp=new T.Color(pale),zf=z0+(z1-z0)*0.42;
- const pt=(a,z)=>{const r=rb+(rm-rb)*(z-z0)/(z1-z0);return[Math.sin(a)*r,Math.cos(a)*r,z]};
- for(let k=0;k<M;k++){const za=z0+(z1-z0)*k/M,zb=z0+(z1-z0)*(k+1)/M,zc=(za+zb)/2;for(let i=0;i<N;i++){const a0=i/N*Math.PI*2,a1=(i+1)/N*Math.PI*2,ac=(a0+a1)/2;
-  const edge=0.3+0.28*Math.sin(zc*3.1+0.6); // wavy line between the pale belly and the dark top
-  const col=zc<zf?cb:Math.cos(ac)<edge?cp:cd;const q=[pt(a0,za),pt(a1,za),pt(a1,zb),pt(a0,zb)],n=[a0,a1,a1,a0].map(a=>[Math.sin(a),Math.cos(a),0]);
-  for(const j of[0,2,1,0,3,2]){P.push(...q[j]);Nn.push(...n[j]);Cc.push(col.r,col.g,col.b)}}}
+const CSLIT=1.3; // the belly gets hardly any light, so the white paint is baked brighter than white (custom.js uses the same number)
+// a tube whose top (hull paint) and belly (white) meet in a smooth wavy line; hi(z) = height of that line, -1 bottom to 1 top; under -1 = no white
+function csTube(g,rb,rm,z0,z1,M,hi,top,pale){const P=[],Cc=[],Nn=[],ct=new T.Color(top),cp=new T.Color(pale).multiplyScalar(CSLIT),K=6;
+ const ring=z=>{const r=rb+(rm-rb)*(z-z0)/(z1-z0),e=Math.acos(Math.max(-1,Math.min(1,hi(z)))),A=[];for(let i=0;i<=K;i++)A.push(-e+2*e*i/K);for(let i=1;i<=K;i++)A.push(e+(2*Math.PI-2*e)*i/K);return A.map(a=>[Math.sin(a),Math.cos(a),r,z])};
+ let a=ring(z0);for(let k=0;k<M;k++){const b=ring(z0+(z1-z0)*(k+1)/M);for(let i=0;i<2*K;i++){const q=[a[i],a[i+1],b[i+1],b[i]],col=i<K?ct:cp;for(const j of[0,2,1,0,3,2]){const v=q[j];P.push(v[0]*v[2],v[1]*v[2],v[3]);Nn.push(v[0],v[1],0);Cc.push(col.r,col.g,col.b)}}a=b}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setAttribute('normal',new T.Float32BufferAttribute(Nn,3));geo.setAttribute('color',new T.Float32BufferAttribute(Cc,3));g.parts.push(geo)}
 MK.firefly=(v,c)=>{const h=new GB(),t=new GB(),g=new GB();shermanHull(h,v,c,0,0,1);shermanTur(t,v,c,0,1);const th=v.tur.h,tl=v.tur.l,dk=shade(c,0.75),L=v.dim.L,W=v.dim.W,tp=0.55+v.dim.H-0.75;
  t.box(1.12,0.54,0.66,c,0,th*0.48,-tl/2-0.33);t.box(1.16,0.06,0.7,dk,0,th*0.48+0.29,-tl/2-0.33);for(const s of[-1,1])fq(t,0.06,0.06,STEEL,s*0.42,th*0.62,-tl/2-0.665); // radio bustle box, lid, bolts
@@ -432,8 +431,11 @@ MK.firefly=(v,c)=>{const h=new GB(),t=new GB(),g=new GB();shermanHull(h,v,c,0,0,
  // 17-pounder: big cast mantlet, collar, countershaded barrel, double-baffle brake
  const md=0.42,r=0.076,len=v.gunL,e=len+md*0.6;g.loft([[-0.12,1,1],[0.02,1,1],[md*0.4,0.93,0.94],[md*0.68,0.72,0.8],[md*0.86,0.42,0.6],[md,0.24,0.4]].map(([z,a,b])=>sring(20,0.47*a,0.28*b,a>0.6?3.4:2.4,(x,yy)=>[x,yy,z])),c);
  g.box(0.62,0.42,0.3,c,0,0,md+0.05);g.cyl(r*1.7,0.7,10,c,0,0,md+0.42,H0,0,0,r*1.4); // the 17-pounder's mantlet extension and collar
- csBarrel(g,r*1.25,r*0.95,md+0.75,e-0.36,shade(c,0.7),shade(c,0.45),CSPALE);
- g.cyl(r*1.9,0.12,12,STEEL,0,0,e-0.04,H0,0,0);g.cyl(r*1.9,0.14,12,STEEL,0,0,e-0.3,H0,0,0,r*1.6);g.cyl(r*1.05,0.2,8,STEEL,0,0,e-0.17,H0,0,0);g.cyl(r*0.62,0.02,8,GLASS,0,0,e+0.025,H0,0,0);
+ // hull paint back to front, white underneath from just past where a 75 would end, right over the brake: from afar only the short half shows
+ {const z0=md+0.75,z1=e-0.36,zf=z0+(z1-z0)*0.36,p=shade(c,0.85),hi=z=>z<zf?-1:Math.min(1,(z-zf)/0.3)*(1.1+0.5*Math.sin((z-zf)*5.2-0.9))-1+Math.min(0.5,(z-zf)*0.32);
+ csTube(g,r*1.25,r*1.1,z0,zf,1,()=>-1,p,CSPALE);csTube(g,r*1.1,r*0.95,zf,z1,22,hi,p,CSPALE);
+ for(const [z,l,q,w]of[[e-0.3,0.14,r*1.6,r*1.9],[e-0.17,0.2,r*1.05,r*1.05],[e-0.04,0.12,r*1.9,r*1.9]]){g.cyl(q*0.93,l,12,p,0,0,z,H0,0,0,w*0.93);csTube(g,q,w,z-l/2,z+l/2,1,()=>0.35,p,CSPALE)}}
+ g.cyl(r*0.62,0.02,8,GLASS,0,0,e+0.025,H0,0,0);
  g.cyl(0.03,0.4,5,STEEL,0.24,0.0,md+0.2,H0,0,0); // coax
  return {h,t,g}};
 // Churchill VII: long low hull with the tracks running up and over the top along the sides, panniers between, many small road wheels,

@@ -31,11 +31,11 @@ const L={US:{
  track:["Track's off! We're stuck fast!","Can't move, track's gone! Cover us, there's good chaps!","Thrown a track! We will be a while, I'm afraid!","Track gone, sitting duck here! Bit of help, chaps!"],
  fire:["We're on fire! Out, out, out!","Fire! Fetch the extinguisher, quick sharp!","We are brewing up! Bailing out if it spreads!","Fire on the engine deck! Bloody hell!"],
  low:["One more of those and we're done for!","She can't take much more, I'm afraid!","We are in rather a bad way over here!","Held together with string and prayer, this one!"],
- kill:['Got him! Jolly good.','Target destroyed. Splendid.','He has brewed up. Next one, please.','Scratch one Jerry. Tally-ho!','That one is well and truly cooked.','Got him. Cheerio, Fritz.','Knocked him for six!','Bob is your uncle. He is done.','He will not be needing his tea.','Pip pip, Jerry. One brewed up.'],
- contact:['Contact.','Enemy armour spotted.','Jerry tank, look sharp.','Eyes front, enemy tank.','Visitors, chaps.','I say, Jerry is here.'],
+ kill:['Got him! Jolly good.','Target destroyed. Splendid.','He has brewed up. Next one, please.','That one is well and truly cooked.','Knocked him for six!','Bob is your uncle. He is done.','He will not be needing his tea.'],
+ contact:['Contact.','Enemy armour spotted.','Eyes front, enemy tank.','Visitors, chaps.'],
  back:['Back in the fight, fresh tin can.','New tank, same old war. Coming up.','Right then, back again. Did I miss anything?','Back in the fray. Kettle is already on.','Rejoining. They tell me to try not to lose this one.'],
  cap:["Objective taken. Rather good, that.","Point is ours. Somebody put the kettle on.","Point taken. Jolly good show, all.","Objective secured. Tea and medals all round.","Flag is up. Well, figuratively speaking."],
- lost:['Jerry has taken the point back!','We have lost a point. Wake up, chaps!','Point lost! Get back in there, chaps!','Jerry has nicked our point! Cheeky beggars!'],
+ lost:['We have lost a point. Wake up, chaps!','Point lost! Get back in there, chaps!'],
  nice:['Good shooting, Sunray.','I say, Sunray, leave some for the rest of us.','Cracking shot, Sunray.','Smashing shot, Sunray!','Well shot, sir. Quite the marksman.','Blimey, Sunray, you are on form today.'],
  warn:['Sunray, get out of there!',"Sunray, you're smoking! Pull back, old boy!",'Sunray, you are taking a beating! Back off!','Sunray, pull back, for heaven\'s sake!'],
  alone:["Hello? Anyone? I seem to be the only one left out here.","Just me, then, is it? Righto. Stiff upper lip.","Hello? Hello? Is anyone there? Oh, bother."],
@@ -47,18 +47,18 @@ const L={US:{
   ['Has anyone seen my loader\'s teapot?','He is sitting on it. He says it is warmer.'],['Pip pip, Baker One.','Pip pip. Cheerio. Tally-ho. Do stop it.'],
   ['My driver is from Yorkshire. I understand one word in four.','Lucky you. Mine is from Glasgow.'],['What is for supper tonight?','Bully beef. It is always bully beef.'],
   ['Crikey, is that rain again?','Of course it is. We are British. It follows us.'],['Any news from home?','Mother says the hens are laying. Splendid.'],
-  ['Who left the hatch open?','Whoever it was, my tea is now soup.'],['Bit quiet, isn\'t it?','Don\'t say that. Jerry hears everything.'],
+  ['Who left the hatch open?','Whoever it was, my tea is now soup.'],
   ['Keep an eye on that church tower.','Righto. If it waves at us, I shall wave back.'],['Fuel check, chaps.','Half a tank. And half a biscuit.']]
 
 },SOV:{ // Soviet tank net (A.allies==='SOV'), Russian only
- down:['{x} подбит!','{x} горит! Твою мать!','Потеряли {x}!','{x} горит, экипаж выпрыгивает!'],
- xhit:['{x} получил попадание!','По {x} бьют!','{x} подбит, но идёт!'],
+ down:['{x} подбит!','{x} горит! Твою мать!','Потеряли {x}!'],
+ xhit:['{x} получил попадание!','{x} под огнём!','{x} подбит, но идёт!'],
  leaddown:['Сокол-шесть подбит! Сокол-шесть подбит!','Командира подбили!','Сокол-шесть горит! Кто принимает командование?'],
  hit:['Попадание! Пока идём.','По нам лупят!','Твою мать, всё звенит!','Получили! Где он, гад?'],
  track:['Гусеницу сорвало! Стоим!','Разбили ходовую! Не можем двигаться!'],
  fire:['Горим! Горим!','Пожар в моторном! Тушим!'],
  low:['Ещё одно попадание, и нам конец!','Машина еле держится!'],
- kill:['Цель уничтожена. Следующая.','Готов, гад! Горит!','Есть! Фриц горит!','Фашист подбит.'],
+ kill:['Цель уничтожена. Следующая.','Готов, гад! Горит!','Фашист подбит.'],
  contact:['Противник.','Вижу противника.','Внимание, танки.'],
  back:['Снова в бою.','Новая машина. Иду к вам.'],
  cap:['Точка наша.','Взяли точку. Закрепляемся.'],
@@ -81,22 +81,30 @@ const SHOUT={down:1,xhit:1,leaddown:1,hit:1,track:1,fire:1,low:1,warn:1,alone:1,
 const PRIO={down:3,leaddown:3,fire:2,track:2,hit:2,low:2,warn:2,xhit:2,contact:1,alone:1},GAP={hit:9,xhit:9,contact:9,kill:4,nice:12,warn:25,low:20,alone:60,track:8,fire:8};
 let q=[],cur=null,t=0,last={},bag={},seen=[],chatT=25,scanT=0,side='US',box=null,reply=null;
 const lk=()=>side==='US'&&A.era==='vn'&&A.allies==='AUS'&&L.AUS?'AUS':side==='US'&&A.era!=='vn'&&(A.allies==='UK'||A.allies==='SOV')?A.allies:side; // line set: 'UK' / 'SOV' for the British or Soviet side
-const pick=(k,a)=>{if(A.pacLines)a=A.pacLines(side,k,a);const key=lk()+k;let b=bag[key];if(!b||!b.length)b=bag[key]=a.map((_,i)=>i).sort(()=>Math.random()-0.5);return a[b.pop()]};
+// has the generated voice of tank o a clip of this text? null when this side has no pack loaded
+const rpack=()=>A.vo&&A.vo.packs&&A.vo.packs[lk().toLowerCase()+'_radio']||null;
+const clipOf=(o,x)=>{const p=rpack();return p?!!p['R'+((o.slot||0)%2)+'|'+x]:null};
+// ok(line): only lines this speaker has a clip for, as long as there is one
+const pick=(k,a,ok)=>{if(A.pacLines)a=A.pacLines(side,k,a);const key=lk()+k;let b=bag[key];if(!b||!b.length)b=bag[key]=a.map((_,i)=>i).sort(()=>Math.random()-0.5);if(ok&&rpack()&&a.some(ok)){const f=()=>{for(let i=b.length;i--;)if(a[b[i]]!==undefined&&ok(a[b[i]]))return i;return -1};let i=f();if(i<0){b.unshift(...a.map((_,j)=>j).filter(j=>ok(a[j])).sort(()=>Math.random()-0.5));i=f()}return a[b.splice(i,1)[0]]}
+ return a[b.pop()]};
 const mates=()=>A.tanks.filter(o=>o.team===side&&!o.isPlayer&&o.alive);
 const sign=o=>SIGN[lk()][o.slot||0]||SIGN[lk()][0];
-function push(o,kind,text,vo){if(q.length>4){q.sort((a,b)=>b.p-a.p);q.pop()}q.push({slot:o.slot||0,kind,text,vo,p:PRIO[kind]||0,at:t,shout:!!SHOUT[kind]});q.sort((a,b)=>b.p-a.p||a.at-b.at)}
+function push(o,kind,text,vo,hot){if(q.length>4){q.sort((a,b)=>b.p-a.p);q.pop()}q.push({slot:o.slot||0,kind,text,vo,p:PRIO[kind]||0,at:t,shout:!!SHOUT[kind],hot:!!hot});q.sort((a,b)=>b.p-a.p||a.at-b.at)}
 // kind, the tank it is about, and extras
 function event(kind,o,d){side=A.playerTeam||'US';if((A.era==='vn'||A.axis==='JPN')&&side==='GER')return false;// NVA tanks: no radio chatter yet (no Vietnamese radio lines)
  const S=L[lk()],m=mates();if(GAP[kind]&&t-(last[kind]||-99)<GAP[kind])return false;
  let who=o;if(kind==='down'||kind==='xhit'||!o||o.isPlayer||!o.alive){const near=m.filter(x=>x!==o),p=(o||A.player).pos;if(!near.length)return false;who=near.sort((a,b)=>a.pos.distanceTo(p)-b.pos.distanceTo(p))[0]}
- last[kind]=t;let s=pick(kind,S[kind]).replace('{x}',o?sign(o):'');
- let vo=null;if(d&&d.veh){const pt=d.point!=null?(side==='GER'?POINTS_DE:lk()==='SOV'?POINTS_RU:POINTS)[d.point]:'';vo=[s.replace(/\.$/,',').trim(),d.veh+'.'].concat(pt?[pt]:[]);s=s.replace(/\.$/,', ')+d.veh+'. '+pt}push(who,kind,s.trim(),vo);return true} // vo: the pieces of a generated clip (vopack.js)
+ // under fire: small reports go to a tank that is not being shot at, or wait; a contact or a kill is said faster and higher
+ let hot=!SHOUT[kind]&&!!(A.underFire&&A.underFire(who));if(hot&&(kind==='nice'||kind==='cap'||kind==='back')){const c=m.find(x=>!A.underFire(x));if(!c||kind==='back')return false;who=c;hot=false}
+ last[kind]=t;const nm=o?sign(o):'';let s=pick(kind,S[kind],x=>{x=x.replace('{x}',nm);return clipOf(who,d&&d.veh?x.replace(/\.$/,','):x)}).replace('{x}',nm);
+ let vo=null;if(d&&d.veh){const pt=d.point!=null?(side==='GER'?POINTS_DE:lk()==='SOV'?POINTS_RU:POINTS)[d.point]:'';vo=[s.replace(/\.$/,',').trim(),d.veh+'.'].concat(pt?[pt]:[]);s=s.replace(/\.$/,', ')+d.veh+'. '+pt}push(who,kind,s.trim(),vo,hot);return true} // vo: the pieces of a generated clip (vopack.js)
 function say(m){cur=m;const name=SIGN[lk()][m.slot],voice=Math.random()<0.65&&!/^(Eagle|Brumby|Adler|Sunray|Baker|Сокол)/.test(m.text);m.dur=Math.max(1.6,m.text.split(' ').length/2.6+(voice?0.9:0.3));m.end=t+m.dur;show(name,m);
  const stop=window.SFX&&SFX.radio?SFX.radio(m.dur):null;let spoke=false;
  // a generated clip in this tank's voice (two voices on the net, by slot); else the phone's own voice below
- try{if(A.vo&&A.voiceOn&&A.voiceOn()&&SFX.voice){const k='R'+((m.slot||0)%2)+'|',c=lk()==='SOV'?null:A.vo.clips(lk().toLowerCase()+'_radio',(voice?[k+name+(m.shout?'!':',')]:[]).concat((m.vo||[m.text]).map(x=>k+x)));
-  const vol=A.voiceVol('radio');if(c&&vol>0){SFX.duck('radio',0.32);const st=A.vo.play(c,vol,()=>{SFX.duck('radio',null);if(cur===m)m.end=Math.min(m.end,t+0.05);if(stop)stop()},true);if(st){m.end=t+m.dur*1.8;spoke=true}else SFX.duck('radio',null)}}}catch(e){}
+ try{if(A.vo&&A.voiceOn&&A.voiceOn()&&SFX.voice){const k='R'+((m.slot||0)%2)+'|',rp=lk().toLowerCase()+'_radio',tx=(m.vo||[m.text]).map(x=>k+x),c=(voice?A.vo.clips(rp,[k+name+(m.shout?'!':',')].concat(tx)):null)||A.vo.clips(rp,tx)||(m.vo&&A.vo.has(rp,tx[0])?A.vo.clips(rp,tx.filter(x=>A.vo.has(rp,x))):null); // a vehicle without a clip is left out of the spoken line
+  const vol=A.voiceVol('radio');if(c&&vol>0){SFX.duck('radio',0.32);const st=A.vo.play(c,vol,()=>{SFX.duck('radio',null);if(cur===m)m.end=Math.min(m.end,t+0.05);if(stop)stop()},true,m.hot?1.12:1);if(st){m.end=t+m.dur*1.8;spoke=true}else SFX.duck('radio',null)}}}catch(e){}
  if(!spoke)try{const ss=window.speechSynthesis;if(ss&&A.voiceOn&&A.voiceOn()&&!ss.speaking&&!ss.pending&&typeof SpeechSynthesisUtterance==='function'){const u=new SpeechSynthesisUtterance((voice?name+(m.shout?'! ':', '):'')+m.text),all=ss.getVoices()||[],ger=side==='GER',ru=lk()==='SOV',v=all.filter(x=>(ger?/^de/i:ru?/^ru/i:/^en/i).test(x.lang)),uk=lk()==='UK',pref=v.filter(x=>ger?/DE/i.test(x.lang):ru?/RU/i.test(x.lang):uk?/GB/i.test(x.lang):/US/i.test(x.lang)),V=pref.length?pref:v;
+  if(!V.length&&(ger||ru)&&all.length)throw 0; // never German or Russian in an English voice
   if(V.length){u.voice=V[(m.slot+1)%V.length];u.lang=u.voice.lang}else u.lang=ger?'de-DE':ru?'ru-RU':uk?'en-GB':'en-US';u.pitch=[0.95,0.75,1.0,0.85,0.9][m.slot];u.rate=m.shout?1.3:1.1;u.volume=A.voiceVol('radio');
   let off=0;const duck=on=>{clearTimeout(off);SFX.duck('radio',on&&u.volume>0?0.32:null);if(on)off=setTimeout(()=>duck(false),9000)};u.onstart=()=>duck(true);
   u.onend=u.onerror=()=>{duck(false);if(cur===m)m.end=Math.min(m.end,t+0.05);if(stop)stop()};m.end=t+m.dur*1.8;ss.speak(u);spoke=true}}catch(e){}
@@ -115,8 +123,9 @@ function update(dt){t+=dt;side=A.playerTeam||'US';if(A.era==='vn'&&side==='GER')
   const g=o.bot&&o.bot.target;if(g&&g.alive&&!g._called&&t>6){const P=A.M.points;let bi=null,bd=90;P.forEach((p,k)=>{const d=Math.hypot(p.x-g.pos.x,p.z-g.pos.z);if(d<bd&&k<3){bd=d;bi=k}});
    if(event('contact',o,{veh:A.callouts&&A.callouts.vehName?A.callouts.vehName(g.v.name,lk()==='SOV'?'SOV':side)[0]:g.v.name,point:bi}))g._called=true}});
  const m=mates();if(m.length===1&&A.player.alive===false)event('alone',m[0]);
- if((chatT-=0.5)<=0){chatT=22+Math.random()*25;const calm=m.filter(o=>!(o.bot&&o.bot.target));if(!q.length&&!cur&&calm.length>1){calm.sort(()=>Math.random()-0.5);const c=pick('chat',L[lk()].chat);push(calm[0],'chat',c[0]);q[q.length-1].at=t+0;reply={at:t+4.5,o:calm[1],s:c[1]}}}
- if(reply&&t>reply.at&&!cur){if(reply.o.alive&&!q.some(x=>x.p>1))push(reply.o,'chat',reply.s);reply=null}}
+ if((chatT-=0.5)<=0){chatT=22+Math.random()*25;const calm=m.filter(o=>!(o.bot&&o.bot.target)&&!(A.underFire&&A.underFire(o)));if(!q.length&&!cur&&calm.length>1){calm.sort(()=>Math.random()-0.5);const C=L[lk()].chat,two=(x,y)=>c=>clipOf(x,c[0])&&clipOf(y,c[1]);let y=calm[1];if(rpack()&&!C.some(two(calm[0],y)))y=calm.find(o=>o!==calm[0]&&C.some(two(calm[0],o))); // asker and answer in two different voices
+  if(y){const c=pick('chat',C,two(calm[0],y));push(calm[0],'chat',c[0]);q[q.length-1].at=t+0;reply={at:t+4.5,o:y,s:c[1]}}}}
+ if(reply&&t>reply.at&&!cur){if(reply.o.alive&&!q.some(x=>x.p>1)&&!(A.underFire&&A.underFire(reply.o)))push(reply.o,'chat',reply.s);reply=null}}
 function reset(){q=[];cur=null;reply=null;last={};seen=[];t=0;chatT=18+Math.random()*10;box=document.getElementById('radio');if(box)box.textContent=''}
 A.radio={event,update,reset,lines:L,signs:SIGN,points:POINTS,pointsDe:POINTS_DE,_state:()=>({q,cur,t})};
 })(window.AH);

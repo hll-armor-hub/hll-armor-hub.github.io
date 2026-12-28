@@ -1317,7 +1317,7 @@ GER:{ // German infantry speak German only (bubble and voice: the UI picks a Ger
 // Soviet infantry (Allied side on maps with allies:'SOV'): Red Army riflemen, Russian only (no pack: the phone's ru-RU voice reads them).
 L.SOV={
  idle:["Махорки не найдётся?","Скорей бы кухня приехала.","Мать писала, в деревне всё тихо.","Опять копать. Всю войну копаем.","Ноги промочил. Сапоги текут.","До Берлина ещё топать и топать.",
-  "Сто граммов бы сейчас.","Тише. Фриц слушает.","Политрук опять стихи читать будет.","Товарищ сержант, а когда спать?","Земля тут хорошая. Чернозём.","Каска тяжёлая, зато голова цела.",
+  "Сто граммов бы сейчас.","Политрук опять стихи читать будет.","Товарищ сержант, а когда спать?","Земля тут хорошая. Чернозём.","Каска тяжёлая, зато голова цела.",
   "Вася, не храпи в окопе.","После войны женюсь. Честное слово.","Держись ближе к танку, ребята."],
  boom:["Ложись!","Мина! Ложись!","Артналёт! В укрытие!","Мать честная, близко!","Голову не поднимать!","Ой, мамочки!","Санитар! Сюда!"],
  fire:["Огонь!","Бей фашистов!","Короткими, короткими!","Вон он, в окне! Огонь!","Патроны! Диск давай!","Не жалей патронов!","Гранату! Гранату туда!"],
@@ -1343,13 +1343,13 @@ L.UK={
   "Smells like petrol and good news.","Tank's here! Right, I feel ever so much braver.","Oi, tank! Machine gun in that farmhouse. Do pop round.","Mind my toes, you great tin elephant!",
   "Keep pace with the armour, chaps!","Lucky beggars get seats. Seats!","Cor, look at her go. Lovely bit of kit.","Ey up, tankies are here. About time an' all.~Eh up, tankies are here. About time and all.",
   "Morning, gentlemen! Got the kettle on in there?","Och, follow the big tin can, lads."],
- enemyTank:["Tank! Jerry tank! Off the road!","Where's the PIAT? Where's the PIAT man?","Panzer! That is most definitely a Panzer!","Everyone into the ditch! Any ditch!",
+ enemyTank:["Where's the PIAT? Where's the PIAT man?","Panzer! That is most definitely a Panzer!","Everyone into the ditch! Any ditch!",
   "Enemy armour! Don't try to look brave, just hide!","Crikey, that's a big one.","Tank on the left! No, your other left!","Don't shoot it with your rifle, you'll only annoy it!",
   "Get on the blower, we need anti-tank up here!","Turret's turning our way. Cheerio!","Gordon Bennett, that's a Tiger!","Blimey, he's got a gun the size of a drainpipe!",
   "Bloody hell, it's coming this way!~Bluddy hell, it's coming this way!","Leg it, lads! Leg it!"],
  boom:["Blimey! That turret's gone to the moon!","Did you see that? Tell me you saw that!","Jolly good shot, whoever that was!","Cor, there goes his hat!",
-  "That's going to leave a mark.","Felt that one in my fillings.","Scratch one Jerry tank! Drinks on me!","Nobody's driving that one home.","Fireworks! And it's not even Guy Fawkes.","Well, that's rather done for, isn't it?",
-  "Chip chip cheerio, Jerry!","Bob's your uncle, he's brewed up!","Lovely! Absolutely lovely!","Strewth, I felt that in my boots!"],
+  "That's going to leave a mark.","Felt that one in my fillings.","Nobody's driving that one home.","Fireworks! And it's not even Guy Fawkes.","Well, that's rather done for, isn't it?",
+  "Bob's your uncle, he's brewed up!","Lovely! Absolutely lovely!","Strewth, I felt that in my boots!"],
  fire:["They're shooting at us! How rude!","Down! Get down!","Medic! Oh, never mind, I'm all right.","Return fire, chaps!","Contact front! Which way's front? That way!",
   "That one went right past my ear!","Hit the deck! The deck hit back!","Spandau! Keep low and crawl!","Who's shooting? Somebody find him!","Steady on, that was close!",
   "Bren gun, give 'em a squirt!~Bren gun, give them a squirt!","Cheeky blighters are in the hedge!","Keep your heads down, lads, you only get one!","Rapid fire! Show 'em the mad minute!~Rapid fire! Show them the mad minute!"],
@@ -1359,7 +1359,7 @@ L.UK={
  cap:["Objective taken! Somebody put the kettle on!","That's how it's done in Yorkshire!","Hold it, lads, they'll want it back.","Union Jack's up! Well, imagine one.","Dig in! This mud is ours now.",
   "Got it! Nobody touch anything, could be booby-trapped.","Secure! Mostly. Probably.","Good work, chaps. Don't get comfortable.","Bren gun over there, they'll be back.","Another village I can't pronounce.",
   "Tally-ho! Jolly good show!","Bob's your uncle, it's ours!","Right then, lads. Tea break. Five minutes.","Rule Britannia, and pass the biscuits!"],
- mount:["Mind if we hitch a ride?","Taxi! Hold on, tankies!","Room on the back? Splendid, I'll take the warm bit.","Free ride! Best day in Holland so far.","Shove over, Jock, it's my turn.",
+ mount:["Mind if we hitch a ride?","Taxi! Hold on, tankies!","Room on the back? Splendid, I'll take the warm bit.","Free ride! Best day in Holland so far.",
   "My feet thank you, gentlemen.","Climbing aboard! Don't hit the throttle yet!","Engine deck's lovely and warm. I may never leave.","Gee up, iron horse!","Two to Arnhem, please.",
   "Cor, first class travel this is!","Ta very much, driver. Mind the bumps.","Any chance of a cuppa up here?"],
  hop:["Contact! Everybody off!","Off the tank, off the tank!","That's our stop! Go go go!","Debus! Spread out!","Thanks for the lift! Now we earn our pay!","Getting off before the noisy bit!",
@@ -1427,7 +1427,7 @@ Object.assign(LV.US,{
   "Somebody get a dust-off in here!","I can't stop it! I can't stop the bleeding!","Don't you die on me! Don't you fucking die!","Talk to me, buddy. Talk to me."],
  vomit:["I'm gonna be sick... oh God...","Don't look at it. Don't look at it.","I can't... I can't breathe...","That smell... Jesus, that smell."],
  ambush:["They came out of the ground! The ground!","Tunnel! Spider hole behind us!","Ambush! Ambush! Left side!","Where'd they come from?! There was nobody there!",
-  "They're popping up behind the dyke!","Frag the hole! Somebody frag that hole!","They were under us the whole time!","Contact rear! They're behind us!"],
+  "They're popping up behind the paddy wall!","Frag the hole! Somebody frag that hole!","They were under us the whole time!","Contact rear! They're behind us!"],
  civ:["Cease fire! Cease fire! Those are civilians!","What the hell did you just do?!","Those were farmers, man! Just farmers!","Stop! Stop the gun! There's kids out there!",
   "Jesus Christ, what's wrong with you?!","That's murder! You hear me? That's murder!","I'm not doing this. I'm not doing this shit.","Somebody stop that tank!",
   "Oh God... that was a woman. That was an old woman.","Check your fire! God damn it, check your fire!"],
@@ -1444,23 +1444,30 @@ A.setChatEra=function(era){const e=era==='vn'?'vn':'ww2';CUR=e==='vn'?LV:L;A.cha
 function draw(team,kind){if(team==='US'&&CUR===LV&&A.allies==='AUS'&&A.ausLine)return A.ausLine(kind) // Australian lines (anzac.js)
  if(team==='US'&&CUR===L&&(A.allies==='UK'||A.allies==='SOV'))team=A.allies; // British / Soviet infantry on allies:'UK' / 'SOV' maps
  if(team==='GER'&&CUR===L&&A.axis==='JPN'&&L.JPN)team='JPN'; // Japanese infantry (japan.js)
- const k=team+kind;let src=CUR[team][kind]||CUR[team].idle,d=decks[k];if(A.pacLines)src=A.pacLines(team,kind,src);
+ const k=team+kind;let src=CUR[team][kind]||CUR[team].idle,d=decks[k];if(kind==='panic'&&team==='US'&&CUR===LV&&vnPanic().length)src=vnP; // American panic in Vietnam: the recorded WW2 takes that fit
+ if(A.pacLines)src=A.pacLines(team,kind,src);
  if(!d||!d.length){d=decks[k]=src.slice();for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
   if(d.length>1&&d[d.length-1]===lastLine[k]){const j=Math.floor(Math.random()*(d.length-1));[d[d.length-1],d[j]]=[d[j],d[d.length-1]]}} // no repeat across a reshuffle
  const line=d.pop();lastLine[k]=line;return line}
 let cd=A.rand(10,18),ecd=0,lastSpk=null;A.chatStats={lines:0,byKind:{}};
-A.resetChatter=function(){cd=A.rand(10,18);ecd=0;lastSpk=null};
+A.resetChatter=function(){dng.length=0;cd=A.rand(10,18);ecd=0;lastSpk=null};
+// under fire: in a firefight (soldiers), or something burst close by in the last seconds. Works for soldiers and tanks
+const dng=[];let bw=false;const CALMK={idle:1,mount:1,cap:1,friendTank:1};
+A.underFire=function(o){if(!o)return false;if(!o.v&&o.engT>0)return true;const p=o.pos||o,T=A.time;for(const d of dng)if(T-d.t<(o.v?8:6)&&T>=d.t&&Math.hypot(d.x-p.x,d.z-p.z)<(d.big?25:12))return true;return false};
+function hookBurst(){if(bw||!A.burst)return;bw=true;const b0=A.burst;A.burst=function(k,x,y,z){if(k!=='muzzle'&&k!=='ping'&&k!=='puff'){dng.push({x,z,t:A.time,big:k==='he'||k==='kill'});if(dng.length>40)dng.shift()}return b0.apply(this,arguments)}}
+let vnP=null;const vnPanic=()=>vnP=vnP||(L.US.panic||[]).filter(x=>!/hedge|quiet sector/i.test(x));
 // speak one line; ev=true for event lines (their own cooldown, may cut into the ambient timer)
 A.say=function(s,kind,ev){if(!s||!s.alive||s===lastSpk)return false;if(ev?ecd>0:cd>0)return false;const P=A.camPos;if(!P)return false;const d=Math.hypot(s.x-P.x,s.z-P.z);if(d>75)return false;
+ if(CALMK[kind]&&A.underFire(s))kind=Math.random()<0.6?'panic':'fire'; // no calm chat from a man being shot at
  let line=draw(s.team,kind);if(!line)return false;{const i=line.indexOf('~');s.sayTxt=i>=0?line.slice(i+1):null;if(i>=0)line=line.slice(0,i)}lastSpk=s;s.sayT=3.4;if(ev){ecd=kind==='panic'?A.rand(4,6.5):A.rand(7,9);cd=Math.max(cd,A.rand(8,12))}else{cd=A.rand(18,35);ecd=Math.max(ecd,4)}
  A.chatStats.lines++;A.chatStats.byKind[kind]=(A.chatStats.byKind[kind]||0)+1;if(A.onChatter)A.onChatter(s,line,d);return true};
 A.sayForce=function(s,kind){ecd=0;if(lastSpk===s)lastSpk=null;return A.say(s,kind,true)};
 A.chatterEvent=function(kind,x,z){if(ecd>0)return;let best=null,bd=60;for(const s of A.inf){if(!s.alive||s===lastSpk)continue;const d=Math.hypot(s.x-x,s.z-z);if(d<bd){bd=d;best=s}}if(best)A.say(best,kind,true)};
-let pT=0;A.updateChatter=function(dt){cd-=dt;ecd-=dt;pT-=dt;for(const s of A.inf)if(s.sayT>0)s.sayT-=dt;
- if(pT<=0){pT=0.7;if(ecd<=0&&A.camPos){const P=A.camPos,F=A.inf.filter(s=>s.alive&&s!==lastSpk&&s.hold>0&&Math.hypot(s.x-P.x,s.z-P.z)<65);if(F.length&&Math.random()<0.6)A.say(F[Math.floor(Math.random()*F.length)],'panic',true)}} // men in a firefight lose it, often
+let pT=0;A.updateChatter=function(dt){hookBurst();cd-=dt;ecd-=dt;pT-=dt;for(const s of A.inf)if(s.sayT>0)s.sayT-=dt;
+ if(pT<=0){pT=0.7;if(ecd<=0&&A.camPos){const P=A.camPos,F=A.inf.filter(s=>s.alive&&s!==lastSpk&&Math.hypot(s.x-P.x,s.z-P.z)<65&&A.underFire(s));if(F.length&&Math.random()<0.6)A.say(F[Math.floor(Math.random()*F.length)],'panic',true)}} // men in a firefight lose it, often
  if(cd>0||!A.camPos)return;
  const P=A.camPos;const near=A.inf.filter(s=>s.alive&&s!==lastSpk&&Math.hypot(s.x-P.x,s.z-P.z)<75);if(!near.length){cd=2;return}const s=near[Math.floor(Math.random()*near.length)];
  let kind='idle';for(const t of A.tanks){if(!t.alive)continue;const d=Math.hypot(t.pos.x-s.x,t.pos.z-s.z);if(d<35){kind=t.team===s.team?'friendTank':'enemyTank';if(kind==='enemyTank')break}}
  if(kind==='friendTank'&&Math.random()<0.5)kind='idle'; // don't comment on every passing tank
- if(s.hold>0&&Math.random()<0.5)kind='fire';if(!A.say(s,kind))cd=2};
+ if(A.underFire(s)&&kind!=='enemyTank')kind=Math.random()<0.5?'fire':'panic';if(!A.say(s,kind))cd=2};
 })(window.AH);

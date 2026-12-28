@@ -46,6 +46,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 #hold{position:fixed;top:92px;left:50%;transform:translateX(-50%);padding:3px 12px;white-space:nowrap;font-weight:700;font-size:16px;color:#fff;background:#9c2f25;border-radius:3px;z-index:3}
 #hold.good{background:#2f5f9e}#hold.hide{display:none}
 #clock{position:fixed;top:46px;left:50%;transform:translateX(-50%);font:22px VT323,monospace;text-shadow:0 1px 0 #000}
+#tickets{position:fixed;top:45px;left:50%;transform:translateX(-50%);width:184px;display:flex;justify-content:space-between}
+.tk{width:58px;text-align:center;text-shadow:0 1px 0 #000,0 0 4px #000;color:#a9c8ff}.tk.ger{color:#ffa79b}.tk b{display:block;font:700 28px/26px VT323,monospace;position:relative}
+.tk i{display:block;height:6px;margin-top:1px;background:rgba(20,20,15,.7);border:1px solid rgba(216,210,187,.7)}.tk u{display:block;height:100%;background:#5b8fd8;margin-left:0}.tk.ger u{background:#d8574a}.tk:last-child u{margin-left:auto}
+.tk.drain b::after{content:'\25BC';font-size:11px;line-height:26px;position:absolute;right:-9px;top:0;animation:tkd 1s steps(2) infinite}.tk.drain:first-child b::after{right:auto;left:-9px}.tk.low b{color:#ffd84a}@keyframes tkd{50%{opacity:.15}}
+body.touch #tickets{top:9px;width:220px}body.touch .tk{width:36px}body.touch .tk b{font-size:24px}body.touch .tk.drain b::after{display:none}body.touch .tk.drain i{animation:tkd 1s steps(2) infinite}body.touch #feed{max-width:calc(50vw - 122px)}
+@media (max-width:900px){body:not(.touch) #cfg,body:not(.touch) #fs{width:78px;padding:3px 2px;font-size:13px;line-height:1.05;white-space:normal}} /* small window: the buttons stay clear of the ticket counters */
 #feed{position:fixed;top:8px;left:10px;max-width:calc(50vw - 92px);font:17px/1.15 VT323,monospace;text-shadow:0 1px 0 #000,0 0 3px #000}#feed div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(0,0,0,.32);padding:0 5px;margin-bottom:2px;border-radius:2px;width:fit-content;max-width:100%}#feed .us{color:#9cc0ff}#feed .ger{color:#ff9b8f}
 #mini{position:fixed;top:8px;right:8px;width:min(34vh,210px);height:min(34vh,210px);border:2px solid #2a271f;background:#d8cfb0;image-rendering:pixelated}
 #panel{position:fixed;left:10px;bottom:10px;width:230px;background:rgba(18,18,12,.62);padding:8px 10px;border-radius:4px;font:16px VT323,monospace}
@@ -222,7 +228,7 @@ body.touch #fps{display:none}
 .sstamp{position:absolute;right:5%;top:8%;transform:rotate(12deg);border:3px solid currentColor;padding:1px 8px;font:700 clamp(12px,3vh,18px) 'Courier New',monospace;letter-spacing:.14em;opacity:.7;mix-blend-mode:multiply}
 @media (max-width:560px){.debrief{grid-template-columns:1fr}}
 /* shooting range */
-body.range #pts,body.range #clock,body.range #feed,body.range #radio,body.range.touch #panel,body.range #pts2{display:none}
+body.range #pts,body.range #clock,body.range #tickets,body.range #feed,body.range #radio,body.range.touch #panel,body.range #pts2{display:none}
 #tRange b{white-space:nowrap;font-size:clamp(15px,4.2vh,24px);letter-spacing:.05em}
 #rcard{position:fixed;left:10px;top:10px;z-index:5;width:min(290px,23vw);background:rgba(18,18,12,.78);border-radius:4px;padding:8px 10px;font:17px/1.15 VT323,monospace;color:#efe8cd}
 body.range #rpBtn{left:auto;right:10px;top:232px}
@@ -291,7 +297,7 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
 <div id="touchzone"></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="hudwrap" class="hide">
- <div id="pts"></div><div id="clock" class="px"></div><div id="hold" class="hide" role="status"></div><div id="feed"></div>
+ <div id="pts"></div><div id="tickets"></div><div id="clock" class="px"></div><div id="hold" class="hide" role="status"></div><div id="feed"></div>
  <canvas id="mini"></canvas>
  <div id="radio" aria-live="polite"></div>
  <div id="rcard" class="hide"><canvas id="rshot" class="hide" width="540" height="270" aria-label="Close-up of the hit"></canvas><div id="rinfo" aria-live="polite"></div><div class="rbt"><button id="rOpen">Change tanks</button><button id="rNew">New target</button></div><div class="rbt"><button id="rMenu">Main menu (Esc)</button></div></div>
@@ -362,7 +368,7 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
 <div id="howto" class="screen hide"><div class="grain"></div><div class="vign"></div><div class="sheet">
  <div class="shead"><button class="back" data-back="1">‹ BACK</button><h2 class="stencil">How to play</h2></div>
  <div class="hgrid">
-  <div class="dossier"><b>The job</b>Five tanks a side. Nobody holds a base at the start: take A, B and C from your side across. Hold more when time runs out, or hold all three for 2 minutes. Park at a base you hold to restock shells. Kills and captures earn tank points for heavies and SPAs.</div>
+  <div class="dossier"><b>The job</b>Five tanks a side. Nobody holds a base at the start: take A, B and C from your side across. Each side has tickets, shown beside the clock. Holding more points than the enemy drains theirs, and every man, tank or helicopter lost costs its side more. Win by emptying their tickets, by having more when time runs out, or by holding all three points for 2 minutes. Park at a base you hold to restock shells. Kills and captures earn tank points for heavies and SPAs.</div>
 
     <div class="dossier"><b>PC</b><br>W A S D drive · mouse aims (click to lock the mouse) · left click or Space fires · hold middle mouse or G for the MG · Shift or right click: gunner sight on, again for off · Z or wheel: 3 zoom levels · 1 AP, 2 HE · H repair · V smoke · M map · Q commander out of the hatch and back in · O sound and controls. Every key can be changed in Settings.</div>
     <div class="dossier"><b>On foot</b><br>Pick it at Deployment or after you are knocked out, then spawn behind the lines or on a point your side holds. W A S D move · Shift sprint · C crouch, or slide while sprinting · Space jump · hold right click to aim · left click fires (hold it for automatic guns) or sets the satchel · R reload · 1 gun, 2 launcher, 3 satchel, or the wheel · F drive a jeep, climb into a friendly tank, get out, or take a satchel back. In a tank, F climbs out (J in an SPA) and your crew holds the spot until you return · G tells your squad to hold or follow. Health comes back out of the fire. Rockets and ammunition refill on a point you hold.</div>
@@ -412,16 +418,18 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
 <script src="maps/manifest.js?v=f449ae49"></script>
 <script src="maps.js?v=069cf59a"></script>
 <script src="maploader.js?v=35777a24"></script>
-<script src="data.js?v=babec1df"></script>
+<script src="data.js?v=d29b2f02"></script>
 <script src="sounds.js?v=6950293f"></script>
 <script src="sndpack.js?v=a8eb685a"></script>
 <script src="audio.js?v=6f2c5f1e"></script>
 <script src="snd/shell.js?v=56c374d9"></script>
 <script src="snd/scream.js?v=64c82672"></script>
-<script src="world.js?v=22dd87ab"></script>
+<script src="world.js?v=dec9b208"></script>
+<script src="retro.js?v=f101f9ae"></script>
 <script src="models.js?v=0cac42f5"></script>
-<script src="units.js?v=ebfc01ae"></script>
-<script src="iwo.js?v=b64fd96e"></script>
+<script src="units.js?v=f6f90115"></script>
+<script src="tickets.js?v=0483de99"></script>
+<script src="iwo.js?v=5cc9100c"></script>
 <script src="gore.js?v=fcc362d9"></script>
 <script src="tracers.js?v=07b0cc26"></script>
 <script src="commander.js?v=55b62a8b"></script>
@@ -452,9 +460,9 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
 <script src="heli-paint.js?v=530b30a7"></script>
 <script src="range.js?v=6b424c18"></script>
 <script src="ac130.js?v=9edeb3bc"></script>
-<script src="ui.js?v=47aa6dcd"></script>
-<script src="resume.js?v=fdb403af"></script>
+<script src="ui.js?v=31f52a66"></script>
+<script src="resume.js?v=7be4e80d"></script>
 <script>window.AH_INVITE_URL="https://armorhub-invites.tiny-breeze-5321.workers.dev"</script>
-<script src="net.js?v=52eec221"></script>
+<script src="net.js?v=0429c30a"></script>
 </body>
 </html>

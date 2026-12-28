@@ -192,7 +192,7 @@ function dropTable(k){const out=[];let x=0,y=0,vx=k.mv,vy=0,n=0;const R=[50,100,
 // ---------- models: everything from simple shapes, at real sizes in metres ----------
 const mats={},mat=(c,b)=>mats[c+(b?'b':'')]||(mats[c+(b?'b':'')]=b?new T.MeshBasicMaterial({color:c}):new T.MeshLambertMaterial({color:c}));
 function tube(g,r0,r1,l,x,y,z,c,open){const m=new T.Mesh(new T.CylinderGeometry(r1,r0,l,18,1,!!open),mat(c));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);if(open)m.material=Object.assign(mat(c).clone(),{side:T.DoubleSide});g.add(m);return m} // r0 at the back (+z), r1 at the front
-function box(g,w,h,l,x,y,z,c,rx,ry,rz){const m=new T.Mesh(new T.BoxGeometry(w,h,l),mat(c));m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);g.add(m);return m}
+function box(g,w,h,l,x,y,z,c,rx,ry,rz){const m=new T.Mesh(A.ps?A.ps.block(w,h,l):new T.BoxGeometry(w,h,l),mat(c));m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);g.add(m);return m}
 function arm(g,x,y,z,ex,ey,ez,c){const o=new T.Group(),a=new V3(x,y,z),b=new V3(ex,ey,ez),l=a.distanceTo(b),q=new T.Quaternion().setFromUnitVectors(new V3(0,0,1),b.clone().sub(a).normalize());
  const s=new T.Mesh(new T.CylinderGeometry(0.052,0.04,l,10),mat(c));s.rotation.x=Math.PI/2;s.position.z=l/2+0.04;const cuff=new T.Mesh(new T.CylinderGeometry(0.046,0.046,0.05,10),mat(c));cuff.rotation.x=Math.PI/2;cuff.position.z=0.07;const f=new T.Group();f.add(s,cuff);f.quaternion.copy(q);o.add(f);
  const sk=0xb98a68;box(o,0.075,0.05,0.085,0,0,0,sk);for(let i=0;i<4;i++)box(o,0.017,0.034,0.05,-0.028+i*0.0188,0.022,-0.052,i%2?0xb08060:sk,0.55);box(o,0.02,0.05,0.026,x>0?-0.044:0.044,0.018,-0.01,sk,0,0,x>0?0.4:-0.4);o.position.copy(a);g.add(o);return o}

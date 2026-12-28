@@ -509,7 +509,7 @@ function infMesh(team){if(A.HEADLESS)return null;const uk=isUK(team),sv=isSOV(te
   else{add(0.34,0.15,0.36,0,1.74,0,0x4c5550);add(0.46,0.05,0.48,0,1.64,0.02,0x4c5550);add(0.06,0.12,0.4,-0.22,1.62,0,0x4c5550);add(0.06,0.12,0.4,0.22,1.62,0,0x4c5550);add(0.14,0.38,0.1,0.18,1.0,-0.2,0x3a3a30)}
   if(!vn&&!sv)add(0.06,0.07,1.1,0.26,1.12,0.3,0x3a2c20);
   const merged=mergeGeos(parts);infGeo[ek]=merged}
- const m=new T.Mesh(infGeo[ek],A.mat(0xffffff,{vc:1}));m.scale.setScalar(1.1);A.scene.add(m);return m}
+ const ps=!!A.ps,m=new T.Mesh(ps?A.ps.stand(infGeo[ek]):infGeo[ek],A.mat(0xffffff,ps?{vc:1,man:1}:{vc:1}));m.scale.setScalar(1.1);A.scene.add(m);return m}
 function mergeGeos(gs){let n=0;gs.forEach(g=>{g=g.toNonIndexed?g:g;n+=g.toNonIndexed().attributes.position.count});const pos=new Float32Array(n*3),col=new Float32Array(n*3),nor=new Float32Array(n*3);let o=0;
  gs.forEach(g0=>{const g=g0.toNonIndexed();g.computeVertexNormals();pos.set(g.attributes.position.array,o*3);col.set(g.attributes.color.array,o*3);nor.set(g.attributes.normal.array,o*3);o+=g.attributes.position.count});
  const r=new T.BufferGeometry();r.setAttribute('position',new T.BufferAttribute(pos,3));r.setAttribute('color',new T.BufferAttribute(col,3));r.setAttribute('normal',new T.BufferAttribute(nor,3));return r}
@@ -623,12 +623,12 @@ else if(crew&&sv){cbox(hd,0.3,0.15,0.33,0,0.89,0,0x2b2720);for(const x of[-0.08,
  for(const x of[-0.092,0.092])cbox(hole,0.02,0.21,0.31,x,0.37,0,0x4a0d09);for(const y of[0.275,0.465])cbox(hole,0.19,0.02,0.31,0,y,0,0x4a0d09);
  const hg=mergeGeos(hd);hg.translate(0,-0.76,0);
  PGEO[k]={hd:hg,hole:mergeGeos(hole),tor:mergeGeos(tor),arm:mergeGeos(arm),leg:mergeGeos(lg),mg:mg.length?mergeGeos(mg):null};return PGEO[k]}
-function poseMesh(team,kind){if(A.HEADLESS)return null;const pk=(isVN()?'vn':'')+natKey(team)+(!isVN()&&isDesert()?'D':'')+kind;const pl=POOL[pk]||(POOL[pk]=[]);let m=pl.pop();
- if(!m){const G=poseGeo(team,kind),mat=A.mat(0xffffff,{vc:1});m=new T.Group();m.rotation.order='YXZ';m.userData.pool=pk;
+function poseMesh(team,kind){if(A.HEADLESS)return null;const pk=(isVN()?'vn':'')+natKey(team)+(!isVN()&&isDesert()?'D':'')+kind+(A.ps?'R':'');const pl=POOL[pk]||(POOL[pk]=[]);let m=pl.pop();
+ if(!m){const ps=!!A.ps,G=ps?A.ps.pose(poseGeo(team,kind)):poseGeo(team,kind),mat=A.mat(0xffffff,ps?{vc:1,man:1}:{vc:1});m=new T.Group();m.rotation.order='YXZ';m.userData.pool=pk;
   const hips=new T.Group();hips.position.y=0.82;m.add(hips);m.tor=new T.Mesh(G.tor,mat);hips.add(m.tor);m.head=new T.Mesh(G.hd,mat);m.head.position.y=0.76;hips.add(m.head);m.geo=G;
   const arms=[-0.33,0.33].map(x=>{const a=new T.Group();a.position.set(x,0.56,0.04);a.add(new T.Mesh(G.arm,mat));hips.add(a);return a});
   const legs=[-0.12,0.12].map(x=>{const l=new T.Group();l.position.set(x,0.82,0);l.add(new T.Mesh(G.leg,mat));m.add(l);return l});
-  m.hips=hips;m.arms=arms;m.legs=legs;if(G.mg){const g=new T.Mesh(G.mg,mat);g.position.set(0.05,0.8,0.6);g.visible=false;m.add(g);m.gun=g}m.scale.setScalar(1.1);
+  m.hips=hips;m.arms=arms;m.legs=legs;if(G.mg){const g=new T.Mesh(G.mg,ps?A.mat(0xffffff,{vc:1}):mat);g.position.set(0.05,0.8,0.6);g.visible=false;m.add(g);m.gun=g}m.scale.setScalar(1.1);
   if(A.shadows)m.traverse(o=>{if(o.isMesh)o.castShadow=true})}
  if(A.mendBody)A.mendBody(m);m.visible=true;m.scale.setScalar(1.1);m.rotation.set(0,0,0);m.position.set(0,0,0);setPose(m,0.82,0,0,0,0,0);if(m.gun)m.gun.visible=false;return m}
 A.poseMesh=poseMesh;A.freeMesh=m=>freeMesh(m);A.setPose=(...a)=>setPose(...a);
@@ -1057,7 +1057,8 @@ A.startMatch=function(mapKey,team,vehKey,scene){A.era=A.era==='vn'?'vn':'ww2';
  if(!A.range&&A.era==='ww2'&&!window.vehFits(vehKey,A.axis))vehKey=A.eraDefault(team); // Japanese tanks and the Marines' Shermans only on Iwo Jima, and nothing else there
  if(A.setChatEra)A.setChatEra(A.era);
  A.flying=[];A.crew=[];if(A.resetChatter)A.resetChatter();A.crewQ=[];A.smokes=[];A.playerTeam=team;A.myPoints=0;A.bank={US:0,GER:0};A.tanks=[];A.shells=[];A.inf=[];A.feed=[];A.time=0;A.score={US:0,GER:0};A.ended=null;A.hold=null;
- A.M=A.buildMap(mapKey,scene);A.resetTracks();A.M.a_side=window.MAPS[mapKey].a_side||'us';A.vegIndex();A.initPoints();
+ A.M=A.buildMap(mapKey,scene);for(const[k,q]of[['US','start_us'],['GER','start_ger']]){const s=window.MAPS[mapKey][q];if(s)A.M.hq[k]=[s[0]-A.HALF,s[1]-A.HALF]} // a start moved for balance, after the houses are placed
+ A.resetTracks();A.M.a_side=window.MAPS[mapKey].a_side||'us';A.vegIndex();A.initPoints();
  const enemy=team==='US'?'GER':'US';
  A.player=A.footStart&&!A.range?A.footStart(team):A.spawnTank(vehKey,team,true,0); // footStart: set by ui.js when the player starts on foot
  if(A.range){A.rangeSetup();A.timeLeft=1e9;return}
@@ -1083,8 +1084,8 @@ A.step=function(dt){if(A.ended)return;A.time+=dt;A.timeLeft-=dt;
  const P=A.M.points;const own=tm=>P.filter(p=>p.owner===tm).length;
  const all=own('US')===3?'US':own('GER')===3?'GER':null; // A.hold: the side holding all three and the seconds left until that wins
  if(!all)A.hold=null;else{if(!A.hold||A.hold.team!==all)A.hold={team:all,left:window.PH.holdAll};A.hold.left-=dt}
- if(A.hold&&A.hold.left<=0)A.ended={win:all,why:'held every point'};
- else if(A.timeLeft<=0){const u=own('US'),g=own('GER');A.ended={win:u>g?'US':g>u?'GER':'draw',why:'time ran out'}}
+ A.ticketStep(dt); // tickets.js
+ if(A.hold&&A.hold.left<=0)A.ended={win:all,why:'held every point'};else A.ended=A.ticketWin();
  if(A.ended&&A.onEnd)A.onEnd(A.ended)};
 // ---------- Vietnam life (A.era==='vn' only; team 'GER' is the NVA): villagers in the hamlets and paddies, tunnel ambushes, booby traps,
 // and how the US squad takes it. Everything is capped and pooled; anything graphic goes through gore.js and its two Settings switches.

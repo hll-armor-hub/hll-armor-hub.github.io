@@ -98,8 +98,8 @@ S.drawMore=function(c,W,H,cam){if(this.rng)return;const x=W/2,y=H/2;
 
 // ---------- soldiers close to you get legs that walk; from a tank nobody could tell ----------
 const cut=new Map();
-function split(g){let q=cut.get(g);if(q)return q;const n=g.attributes.position.count,body=new T.BufferGeometry();for(const k of['position','normal','color'])body.setAttribute(k,g.attributes[k]);body.setDrawRange(72,n-72);
- const leg=i=>{const b=new T.BufferGeometry();for(const k of['position','normal','color'])b.setAttribute(k,new T.BufferAttribute(g.attributes[k].array.slice(i*108,i*108+108),3));b.translate(i?-0.12:0.12,-0.82,0);return b};
+function split(g){let q=cut.get(g);if(q)return q;const n=g.attributes.position.count,lv=g.userData.leg||36,KS=g.attributes.aT?['position','normal','color','aT']:['position','normal','color'],body=new T.BufferGeometry();for(const k of KS)body.setAttribute(k,g.attributes[k]);body.setDrawRange(lv*2,n-lv*2);
+ const leg=i=>{const b=new T.BufferGeometry();for(const k of KS)b.setAttribute(k,new T.BufferAttribute(g.attributes[k].array.slice(i*lv*3,(i+1)*lv*3),3));b.translate(i?-0.12:0.12,-0.82,0);return b};
  q={body,l:leg(0),r:leg(1)};cut.set(g,q);return q}
 function legsOn(s){const g=s.mesh.geometry,q=split(g);s.legG=g;s.mesh.geometry=q.body;s.legs=[0,1].map(i=>{const m=new T.Mesh(i?q.r:q.l,s.mesh.material);m.position.set(i?0.12:-0.12,0.82,0);s.mesh.add(m);return m});s.lx=s.x;s.lz=s.z;s.lph=Math.random()*6}
 function legsOff(s){if(!s.legs)return;for(const m of s.legs)s.mesh.remove(m);s.mesh.geometry=s.legG;s.legs=null}
@@ -109,7 +109,7 @@ A.footSeat=(s,on)=>{if(!s.mesh||!s.mesh.isMesh)return;if(on&&!s.legs)legsOn(s);i
 {const u0=A.updateInf;let lateT=0;A.updateInf=function(dt){u0(dt);if(A.HEADLESS)return;const me=A.player&&A.player.foot&&!A.range?A.player:null;
  // men left far behind the fight, and out of your sight, join it again as fresh reinforcements
  if(me&&(lateT-=dt)<=0){lateT=0.6;const g=A.footGoal()||front(me.team);for(const s of A.inf){if(!s.alive||s.ride||s.sq||s.engT>0||hyp(s.x-g.x,s.z-g.z)<240||hyp(s.x-me.pos.x,s.z-me.pos.z)<240)continue;const at=A.footFront(s.team);if(!at)continue;const q=open(at[0],at[1],0,22);if(hyp(q[0]-me.pos.x,q[1]-me.pos.z)<(s.team===me.team?35:105))continue;s.x=q[0];s.z=q[1];s.y=A.H(s.x,s.z);s.goal=s.wp=s.cov=s.ck=s.ft=null;s.trail=[];s.burst=0;s.shootT=A.rand(1,3);break}}
- for(const s of A.inf){if(!s.alive||!s.mesh||!s.mesh.isMesh||s.car)continue;const near=me&&!s.ride&&hyp(s.x-me.pos.x,s.z-me.pos.z)<(s.legs?95:85);if(!near){legsOff(s);continue}if(!s.legs)legsOn(s);
+ for(const s of A.inf){if(!s.alive||!s.mesh||!s.mesh.isMesh||s.car)continue;const ep=me?me.pos:A.ps&&A.ps.on&&A.camPos,near=ep&&!s.ride&&hyp(s.x-ep.x,s.z-ep.z)<(s.legs?95:85);if(!near){legsOff(s);continue}if(!s.legs)legsOn(s);
   const v=dt>0?Math.min(6,hyp(s.x-s.lx,s.z-s.lz)/dt):0;s.lx=s.x;s.lz=s.z;s.lv=(s.lv||0)+(v-(s.lv||0))*Math.min(1,dt*10);s.lph+=s.lv*dt*2;const st=s.engT>0&&!s.cov?s.stance:0,a=Math.sin(s.lph)*0.75*Math.min(1,s.lv/3.5);
   if(st===1){s.mesh.scale.setScalar(1.1);s.mesh.position.y=s.y-0.44;s.legs[0].rotation.x=-1.35;s.legs[1].rotation.x=1.15}else if(st===2){s.legs[0].rotation.x=s.legs[1].rotation.x=0}else{s.legs[0].rotation.x=a;s.legs[1].rotation.x=-a}}}}
 })(window.AH);

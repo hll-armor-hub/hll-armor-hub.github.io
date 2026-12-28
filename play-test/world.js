@@ -9,23 +9,42 @@ let seed=1;A.srand=s=>{seed=s>>>0||1};A.sr=()=>{seed^=seed<<13;seed>>>=0;seed^=s
 A.SIZE=1240;const HALF=620;A.HALF=HALF;
 // ---------- PS1 look: vertex snapping + 15-bit ordered dither on Lambert materials ----------
 A.snap={value:new T.Vector2(160,90)};A.retro={value:1};A.real={value:0};A.shadows=false;
+// Retro (retro.js fills these in). psx: x texture strength, y texture warp. psNear: x, y metres where the big and the half blocks end, z = their size ratio
+A.psx={value:new T.Vector2(0,0)};A.psTex={value:null};A.psMan0={value:null};A.psLeaf={value:null};A.psCell={value:64};A.psNear={value:new T.Vector3(0,0,1)};
+const PSV='uniform vec3 uNear;\nvarying vec4 vAf;\nvarying vec3 vOb;\n',PSF='uniform vec2 uPs;\nuniform sampler2D uPage;\nvarying vec4 vAf;\nvarying vec3 vOb;\n';
+// Textures: planar on the object itself, picked by which way a face looks and its colour. The warp is the real one (no division by depth), but never more than 0.6 m.
+// Where a texel gets smaller than a pixel the texture fades out, so far things stay clean shapes instead of flickering dots
+// leaves: the ragged card up close, its plain outline where a leaf gets smaller than a pixel
+const LEAF='float lc=floor(vL.z+0.5);if(lc>-0.5){vec2 lu=clamp(vL.xy,0.02,0.98),lf=fwidth(vL.xy)*uCell;vec4 ls=texture2D(uLeaf,(vec2(mod(lc,4.0),floor(lc/4.0))+lu)/vec2(4.0,2.0));float lk=smoothstep(0.9,2.2,min(lf.x,lf.y));if(mix(ls.a,ls.b,lk)<0.5)discard;diffuseColor.rgb=mix(diffuseColor.rgb*(0.45+1.15*mix(ls.r,0.42+0.2*vL.y,lk)),vec3(0.80,0.84,0.87),mix(ls.g*step(0.5,ls.a),0.3*step(2.5,lc)*step(lc,3.5),lk));}\n';
+const PSTEX=k=>k==='leaf'?'':`if(${k==='man'?'(uPs.x>0.0||uReal>0.5)':'uPs.x>0.0'}&&gl_FragCoord.w>0.0085){vec3 fn=cross(dFdx(vOb),dFdy(vOb));fn/=max(length(fn),1e-9);vec3 an=abs(fn);vec3 wd=vAf.xyz/max(vAf.w,1e-4)-vOb;wd*=uPs.y*min(1.0,${k==='man'||k==='hand'?'0.02':k==='tank'?'0.12':'0.6'}/max(length(wd),1e-4));vec3 pp=vOb+wd;
+${k==='man'?` bool sd=an.x>max(an.y,an.z);vec2 tc=sd?vec2(pp.z,pp.y):vec2(pp.x,pp.y);float pg=sd?2.0:fn.z>=0.0?0.0:1.0;vec2 fw=fwidth(vOb.xy+vOb.zz)*64.0;float sh=1.0-smoothstep(1.2,3.2,max(fw.x,fw.y));
+ if(sh>0.0){vec2 qt=vec2(clamp(tc.x+0.5,0.01,0.98),clamp(tc.y,0.01,1.98))*64.0;if(uReal<0.5)qt=floor(qt)+0.5;vec2 q=(qt+vec2(pg*64.0,0.0))/vec2(256.0,128.0);gl_FragColor.rgb*=1.0+(texture2D(uPage,q).r*2.0-1.0)*max(uPs.x*0.95,uReal*0.75)*sh;}}
+`:` vec3 dc=diffuseColor.rgb;bool gr=dc.g>dc.r*1.03&&dc.g>dc.b*1.08;vec2 tc=an.y>0.6?pp.xz:an.x>an.z?vec2(pp.z,-pp.y):vec2(pp.x,-pp.y);float tl,sc,am=1.0;
+${k==='tank'||k==='steel'?' tl=4.0;sc=0.42;am=0.8;':k==='hand'?' tl=dc.r>dc.b*1.25?5.0:4.0;sc=2.2;am=0.6;':`#ifdef USE_INSTANCING
+ tl=gr?2.0:5.0;sc=gr?0.4:0.8;am=gr?1.0:0.7;
+#else
+ tl=an.y>0.86?0.0:gr?2.0:an.y>0.3?3.0:1.0;sc=tl<0.5?0.2:0.3;am=tl<0.5?0.4:0.85;
+#endif`}
+ vec2 fw=fwidth(tc)*sc*64.0;float ft=sqrt(max(fw.x,1e-6)*max(fw.y,1e-6)),sh=1.0-smoothstep(1.0,3.0,mix(max(fw.x,fw.y),ft,0.6));if(sh>0.0){vec2 q=(floor(fract(tc*sc)*64.0)+0.5+64.0*vec2(mod(tl,4.0),floor(tl/4.0)))/vec2(256.0,128.0);gl_FragColor.rgb*=1.0+(texture2D(uPage,q).r*2.0-1.0)*uPs.x*am*sh;
+${k==='tank'?'  gl_FragColor.rgb*=mix(1.0,mix(0.6,1.06,smoothstep(0.0,1.5,vOb.y)),0.8*sh*uPs.x);':''}}}
+`}`;
+A.psHand=sh=>{sh.uniforms.uPs=A.psx;sh.uniforms.uPage=A.psTex;sh.vertexShader='varying vec4 vAf;\nvarying vec3 vOb;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vOb=position;vAf=vec4(vOb,1.0)*gl_Position.w;');sh.fragmentShader=PSF+sh.fragmentShader.replace('#include <fog_fragment>',PSTEX('hand')+'#include <fog_fragment>')};
 // tanks keep their own colours in rain, snow and fog: only a trace of haze, a little more far beyond the fog line
 const HAZE='#ifdef USE_FOG\n float hz=smoothstep(fogNear,fogFar,vFogDepth)*0.18+smoothstep(fogFar,fogFar*2.5,vFogDepth)*0.27;gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,hz);\n#endif';
 const mats={};A.allMats=()=>Object.values(mats);
-A.mat=function(col,opt){opt=opt||{};const wg=A.winter&&col===0xffffff&&opt.vc&&opt.side&&!opt.basic&&!opt.clear;const key=col+'|'+(opt.basic?1:0)+'|'+(opt.vc?1:0)+'|'+(opt.add?1:0)+'|'+(opt.op||1)+'|'+(opt.side||0)+'|'+(opt.nosnap?1:0)+(opt.tank?'|t':'')+(opt.clear?'|c':'')+(wg?'|w':'');
+A.mat=function(col,opt){opt=opt||{};const wg=A.winter&&col===0xffffff&&opt.vc&&opt.side&&!opt.basic&&!opt.clear;const key=col+'|'+(opt.basic?1:0)+'|'+(opt.vc?1:0)+'|'+(opt.add?1:0)+'|'+(opt.op||1)+'|'+(opt.side||0)+'|'+(opt.nosnap?1:0)+(opt.tank?'|t':'')+(opt.clear?'|c':'')+(opt.man?'|m':'')+(opt.steel?'|s':'')+(opt.leaf?'|l':'')+(wg?'|w':'');
  if(mats[key])return mats[key];
  if(wg){const m=A.mat(0xe0d0ac,{vc:1,side:1,nosnap:opt.nosnap});m.emissive.setHex(0x2e2c28);mats[key]=m;return m}
  let m;
  if(opt.basic){m=new T.MeshBasicMaterial({color:col,vertexColors:!!opt.vc,fog:!opt.add});
   if(opt.add){m.blending=T.AdditiveBlending;m.transparent=true;m.depthWrite=false}
   if(opt.op&&opt.op<1){m.transparent=true;m.opacity=opt.op;m.depthWrite=false}}
- else m=new T.MeshLambertMaterial({color:col,vertexColors:!!opt.vc,flatShading:!opt.tank});
+ else m=new T.MeshLambertMaterial({color:col,vertexColors:!!opt.vc,flatShading:!opt.tank&&!opt.man&&!opt.leaf});
  if(opt.side)m.side=T.DoubleSide;
  if(!opt.nosnap)m.onBeforeCompile=sh=>{sh.uniforms.uSnap=A.snap;
-  sh.uniforms.uRetro=A.retro;sh.uniforms.uReal=A.real;sh.vertexShader='uniform vec2 uSnap;\nuniform float uRetro;\nvarying vec3 vWp;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n {vec4 wq=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\n wq=instanceMatrix*wq;\n#endif\n vWp=(modelMatrix*wq).xyz;}\n if(uRetro>0.5&&gl_Position.w>0.5){vec2 sn=max(uSnap,vec2(8.0));vec2 nd=gl_Position.xy/gl_Position.w;if(abs(nd.x)<4.0&&abs(nd.y)<4.0)gl_Position.xy=floor(nd*sn+0.5)/sn*gl_Position.w;}');
-  sh.fragmentShader='uniform float uRetro;\nuniform float uReal;\nvarying vec3 vWp;\nfloat h3(vec3 p){p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n'+sh.fragmentShader.replace('#include <fog_fragment>','if(uReal>0.5){vec3 p=mod(vWp,512.0);float n=vn(p*2.7)*0.5+vn(p*7.3)*0.3+vn(p*0.35)*0.6;float g=0.72+0.42*n;float wear=smoothstep(0.55,0.95,vn(p*1.1+7.0));gl_FragColor.rgb*=g;gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*vec3(0.78,0.72,0.62),wear*0.35);}\n'+(opt.tank||opt.clear?HAZE:'#include <fog_fragment>')).replace('#include <dithering_fragment>',
-   '#include <dithering_fragment>\n if(uReal<0.5&&uRetro>0.5){vec2 q=mod(floor(gl_FragCoord.xy),4.0);float b=mod(q.x*2.0+q.y*7.0+q.x*q.y*3.0,16.0)/16.0;gl_FragColor.rgb=floor(gl_FragColor.rgb*31.0+b)/31.0;}');};
- if(opt.clear)m.customProgramCacheKey=()=>'clear';
+  sh.uniforms.uRetro=A.retro;sh.uniforms.uReal=A.real;sh.uniforms.uPs=A.psx;sh.uniforms.uPage=opt.man?A.psMan0:A.psTex;sh.uniforms.uNear=A.psNear;sh.vertexShader=PSV+(opt.man?'attribute vec3 aT;\n':'')+'uniform vec2 uSnap;\nuniform float uRetro;\nvarying vec3 vWp;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n {vec4 wq=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\n wq=instanceMatrix*wq;\n#endif\n vWp=(modelMatrix*wq).xyz;'+(opt.man?'vOb=aT;':'vec3 os=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));\n#ifdef USE_INSTANCING\n os*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));\n#endif\n vOb=transformed*os;')+'vAf=vec4(vOb,1.0)*gl_Position.w;}\n if(uRetro>0.5&&gl_Position.w>0.5&&uSnap.x>0.0&&gl_Position.w<max(uNear.x,uNear.y)){vec2 sn=uSnap*(gl_Position.w<uNear.x?1.0:uNear.z);vec2 nd=gl_Position.xy/gl_Position.w;if(abs(nd.x)<4.0&&abs(nd.y)<4.0)gl_Position.xy=floor(nd*sn+0.5)/sn*gl_Position.w;}');
+  sh.fragmentShader=PSF+'uniform float uRetro;\nuniform float uReal;\nvarying vec3 vWp;\nfloat h3(vec3 p){p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n'+sh.fragmentShader.replace('#include <fog_fragment>',(opt.basic?'':PSTEX(opt.man?'man':opt.tank?'tank':opt.steel?'steel':opt.leaf?'leaf':''))+'if(uReal>0.5){vec3 p=mod(vWp,512.0);float n=vn(p*2.7)*0.5+(gl_FragCoord.w>0.016?vn(p*7.3):0.5)*0.3+vn(p*0.35)*0.6;float g=0.72+0.42*n;float wear=smoothstep(0.55,0.95,vn(p*1.1+7.0));gl_FragColor.rgb*=g;gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*vec3(0.78,0.72,0.62),wear*0.35);}\n'+(opt.tank||opt.clear?HAZE:'#include <fog_fragment>'));};
+ if(opt.clear)m.customProgramCacheKey=()=>'clear';if(opt.man){const b1=m.onBeforeCompile;m.onBeforeCompile=sh=>{b1(sh);sh.fragmentShader=sh.fragmentShader.replace('if(uReal>0.5){vec3 p','if(false){vec3 p')};m.customProgramCacheKey=()=>'man'}if(opt.steel)m.customProgramCacheKey=()=>'steel';if(opt.leaf){const b0=m.onBeforeCompile;m.onBeforeCompile=sh=>{b0(sh);sh.uniforms.uLeaf=A.psLeaf;sh.uniforms.uCell=A.psCell;sh.vertexShader='attribute vec3 aL;\nvarying vec3 vL;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vL=aL;');sh.fragmentShader='uniform sampler2D uLeaf;\nuniform float uCell;\nvarying vec3 vL;\n'+sh.fragmentShader.replace('#include <color_fragment>',LEAF+'#include <color_fragment>').replace('if(uReal>0.5){vec3 p','if(false){vec3 p')};m.customProgramCacheKey=()=>'leaf'}
  // tanks: patterns stick to the vehicle, and wear follows the shape. Rolled edges (tight curvature) lose paint, streaks run down the sides, dust settles on top
  if(opt.tank){const base=m.onBeforeCompile;m.onBeforeCompile=sh=>{base(sh);sh.vertexShader=sh.vertexShader.replace('varying vec3 vWp;','varying vec3 vWp;\nvarying vec3 vOp;\nvarying vec3 vOn;').replace('#include <project_vertex>','#include <project_vertex>\n vOp=position;vOn=normal;');
   sh.fragmentShader=sh.fragmentShader.replace('varying vec3 vWp;','varying vec3 vWp;\nvarying vec3 vOp;\nvarying vec3 vOn;').replace('vec3 p=mod(vWp,512.0);','vec3 p=vOp+40.0;').replace('float g=0.72+0.42*n;','float g=0.86+0.3*n;')
@@ -845,28 +864,29 @@ function buildVegFrom(scene,M,T0,B0){const wi=A.winter,tr=A.tropical;
   canG.dispose();canG=new T.IcosahedronGeometry(1.8,0);canG.scale(0.85,1.6,0.85);canG.translate(0,7.6,0);
   if(wi){canM=A.mat(0xfffffd);cols=[new T.Color(0x6e5c56),new T.Color(0x7c6a62),new T.Color(0x9a9290),new T.Color(0x62544e)]}
   else{canM=A.mat(0xfffffd);cols=[new T.Color(0x6f8a3e),new T.Color(0x7d9446),new T.Color(0x5f7a36),new T.Color(0x8a9a4c)]}}
+ if(A.ps){for(const g of[canG,bushG])g.dispose();canG=A.ps.veg[A.east?wi?'bare':'birch':wi?'pine':'crown']();bushG=A.ps.veg.bush();canM=A.mat(A.east?0xfffffd:wi?0xffffff:0xfffff1,{vc:1,leaf:1});bushM=A.mat(0xfffff0,{vc:1,leaf:1})}
  const bcols=wi?[new T.Color(0xc9ced2),new T.Color(0x56604c),new T.Color(0xb3bab9),new T.Color(0x6b7360)]:cols;
  if(tr)return tropInstances(scene,trunkG,canG,bushG);if(A.desert)return desertInstances(scene,trunkG,canG,bushG);
  // one instanced set per 155 m tile, culled by hand (instanced meshes don't cull per instance)
  A.vegTiles=new Map();const tileOf=(x,z)=>{const k=tileKey(x,z);let t=A.vegTiles.get(k);if(!t){t={k,trees:[],bushes:[],cx:0,cz:0};A.vegTiles.set(k,t)}return t};
  A.trees.forEach((t,i)=>{const vt=tileOf(t.x,t.z);t.vt=vt;t.li=vt.trees.length;vt.trees.push(i)});A.bushes.forEach((b,i)=>{const vt=tileOf(b.x,b.z);b.vt=vt;b.li=vt.bushes.length;vt.bushes.push(i)});
  for(const vt of A.vegTiles.values()){const ix=Math.floor(vt.k/64),iz=vt.k%64;vt.cx=-HALF+(ix+0.5)*TILE;vt.cz=-HALF+(iz+0.5)*TILE;vt.sphere=new T.Sphere(new T.Vector3(vt.cx,A.H(vt.cx,vt.cz)+4,vt.cz),TILE*0.75);vt.ims=[];
-  if(vt.trees.length){vt.trunk=new T.InstancedMesh(trunkG,trunkM,vt.trees.length);vt.can=new T.InstancedMesh(canG,canM,vt.trees.length);vt.ims.push(vt.trunk,vt.can);vt.trunk.castShadow=vt.can.castShadow=A.shadows;
+  if(vt.trees.length){vt.trunk=new T.InstancedMesh(trunkG,trunkM,vt.trees.length);vt.can=new T.InstancedMesh(canG,canM,vt.trees.length);vt.ims.push(vt.trunk,vt.can);vt.trunk.castShadow=vt.can.castShadow=A.shadows;if(A.ps)A.ps.shade(vt.can);
    vt.trees.forEach((i,li)=>{treeMatrix(i);vt.can.setColorAt(li,cols[i%4])})}
   if(vt.bushes.length){vt.bush=new T.InstancedMesh(bushG,bushM,vt.bushes.length);vt.ims.push(vt.bush);vt.bushes.forEach((i,li)=>{bushMatrix(i);vt.bush.setColorAt(li,bcols[(i+1)%4])})}
   for(const m of vt.ims){m.frustumCulled=false;m.instanceMatrix.needsUpdate=true;scene.add(m)}}}
-function tropInstances(scene,g0,g1,g2){g0.dispose();g1.dispose();g2.dispose();const G=tropGeos();
- const tm=[A.mat(0xfffffb,{vc:1}),A.mat(0xfffffa,{vc:1,side:1}),A.mat(0xfffffb,{vc:1}),A.mat(0xfffff8,{vc:1})],bm=A.mat(0xfffff9,{vc:1,side:1}); // own materials: instance colours must not leak into other vc meshes
+function tropInstances(scene,g0,g1,g2){g0.dispose();g1.dispose();g2.dispose();const G=A.ps?A.ps.trop():tropGeos(),lf=A.ps?1:0;
+ const tm=[A.mat(0xfffffb,{vc:1,leaf:lf}),A.mat(0xfffffa,{vc:1,side:lf?0:1,leaf:lf}),A.mat(0xfffffb,{vc:1,leaf:lf}),A.mat(0xfffff8,{vc:1,leaf:lf})],bm=A.mat(0xfffff9,{vc:1,side:lf?0:1,leaf:lf}); // own materials: instance colours must not leak into other vc meshes
  const tc=[new T.Color(1,1,1),new T.Color(0.86,0.95,0.8),new T.Color(1.07,1.04,0.9),new T.Color(0.8,0.9,0.76)],bc=[new T.Color(1,1,1),new T.Color(0.9,0.96,0.82),new T.Color(1.08,1.02,0.86),new T.Color(0.82,0.9,0.74)];
  A.vegTiles=new Map();const tileOf=(x,z)=>{const k=tileKey(x,z);let t=A.vegTiles.get(k);if(!t){t={k,trees:[],bushes:[],cx:0,cz:0,byType:[[],[],[],[]]};A.vegTiles.set(k,t)}return t};
  A.trees.forEach((t,i)=>{const vt=tileOf(t.x,t.z);t.vt=vt;const L=vt.byType[t.ty];t.li=L.length;L.push(i);vt.trees.push(i)});A.bushes.forEach((b,i)=>{const vt=tileOf(b.x,b.z);b.vt=vt;b.li=vt.bushes.length;vt.bushes.push(i)});
  for(const vt of A.vegTiles.values()){const ix=Math.floor(vt.k/64),iz=vt.k%64;vt.cx=-HALF+(ix+0.5)*TILE;vt.cz=-HALF+(iz+0.5)*TILE;vt.sphere=new T.Sphere(new T.Vector3(vt.cx,A.H(vt.cx,vt.cz)+5,vt.cz),TILE*0.75);vt.ims=[];vt.sets=[];
-  vt.byType.forEach((L,ty)=>{if(!L.length)return;const im=new T.InstancedMesh(G.tree[ty],tm[ty],L.length);im.castShadow=A.shadows;vt.sets[ty]={can:im};vt.ims.push(im);L.forEach((i,li)=>{treeMatrix(i);im.setColorAt(li,tc[(i*7+ty)%4])})});
+  vt.byType.forEach((L,ty)=>{if(!L.length)return;const im=new T.InstancedMesh(G.tree[ty],tm[ty],L.length);im.castShadow=A.shadows;if(lf)A.ps.shade(im);vt.sets[ty]={can:im};vt.ims.push(im);L.forEach((i,li)=>{treeMatrix(i);im.setColorAt(li,tc[(i*7+ty)%4])})});
   if(vt.bushes.length){vt.bush=new T.InstancedMesh(G.bush,bm,vt.bushes.length);vt.ims.push(vt.bush);vt.bushes.forEach((i,li)=>{bushMatrix(i);vt.bush.setColorAt(li,bc[(i*5+1)%4])})}
   for(const m of vt.ims){m.frustumCulled=false;m.instanceMatrix.needsUpdate=true;scene.add(m)}}}
 const _fr=new T.Frustum(),_pm=new T.Matrix4();
 A.cullVeg=function(cam,far){if(!A.vegTiles)return;_pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);_fr.setFromProjectionMatrix(_pm);
- for(const vt of A.vegTiles.values()){const d=Math.hypot(vt.cx-cam.position.x,vt.cz-cam.position.z);const vis=d<far+TILE&&_fr.intersectsSphere(vt.sphere);for(const m of vt.ims)m.visible=vis;
+ for(const vt of A.vegTiles.values()){const d=Math.hypot(vt.cx-cam.position.x,vt.cz-cam.position.z);const vis=d<far+TILE&&_fr.intersectsSphere(vt.sphere);for(const m of vt.ims){m.visible=vis;m.renderOrder=1+d} // nearest first, after the ground and houses: what they hide costs nothing\n
   if(vt.bush)vt.bush.visible=vis&&d<far*0.7+TILE*0.5}}
 function treeMatrix(i){const t=A.trees[i];_p.set(t.x,t.y,t.z);_e.set(Math.cos(t.dir)*t.fall,0,-Math.sin(t.dir)*t.fall,'XYZ');_q.setFromEuler(_e);_s.set(t.s,t.s,t.s);_m.compose(_p,_q,_s);if(t.vt.sets){t.vt.sets[t.ty].can.setMatrixAt(t.li,_m);return}t.vt.trunk.setMatrixAt(t.li,_m);t.vt.can.setMatrixAt(t.li,_m)}
 function bushMatrix(i){const b=A.bushes[i];_p.set(b.x,b.y,b.z);_e.set(0,(b.x*1.7+b.z*0.9)%6.283,0);_q.setFromEuler(_e);const bs=b.s||1;_s.set(bs*(b.flat?1.4:1.3),bs*(b.flat?0.22:1.0),bs*(b.flat?1.4:1.3));_m.compose(_p,_q,_s);b.vt.bush.setMatrixAt(b.li,_m)}
@@ -1102,13 +1122,13 @@ function desertGeos(){const ico1=new T.IcosahedronGeometry(1,0),oct1=new T.Octah
  const gb=new A.GB();gb.add(oct1,0x8a8458,0,0.32,0,0,0.4,0,0.9,0.42,0.8);gb.add(oct1,0x9c9062,0.42,0.4,0.2,0,1.1,0,0.55,0.38,0.5);gb.add(oct1,0x707048,-0.36,0.38,-0.15,0,0.7,0,0.6,0.34,0.55);gb.add(ico1,0x7d7a50,0.05,0.52,-0.3,0,0,0,0.45,0.33,0.4); // camel thorn
  for(let k=0;k<4;k++){const a=k*1.6+0.3;gb.add(new T.BoxGeometry(0.035,0.7,0.035),0x6a5a40,Math.cos(a)*0.55,0.45,Math.sin(a)*0.55,Math.sin(a)*0.7,0,-Math.cos(a)*0.7)}
  return {tree:[g0,g1].map(b=>b.mesh().geometry),bush:gb.mesh().geometry}}
-function desertInstances(scene,g0,g1,g2){g0.dispose();g1.dispose();g2.dispose();const G=desertGeos();
- const tm=[A.mat(0xfffff4,{vc:1}),A.mat(0xfffff3,{vc:1,side:1})],bm=A.mat(0xfffff2,{vc:1}); // own materials, as in the tropics
+function desertInstances(scene,g0,g1,g2){g0.dispose();g1.dispose();g2.dispose();const G=A.ps?A.ps.desert():desertGeos(),lf=A.ps?1:0;
+ const tm=[A.mat(0xfffff4,{vc:1,leaf:lf}),A.mat(0xfffff3,{vc:1,side:lf?0:1,leaf:lf})],bm=A.mat(0xfffff2,{vc:1,leaf:lf}); // own materials, as in the tropics
  const tc=[new T.Color(1,1,1),new T.Color(0.92,0.92,0.84),new T.Color(1.05,1.02,0.9),new T.Color(0.86,0.88,0.8)],bc=[new T.Color(1,1,1),new T.Color(1.08,1.02,0.9),new T.Color(0.9,0.9,0.82),new T.Color(1.12,1.05,0.92)];
  A.vegTiles=new Map();const tileOf=(x,z)=>{const k=tileKey(x,z);let t=A.vegTiles.get(k);if(!t){t={k,trees:[],bushes:[],cx:0,cz:0,byType:[[],[]]};A.vegTiles.set(k,t)}return t};
  A.trees.forEach((t,i)=>{if(t.ty>1)t.ty=1;const vt=tileOf(t.x,t.z);t.vt=vt;const L=vt.byType[t.ty];t.li=L.length;L.push(i);vt.trees.push(i)});A.bushes.forEach((b,i)=>{const vt=tileOf(b.x,b.z);b.vt=vt;b.li=vt.bushes.length;vt.bushes.push(i)});
  for(const vt of A.vegTiles.values()){const ix=Math.floor(vt.k/64),iz=vt.k%64;vt.cx=-HALF+(ix+0.5)*TILE;vt.cz=-HALF+(iz+0.5)*TILE;vt.sphere=new T.Sphere(new T.Vector3(vt.cx,A.H(vt.cx,vt.cz)+4,vt.cz),TILE*0.75);vt.ims=[];vt.sets=[];
-  vt.byType.forEach((L,ty)=>{if(!L.length)return;const im=new T.InstancedMesh(G.tree[ty],tm[ty],L.length);im.castShadow=A.shadows;vt.sets[ty]={can:im};vt.ims.push(im);L.forEach((i,li)=>{treeMatrix(i);im.setColorAt(li,tc[(i*7+ty)%4])})});
+  vt.byType.forEach((L,ty)=>{if(!L.length)return;const im=new T.InstancedMesh(G.tree[ty],tm[ty],L.length);im.castShadow=A.shadows;if(lf)A.ps.shade(im);vt.sets[ty]={can:im};vt.ims.push(im);L.forEach((i,li)=>{treeMatrix(i);im.setColorAt(li,tc[(i*7+ty)%4])})});
   if(vt.bushes.length){vt.bush=new T.InstancedMesh(G.bush,bm,vt.bushes.length);vt.ims.push(vt.bush);vt.bushes.forEach((i,li)=>{bushMatrix(i);vt.bush.setColorAt(li,bc[(i*5+1)%4])})}
   for(const m of vt.ims){m.frustumCulled=false;m.instanceMatrix.needsUpdate=true;scene.add(m)}}}
 // ---------- falling landmarks: one per map takes about six tank HE shells, then breaks off and leaves a stump to hide behind ----------

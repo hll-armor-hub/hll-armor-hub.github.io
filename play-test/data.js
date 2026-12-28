@@ -207,6 +207,9 @@ window.PH={
  heVel:0.85,         // HE muzzle velocity vs AP
  matchMin:15,        // match length
  holdAll:120,        // seconds one side must hold A, B and C to win early (starts over when a point is lost)
+ // Tickets, tickets.js. start: by era, for a match begun in a tank or on foot (more men fall there). perMin: what the side holding fewer points loses
+ // a minute while the other holds 1, 2 or 3. cost: what one death costs its own side. warn: messages at these shares of the start
+ tickets:{start:{ww2:{tank:300,foot:500},vn:{tank:360,foot:550}},perMin:{1:6,2:12,3:30},cost:{man:1,apc:3,tank:5,heli:10,plane:15},warn:[0.25,0.1]},
  respawn:12,         // seconds
  repairTime:10,      // seconds to repair, standing still
  repairCd:40,        // seconds before you can repair again

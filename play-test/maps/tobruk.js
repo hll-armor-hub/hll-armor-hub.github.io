@@ -24,7 +24,7 @@ window.MAPS.tobruk={"name":"Tobruk","allies":"UK","biome":"desert","whitewash":t
  "pois":[[640,200,"Harbour"],[360,520,"Fort Pilastrino"],[900,540,"Fort Solaro"],[380,985,"Post R5"],[900,975,"Post R9"],
   [930,820,"Tank Graveyard"],[250,380,"Derna Road Checkpoint"],[800,600,"Escarpment Dugouts"]],
  "points":[["Tobruk Town",622,430],["King's Cross",640,700],["Perimeter Post R7",660,975]],
- "hq_us":[630,265],
+ "hq_us":[630,265],"start_us":[830,330],
  "hq_ger":[664,1150],
  "bumps":bumps,
  "compounds":[],

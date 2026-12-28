@@ -1,7 +1,7 @@
 // Match keeper: a new version of the page reloads every open copy of it, also in the middle of a match. So the running match is saved in this
 // browser about once a second, and after a reload the title screen offers to pick it up again. The shooting range is not saved.
 // Hooks in ui.js: A.isRunning(), A.getStats()/A.setStats(), A.resumeWx (the saved weather), A.resumeLay (which of the map's eight arrangements, world.js), A.applyResume() (called at the end of buildMatch).
-// Kept: clock, points, scores, tank points, an AC-130 flight or the wait for the next, every tank (place, damage, shells) and where the infantry stand. Not kept: wrecks, craters and
+// Kept: clock, points, tickets, scores, tank points, an AC-130 flight or the wait for the next, every tank (place, damage, shells) and where the infantry stand. Not kept: wrecks, craters and
 // broken buildings; a tank that was knocked out comes back at its own base.
 (function(A){
 const KEY='ahmatch',MAXAGE=3*3600e3,$=id=>document.getElementById(id);let pend=null,fly=null; // fly: the saved AC-130 flight, until it is back in the air
@@ -10,7 +10,7 @@ const INF=['x','z','yaw','mg','prone'];const r2=v=>typeof v==='number'?Math.roun
 const pick=(o,ks)=>{const q={};for(const k of ks)if(o[k]!==undefined&&(typeof o[k]!=='number'||isFinite(o[k])))q[k]=r2(o[k]);return q};
 // the player on foot: place, health and what is left to shoot
 function footSnap(p){if(p.snap)return p.snap();return {gun:p.gunKind,alive:p.alive,x:r2(p.pos.x),z:r2(p.pos.z),yaw:r2(p.yaw),pitch:r2(p.pitch),hp:r2(p.hp.hull),rk:p.rk,sat:p.satchels+p.charges.length,mag:p.gMag,res:p.gRes}}
-function snap(){return {v:1,at:Date.now(),map:A.sel.map,team:A.sel.team,veh:A.sel.veh,era:A.era,wx:A.weather&&A.weather.name,lay:A.layout,camo:A.camoSeed?A.camoSeed():null,left:r2(A.timeLeft),hold:A.hold,ac:fly||(A.ac130&&A.ac130.save?A.ac130.save():null),score:A.score,bank:A.bank,my:A.myPoints,stats:A.getStats(),
+function snap(){return {v:1,at:Date.now(),map:A.sel.map,team:A.sel.team,veh:A.sel.veh,era:A.era,wx:A.weather&&A.weather.name,lay:A.layout,camo:A.camoSeed?A.camoSeed():null,left:r2(A.timeLeft),hold:A.hold,tk:A.ticketSave(),ac:fly||(A.ac130&&A.ac130.save?A.ac130.save():null),score:A.score,bank:A.bank,my:A.myPoints,stats:A.getStats(),
  pts:A.M.points.map(p=>[p.owner,r2(p.prog)]),
  tanks:A.tanks.map(t=>({key:t.key,team:t.team,me:t.isPlayer?1:0,slot:t.slot,alive:t.alive,x:r2(t.pos.x),z:r2(t.pos.z),yaw:r2(t.yaw),hp:t.hp,s:pick(t,TANK)})),
  foot:A.player.foot?footSnap(A.player):null,
@@ -20,7 +20,7 @@ A.dropMatch=()=>{try{localStorage.removeItem(KEY)}catch(e){}};
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.v===1&&d.left>5&&Date.now()-d.at<MAXAGE&&window.VEH[d.veh]&&(window.MAP_LIST||[]).some(m=>m.key===d.map)&&Array.isArray(d.tanks)&&(d.foot||d.tanks.some(t=>t.me))&&d.tanks.every(t=>window.VEH[t.key]))return d}catch(e){}return null}
 // runs once the fresh match has been built: puts the saved one in its place
 A.applyResume=function(){const d=pend;pend=null;A.resumeWx=null;A.resumeLay=null;A.resumeCamo=null;if(!d||A.range)return;
- A.timeLeft=d.left;A.hold=d.hold||null;Object.assign(A.score,d.score);Object.assign(A.bank,d.bank);A.myPoints=d.my||0;if(d.stats)A.setStats(d.stats);
+ A.timeLeft=d.left;A.hold=d.hold||null;A.ticketLoad(d.tk);Object.assign(A.score,d.score);Object.assign(A.bank,d.bank);A.myPoints=d.my||0;if(d.stats)A.setStats(d.stats);
  A.M.points.forEach((p,i)=>{if(d.pts[i]){p.owner=d.pts[i][0];p.prog=d.pts[i][1]}});
  for(const t of A.tanks)if(t.mesh)A.scene.remove(t.mesh);A.tanks.length=0;
  for(const q of d.tanks){const t=A.spawnTank(q.key,q.team,!!q.me,q.slot);if(q.me)A.player=t;

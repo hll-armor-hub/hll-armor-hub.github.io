@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Armor Hub connection check</title>
+<style>
+body{margin:0;background:#17170f;color:#e8e2cc;font:18px/1.45 "Segoe UI",Arial,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 18px}
+h1{font-size:28px;margin:0 0 6px;color:#c9b36a}
+#verdict{font-size:22px;font-weight:700;margin:22px 0 6px}
+.good{color:#9fd08a}.mid{color:#e8c860}.bad{color:#e88a78}
+textarea{width:100%;box-sizing:border-box;height:120px;margin-top:18px;background:#24231a;color:#e8e2cc;border:1px solid #6b6545;padding:10px;font:16px/1.4 monospace;resize:vertical}
+button{padding:12px 20px;margin:10px 10px 0 0;border:0;background:#c9b36a;color:#1a190f;font:700 17px "Segoe UI",Arial,sans-serif;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+small{color:#b5ad8f;font-size:15px}
+</style></head><body><main>
+<h1>Connection check</h1>
+<p>This shows whether your network lets the game connect straight to a friend. It takes about 15 seconds.</p>
+<div id="verdict" role="status">Checking...</div><div id="what"></div>
+<textarea id="out" readonly aria-label="Result to send"></textarea><br>
+<button id="copy" disabled>Copy result</button><button id="again" disabled>Check again</button>
+<p><small>The result has no internet (IP) address in it, so it is safe to send. To run the check, your browser contacts Cloudflare and Google servers that tell it how your network looks from outside. Nothing is saved.</small></p>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const S=[['Cloudflare','stun:stun.cloudflare.com:3478'],['Google 1','stun:stun.l.google.com:19302'],['Google 2','stun:stun1.l.google.com:19302']];
+const SERVICE='https://armorhub-invites.tiny-breeze-5321.workers.dev/';
+// every address the browser finds with these servers: [kind, protocol, ip, port]
+function look(urls,ms){return new Promise(done=>{const L=[],pc=new RTCPeerConnection({iceServers:urls.map(u=>({urls:u}))});let over=false;
+ const end=()=>{if(over)return;over=true;try{pc.close()}catch(e){}done(L)};
+ const add=c=>{const m=/candidate:\S+ \d+ (udp|tcp) \d+ (\S+) (\d+) typ (\w+)/i.exec(c||'');if(m)L.push([m[4],m[1].toLowerCase(),m[2],m[3]])};
+ pc.onicecandidate=e=>{if(!e.candidate)return end();add(e.candidate.candidate)};pc.createDataChannel('x');
+ pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(end);setTimeout(end,ms)})}
+// two connections inside this page: does the browser's part work at all
+function self(){return new Promise(async done=>{const a=new RTCPeerConnection(),b=new RTCPeerConnection();const end=v=>{try{a.close();b.close()}catch(e){}done(v)};setTimeout(()=>end(false),6000);
+ try{a.onicecandidate=e=>b.addIceCandidate(e.candidate||undefined).catch(()=>{});b.onicecandidate=e=>a.addIceCandidate(e.candidate||undefined).catch(()=>{});a.createDataChannel('x').onopen=()=>end(true);
+  await a.setLocalDescription(await a.createOffer());await b.setRemoteDescription(a.localDescription);await b.setLocalDescription(await b.createAnswer());await a.setRemoteDescription(b.localDescription)}catch(e){end(false)}})}
+const pub=L=>L.filter(c=>c[0]==='srflx'&&c[1]==='udp'),v4=c=>c[2].includes('.')&&!c[2].endsWith('.local'),v6=c=>c[2].includes(':'),global6=c=>/^[23][0-9a-f]{3}:/i.test(c[2]);
+function browser(){const u=navigator.userAgent,b=/OPR\/(\d+)/.exec(u)?'Opera '+RegExp.$1:/Edg\/(\d+)/.exec(u)?'Edge '+RegExp.$1:/Firefox\/(\d+)/.exec(u)?'Firefox '+RegExp.$1:/Chrome\/(\d+)/.exec(u)?'Chrome '+RegExp.$1:/Version\/(\d+).*Safari/.exec(u)?'Safari '+RegExp.$1:'other browser';return b+(/Windows/.test(u)?', Windows':/Android/.test(u)?', Android':/iPhone|iPad/.test(u)?', iPhone or iPad':/Mac/.test(u)?', Mac':/Linux/.test(u)?', Linux':'')}
+async function run(){$('copy').disabled=$('again').disabled=true;$('verdict').className='';$('verdict').textContent='Checking...';$('what').textContent='';$('out').value='';
+ const R=[],show=(c,t,w)=>{$('verdict').className=c;$('verdict').textContent=t;$('what').textContent=w;$('out').value='ARMOR HUB CHECK: '+t+'\n'+R.join('\n');$('copy').disabled=$('again').disabled=false};
+ const service=await Promise.race([fetch(SERVICE,{mode:'no-cors',cache:'no-store'}).then(()=>true,()=>false),new Promise(f=>setTimeout(()=>f(false),6000))]);
+ R.push('Browser: '+browser());
+ if(!window.RTCPeerConnection){R.push('Direct connections: switched off','Invite service: '+(service?'ok':'NOT REACHED'));return show('bad','Your browser blocks direct connections','A privacy setting or extension has switched off "WebRTC". Try Chrome or Edge without extensions.')}
+ let own,each,all,twice;try{own=await self();each=await Promise.all(S.map(s=>look([s[1]],8000)));all=await look(S.map(s=>s[1]),8000);twice=await look(S.map(s=>s[1]),8000)}catch(e){R.push('Error: '+String(e.name||'unknown').slice(0,40));return show('bad','The check could not run','Try Chrome or Edge without extensions.')}
+ const ans=each.filter(L=>pub(L).length).length,every=[...each.flat(),...all,...twice],P=pub(every),has4=P.some(v4),has6=P.some(v6)||every.some(global6);
+ // one local port seen from outside as several ports means the router uses a new door for every address
+ const ports=L=>{const m={};for(const c of pub(L).filter(v4))(m[c[2]]=m[c[2]]||new Set()).add(c[3]);return Math.max(0,...Object.values(m).map(s=>s.size))},n=Math.max(ports(all),ports(twice)),ips=new Set(P.filter(v4).map(c=>c[2])).size;
+ const seen4=pub(all).filter(v4).length>0,strict=n>1;
+ R.push('Browser part works: '+(own?'yes':'NO'),'Helper servers that answered: '+ans+' of '+S.length,'Public IPv4: '+(has4?'yes':'no')+(ips>1?' ('+ips+' different ones)':'')+', IPv6: '+(has6?'yes':'not seen'),'Router: '+(!seen4?'unknown':strict?'STRICT, new port for every address ('+n+' ports)':'same port for every address'),'Local addresses: '+every.filter(c=>c[0]==='host'&&c[1]==='udp').length+' found','Invite service: '+(service?'ok':'NOT REACHED'));
+ if(!own)return show('bad','Your browser blocks direct connections','A privacy setting, an extension or security software stops it. Try Chrome or Edge without extensions.');
+ if(!P.length&&!has6)return show('bad','Your network blocks direct connections','No helper server answered. Usual causes: a VPN, a firewall or security program, or a school, work or guest network.');
+ if(strict)return show('mid','Your network is strict','It can reach some friends, but not friends whose network is also picky.');
+ return show('good','Your network looks fine','If you still cannot connect, the problem is probably on the other side or between the two networks.')}
+$('again').onclick=run;$('copy').onclick=()=>{const t=$('out');navigator.clipboard.writeText(t.value).then(()=>{$('copy').textContent='Copied'},()=>{t.focus();t.select();$('copy').textContent='Press Ctrl+C'});setTimeout(()=>{$('copy').textContent='Copy result'},3000)};
+run();
+</script></body></html>

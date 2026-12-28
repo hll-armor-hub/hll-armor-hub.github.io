@@ -80,7 +80,7 @@ const POINTS=['Near point A.','Near point B.','Near point C.'],POINTS_DE=['Bei P
 const SHOUT={down:1,xhit:1,leaddown:1,hit:1,track:1,fire:1,low:1,warn:1,alone:1,lost:1};
 const PRIO={down:3,leaddown:3,fire:2,track:2,hit:2,low:2,warn:2,xhit:2,contact:1,alone:1},GAP={hit:9,xhit:9,contact:9,kill:4,nice:12,warn:25,low:20,alone:60,track:8,fire:8};
 let q=[],cur=null,t=0,last={},bag={},seen=[],chatT=25,scanT=0,side='US',box=null,reply=null;
-const lk=()=>side==='US'&&A.era!=='vn'&&(A.allies==='UK'||A.allies==='SOV')?A.allies:side; // line set: 'UK' / 'SOV' for the British or Soviet side
+const lk=()=>side==='US'&&A.era==='vn'&&A.allies==='AUS'&&L.AUS?'AUS':side==='US'&&A.era!=='vn'&&(A.allies==='UK'||A.allies==='SOV')?A.allies:side; // line set: 'UK' / 'SOV' for the British or Soviet side
 const pick=(k,a)=>{const key=lk()+k;let b=bag[key];if(!b||!b.length)b=bag[key]=a.map((_,i)=>i).sort(()=>Math.random()-0.5);return a[b.pop()]};
 const mates=()=>A.tanks.filter(o=>o.team===side&&!o.isPlayer&&o.alive);
 const sign=o=>SIGN[lk()][o.slot||0]||SIGN[lk()][0];
@@ -91,11 +91,11 @@ function event(kind,o,d){side=A.playerTeam||'US';if(A.era==='vn'&&side==='GER')r
  let who=o;if(kind==='down'||kind==='xhit'||!o||o.isPlayer||!o.alive){const near=m.filter(x=>x!==o),p=(o||A.player).pos;if(!near.length)return false;who=near.sort((a,b)=>a.pos.distanceTo(p)-b.pos.distanceTo(p))[0]}
  last[kind]=t;let s=pick(kind,S[kind]).replace('{x}',o?sign(o):'');
  let vo=null;if(d&&d.veh){const pt=d.point!=null?(side==='GER'?POINTS_DE:lk()==='SOV'?POINTS_RU:POINTS)[d.point]:'';vo=[s.replace(/\.$/,',').trim(),d.veh+'.'].concat(pt?[pt]:[]);s=s.replace(/\.$/,', ')+d.veh+'. '+pt}push(who,kind,s.trim(),vo);return true} // vo: the pieces of a generated clip (vopack.js)
-function say(m){cur=m;const name=SIGN[lk()][m.slot],voice=Math.random()<0.65&&!/^(Eagle|Adler|Sunray|Baker|Сокол)/.test(m.text);m.dur=Math.max(1.6,m.text.split(' ').length/2.6+(voice?0.9:0.3));m.end=t+m.dur;show(name,m);
+function say(m){cur=m;const name=SIGN[lk()][m.slot],voice=Math.random()<0.65&&!/^(Eagle|Brumby|Adler|Sunray|Baker|Сокол)/.test(m.text);m.dur=Math.max(1.6,m.text.split(' ').length/2.6+(voice?0.9:0.3));m.end=t+m.dur;show(name,m);
  const stop=window.SFX&&SFX.radio?SFX.radio(m.dur):null;let spoke=false;
  // a generated clip in this tank's voice (two voices on the net, by slot); else the phone's own voice below
  try{if(A.vo&&A.voiceOn&&A.voiceOn()&&SFX.voice){const k='R'+((m.slot||0)%2)+'|',c=lk()==='SOV'?null:A.vo.clips(lk().toLowerCase()+'_radio',(voice?[k+name+(m.shout?'!':',')]:[]).concat((m.vo||[m.text]).map(x=>k+x)));
-  const vol=A.voiceVol('radio');if(c&&vol>0){SFX.duck('radio',0.32);const st=A.vo.play(c,vol,()=>{SFX.duck('radio',null);if(cur===m)m.end=Math.min(m.end,t+0.05);if(stop)stop()});if(st){m.end=t+m.dur*1.8;spoke=true}else SFX.duck('radio',null)}}}catch(e){}
+  const vol=A.voiceVol('radio');if(c&&vol>0){SFX.duck('radio',0.32);const st=A.vo.play(c,vol,()=>{SFX.duck('radio',null);if(cur===m)m.end=Math.min(m.end,t+0.05);if(stop)stop()},true);if(st){m.end=t+m.dur*1.8;spoke=true}else SFX.duck('radio',null)}}}catch(e){}
  if(!spoke)try{const ss=window.speechSynthesis;if(ss&&A.voiceOn&&A.voiceOn()&&!ss.speaking&&!ss.pending&&typeof SpeechSynthesisUtterance==='function'){const u=new SpeechSynthesisUtterance((voice?name+(m.shout?'! ':', '):'')+m.text),all=ss.getVoices()||[],ger=side==='GER',ru=lk()==='SOV',v=all.filter(x=>(ger?/^de/i:ru?/^ru/i:/^en/i).test(x.lang)),uk=lk()==='UK',pref=v.filter(x=>ger?/DE/i.test(x.lang):ru?/RU/i.test(x.lang):uk?/GB/i.test(x.lang):/US/i.test(x.lang)),V=pref.length?pref:v;
   if(V.length){u.voice=V[(m.slot+1)%V.length];u.lang=u.voice.lang}else u.lang=ger?'de-DE':ru?'ru-RU':uk?'en-GB':'en-US';u.pitch=[0.95,0.75,1.0,0.85,0.9][m.slot];u.rate=m.shout?1.3:1.1;u.volume=A.voiceVol('radio');
   let off=0;const duck=on=>{clearTimeout(off);SFX.duck('radio',on&&u.volume>0?0.32:null);if(on)off=setTimeout(()=>duck(false),9000)};u.onstart=()=>duck(true);

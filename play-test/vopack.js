@@ -16,22 +16,22 @@ function load(names){if(typeof document==='undefined'||window.__HEADLESS)return;
  for(const n of names){if(P[n]||loading[n])continue;loading[n]=1;
   try{const s=document.createElement('script');s.src='vo/'+n+'.js';s.async=true;s.onerror=()=>{loading[n]=0};(document.head||document.body).appendChild(s)}catch(e){loading[n]=0}}}
 // the packs a match needs: team 'US'|'GER', era 'ww2'|'vn', allies 'UK' on British maps, 'SOV' on Soviet ones
-function packsFor(team,era,allies){const vn=era==='vn',uk=!vn&&allies==='UK',sov=!vn&&allies==='SOV';
+function packsFor(team,era,allies){const vn=era==='vn',aus=vn&&allies==='AUS',uk=!vn&&allies==='UK',sov=!vn&&allies==='SOV';
  // SOV (allies:'SOV'): no Soviet packs (Piper's only Russian voice is female), so the Soviet crew, net and infantry use the phone's ru-RU voice
- const crew=team==='GER'?(vn?'nva':'ger'):(vn?'vus':uk?'uk':sov?null:'us');
- const radio=team==='GER'?(vn?null:'ger_radio'):(uk?'uk_radio':sov?null:'us_radio'); // Vietnam-era US tanks use the US net; NVA has no radio lines
- const inf=vn?['inf_vus','inf_nva']:sov?['inf_ger']:[uk?'inf_uk':'inf_us','inf_ger'];
+ const crew=team==='GER'?(vn?'nva':'ger'):(vn?(aus?'aus':'vus'):uk?'uk':sov?null:'us');
+ const radio=team==='GER'?(vn?null:'ger_radio'):(aus?'aus_radio':uk?'uk_radio':sov?null:'us_radio'); // Vietnam-era US tanks use the US net; NVA has no radio lines
+ const inf=vn?[aus?'inf_aus':'inf_vus','inf_nva']:sov?['inf_ger']:[uk?'inf_uk':'inf_us','inf_ger'];
  return (crew?[crew]:[]).concat(crew==='us'||crew==='vus'||crew==='ger'?[crew+'_talk']:[],radio?[radio]:[],inf)}
 function loadFor(team,era,allies){load(packsFor(team,era,allies))}
 function has(pack,key){const p=P[pack];return !!(p&&p[key])}
 // all clips for these keys, or null when any is missing (the caller then uses the phone's voice for the whole line)
 function clips(pack,keys){const p=P[pack];if(!p||!keys||!keys.length)return null;const out=[];for(const k of keys){const b=p[k];if(!b)return null;out.push({b,k})}return out}
 // plays clips one after another through SFX.voice (decoded once and kept), with a short breath after commas and full stops.
-// Returns a stop function, or null when audio can't play (then speak with the phone's voice instead).
-function play(list,vol,done){if(!list||!list.length||!window.SFX||!SFX.voice)return null;let i=0,stopCur=null,dead=false,tm=0;
+// onNet: with the tank radio sound (audio.js). Returns a stop function, or null when audio can't play (then speak with the phone's voice instead).
+function play(list,vol,done,onNet){if(!list||!list.length||!window.SFX||!SFX.voice)return null;let i=0,stopCur=null,dead=false,tm=0;
  const end=()=>{if(!dead){dead=true;clearTimeout(tm);done&&done()}};
  const next=()=>{if(dead)return;if(i>=list.length){end();return}const c=list[i++];
-  const s=SFX.voice(c.b,vol,()=>{if(dead)return;stopCur=null;const last=c.k.slice(-1),gap=/[.!?]/.test(last)?150:/[,;:]/.test(last)?70:25;tm=setTimeout(next,i<list.length?gap:0)});
+  const s=SFX.voice(c.b,vol,()=>{if(dead)return;stopCur=null;const last=c.k.slice(-1),gap=/[.!?]/.test(last)?150:/[,;:]/.test(last)?70:25;tm=setTimeout(next,i<list.length?gap:0)},onNet);
   if(!s){if(i===1){dead=true;return}end();return}stopCur=s};
  next();if(dead&&!stopCur)return null;
  return ()=>{if(dead)return;dead=true;clearTimeout(tm);if(stopCur)try{stopCur()}catch(e){}done&&done()}}

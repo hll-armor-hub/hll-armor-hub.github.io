@@ -18,6 +18,7 @@ const LINES={
  hit:['We\'re taking hits!','Rounds through the floor!','We\'re hit! Still flying!'],
  tail:['Lost the tail rotor! Hang on!','She\'s spinning! Brace, brace!'],
  down:['Going down! Going down!','Mayday, mayday! We\'re on fire!']};
+const MUSV=2.1; // how loud the songs are with the ship right here
 let H=null,RB=null,GEO=null;const MU={};
 function on(){return A.era==='vn'&&!A.range&&A.M&&A.M.hq&&A.M.points&&A.M.points.length&&!A.ended}
 function musicOn(){try{return localStorage.getItem('ahHeliMus')!=='0'}catch(e){return true}}
@@ -82,10 +83,35 @@ function fire(h,g){const q=g.tg;if(!q||!q.alive||!window.THREE){g.b=0;return}con
  A.spawnShell(h.own,_p,_v,'MG',8);H.st.shots++;if(window.SFX&&SFX.mg)SFX.mg({x:w[0],y:my,z:w[1]},g.first);g.first=false;
  if(!A.HEADLESS&&A.fx)A.fx('flash',w[0]+_v.x*0.002,my,w[1]+_v.z*0.002,0,0,0,0.05,0.55)}
 // ---------- damage ----------
-const SPH=[[0,0,0.6,2.7,0],[0,0.6,-5.2,1.2,0.4],[0,1.2,-8.9,1.4,1]]; // cabin, boom, tail: local x,y,z, radius, how likely a hit there takes the tail rotor
-function segHit(h,ax,ay,az,bx,by,bz){const dx=bx-ax,dy=by-ay,dz=bz-az,L2=dx*dx+dy*dy+dz*dz||1e-6;let best=null;
- for(const s of SPH){const w=toW(h,s[0],s[2]),cx=w[0],cy=h.y+s[1],cz=w[1];const t=cl(((cx-ax)*dx+(cy-ay)*dy+(cz-az)*dz)/L2,0,1),ex=ax+dx*t-cx,ey=ay+dy*t-cy,ez=az+dz*t-cz;
-  if(ex*ex+ey*ey+ez*ez<s[3]*s[3]&&(!best||t<best.t))best={t,tail:s[4],x:ax+dx*t,y:ay+dy*t,z:az+dz*t}}return best}
+// ---------- hit shapes: a helicopter is a few straight-sided parts that follow what you see; a shot between them passes through ----------
+// Parts live in the body's own axes (x left, y up, z to the nose). Each runs from z0 to z1, with sides n=[nx,ny,reach at z0,reach at z1].
+const DIR8=[[1,0],[-1,0],[0,1],[0,-1],[.7071,.7071],[-.7071,.7071],[.7071,-.7071],[-.7071,-.7071]];
+const reach=(nx,ny,hx,hy,pw)=>{nx=Math.abs(nx);ny=Math.abs(ny);if(!pw)return nx*hx+ny*hy;let m=0;for(let i=0;i<=16;i++){const a=i/32*Math.PI;m=Math.max(m,nx*hx*Math.pow(Math.max(0,Math.cos(a)),pw)+ny*hy*Math.pow(Math.sin(a),pw))}return m};
+const HS=A.hitShape={
+ // cross-sections [z, middle height, half height, half width]; pw 0 = box, 1 = round
+ loft(kind,rows,pw,cx){const o=[],R=rows.slice().sort((a,b)=>a[0]-b[0]);cx=cx||0;for(let i=1;i<R.length;i++){const a=R[i-1],b=R[i];o.push({kind,z0:a[0],z1:b[0],n:DIR8.map(([x,y])=>[x,y,reach(x,y,a[3],a[2],pw)+x*cx+y*a[1],reach(x,y,b[3],b[2],pw)+x*cx+y*b[1]])})}return o},
+ box(kind,w,h,d,x,y,z){return HS.loft(kind,[[z-d/2,y,h/2,w/2],[z+d/2,y,h/2,w/2]],0,x)},
+ // a round bar across the body from (x0,y0) to (x1,y1)
+ bar(kind,x0,y0,x1,y1,z,r){const l=Math.hypot(x1-x0,y1-y0),u=(x1-x0)/l,v=(y1-y0)/l,s=(nx,ny,d)=>[nx,ny,d,d],p=-v*x0+u*y0;return [{kind,z0:z-r,z1:z+r,n:[s(u,v,u*x1+v*y1),s(-u,-v,-u*x0-v*y0),s(-v,u,p+r),s(v,-u,r-p)]}]},
+ // a spinning tail rotor seen from the side: a thin round plate
+ disc(kind,x,y,z,r,th){return HS.loft(kind,[-1,-.92,-.7,-.38,0,.38,.7,.92,1].map(k=>[z+k*r,y,Math.sqrt(1-k*k)*r,th/2]),0,x)},
+ // the first part a straight shot from a to b (body axes) goes into: {t: 0..1 along the shot, kind}
+ seg(S,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];let best=null;
+  for(const p of S){let t0=0,t1=best?best.t:1;const w=1/(p.z1-p.z0),cut=(f,g)=>{if(g>1e-12)t1=Math.min(t1,-f/g);else if(g<-1e-12)t0=Math.max(t0,-f/g);else if(f>0)t1=-1}; // f+g*t<=0 is inside
+   cut(p.z0-a[2],-dz);cut(a[2]-p.z1,dz);
+   for(const n of p.n){if(t0>t1)break;const k=(n[3]-n[2])*w;cut(n[0]*a[0]+n[1]*a[1]-n[2]-k*(a[2]-p.z0),n[0]*dx+n[1]*dy-k*dz)}
+   if(t0<=t1&&(!best||t0<best.t))best={t:t0,kind:p.kind}}
+  return best}};
+// the landing Huey: the same measures as ambience.js hueyGeo and the doors, gunners and tail rotor above
+const HUEY=[...HS.box('cabin',2.5,2.3,4.4,0,0,.4),...HS.box('cabin',2.36,1.9,1.5,0,-.15,3.24),...HS.box('engine',1.5,.95,3,0,1.6,-.5),...HS.box('mast',.22,.7,.22,0,2.3,0),
+ ...HS.loft('boom',[[-9.6,.6,.28,.28],[-2,.6,.6,.6]],.9),...HS.box('boom',2.3,.1,.6,0,.6,-8),...HS.box('tail',.16,2,1.1,0,1.4,-9.4),...HS.disc('tail',.24,1.45,-9.4,1.15,.1)];
+for(const s of[-1,1]){HUEY.push(...HS.box('skid',.16,.16,4.8,s*1.15,-1.7,.6),...HS.box('gun',1.05,.12,.12,s*1.6,-.12,-.55));for(const z of[1.8,-.8])HUEY.push(...HS.box('skid',.12,.6,.12,s*1.15,-1.35,z))}
+const TAILK={tail:1,boom:.4}; // how likely a hit there takes the tail rotor
+// world point -> body axes, for a ship standing at q=[x,y,z,yaw,pitch,roll] (the order the mesh is drawn with)
+function toBody(q,x,y,z){x-=q[0];y-=q[1];z-=q[2];let c=Math.cos(q[3]),s=Math.sin(q[3]),u=x*c-z*s,w=x*s+z*c;c=Math.cos(q[4]);s=Math.sin(q[4]);const v=y*c+w*s;w=w*c-y*s;c=Math.cos(q[5]);s=Math.sin(q[5]);return [u*c+v*s,v*c-u*s,w]}
+const poseOf=h=>[h.x,h.y,h.z,h.yaw,h.pitch||0,h.roll||0];
+// the shot from (ax..) to (bx..) during this frame, seen from the moving ship: h.pq = where the ship stood a frame ago
+function segHit(h,ax,ay,az,bx,by,bz){const q=poseOf(h),r=HS.seg(HUEY,toBody(h.pq||q,ax,ay,az),toBody(q,bx,by,bz));if(!r)return null;const t=r.t;return {t,kind:r.kind,tail:TAILK[r.kind]||0,x:ax+(bx-ax)*t,y:ay+(by-ay)*t,z:az+(bz-az)*t}}
 function shells(dt){for(const s of A.shells){if(s._hd)continue;const o=s.owner;if(!s.alive)s._hd=1;
  const px=s._px!==undefined?s._px:s.p.x-s.v.x*dt,py=s._px!==undefined?s._py:s.p.y-s.v.y*dt,pz=s._px!==undefined?s._pz:s.p.z-s.v.z*dt;s._px=s.p.x;s._py=s.p.y;s._pz=s.p.z;
  if(o&&(o.heli||o.team==='US'&&(!o.isPlayer||s.rider)))continue;
@@ -93,7 +119,9 @@ function shells(dt){for(const s of A.shells){if(s._hd)continue;const o=s.owner;i
   s.alive=false;s._hd=1;H.st.hits++;const by=o&&o.isPlayer?'player':'nva';
   if(s.type==='MG'){A.burst('ping',r.x,r.y,r.z);if(window.SFX&&SFX.ping)SFX.ping({x:r.x,y:r.y,z:r.z});hurt(h,2.5,r.tail>0.5&&Math.random()<0.05,by)}
   else{const he=s.type==='HE'||s.demo;A.burst(he?'he':'pen',r.x,r.y,r.z,he?0.9:1);if(window.SFX&&SFX.heBurst&&he)SFX.heBurst({x:r.x,y:r.y,z:r.z},1);if(window.SFX&&SFX.own&&o&&o.isPlayer)SFX.own('pen',{x:r.x,y:r.y,z:r.z});
-   hurt(h,he?120:rnd(55,90),Math.random()<r.tail,by,he||Math.random()<0.45)}break}}}
+   const thin=!he&&(r.kind==='skid'||r.kind==='gun'); // solid shot through a skid or a gun barrel does little
+   hurt(h,he?120:thin?rnd(8,16):rnd(55,90),Math.random()<r.tail,by,he||!thin&&Math.random()<0.45)}break}}
+ for(const h of H.list)h.pq=poseOf(h)}
 function hurt(h,n,tail,by,kill){if(h.st==='fall'||h.st==='wreck')return;h.hp-=n;h.by=by;
  if(kill&&(h.hp<=0||n>=50)&&!tail)return down(h,'kill');
  if(tail&&(n>=20||h.hp<40))return down(h,'tail');
@@ -104,7 +132,7 @@ function down(h,mode){h.st='fall';h.mode=mode;h.t=0;h.fall=0;H.st.downs++;if(mod
  speak(h,mode==='tail'?'tail':'down',true);if(MU.h===h)musicStop(0.4);if(A.player&&h.by==='player'&&A.onHeliDown)A.onHeliDown(h)}
 function tailPos(h){const w=toW(h,0.2,-9.4);return [w[0],h.y+1.4,w[1]]}
 function crash(h){const g=gh(h.x,h.z),x=h.x,z=h.z;h.y=g+1.1;h.st='wreck';h.t=0;h.life=rnd(45,70);H.st.crashes++;
- A.burst('kill',x,g,z);A.burst('he',x,g,z,1.8);if(window.SFX&&SFX.heBurst)SFX.heBurst({x,y:g,z},2.6);if(A.crater)A.crater(x,z,3.4);if(A.burnAt)try{A.burnAt(x,z,10,1)}catch(e){}
+ A.burst('kill',x,g,z);A.burst('he',x,g,z,1.8);if(window.SFX&&SFX.heBurst)SFX.heBurst({x,y:g,z},1.8);A.heliCrashSnd(x,g,z);if(A.crater)A.crater(x,z,3.4);if(A.burnAt)try{A.burnAt(x,z,10,1)}catch(e){}
  const d=camD(x,g,z);if(d<220)A.shake=Math.max(A.shake||0,0.6*(1-d/220));
  const hp=window.THREE?new THREE.Vector3(x,g,z):{x,y:g,z};for(const q of A.inf)if(q.alive&&!q.ride){const e=Math.hypot(q.x-x,q.z-z);if(e<10){A.killInf(q,null,'HE');if(A.wound)A.wound(q,'HE',hp,null,e/10)}}
  h.pitch=rnd(-0.12,0.12);h.roll=(Math.random()<0.5?-1:1)*rnd(0.35,0.6);vStop(h);
@@ -144,34 +172,72 @@ function nvaFire(h,dt){if(h.st==='fall')return;h.nf-=dt;if(h.nf>0)return;h.nf=0.
  if(Math.random()<0.0035*Math.min(n,6)){const w=toW(h,0,rnd(-9,1));A.burst('he',w[0],h.y,w[1],0.7);if(window.SFX&&SFX.heBurst)SFX.heBurst({x:w[0],y:h.y,z:w[1]},0.8);h.by='nva';hurt(h,rnd(30,60),Math.random()<0.4,'nva',false)}}
 function place(h,dt){h.spk.x=h.x;h.spk.y=h.y-1.2;h.spk.z=h.z;if(h.spk.sayT>0)h.spk.sayT-=dt;if(h.own.pos.set)h.own.pos.set(h.x,h.y,h.z);if(!h.g)return;
  h.g.position.set(h.x,h.y,h.z);h.g.rotation.set(h.pitch,h.yaw,h.roll);if(h.st!=='wreck'){h.ra+=h.rs*dt;h.rot.rotation.y=h.ra;if(h.tr&&h.tr.visible)h.tr.rotation.x+=dt*h.rs*5.3;h.disc.material.opacity=0.13*cl(h.rs/34,0,1)}}
-// ---------- rotor: a looped buffer of blade slaps, two a turn (the first harder), with a low thump; doppler, distance lowpass, pan ----------
+// ---------- real blades: snd/rotor.js, loops cut from UH-1 recordings. near = close by, with the engine; whop = the blows alone, one clock with near;
+// down = engine whining down with the blades out of rhythm. Loaded with the first helicopter; until then the built-in slap below plays ----------
+let RS=null,rsBusy=0;
+A.rotorSnd=function(c){if(RS&&RS.c===c)return RS.near&&RS.whop&&RS.down?RS:null;if(A.HEADLESS||!c)return null;const S=window.ROTOR_SND;
+ if(!S){if(!rsBusy){rsBusy=1;const s=document.createElement('script');s.src='snd/rotor.js';s.async=true;s.onerror=()=>{setTimeout(()=>{rsBusy=0},15000)};(document.head||document.body).appendChild(s)}return null}
+ const R=RS={c};for(const k of['near','whop','down','crash']){const t=atob(S[k]),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);
+  c.decodeAudioData(u.buffer,b=>{const n=S[k+'N'];if(!n){R[k]=b;return}const r=b.sampleRate,a=Math.round(S.pad*S.beat*r),N=Math.round(n*S.beat*r),o=c.createBuffer(1,N,r);o.getChannelData(0).set(b.getChannelData(0).subarray(a,a+N));R[k]=o},()=>{})}
+ return null};
+// the ship hits the ground: blades, airframe, fuel, scrap
+A.heliCrashSnd=function(x,y,z){const c=ctx();if(!c||!SFX.ambOut||!A.rotorSnd(c)||!RS.crash)return;try{const d=camD(x,y,z),s=c.createBufferSource(),g=c.createGain(),lp=c.createBiquadFilter();s.buffer=RS.crash;g.gain.value=2.2*Math.min(1,45/(d+20));lp.type='lowpass';lp.frequency.value=Math.max(500,15000*Math.exp(-d/220));s.connect(lp);lp.connect(g);g.connect(SFX.ambOut);s.start(c.currentTime+Math.min(1.5,d/340))}catch(e){}};
+// ---------- rotor (stand-in): a looped buffer of blade slaps, two a turn (the first harder), with a low thump; doppler, distance lowpass, pan ----------
 function rotorBuf(c){if(RB&&RB.c===c)return RB.b;const sr=22050,n=16,per=1/REV,N=Math.round(sr*per*n),b=c.createBuffer(1,N,sr),d=b.getChannelData(0);let lp=0,lp2=0;
  for(let i=0;i<N;i++){const nz=Math.random()*2-1;lp+=(nz-lp)*0.08;d[i]=lp*0.25} // turbine and wash
  for(let k=0;k<n*2;k++){const t0=Math.round(k*per/2*sr),amp=(k%2?0.62:1)*rnd(0.88,1.1),L=Math.round(0.11*sr);for(let j=0;j<L;j++){const t=j/sr,nz=Math.random()*2-1;lp2+=(nz-lp2)*0.32;
   d[(t0+j)%N]+=amp*(lp2*1.5*Math.exp(-t/0.013)+Math.sin(2*Math.PI*(62+40*Math.exp(-t/0.02))*t)*0.95*Math.exp(-t/0.045))}}
  let m=0;for(let i=0;i<N;i++)m=Math.max(m,Math.abs(d[i]));if(m>0)for(let i=0;i<N;i++)d[i]*=0.9/m;RB={c,b};return b}
-function vStart(h){const c=ctx();if(!c||h.V||!SFX.ambOut)return;try{const s=c.createBufferSource();s.buffer=rotorBuf(c);s.loop=true;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=800;
+function vStart(h){const c=ctx();if(!c||h.V||!SFX.ambOut)return;try{const R=A.rotorSnd(c),s=c.createBufferSource();s.buffer=R?R.whop:rotorBuf(c);s.loop=true;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=800;
  const g=c.createGain();g.gain.value=0.0001;const w=c.createOscillator();w.type='sine';w.frequency.value=1650;const wg=c.createGain();wg.gain.value=0.01;w.connect(wg);wg.connect(lp);
- s.connect(lp);lp.connect(g);let out=g;if(c.createStereoPanner){const p=c.createStereoPanner();g.connect(p);out=p;h.pan=p}out.connect(SFX.ambOut);s.start(0,Math.random()*2);w.start();h.V={s,w,lp,g,out}}catch(e){h.V=null}}
-function vStop(h){const V=h.V;h.V=null;const c=ctx();if(!V||!c)return;try{const t=c.currentTime;V.g.gain.cancelScheduledValues(t);V.g.gain.setTargetAtTime(0.0001,t,0.15);V.s.stop(t+1);V.w.stop(t+1);V.s.onended=()=>{try{V.out.disconnect();V.g.disconnect()}catch(e){}}}catch(e){}}
+ const sg=c.createGain(),x=[];s.connect(sg);sg.connect(lp);let ng=null;if(R){const n=c.createBufferSource();n.buffer=R.near;n.loop=true;ng=c.createGain();ng.gain.value=0;n.connect(ng);ng.connect(lp);n.start();x.push(n)}
+ const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=25;lp.connect(hp);hp.connect(g);let out=g;if(c.createStereoPanner){const p=c.createStereoPanner();g.connect(p);out=p;h.pan=p}out.connect(SFX.ambOut);s.start(0,Math.random()*2);w.start();h.V={s,w,lp,hp,g,out,sg,ng,x,real:!!R}}catch(e){h.V=null}}
+function vStop(h){const V=h.V;h.V=null;const c=ctx();if(!V||!c)return;try{const t=c.currentTime;V.g.gain.cancelScheduledValues(t);V.g.gain.setTargetAtTime(0.0001,t,0.15);V.s.stop(t+1);V.w.stop(t+1);for(const q of V.x||[])try{q.stop(t+1)}catch(e){}V.s.onended=()=>{try{V.out.disconnect();V.g.disconnect()}catch(e){}}}catch(e){}}
 function panOf(x,z){const cam=A._cam,c=A.camPos;if(!cam||!c)return 0;const e=cam.matrixWorld.elements,rl=Math.hypot(e[0],e[2])||1,dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz)||1;return cl((dx*e[0]+dz*e[2])/rl/d,-1,1)*0.85}
 function hearRotor(h){const V=h.V,c=ctx();if(!V||!c||!A.camPos)return;const P=A.camPos,dx=h.x-P.x,dy=h.y-P.y,dz=h.z-P.z,d=Math.hypot(dx,dy,dz)||1,t=c.currentTime,q=H.quiet?0:1;
- const vr=-(h.vx*dx+h.vy*dy+h.vz*dz)/d,k=Math.min(1,50/(d+12));try{V.g.gain.setTargetAtTime(Math.max(0.0001,2.6*Math.pow(k,1.2)*q*(h.rs/34)),t,0.08);V.lp.frequency.setTargetAtTime(260+9000*Math.exp(-d/160),t,0.1);
+ if(!V.real&&A.rotorSnd(c)){vStop(h);vStart(h);return} // the recording has arrived
+ const vr=-(h.vx*dx+h.vy*dy+h.vz*dz)/d,k=Math.min(1,50/(d+12));try{if(V.real){V.ng.gain.setTargetAtTime(h.st==='fall'?0.15:1.2*Math.exp(-d/130),t,0.15);V.hp.frequency.setTargetAtTime(25+110*cl((d-120)/400,0,1),t,0.2); // far away only the thin beat of the blades carries
+  V.sg.gain.setTargetAtTime(h.st==='fall'?0.2:1.3+0.8*cl(Math.abs(h.roll||0)*2+Math.max(0,-(h.vy||0))*0.08,0,1),t,0.15);
+  if(h.st==='fall'&&!V.dn){V.dn=c.createBufferSource();V.dn.buffer=RS.down;V.dg=c.createGain();V.dg.gain.value=2.2;V.dn.connect(V.dg);V.dg.connect(V.lp);V.dn.start();V.x.push(V.dn)}}
+  V.g.gain.setTargetAtTime(Math.max(0.0001,2.6*Math.pow(k,1.2)*q*(V.dn?1:h.rs/34)),t,0.08);V.lp.frequency.setTargetAtTime(260+9000*Math.exp(-d/160),t,0.1);
  V.s.playbackRate.setTargetAtTime(cl(343/(343-cl(vr,-200,200)),0.7,1.5)*(0.7+0.3*h.rs/34),t,0.08);if(h.pan)h.pan.pan.setTargetAtTime(panOf(h.x,h.z),t,0.08)}catch(e){}}
-// ---------- music from the lead ship: the owner's tracks (music/heli/tracks.js), or a synthesized placeholder ----------
-function musicStart(h){if(MU.h||!musicOn())return;const c=ctx();if(!c||!SFX.musOut)return;const L=(window.HELI_TRACKS||[]).filter(Boolean);MU.h=h;MU.t=0;MU.fade=1;
- try{MU.lp=c.createBiquadFilter();MU.lp.type='lowpass';MU.lp.frequency.value=400;MU.g=c.createGain();MU.g.gain.value=0.0001;MU.lp.connect(MU.g);let out=MU.g;if(c.createStereoPanner){MU.pan=c.createStereoPanner();MU.g.connect(MU.pan);out=MU.pan}out.connect(SFX.musOut);MU.out=out}catch(e){MU.h=null;return}
- if(L.length){let f=L[Math.random()*L.length|0];if(L.length>1&&f===MU.lastF)f=L[(L.indexOf(f)+1)%L.length];MU.lastF=f;
-  try{const el=new Audio();el.loop=true;el.preload='auto';el.src='music/heli/'+String(f).split('/').map(encodeURIComponent).join('/');MU.el=el;
+// ---------- music from the lead ship: the songs in music/heli/tracks.js (or a synthesized placeholder if that list is empty) ----------
+// A song is {name, pack, at}: pack = snd/<pack>.js (mp3 in base64, loaded only for a Vietnam match, one song ahead), at = second to start from,
+// set so the loudest stretch plays while the ship lands. A plain file name in music/heli/ works too. Every song plays once before any repeats.
+const songs=()=>(window.HELI_TRACKS||[]).filter(Boolean),sid=f=>f.pack||String(f);let nextSong=null;const songBusy={};
+function pickSong(){const L=songs();if(!L.length)return null;let done=[];try{done=JSON.parse(localStorage.getItem('ahHeliBag'))||[]}catch(e){}if(!Array.isArray(done))done=[];const last=done[done.length-1];
+ let left=L.filter(f=>!done.includes(sid(f)));if(!left.length){done=[];left=L.filter(f=>sid(f)!==last);if(!left.length)left=L}
+ return {f:left[Math.random()*left.length|0],done}}
+function songPack(n){if((window.HELI_SONGS||{})[n]||songBusy[n]||A.HEADLESS)return;songBusy[n]=1;const s=document.createElement('script');s.src='snd/'+n+'.js';s.async=true;s.onload=s.onerror=()=>{songBusy[n]=0};(document.head||document.body).appendChild(s)}
+function prepSong(){if(!musicOn()||A.HEADLESS)return;if(!nextSong)nextSong=pickSong();if(nextSong&&nextSong.f.pack)songPack(nextSong.f.pack)}
+// the music gives way to the player's own gun and to every voice, on top of the general ducking
+let ownT=0,ownL=1;const talk={};
+function musDuck(){const now=performance.now();let l=1;for(const k in talk)if(now<talk[k])l=0.55;return now<ownT?Math.min(l,ownL):l}
+if(window.SFX&&SFX.duck){const d0=SFX.duck;SFX.duck=function(who,level){if(Number.isFinite(level)&&level<1)talk[who]=performance.now()+9000;else delete talk[who];return d0.apply(this,arguments)}}
+if(A.spawnShell){const f0=A.spawnShell;A.spawnShell=function(o,p,v,type){if(o&&o.isPlayer&&MU.h&&!(A.FLY&&A.FLY.door)){const mg=type==='MG',now=performance.now(),t=now+(mg?350:1100),l=mg?0.4:0.2;ownL=now<ownT?Math.min(ownL,l):l;ownT=Math.max(ownT,t);duckNow()}return f0.apply(this,arguments)}}
+function duckNow(){const c=ctx();if(!c||!MU.dk||MU.c!==c)return;const l=musDuck();if(l===MU.dl)return;MU.dk.gain.setTargetAtTime(l,c.currentTime,l<MU.dl?0.012:0.3);MU.dl=l}
+function musicStart(h){if(MU.h||!musicOn())return;const c=ctx();if(!c||!SFX.musOut)return;MU.h=h;MU.c=c;MU.t=0;MU.dl=1;
+ try{MU.hp=c.createBiquadFilter();MU.hp.type='highpass';MU.hp.frequency.value=560;MU.lp=c.createBiquadFilter();MU.lp.type='lowpass';MU.lp.frequency.value=2600;
+  const horn=c.createBiquadFilter();horn.type='peaking';horn.frequency.value=1700;horn.Q.value=0.8;horn.gain.value=4; // the bark of a loudspeaker
+  MU.dk=c.createGain();MU.g=c.createGain();MU.g.gain.value=0.0001;MU.lp.connect(MU.hp);MU.hp.connect(horn);horn.connect(MU.dk);MU.dk.connect(MU.g);let out=MU.g;if(c.createStereoPanner){MU.pan=c.createStereoPanner();MU.g.connect(MU.pan);out=MU.pan}out.connect(SFX.musOut);MU.out=out}catch(e){for(const k of Object.keys(MU))delete MU[k];return}
+ prepSong();const n=nextSong;nextSong=null;if(!n){MU.gen=true;genStart(c);return}
+ try{localStorage.setItem('ahHeliBag',JSON.stringify(n.done.concat(sid(n.f))))}catch(e){}MU.song=n.f;H.st.song=n.f.name||sid(n.f);
+ if(!n.f.pack)try{const el=new Audio();el.loop=true;el.preload='auto';el.src='music/heli/'+String(n.f).split('/').map(encodeURIComponent).join('/');MU.el=el;
    if(location.protocol!=='file:'&&c.createMediaElementSource){MU.src=c.createMediaElementSource(el);MU.src.connect(MU.lp)}else{MU.direct=true;el.volume=0} // file:// pages can't route a track through Web Audio: plain volume then
    const p=el.play();if(p&&p.catch)p.catch(()=>{})}catch(e){musicStop(0)}}
- else{MU.gen=true;genStart(c)}}
-function musicStep(dt){const h=MU.h;if(!h)return;const c=ctx();if(!c){return}MU.t+=dt;
+// the song's pack may still be on its way: decode it when it is there, and join in where the song would be by now
+function songStep(c){const f=MU.song;if(!f||!f.pack||MU.bs)return;
+ if(!MU.dec){const b=(window.HELI_SONGS||{})[f.pack];if(!b)return;const me=MU.dec={},s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);c.decodeAudioData(u.buffer,x=>{me.b=x},()=>{});return}
+ if(!MU.dec.b)return;const s=MU.bs=c.createBufferSource();s.buffer=MU.dec.b;s.loop=true;s.connect(MU.lp);s.start(0,((f.at||0)+MU.t)%s.buffer.duration)}
+function musicStep(dt){const h=MU.h;if(!h)return;const c=ctx();if(!c)return;if(MU.c!==c){musicStop(0);return}MU.t+=dt;
  if(MU.gen&&!MU.bs){if(genStep()){try{MU.bs=c.createBufferSource();MU.bs.buffer=GEN.b;MU.bs.loop=true;MU.bs.connect(MU.lp);MU.bs.start(0,Math.random()*8)}catch(e){}}}
- if(h.st==='off'||h.st==='wreck'||h.st==='fall'&&MU.fade>0.5){musicStop(0.4);return}
- const d=camD(h.x,h.y,h.z);if(h.st==='out'&&d>FAR*0.9){musicStop(1.5);return}
- const k=Math.min(1,120/(d+30)),fi=Math.min(1,MU.t/3),v=1.7*Math.pow(k,1.1)*fi*(H.quiet?0:1),t=c.currentTime;
- try{if(MU.direct&&MU.el)MU.el.volume=cl(v*0.55,0,1);else{MU.g.gain.setTargetAtTime(Math.max(0.0001,v),t,0.12);MU.lp.frequency.setTargetAtTime(330+15000*Math.exp(-d/170),t,0.15);if(MU.pan)MU.pan.pan.setTargetAtTime(panOf(h.x,h.z),t,0.1)}}catch(e){}
+ try{songStep(c)}catch(e){}
+ if(h.st==='off'||h.st==='wreck'||h.st==='fall'){musicStop(0.4);return}
+ const P=A.camPos;if(!P)return;const dx=h.x-P.x,dy=h.y-P.y,dz=h.z-P.z,d=Math.hypot(dx,dy,dz)||1;if(h.st==='out'&&d>FAR*0.9){musicStop(1.5);return}
+ const near=Math.exp(-d/150),v=MUSV*Math.pow(Math.min(1,80/(d+20)),1.1)*Math.min(1,MU.t/3)*(H.quiet?0:1),t=c.currentTime,vr=-(h.vx*dx+h.vy*dy+h.vz*dz)/d;
+ try{duckNow();if(MU.direct&&MU.el)MU.el.volume=cl(v*0.5*musDuck(),0,1);
+  else{MU.g.gain.setTargetAtTime(Math.max(0.0001,v),t,0.12);MU.lp.frequency.setTargetAtTime(2400+11000*near,t,0.15);MU.hp.frequency.setTargetAtTime(560-430*near,t,0.15);if(MU.pan)MU.pan.pan.setTargetAtTime(panOf(h.x,h.z),t,0.1);
+   const rate=cl(343/(343-cl(vr,-60,60)),0.85,1.2);if(MU.bs)MU.bs.playbackRate.setTargetAtTime(rate,t,0.15)}}catch(e){}
  if(MU.el){if(H.quiet&&!MU.el.paused)MU.el.pause();else if(!H.quiet&&MU.el.paused&&MU.t>0.5){const p=MU.el.play();if(p&&p.catch)p.catch(()=>{})}}}
 function musicStop(tau){const c=ctx();const el=MU.el,bs=MU.bs,g=MU.g,out=MU.out,src=MU.src;for(const k of Object.keys(MU))if(k!=='lastF')delete MU[k];
  try{if(c&&g){const t=c.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0.0001,t,Math.max(0.03,tau||0))}}catch(e){}
@@ -206,8 +272,9 @@ function genStep(){if(GEN.b)return true;if(!GEN.ev)return false;const sr=GEN.sr,
  return false}
 // ---------- per match ----------
 function update(dt){if(!on()){if(H&&H.list.length)dispose();return}if(!H||H.M!==A.M||H.scene!==A.scene)reset();H.last=Date.now();if(H.quiet){H.quiet=false}
+ if(H.next<40)A.rotorSnd(ctx());if(H.next<40&&!MU.h)prepSong(); // the next song loads before the next ship
  H.cd-=dt;H.next-=dt;if(H.next<=0){H.next=rnd(90,180);if(!H.list.some(h=>h.st==='wait'||h.st==='in'||h.st==='land'||h.st==='out'||h.st==='fall'))wave()}
- if(H.list.length)shells(dt);for(const h of H.list)stepHeli(h,dt);
+ for(const h of H.list)stepHeli(h,dt);if(H.list.length)shells(dt);
  for(let i=H.list.length-1;i>=0;i--){const h=H.list[i];if(h.st==='off'){vStop(h);if(MU.h===h)musicStop(1);unmesh(h);H.list.splice(i,1)}}
  musicStep(dt);if(MU.gen&&!MU.h&&GEN.ev&&!GEN.b)genStep()}
 function dispose(){if(!H)return;for(const h of H.list){vStop(h);unmesh(h)}H.list=[];musicStop(0.2)}

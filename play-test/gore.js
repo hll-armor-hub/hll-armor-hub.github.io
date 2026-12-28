@@ -93,7 +93,7 @@ A.burnScream=function(c,dt){if(!window.SFX||!SFX.scream)return;if(!c.alive||c.st
   const o=SFX.scream({x:c.x,y:c.y+1.5,z:c.z},c.pit,vol,own,'burn',c.scV);if(o){c.scV=o.voice||c.scV;c.scr=o.stop;c.scT=o.len+r(0.08,0.3)}else c.scT=1}};
 // ---- men hit by bullets: some scream as they go down (gore on, near the camera, not all at once) ----
 let shotT=-9;const shotScream=(c,sure)=>{if(!window.SFX||!SFX.scream||!A.sel||A.sel.gore===false||!A.camPos||A.time<shotT&&shotT-A.time<3||Math.hypot(c.x-A.camPos.x,c.z-A.camPos.z)>120||Math.random()>(sure?0.7:0.35))return;
- if(SFX.scream({x:c.x,y:c.y+1.2,z:c.z},r(0.88,1.14),A.sel.vol?A.sel.vol.inf:1,null,'shot'))shotT=A.time+r(1.2,2.4)},LOUD={HE:1,shell:1,'run over':1,fell:1,trap:1};
+ if(SFX.scream({x:c.x,y:c.y+1.2,z:c.z},r(0.88,1.14),A.sel.vol?A.sel.vol.inf:1,null,'shot'))shotT=A.time+r(1.2,2.4)},LOUD={fire:1,HE:1,shell:1,'run over':1,fell:1,trap:1};
 const kI=A.killInf;A.killInf=function(s,by,how){const a=s.alive,q=kI.apply(this,arguments);if(a&&!s.alive&&!LOUD[how])shotScream({x:s.x!==undefined?s.x:s.pos.x,y:s.y!==undefined?s.y:s.pos.y,z:s.z!==undefined?s.z:s.pos.z},by&&by.isPlayer);return q};
 const wd=A.wound;A.wound=function(c,k){if(k==='MG'&&c&&!c.burn&&!c.scS&&A.crew.includes(c)){c.scS=1;shotScream(c,true)}return wd.apply(this,arguments)};
 })(window.AH);

@@ -112,45 +112,46 @@ window.VEH={
   mv:895,cal:100,evac:1, // real: BR-412 ~895 m/s; bore evacuator near the muzzle (T-54B style)
   dim:{L:6.04,W:3.27,H:1.55,tw:0.58},tur:{w:2.25,l:2.35,h:0.82,z:0.75,dome:1},gunL:5.3,col:0x56603c,trav:18,sight:'TSH',
   fireK:0.11},
- // ---- Vietnam light armour (Dec 28). Not on the Armor Hub's HLL Vietnam list, so every number here is a PLACEHOLDER in the same
- // percent model; dimensions and weapons are the real vehicles'. pt76 is a player-selectable NVA light tank; the APCs (apc:1) are
+ // ---- Vietnam light armour (Dec 28). Not on the Armor Hub's HLL Vietnam list, so these are our own numbers in the same
+ // percent model, set between infantry and tanks (Kevin, 12-28); dimensions and weapons are the real vehicles'.
+ // take: what it does to this vehicle, % of health: he = HE from a tank gun, rocket / hmg (per 12.7 mm round) = [front, side, rear]. hmg:n = its own gun is a heavy MG, n x 12.7 mm.
+ // pt76 is a player-selectable NVA light tank; the APCs (apc:1) are
  // bot-only troop carriers run by A.updateAPC in units.js. dmgK scales the percent damage this vehicle's gun deals to the VN tanks.
  // PT-76: amphibious light tank with the 76.2 mm D-56T. Historically PT-76s of the NVA 202nd Armored Regiment fought US M48A3s
  // at Ben Het on 3 March 1969 (the only US-NVA tank-vs-tank battle of the war): two PT-76s and a BTR-50 were knocked out.
- pt76:{era:'vn',name:'PT-76',team:'GER',cls:'Light',gun:'76mm D-56T',speed:44,reload:6,crew:3,ap:100,apShells:40,heShells:40,pct:1, // PLACEHOLDER (not on the hub)
-  hp:{hull:100,turret:100,engine:100,track:100},res:[20,0,0,0],pen:['RLMH','RLMH','RLMH','RLMH'], // PLACEHOLDER: 11-14 mm plate, one side hit or two frontal hits from a 90/100 mm
-  mv:655,cal:76,dmgK:0.45, // real: BR-350 ~655 m/s; dmgK PLACEHOLDER: the 76 mm only scratches an M48 head-on (about 14% a frontal hit)
+ pt76:{era:'vn',name:'PT-76',team:'GER',cls:'Light',gun:'76mm D-56T',speed:34,reload:6,crew:3,ap:100,apShells:40,heShells:40,pct:1, // own numbers (not on the hub)
+  hp:{hull:100,turret:100,engine:100,track:100},res:[45,25,25,0],pen:['RLMH','RLMH','RLMH','RLMH'], // two tank shells from the front or side, one from the rear
+  mv:655,cal:76,take:{he:50,rocket:[35,50,50],hmg:[0,0.5,0.8]},dmgK:0.5, // real: BR-350 ~655 m/s; dmgK: half a tank gun, 7 hits on a tank's front, 4 on the side, 3 from the rear
   dim:{L:6.91,W:3.15,H:1.6,tw:0.36},tur:{w:1.9,l:2.05,h:0.72,z:1.05},gunL:3.3,col:0x56603c,trav:20,sight:'TSH',fireK:0.3}, // real dims
  // M113: aluminium box, .50 cal M2 on the commander's hatch; ACAV adds two side M60s with gun shields and a shield on the .50.
- m113:{era:'vn',name:'M113 APC',team:'US',cls:'Recon',apc:1,gun:'.50 cal M2',speed:56,reload:1,crew:2,ap:100,apShells:0,heShells:0,pct:1, // PLACEHOLDER
-  hp:{hull:100,turret:100,engine:100,track:100},res:[0,0,0,0],pen:['RLMH','RLMH','RLMH','RLMH'],mv:890,cal:12.7,mgSpread:3,mgRof:0.09,troops:[5,6],
+ m113:{era:'vn',name:'M113 APC',team:'US',cls:'Recon',apc:1,gun:'.50 cal M2',speed:38,reload:1,crew:2,ap:100,apShells:0,heShells:0,pct:1, // own numbers (not on the hub)
+  hp:{hull:100,turret:100,engine:100,track:100},res:[35,0,0,0],pen:['RLMH','RLMH','RLMH','RLMH'],mv:890,cal:12.7,mgSpread:3,mgRof:0.09,take:{he:100,rocket:[50,60,60],hmg:[0,1,1.4]},hmg:1,troops:[5,6],
   dim:{L:4.86,W:2.69,H:2.05,tw:0.38},tur:{w:0.8,l:0.8,h:0.45,z:0.35,x:0.35},gunL:1.15,col:0x4b4f31,trav:60,sight:'M105',fireK:0.35},
- acav:{era:'vn',name:'M113 ACAV',team:'US',cls:'Recon',apc:1,acav:1,sideMG:1,gun:'.50 cal M2 + 2x M60',speed:56,reload:1,crew:4,ap:100,apShells:0,heShells:0,pct:1, // PLACEHOLDER
-  hp:{hull:100,turret:100,engine:100,track:100},res:[0,0,0,0],pen:['RLMH','RLMH','RLMH','RLMH'],mv:890,cal:12.7,mgSpread:3,mgRof:0.09,troops:[5,5],
+ acav:{era:'vn',name:'M113 ACAV',team:'US',cls:'Recon',apc:1,acav:1,sideMG:1,gun:'.50 cal M2 + 2x M60',speed:36,reload:1,crew:4,ap:100,apShells:0,heShells:0,pct:1, // own numbers (not on the hub)
+  hp:{hull:100,turret:100,engine:100,track:100},res:[35,0,0,0],pen:['RLMH','RLMH','RLMH','RLMH'],mv:890,cal:12.7,mgSpread:3,mgRof:0.09,take:{he:100,rocket:[50,60,60],hmg:[0,1,1.4]},hmg:1,troops:[5,5],
   dim:{L:4.86,W:2.69,H:2.05,tw:0.38},tur:{w:0.8,l:0.8,h:0.45,z:0.35,x:0.35},gunL:1.15,col:0x4b4f31,trav:60,sight:'M105',fireK:0.35},
  // BTR-50P: tracked amphibious carrier on the PT-76 chassis, boat-like bow, open-topped troop bay, pintle machine gun.
- btr50:{era:'vn',name:'BTR-50',team:'GER',cls:'Recon',apc:1,gun:'12.7mm DShK',speed:40,reload:1,crew:2,ap:100,apShells:0,heShells:0,pct:1, // PLACEHOLDER
-  hp:{hull:100,turret:100,engine:100,track:100},res:[0,0,0,0],pen:['RLMH','RLMH','RLMH','RLMH'],mv:840,cal:12.7,mgSpread:3,mgRof:0.1,troops:[5,6],
+ btr50:{era:'vn',name:'BTR-50',team:'GER',cls:'Recon',apc:1,gun:'12.7mm DShK',speed:34,reload:1,crew:2,ap:100,apShells:0,heShells:0,pct:1, // own numbers (not on the hub)
+  hp:{hull:100,turret:100,engine:100,track:100},res:[35,0,0,0],pen:['RLMH','RLMH','RLMH','RLMH'],mv:840,cal:12.7,mgSpread:3,mgRof:0.1,take:{he:100,rocket:[50,60,60],hmg:[0,1,1.4]},hmg:1,troops:[5,6],
   dim:{L:7.08,W:3.14,H:1.95,tw:0.36},tur:{w:0.6,l:0.6,h:0.4,z:1.6},gunL:1.1,col:0x56603c,trav:60,sight:'TSH',fireK:0.35},
  // BTR-60PB: eight-wheeled boat hull with the BPU-1 turret (14.5 mm KPVT heavy MG + 7.62 mm PKT).
- btr60:{era:'vn',name:'BTR-60',team:'GER',cls:'Recon',apc:1,wheels:8,gun:'14.5mm KPVT',speed:60,reload:1,crew:3,ap:100,apShells:0,heShells:0,pct:1, // PLACEHOLDER
-  hp:{hull:100,turret:100,engine:100,track:100},res:[0,0,0,0],pen:['RLMH','RLMH','RLMH','RLMH'],mv:990,cal:14.5,mgSpread:3,mgRof:0.11,troops:[5,6],
+ btr60:{era:'vn',name:'BTR-60',team:'GER',cls:'Recon',apc:1,wheels:8,gun:'14.5mm KPVT',speed:40,reload:1,crew:3,ap:100,apShells:0,heShells:0,pct:1, // own numbers (not on the hub)
+  hp:{hull:100,turret:100,engine:100,track:100},res:[25,0,0,0],pen:['RLMH','RLMH','RLMH','RLMH'],mv:990,cal:14.5,mgSpread:3,mgRof:0.11,take:{he:100,rocket:[50,60,60],hmg:[0.4,1.4,1.4]},hmg:1.6,troops:[5,6],
   dim:{L:7.56,W:2.83,H:2.05,tw:0.3},tur:{w:1.0,l:1.1,h:0.55,z:1.3},gunL:1.9,col:0x56603c,trav:60,sight:'TSH',fireK:0.35},
  // ---- Australian (ANZAC) side, Vietnam era (Dec 28). team 'US' internally, nat:'AUS'; used on maps with allies:'AUS' (A.allies).
- // Not on the Armor Hub. Owner asked for "the same stats" as the M48 Patton, so the Centurion copies the m48 with small honest tweaks
- // (marked). History note: 1st Armoured Regiment's Centurions reached Vietnam in Feb 1968 and the M113A1 FSV came even later, so
+ // Not on the Armor Hub. Owner asked for "the same stats" as the M48 Patton, so the Centurion copies the m48. History note: 1st Armoured Regiment's Centurions reached Vietnam in Feb 1968 and the M113A1 FSV came even later, so
  // neither was at Long Tan (1966); they are here as the Australian armour of the war, the way the owner asked.
  // Centurion Mk 5/1 (Aust): Mk 5 with the extra glacis plate (the "/1"), 20-pounder 84 mm, Australian long-range fuel drum on the back.
- centurion:{era:'vn',nat:'AUS',name:'Centurion Mk 5/1',team:'US',cls:'Medium',gun:'84mm 20-pounder',speed:22,reload:8,crew:3,ap:75,apShells:40,heShells:40,pct:1, // speed PLACEHOLDER: slower than the m48's 28 (real ~35 vs ~48 km/h); ap = m48 (owner: same stats)
-  hp:{hull:100,turret:100,engine:100,track:100},res:[64,33.3,33.3,0],pen:['RLMH','RLMH','RLMH','RLMH'], // res front 64 PLACEHOLDER: m48's 60 + a little for the Mk 5/1 glacis plate
+ centurion:{era:'vn',nat:'AUS',name:'Centurion Mk 5/1',team:'US',cls:'Medium',gun:'84mm 20-pounder',speed:28,reload:8,crew:3,ap:75,apShells:40,heShells:40,pct:1, // Kevin, 12-28: mirrors the M48 and T-54 (speed, reload, shells, damage)
+  hp:{hull:100,turret:100,engine:100,track:100},res:[60,33.3,33.3,0],pen:['RLMH','RLMH','RLMH','RLMH'], // same as m48 / t54
   mv:1020,cal:84,evac:1, // real: 20-pdr APCBC ~1020 m/s; fume extractor mid-barrel
-  dim:{L:7.6,W:3.39,H:1.95,tw:0.61},tur:{w:2.6,l:2.9,h:0.8,z:0.0},gunL:4.6,col:0x4d5134,trav:16,sight:'M105', // real-ish dims; trav PLACEHOLDER
+  dim:{L:7.6,W:3.39,H:1.95,tw:0.61},tur:{w:2.6,l:2.9,h:0.8,z:0.0},gunL:4.6,col:0x4d5134,trav:20,sight:'M105', // real-ish dims; trav between the M48 (22) and T-54 (18)
   fireK:0.11},
  // M113A1 Fire Support Vehicle (Aust): M113A1 hull with the Saladin armoured car's turret and its 76 mm L5A1 gun. Light cannon like the
  // PT-76's: dmgK scales its percent damage down against the VN tanks.
- fsv:{era:'vn',nat:'AUS',name:'M113A1 FSV',team:'US',cls:'Light',gun:'76mm L5A1',speed:50,reload:6,crew:3,ap:100,apShells:20,heShells:40,pct:1, // PLACEHOLDER (not on the hub)
-  hp:{hull:100,turret:100,engine:100,track:100},res:[15,0,0,0],pen:['RLMH','RLMH','RLMH','RLMH'], // PLACEHOLDER: aluminium hull, a bit better than nothing head-on
-  mv:533,cal:76,dmgK:0.4, // real: L5A1 HESH ~533 m/s; dmgK PLACEHOLDER (a little under the PT-76's 0.45: low-velocity gun)
+ fsv:{era:'vn',nat:'AUS',name:'M113A1 FSV',team:'US',cls:'Light',gun:'76mm L5A1',speed:36,reload:6,crew:3,ap:100,apShells:20,heShells:40,pct:1, // own numbers (not on the hub)
+  hp:{hull:100,turret:100,engine:100,track:100},res:[40,20,20,0],pen:['RLMH','RLMH','RLMH','RLMH'], // like the PT-76, slightly thinner
+  mv:533,cal:76,take:{he:50,rocket:[35,50,50],hmg:[0,0.5,0.8]},dmgK:0.5, // real: L5A1 HESH ~533 m/s; dmgK: same punch as the PT-76, slower shell
   dim:{L:4.86,W:2.69,H:2.05,tw:0.38},tur:{w:1.75,l:1.85,h:0.62,z:-0.35},gunL:1.9,col:0x4d5134,trav:20,sight:'M105',fireK:0.35}
 };
 // Rosters by era. UI lists (player picks) and bot pools (weighted: repeats = more likely). Team ids stay 'US'/'GER';
@@ -160,7 +161,7 @@ window.ROSTERS_BY_ERA={
  vn:{US:['m48'],GER:['t54','pt76'],AUS:['centurion','fsv']}}; // AUS: the Allied list on maps with allies:'AUS'
 window.BOT_ROSTERS_BY_ERA={
  ww2:{US:['m4','m4','m4','j76','j75','m5','grey','m105'],GER:['pz4','pz4','pz4','panther','tiger','luchs','puma','brumm','pz3n'],UK:['cromwell','cromwell','cromwell','crusader','crusader','firefly','churchill7','churchill3','honey','tetrarch','daimler','bishop','avre'],SOV:['t34','t34','t34','t70','t70','is1','ba10','kv2']},
- vn:{US:['m48'],GER:['t54','t54','t54','pt76'],AUS:['centurion','centurion','centurion','fsv']}}; // APCs are not in the pools: A.apcStep keeps 1-2 a side
+ vn:{US:['m48'],GER:['t54','t54','t54','t54','t54','pt76'],AUS:['centurion','centurion','centurion','centurion','centurion','fsv']}}; // APCs are not in the pools: A.apcStep keeps 1-2 a side
 window.APC_BY_ERA={vn:{US:['m113','acav'],GER:['btr50','btr60']}};
 window.ERA_DEFAULT={ww2:{US:'m4',GER:'pz4',UK:'cromwell',SOV:'t34'},vn:{US:'m48',GER:'t54',AUS:'centurion'}}; // free fallback tank per side
 window.ERA_SIDES={ww2:{US:'United States',GER:'Germany',UK:'Britain',SOV:'Soviet Union'},vn:{US:'United States',GER:'North Vietnam (NVA)',AUS:'Australia'}};
@@ -221,10 +222,13 @@ window.PH={
   trackSpill:48/50,      // HUB sequence: 50 leftover -> 48 to hull
   trackDeadHull:40,      // HUB: each further track shot after the tracks break
   faceToTracks:false,    // HUB: track and turret hits ignore the hull face reduction
+  lightK:0.75,           // a 76 mm (dmgK gun) against a light vehicle: 3/4 of a tank gun
+  trackHull:0.5,         // light vehicles: a track or wheel hit does half its damage to the hull as well
+  thinTurret:50,         // light vehicles: hull damage of a shell in the turret, which it also breaks
   frontSlope:45          // PH effective glacis slope for the ricochet rule (real ~60 deg would bounce every head-on shot; hub says fronts pen)
  },
- // Vietnam APCs (all PLACEHOLDER): per side 1-2, never more than max on the map; respawn s after a wreck; AP hit = apDmg% (range), HE = destroyed
- apc:{perSide:[1,2],max:4,respawn:75,apDmg:[70,125],mgRange:260,dropBack:[70,110]}
+ // Vietnam APCs: per side 1-2, never more than max on the map; respawn s after a wreck; fire = chance a shell that leaves one alive sets it alight
+ apc:{perSide:[1,2],max:4,respawn:75,fire:0.35,mgRange:260,dropBack:[70,110]}
 };
 // ---------- on foot (infantry.js): launchers and satchels ----------
 // ap 420 and two rockets a man: Armor Hub. vn 30 (% of hull): Kevin's Vietnam video, 4 rockets from the rear, 5 from the side.

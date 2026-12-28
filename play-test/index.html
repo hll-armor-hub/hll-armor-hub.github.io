@@ -95,7 +95,7 @@ body.touch #touchzone{display:block}
 .veh.lock{opacity:.5;cursor:not-allowed}.veh .cost{color:#e9d58a}
 #pts2{color:#e9d58a}
 #bMap{right:calc(min(34vh,210px) + 18px);top:8px;width:56px;height:44px;border-radius:8px}
-#bInside{right:calc(min(34vh,210px) + 146px);top:8px;width:64px;height:44px;border-radius:8px;font-size:13px}#bHatch{right:calc(min(34vh,210px) + 150px);top:58px;width:60px;height:44px;border-radius:8px;font-size:13px}#bLight{right:calc(min(34vh,210px) + 150px);top:106px;width:60px;height:34px;border-radius:8px;font-size:12px}#bNV{right:calc(min(34vh,210px) + 84px);top:106px;width:60px;height:34px;border-radius:8px;font-size:12px}#bLight.hide,#bNV.hide{display:none}#bNV.on,#bLight.on,#bHatch.on,#bInside.on{background:rgba(120,100,50,.75)}
+#bInside{right:calc(min(34vh,210px) + 146px);top:8px;width:64px;height:44px;border-radius:8px;font-size:13px}#bHatch{right:calc(min(34vh,210px) + 150px);top:58px;width:60px;height:44px;border-radius:8px;font-size:13px}#bOut{right:calc(min(34vh,210px) + 84px);top:58px;width:60px;height:44px;border-radius:8px;font-size:13px}body.foot #bOut{display:none}body.climb #guide{visibility:hidden}#bLight{right:calc(min(34vh,210px) + 150px);top:106px;width:60px;height:34px;border-radius:8px;font-size:12px}#bNV{right:calc(min(34vh,210px) + 84px);top:106px;width:60px;height:34px;border-radius:8px;font-size:12px}#bLight.hide,#bNV.hide{display:none}#bNV.on,#bLight.on,#bHatch.on,#bInside.on{background:rgba(120,100,50,.75)}
 /* BINOCS: outer ring of the thumb cluster, above REPAIR and left of SMOKE; top edge 220px above the bottom stays under the minimap at 360px tall */
 #bBino{right:196px;bottom:166px;width:54px;height:54px;font-size:11px}#bBino.on{background:rgba(120,100,50,.75)}
 #bFire.mark{background:rgba(170,40,30,.8);border-color:#ffb3a0}
@@ -172,6 +172,7 @@ body.touch #fps{display:none}
 .tbtn small{font:clamp(11px,2.6vh,14px)/1.15 'Courier New',monospace;color:#b9b18f;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tbtn:before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:#8a7a43}
 .tbtn.main{background:linear-gradient(180deg,#cdb877,#a8945a);color:#16160f;border-color:#e3cf8a}.tbtn.main small{color:#3a341f}.tbtn.main:before{background:var(--rust)}
+.tcred{background:none;border:0;padding:8px 6px;margin:-8px 0;font:inherit;color:#e3cf8a;text-decoration:underline;cursor:pointer}.tcred:focus-visible{outline:3px solid #ffe14a}.cred{max-width:760px;margin-bottom:12px;line-height:1.5}.cred ul{margin:6px 0 10px;padding-left:20px}.cred p{margin:6px 0 0}.cred a{color:inherit;text-decoration:underline}
 .tbtn:active,.tbtn:hover{filter:brightness(1.12)}.tbtn:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
 .tver{font:13px/1.2 'Courier New',monospace;color:#8e8a6f;text-align:right}
 /* sheets: settings, how to play, customize, coming soon */
@@ -248,7 +249,7 @@ body.touch #rcard{width:min(230px,27vw);font-size:14px;top:6px;left:6px;padding:
 #rp .top{top:0}#rp .bot{bottom:0}#rp .rec{color:#ff6a50}
 #brief{position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:6;text-align:center;font:clamp(18px,5vh,30px)/1.1 VT323,monospace;color:#efe5c5;text-shadow:0 2px 0 #000,0 0 8px #000;letter-spacing:.1em;opacity:0;transition:opacity .6s;pointer-events:none;white-space:nowrap}
 #brief small{display:block;font-size:.7em;color:#c9bf9c}#brief.show{opacity:1}
-@media (max-height:520px){.tbtn{padding:0 12px 0 16px}}
+@media (max-height:520px){.tbtn{padding:0 12px 0 16px}.tfs span{display:none}.tfs{right:6px;width:42px;padding:8px 0}}
 
 /* era switch (title + deployment) */
 .era{display:flex;gap:6px;height:clamp(38px,11vh,52px);flex:0 0 auto}
@@ -306,10 +307,10 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
  <div id="msg" class="msg"></div><div id="prompt" aria-live="polite"></div><div id="guide" class="hide"></div><div id="brief"></div><button id="rpBtn" class="hide">▶ REPLAY</button><div id="aiminfo"></div>
  <div id="sightui" class="hide"><div id="milsread"></div><div id="spa" class="hide"><button id="mMode">MILS</button><button id="mDn10">−10</button><button id="mDn">−1</button><button id="mUp">+1</button><button id="mUp10">+10</button></div></div>
  <button id="fs">Full screen</button><button id="cfg">Sound &amp; controls</button>
- <div id="tbtn"><button class="tb" id="bFire">FIRE</button><button class="tb" id="bInside">INSIDE</button><button class="tb" id="bHatch">HATCH</button><button class="tb hide" id="bLight">LIGHT</button><button class="tb hide" id="bNV">NIGHT</button><button class="tb" id="bMG">MG</button><button class="tb" id="bSight">SIGHT</button><button class="tb" id="bAmmo">AP</button><button class="tb" id="bZoom">ZOOM 1</button><button class="tb" id="bRepair">REPAIR</button><button class="tb" id="bSmoke">SMOKE 2</button><button class="tb" id="bMap">MAP</button><button class="tb" id="bBino">BINOCS</button></div><button class="tb hide" id="bExt">EXTINGUISH</button>
+ <div id="tbtn"><button class="tb" id="bFire">FIRE</button><button class="tb" id="bInside">INSIDE</button><button class="tb" id="bHatch">HATCH</button><button class="tb" id="bOut">OUT</button><button class="tb hide" id="bLight">LIGHT</button><button class="tb hide" id="bNV">NIGHT</button><button class="tb" id="bMG">MG</button><button class="tb" id="bSight">SIGHT</button><button class="tb" id="bAmmo">AP</button><button class="tb" id="bZoom">ZOOM 1</button><button class="tb" id="bRepair">REPAIR</button><button class="tb" id="bSmoke">SMOKE 2</button><button class="tb" id="bMap">MAP</button><button class="tb" id="bBino">BINOCS</button></div><button class="tb hide" id="bExt">EXTINGUISH</button>
 </div>
 <div id="bigmap" class="hide"><canvas id="mapcv"></canvas><div id="mapbar"><span id="range">Tap the map to range a spot</span><button id="closemap">Close</button></div></div>
-<div id="title" class="screen"><div class="grain"></div><div class="vign"></div><button id="tFs" class="tfs">&#x26F6; FULL SCREEN</button>
+<div id="title" class="screen"><div class="grain"></div><div class="vign"></div><button id="tFs" class="tfs" aria-label="Full screen">&#x26F6;<span> FULL SCREEN</span></button>
  <div class="tl">
   <div class="poster" aria-label="Armor Hub, tank command">
    <div class="ptop"><span id="pEra">Normandy · June 1944</span><span id="pForm">Form T-44</span></div>
@@ -338,7 +339,7 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
    <button class="tbtn" id="tCustom"><b>CUSTOMIZE</b><small>Camo, netting and kit on your tank</small></button>
    <button class="tbtn" id="tSet"><b>SETTINGS</b><small>Aim, voices, look, quality</small></button>
    <button class="tbtn" id="tHow"><b>HOW TO PLAY</b><small>Controls and the basics</small></button>
-   <div class="tver">Prototype · single player</div>
+   <div class="tver">Prototype · single player · <button id="tCred" class="tcred">CREDITS</button></div>
   </nav>
  </div>
 </div>
@@ -349,6 +350,7 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
   <div><div class="row">Aim sensitivity <span id="sensv"></span></div><input id="sens" type="range" min="0.4" max="2.5" step="0.1" aria-label="Aim sensitivity"></div>
   <div><div class="row">Aim helper</div><div class="chips"><button class="chip" id="helper">Aim helper</button></div><div class="hint">Shows armour, zone and whether you can pen under the crosshair.</div></div>
   <div><div class="row">Blood and gore</div><div class="chips"><button class="chip" id="goreBtn">Gore</button><button class="chip" id="bloodBtn">Blood</button></div><div class="hint">Gore is wounds and lost limbs. Blood is spray, pools and splatter on walls.</div></div>
+  <div><div class="row">Helicopters</div><div class="chips"><button class="chip" id="flyInv">Mouse</button><button class="chip" id="flyHelp">Flight help</button></div><div class="hint">Flight help levels you out when you let go and holds your height in a turn. Off is closer to the real thing.</div></div>
   <div><div class="row">Key guide</div><div class="chips"><button class="chip" id="guideBtn">Key guide</button></div><div class="hint">The small list of keys at the right edge while you play on a computer.</div></div>
   <div><div class="row">Voices</div><div class="chips"><button class="chip" id="voice">Voices: on</button></div><div class="hint">Infantry chatter and crew callouts spoken aloud.</div></div>
   <div><div class="row">Helicopter music</div><div class="chips"><button class="chip" id="heliMus">Helicopter music: on</button></div><div class="hint">The music the UH-1 crews blast as they come in (Vietnam maps).</div></div>
@@ -363,11 +365,17 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
   <div class="dossier"><b>The job</b>Five tanks a side. Nobody holds a base at the start: take A, B and C from your side across. Hold more when time runs out, or hold all three for 2 minutes. Park at a base you hold to restock shells. Kills and captures earn tank points for heavies and SPAs.</div>
 
     <div class="dossier"><b>PC</b><br>W A S D drive · mouse aims (click to lock the mouse) · left click or Space fires · hold middle mouse or G for the MG · Shift or right click: gunner sight on, again for off · Z or wheel: 3 zoom levels · 1 AP, 2 HE · H repair · V smoke · M map · Q commander out of the hatch and back in · O sound and controls. Every key can be changed in Settings.</div>
-    <div class="dossier"><b>On foot</b><br>Pick it at Deployment or after you are knocked out, then spawn behind the lines or on a point your side holds. W A S D move · Shift sprint · C crouch, or slide while sprinting · Space jump · hold right click to aim · left click fires (hold it for automatic guns) or sets the satchel · R reload · 1 gun, 2 launcher, 3 satchel, or the wheel · F take a satchel back. Health comes back out of the fire. Rockets and ammunition refill on a point you hold.</div>
+    <div class="dossier"><b>On foot</b><br>Pick it at Deployment or after you are knocked out, then spawn behind the lines or on a point your side holds. W A S D move · Shift sprint · C crouch, or slide while sprinting · Space jump · hold right click to aim · left click fires (hold it for automatic guns) or sets the satchel · R reload · 1 gun, 2 launcher, 3 satchel, or the wheel · F drive a jeep, climb into a friendly tank, get out, or take a satchel back. In a tank, F climbs out (J in an SPA) and your crew holds the spot until you return · G tells your squad to hold or follow. Health comes back out of the fire. Rockets and ammunition refill on a point you hold.</div>
     <div class="dossier"><b>Phone (landscape)</b><br>Left thumb anywhere on the left drives · drag on the right to aim · FIRE, MG, SIGHT, AP/HE, ZOOM (3 levels), REPAIR, SMOKE and MAP buttons on the right</div>
     <div class="dossier"><b>SPA</b><br>Stop to fire. In the sight, MILS switches to indirect fire: set mils with the buttons, R/F or the wheel. Tap the map to read the distance and the hub's mils for it.</div>
  </div>
- <p class="note" style="max-width:980px">Mediums, lights and recon are free. Heavies cost 3 tank points and SPAs 2; you earn 1 per kill and 1 per capture. Prototype. * marks a number the hub doesn't show yet. Sounds are synthesized placeholders. Single player for now; multiplayer comes later.</p>
+ <p class="note" style="max-width:980px">Mediums, lights and recon are free. Heavies cost 3 tank points and SPAs 2; you earn 1 per kill and 1 per capture. Prototype. * marks a number the hub doesn't show yet. Single player for now; multiplayer comes later.</p>
+</div></div>
+<div id="credits" class="screen hide"><div class="grain"></div><div class="vign"></div><div class="sheet">
+ <div class="shead"><button class="back" data-back="1">‹ BACK</button><h2 class="stencil">Credits</h2></div>
+ <div class="dossier cred"><b>Screams</b><ul><li><b>Man Screaming (extended)</b> by iainmccurdy, <a href="https://freesound.org/s/644399/" target="_blank" rel="noopener">freesound.org/s/644399</a></li><li><b>male_Thijs_loud_scream</b> by thanvannispen, <a href="https://freesound.org/s/9432/" target="_blank" rel="noopener">freesound.org/s/9432</a></li><li><b>Long male scream 2</b> by jorickhoofd, <a href="https://freesound.org/s/180348/" target="_blank" rel="noopener">freesound.org/s/180348</a></li></ul>Used under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Shortened and level-matched for the game.</div>
+ <div class="dossier cred"><b>Helicopters</b><ul><li><b>UH-1 Huey recording</b> by OroborosNZ, <a href="https://freesound.org/s/157722/" target="_blank" rel="noopener">freesound.org/s/157722</a>, used under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Shortened and reworked into the blade and going-down sounds.</li></ul></div>
+ <div class="dossier cred"><b>Thanks</b><p>Many other battle sounds are public domain (CC0) recordings shared on freesound.org. The 3D graphics run on three.js (MIT license).</p></div>
 </div></div>
 <div id="custom" class="screen hide"><div class="grain"></div><div class="vign"></div><div id="custroot"></div></div>
 <div id="soon" class="screen hide"><div class="grain"></div><div class="vign"></div><div class="sheet">
@@ -400,46 +408,50 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
 </div></div>
 <div id="rp" class="hide"><div class="lb top"><span><span class="rec">●</span> REPLAY</span><span id="rpv"></span></div><div class="lb bot"><span id="rps">0.35x</span><span>tap to skip</span></div></div>
 <div id="turn" class="hide"><div>Turn your phone sideways to play.</div></div>
-<script src="three.min.js"></script>
-<script src="maps/manifest.js"></script>
-<script src="maps.js"></script>
-<script src="maploader.js"></script>
-<script src="data.js"></script>
-<script src="sounds.js"></script>
-<script src="sndpack.js"></script>
-<script src="audio.js"></script>
-<script src="snd/shell.js"></script>
-<script src="snd/scream.js"></script>
-<script src="world.js"></script>
-<script src="models.js"></script>
-<script src="units.js"></script>
-<script src="gore.js"></script>
-<script src="tracers.js"></script>
-<script src="commander.js"></script>
-<script src="night.js"></script>
-<script src="searchlight.js"></script>
-<script src="wp.js"></script>
-<script src="press.js"></script>
-<script src="interior.js"></script>
-<script src="ambience.js"></script>
-<script src="music/heli/tracks.js"></script>
-<script src="helis.js"></script>
-<script src="weather.js"></script>
-<script src="callouts.js"></script>
-<script src="lines.js"></script>
-<script src="talk.js"></script>
-<script src="voices.js"></script>
-<script src="vopack.js"></script>
-<script src="anzac.js"></script><!-- Australian side (allies:AUS): voice line hook AUS_LINES -->
-<script src="radio.js"></script>
-<script src="tune.js"></script>
+<script src="three.min.js?v=8a5f7249"></script>
+<script src="maps/manifest.js?v=0001cf54"></script>
+<script src="maps.js?v=069cf59a"></script>
+<script src="maploader.js?v=35777a24"></script>
+<script src="data.js?v=ddcbf89b"></script>
+<script src="sounds.js?v=6950293f"></script>
+<script src="sndpack.js?v=a8eb685a"></script>
+<script src="audio.js?v=1c082db9"></script>
+<script src="snd/shell.js?v=56c374d9"></script>
+<script src="snd/scream.js?v=64c82672"></script>
+<script src="world.js?v=ddad8d0f"></script>
+<script src="models.js?v=3e69017b"></script>
+<script src="units.js?v=eafd1698"></script>
+<script src="gore.js?v=fcc362d9"></script>
+<script src="tracers.js?v=07b0cc26"></script>
+<script src="commander.js?v=26a712fe"></script>
+<script src="night.js?v=28618293"></script>
+<script src="searchlight.js?v=ac70ff4c"></script>
+<script src="snd/cook.js?v=16bd2a73"></script>
+<script src="cookoff.js?v=157aac3f"></script>
+<script src="wp.js?v=f808c886"></script>
+<script src="press.js?v=46085a59"></script>
+<script src="interior.js?v=6776cf48"></script>
+<script src="ambience.js?v=e974db4c"></script>
+<script src="music/heli/tracks.js?v=a6c1d888"></script>
+<script src="helis.js?v=06f515a1"></script>
+<script src="weather.js?v=d404b2e2"></script>
+<script src="callouts.js?v=adc647a2"></script>
+<script src="lines.js?v=6f8d1d4d"></script>
+<script src="talk.js?v=49f1920f"></script>
+<script src="voices.js?v=15b2e962"></script>
+<script src="vopack.js?v=7f65a0bc"></script>
+<script src="anzac.js?v=3c47087c"></script><!-- Australian side (allies:AUS): voice line hook AUS_LINES -->
+<script src="radio.js?v=10162a44"></script>
+<script src="auslines.js?v=cf541ec9"></script>
+<script src="tune.js?v=f7a83c6f"></script>
 <script src="music.js?v=31f86716"></script>
-<script src="custom.js"></script>
-<script src="range.js"></script>
-<script src="ac130.js"></script>
-<script src="ui.js"></script>
-<script src="resume.js"></script>
+<script src="custom.js?v=fcd09520"></script>
+<script src="heli-paint.js?v=530b30a7"></script>
+<script src="range.js?v=11cf254e"></script>
+<script src="ac130.js?v=9edeb3bc"></script>
+<script src="ui.js?v=098cc57c"></script>
+<script src="resume.js?v=729d933d"></script>
 <script>window.AH_INVITE_URL="https://armorhub-invites.tiny-breeze-5321.workers.dev"</script>
-<script src="net.js?v=acdcdd20"></script>
+<script src="net.js?v=2aae3130"></script>
 </body>
 </html>

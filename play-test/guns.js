@@ -55,7 +55,7 @@ S.shoot=function(){const G=this.gun,d=this.dir(new V3()),sp=this.gunSpread();thi
  const k=(this.crouched?0.68:1)*(1-0.22*ease(this.ads)),cap=(G.mg?3.4:4.5)*D2R;this.rcT=Math.min(cap,this.rcT+G.rise*D2R*k*A.rand(0.85,1.15));this.rcS=clamp(this.rcS+A.rand(-1,1)*G.rise*D2R*0.42*k,-1.2*D2R,1.2*D2R);
  this.kickV+=G.kick*(G.auto?0.8:1);this.punch+=G.rise*D2R*0.16;this.gHeat=Math.min(1,this.gHeat+(G.mg?0.1:G.auto?0.12:0.35));this.fl=0.035;if(G.bolt)this.gBolt=G.gap*0.8;A.shake=Math.max(A.shake||0,G.bolt?0.07:0.045);
  A.engageFoot&&A.engageFoot(this);if(A.onMuzzle)A.onMuzzle(mz,G.mg?16:13);if(this.gN%(G.auto?4:1)===0)A.fx('smoke',mz.x+d.x*0.4,mz.y,mz.z+d.z*0.4,d.x*2,0.5,d.z*2,0.5,0.06,0.5);
- if(window.SFX){if(G.snd)SFX.handMg(e,G.snd);else if(G.mg)SFX.mg(e,true);else{if(G.ping)this.man.clip=this.gMag===0?7:0;SFX.rifle(e,this.man)}if(!G.bolt)SFX.casing(e)}
+ if(window.SFX){if(G.snd)SFX.handMg(e,G.snd);else if(G.mg)SFX.mg(e,true,true);else{if(G.ping)this.man.clip=this.gMag===0?7:0;SFX.rifle(e,this.man)}if(!G.bolt)SFX.casing(e)}
  if(A.onPlayerFire)A.onPlayerFire()};
 // ---------- where a bullet meets a man ----------
 // q stands, kneels or lies; returns {t,z}: distance along the segment and 0 head, 1 body, 2 legs. Slightly generous, so what looks like a hit is one

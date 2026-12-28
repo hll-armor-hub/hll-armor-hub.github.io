@@ -2,39 +2,23 @@
 // Tanks (centurion, fsv) are in data.js / models.js; the digger and crew looks are keyed on isAUS() in units.js; this file holds the
 // Australian voice lines and plays them.
 //
-// HOW TO ADD THE APPROVED LINES (another session is recording them):
-//  1. Replace the PLACEHOLDER entries in window.AUS_LINES below with the approved lines, in the category where each is spoken:
-//       spawn     match start, first line near you          dismount  troops out of an APC (rear ramp)
-//       contact   first contact / enemy armour / firefight   kills     an enemy tank or soldier goes down near the speaker
-//       underfire taking fire, panic, wounded                banter    idle chat, riding tanks, points taken
-//  2. Each entry is {text:'what the chat bubble shows and the phone voice says', clip:'...'}. clip may be:
-//       ''                                  no recording yet: the phone's voice speaks it (en-AU preferred, then en-GB, then any English)
-//       'vo/aus/spawn1.mp3'                 a file path next to index.html (fetched once at match start)
-//       'data:audio/mpeg;base64,....' or the bare base64 of an mp3
-//     A clip plays through the same recorded-voice path as the other infantry packs (A.vo / SFX.voice), quieter with distance.
-//  3. Keep the text exactly as recorded: the clip is looked up by its text. Any number of lines per category is fine.
-window.AUS_LINES=window.AUS_LINES||{
- spawn:   [{text:'PLACEHOLDER: Section ready, moving out.',clip:''}],
- dismount:[{text:'PLACEHOLDER: Out of the carrier, spread out.',clip:''}],
- contact: [{text:'PLACEHOLDER: Contact front!',clip:''}],
- kills:   [{text:'PLACEHOLDER: Target down.',clip:''}],
- underfire:[{text:'PLACEHOLDER: Taking fire, get down!',clip:''}],
- banter:  [{text:'PLACEHOLDER: Keep your spacing in the rubber.',clip:''}]};
+// The lines are in auslines.js, one list per chat kind of units.js (idle, panic, medic, ...) plus spawn, dismount, contact and kills:
+// {text, clip}. Clips come from vo/inf_aus.js, looked up by the exact text; an entry may also bring its own clip (a file path, data URI or
+// base64 mp3). A kind without lines stays silent.
+window.AUS_LINES=window.AUS_LINES||{};
 (function(A){
 'use strict';
 const PACK='inf_aus';
 // the game's own chat kinds (units.js) mapped to the Australian categories; 'aus_*' kinds are raised by this file
-const KIND={aus_spawn:'spawn',aus_dismount:'dismount',aus_contact:'contact',aus_kill:'kills',enemyTank:'contact',fire:'contact',ambush:'contact',
- panic:'underfire',medic:'underfire',shaken:'underfire',trap:'underfire',boom:'underfire',civ:'underfire',vomit:'underfire',
- idle:'banter',friendTank:'banter',hop:'banter',mount:'banter',cap:'banter'};
+const KIND={aus_spawn:'spawn',aus_dismount:'dismount',aus_contact:'contact',aus_kill:'kills'},FIGHT={aus_contact:1,enemyTank:1,fire:1,ambush:1};
 const on=()=>A.era==='vn'&&A.allies==='AUS';
 const byText={},decks={};let S={spawn:false,contact:false,t:0},stop=null;
 function list(cat){const L=window.AUS_LINES&&window.AUS_LINES[cat];return Array.isArray(L)?L.filter(e=>e&&e.text):[]}
-// a shuffled deck per category so lines don't repeat back to back; an empty category falls back to banter
-function pick(cat){let L=list(cat);if(!L.length&&cat!=='banter'){cat='banter';L=list(cat)}if(!L.length)return null;let d=decks[cat];
+// a shuffled deck per category so lines don't repeat back to back; nothing is said for an empty category
+function pick(cat){let L=list(cat);if(!L.length)return null;let d=decks[cat];
  if(!d||!d.length){d=decks[cat]=L.slice();for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}}return d.pop()}
 // units.js draw(): the line for an Australian soldier, or null to use the default lines
-A.ausLine=function(kind){if(!on())return null;const e=pick(KIND[kind]||'banter');if(!e)return null;byText[e.text]=e;if(KIND[kind]==='contact')S.contact=true;return e.text};
+A.ausLine=function(kind){if(!on())return null;const e=pick(KIND[kind]||kind);if(!e)return null;byText[e.text]=e;if(FIGHT[kind])S.contact=true;return e.text};
 // clips: base64 / data URI go straight into the pack; a file path is fetched once and converted
 function b64of(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
 function loadClips(){if(!A.voPack||typeof window.fetch!=='function')return;const add={};

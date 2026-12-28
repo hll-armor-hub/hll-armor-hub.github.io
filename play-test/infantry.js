@@ -18,7 +18,7 @@ A.rocketCheck=function(t,hit){let face=A.faceOf(hit),zone=hit.zone;if(zone==='hu
  if(VN&&hit.n.y>0.5&&(zone==='hull'||zone==='engine'))face=Math.abs(d.x)>Math.abs(d.z)?(d.x<0?2:1):d.z<0?0:3; // a rocket that skims onto the deck counts for the side it came from
  let n=hit.n.clone();if(face===0&&hit.n.y<=0.5&&zone==='hull'){const sl=(D.SLOPE[t.key]||0)*D2R;n.set(0,Math.sin(sl),Math.cos(sl))}
  const ob=Math.acos(clamp(-d.clone().normalize().dot(n),-1,1))/D2R,soft=VN&&(zone==='turret'||zone==='track');
- const need=A.penFor(t,hit,face),can=zone==='track'||(VN?zone==='turret'||face!==0:need.indexOf('M')>=0);
+ const need=A.penFor(t,hit,face),can=zone==='track'||(VN?zone==='turret'||face!==0||!!t.v.take:need.indexOf('M')>=0);
  return {face,zone,ob,can,need,VN,soft,res:soft?0:t.v.res[face],cheek:!!hit.cheek}};
 A.rocketAt=function(s,best,hp){const own=s.owner,k=own.kit;s.alive=false;s.p.copy(hp);own.boomNear(hp,3.2,'your own rocket');
  if(best.kind!=='tank'){if(best.kind==='solid')A.damageSolid(best.o,k.ap*window.PH.heDmgVsStruct,hp.x,hp.y,hp.z,true);D.explode(s,hp);if(window.SFX)SFX.own('miss',hp);return}
@@ -29,7 +29,7 @@ A.rocketAt=function(s,best,hp){const own=s.owner,k=own.kit;s.alive=false;s.p.cop
  const r={shooter:own,target:t,zone:z,face:D.FACES[c.face],res:c.res,dmg:0,pen:false,kind:'',type:'ROCKET',shell:s,hp0:{...t.hp},at:hp.clone(),dist:Math.round(own.pos.distanceTo(hp)),base:c.VN?k.vn:k.ap,ob:Math.round(c.ob),cls:'M',need:c.need,cheek:c.cheek,scale:k.vn/t.v.ap};
  const glance=c.can&&z!=='track'&&!c.soft&&(c.ob>=P.autoRicochetDeg||c.ob>P.autoRicochetDeg-P.ricoBandDeg&&Math.random()<(c.ob-(P.autoRicochetDeg-P.ricoBandDeg))/P.ricoBandDeg);
  if(c.can&&!glance){
-  if(c.VN){r.dmg=A.vnHit(t,z,c.face,own,r.scale);r.split=t.lastVN;r.pct=true;if(z==='turret')r.spill=t.lastVN.hull>0}
+  if(c.VN){r.dmg=A.vnHit(t,z,c.face,own,r.scale,'ROCKET');if(t.bot)t.bot.shotT=A.time;r.split=t.lastVN;r.pct=true;if(z==='turret')r.spill=t.lastVN.hull>0}
   else{r.dmg=Math.round(k.ap*(1-c.res/100));r.spill=D.applyDamage(t,z,r.dmg,own)>0}
   A.burst(z==='track'?'spark':'pen',hp.x,hp.y,hp.z);if(window.SFX){z==='track'?SFX.trackHit(hp):SFX.pen(hp);SFX.own('pen',hp)}D.addMark(t,hit,hp,z==='track'?'track':'pen',s.v);
   if(z!=='track'&&t.alive&&!t.engineFire&&Math.random()<(z==='engine'?P.fireChanceEngine:P.fireChanceOther)){t.startFire(own);r.fire=true}
@@ -116,7 +116,7 @@ class Soldier{
   this.loaded=false;if(!this.rng)this.rk--;this.wait=0.55;this.kickV+=k.kick;this.punch=k.punch*D2R;this.land+=0.02;A.shake=Math.max(A.shake||0,k.shake);
   if(k.blast){A.fx('flash',mz.x,mz.y,mz.z,0,0,0,0.05,0.28);if(A.onMuzzle)A.onMuzzle(mz,22);const b=e.clone().addScaledVector(d,-1.3);for(let i=0;i<9;i++)A.fx('smoke',b.x,b.y-0.1,b.z,-d.x*A.rand(4,15)+A.rand(-1,1),A.rand(-0.2,1),-d.z*A.rand(4,15)+A.rand(-1,1),A.rand(0.8,1.6),0.4,1.9);
    for(let i=0;i<7;i++)A.fx('dust',this.pos.x+A.rand(-1,1),this.pos.y+0.15,this.pos.z+A.rand(-1,1),A.rand(-2,2),A.rand(0.3,1),A.rand(-2,2),1.3,0.4,1.3)}
-  if(window.SFX){SFX.clip(k.snd,e,k.vol,1600,k.rate)||SFX.cannon(e,k.cal,k.mv,true)}if(A.onPlayerFire)A.onPlayerFire()}
+  if(window.SFX){SFX.clip(k.snd,e,k.vol,1600,k.rate,'rkt')||SFX.cannon(e,k.cal,k.mv,true)}if(A.onPlayerFire)A.onPlayerFire()}
  // ---- satchel charges
  spot(){const e=this.eyePos(new V3()),d=this.dir(new V3());let b=null;for(const t of A.tanks){if(t===this||!t.alive)continue;const h=A.tankRay(t,e.x,e.y,e.z,d.x,d.y,d.z,REACH);if(h&&(!b||h.t<b.t))b={t:h.t,tank:t,hit:h}}
   A.solidsNear(e.x,e.z,REACH,near);for(const o of near){const n=new V3(),t=A.rayBox(e.x,e.y,e.z,d.x,d.y,d.z,o,REACH,n);if(t>=0&&(!b||t<b.t))b={t,n:new V3(n.x*o.c+n.z*o.s,n.y,-n.x*o.s+n.z*o.c)}}

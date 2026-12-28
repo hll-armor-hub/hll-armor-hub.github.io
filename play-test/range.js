@@ -13,8 +13,8 @@ let shots=0,total=0,last=null,ring=null,pending=[],deadT=0;
 const target=()=>A.tanks.find(t=>!t.isPlayer),onFoot=()=>A.range.foot&&!!A.Soldier,kit=()=>window.KITS[A.range.kit];A.rangeTarget=target;
 A.rangeTeam=()=>onFoot()?kit().team:VEH[A.range.me].team;const gap=()=>onFoot()?A.range.fdist:A.range.dist;
 // playing on foot comes in its own files, fetched the first time it is picked
-let footP=null;A.loadFoot=function(){if(A.JEEP)return Promise.resolve(true);if(footP)return footP;const get=f=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.async=true;s.onload=ok;s.onerror=()=>no(new Error(f));document.head.appendChild(s)});
- get('snd/inf.js').catch(()=>{});return footP=get('infantry.js').then(()=>get('guns.js')).then(()=>get('footmatch.js')).then(()=>get('squad.js')).then(()=>get('jeep.js')).then(()=>!!A.JEEP).catch(e=>{console.warn('[foot]',e);footP=null;return false})};
+let footP=null;A.loadFoot=function(){if(A.CLIMB&&A.CLIMB.ready)return Promise.resolve(true);if(footP)return footP;const get=f=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.async=true;s.onload=ok;s.onerror=()=>no(new Error(f));document.head.appendChild(s)});
+ get('snd/inf.js').catch(()=>{});return footP=get('infantry.js').then(()=>get('guns.js')).then(()=>get('footmatch.js')).then(()=>get('squad.js')).then(()=>get('jeep.js')).then(()=>get('fly.js')).then(()=>get('climb.js')).then(()=>!!A.JEEP&&!!A.FLY&&!!A.CLIMB).catch(e=>{console.warn('[foot]',e);footP=null;return false})};
 A.rangeDefaults=r=>{r=Object.assign({me:'m4',tgt:'tiger',face:0,dist:300,foot:false,kit:'bazooka',fdist:60,fuse:30,gun:'rifle'},r);if(r.gun!=='mg')r.gun='rifle';if(!window.KITS[r.kit])r.kit='bazooka';r.foot=!!r.foot;r.fdist=A.clamp(+r.fdist||60,FMIN,FMAX);if(FUSES.indexOf(r.fuse)<0)r.fuse=30;if(!VEH[r.me])r.me='m4';if(!VEH[r.tgt])r.tgt='tiger';r.dist=A.clamp(+r.dist||300,MIN,MAX);r.face=((+r.face||0)%360+360)%360;return r};
 
 function drop(t){if(!t)return;if(t.mesh)A.scene.remove(t.mesh);if(t.flyTur){A.scene.remove(t.flyTur);A.flying=A.flying.filter(f=>f.o!==t.flyTur)}}
@@ -46,10 +46,10 @@ A.rangeTick=function(dt){if(shoot){shoot=0;closeUp()}const p=A.player,t=target()
  for(const s of A.shells)if(s.owner===p&&s.type!=='MG'&&!s._seen){s._seen=true;pending.push(s)}
  for(let i=pending.length-1;i>=0;i--){const s=pending[i];if(s.alive)continue;pending.splice(i,1);if(!s._hit&&t.alive){shots++;last={miss:true,type:s.type,n:shots};card()}}
  if(ring&&A._cam){const f=Math.tan(A._cam.fov*D2R/2);ring.scale.setScalar(0.05*f)}
- if(!t.alive){deadT+=dt;if(deadT>8)placeTarget()}else if(t.engineFire)card()};
+ if(!t.alive){deadT+=dt;if(deadT>8&&!(A.cook&&A.cook.busy(t)))placeTarget()}else if(t.engineFire)card()};
 // how many more of the same hit finish the target: the match's own sums, run on a copy
 function more(r){const t=target();if(!r.dmg||!t.alive||r.type==='SATCHEL')return '';const h={...t.hp};let n=0;const what=r.type==='ROCKET'?'rocket':'shot';
- if(t.v.pct){const f={v:t.v,hp:h,alive:true,dry:true},i=A.dmg.FACES.indexOf(r.face);while(f.alive&&n<40){A.vnHit(f,r.zone,i,null,r.scale);n++}}
+ if(t.v.pct){const f={v:t.v,hp:h,alive:true,dry:true},i=A.dmg.FACES.indexOf(r.face);while(f.alive&&n<40){A.vnHit(f,r.zone,i,r.shooter,r.scale,r.type);n++}}
  else{const z=r.zone;if(z==='track')return "Hits on the tracks alone won't destroy it.";while(h.hull>0&&n<40){n++;if(z==='turret'){const s=r.dmg-h.turret;h.turret=Math.max(0,-s);if(s>0)h.hull-=s;if(window.PH.turretZeroKills&&h.turret<=0)h.hull=0}else h.hull-=r.dmg}}
  return `<b>${n} more ${what}${n>1?'s':''}</b> like that to destroy it.${r.type==='ROCKET'&&n+r.n>2?' A man carries 2 in the game.':''}`}
 // a.k.a. the game's own hit report, kept with what the target had before the shot

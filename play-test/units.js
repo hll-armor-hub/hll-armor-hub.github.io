@@ -4,7 +4,8 @@ const T=THREE,D2R=Math.PI/180;
 A.tanks=[];A.shells=[];A.inf=[];A.feed=[];A.time=0;
 const CLS_LETTER={Recon:'R',Light:'L',Medium:'M',Heavy:'H'};
 const FACES=['front','left','right','rear'];
-const SLOPE={m4:56,j75:47,j76:47,m5:48,grey:30,m105:56,pz4:12,panther:55,tiger:8,luchs:20,puma:35,brumm:12,pz3n:10,m48:45,t54:45,t34:50,is1:30,t70:30,ba10:30,kv2:30}; // t34: real glacis is 60, 50 is an effective PH so head-on shots still pen as the hub says // front plate slope, degrees from vertical (m48/t54: PH.vn.frontSlope, effective, see data.js)
+const M48TUR=1.65;
+const SLOPE={m4:56,j75:47,j76:47,m5:48,grey:30,m105:56,pz4:12,panther:55,tiger:8,luchs:20,puma:35,brumm:12,pz3n:10,m48:45,t54:45,centurion:45,t34:50,is1:30,t70:30,ba10:30,kv2:30}; // t34: real glacis is 60, 50 is an effective PH so head-on shots still pen as the hub says // front plate slope, degrees from vertical (m48/t54: PH.vn.frontSlope, effective, see data.js)
 // ---------- tank mesh (low-poly, PS1) ----------
 function box(w,h,d,col,x,y,z){const m=new T.Mesh(new T.BoxGeometry(w,h,d),A.mat(col));m.position.set(x,y,z);return m}
 function cyl(r1,r2,h,n,col){return new T.Mesh(new T.CylinderGeometry(r1,r2,h,n),A.mat(col))}
@@ -95,7 +96,7 @@ TP.fireMain=function(){if(!this.canFireMain())return false;const v=this.v;const 
 TP.fireMG=function(dt){if(this.turretOut&&this.v.pct)return;this.mgT-=dt;if(!this.alive||this.mgT>0)return;this.mgT=this.v.mgRof||0.11;const m=this.muzzleWorld();
  const d=m.d.clone(),k=this.v.mgSpread||1;d.x+=A.rand(-0.006,0.006)*k;d.y+=A.rand(-0.004,0.006)*k;d.z+=A.rand(-0.006,0.006)*k;d.normalize(); // mgSpread: APC pintle guns, looser than a coax
  const p=m.p.clone().addScaledVector(new T.Vector3(Math.cos(this.yaw+this.tur),0,-Math.sin(this.yaw+this.tur)),0.35);
- A.spawnShell(this,p,d.multiplyScalar(820),'MG',8);if(window.SFX&&(this.isPlayer||Math.random()<0.8))SFX.mg(p,this.isPlayer);if(this.isPlayer&&window.SFX)SFX.casing(p)};
+ const sh=A.spawnShell(this,p,d.multiplyScalar(820),'MG',8);if(this.v.hmg&&sh)sh.hmg=this.v.hmg;if(window.SFX&&(this.isPlayer||Math.random()<0.8))SFX.mg(p,this.isPlayer,this.isPlayer);if(this.isPlayer&&window.SFX)SFX.casing(p)};
 // ---------- engine fires: a penetration (mostly on the engine) can set the engine bay alight ----------
 // burning drains engine and hull HP, slows the tank; after PH.fireSpreadT s it spreads (faster drain, cook-off risk). extinguish() puts it out (limited charges).
 TP.startFire=function(by){if(!this.alive||this.engineFire)return false;this.engineFire=true;this.fireT=0;this.fireBy=by||this.lastHitBy;
@@ -123,7 +124,8 @@ const tmpS=[];
 // the part of an aim error to close this frame: hull motion (ff) is cancelled at once, the rest eases in over ~40 ms
 function glide(err,ff,dt){return ff+(err-ff)*(1-Math.exp(-dt/0.04))}
 TP.update=function(dt){
- if(!this.alive){this.deadT+=dt;const wk=this.deadT<20?1:Math.max(0.25,1-(this.deadT-20)/40);if(Math.random()<dt*2.5*wk)A.fx('dark',this.pos.x+A.rand(-0.8,0.8),this.pos.y+2,this.pos.z+A.rand(-0.8,0.8),A.rand(-.3,.3),A.rand(2,3.2),A.rand(-.3,.3),4,0.6,0.85);
+ if(!this.alive){this.deadT+=dt;if(this.brew&&!this.brew.done)return; // cookoff.js draws this one
+  const wk=this.deadT<20?1:Math.max(0.25,1-(this.deadT-20)/40);if(Math.random()<dt*2.5*wk)A.fx('dark',this.pos.x+A.rand(-0.8,0.8),this.pos.y+2,this.pos.z+A.rand(-0.8,0.8),A.rand(-.3,.3),A.rand(2,3.2),A.rand(-.3,.3),4,0.6,0.85);
   if(this.deadT<6&&Math.random()<dt*8)A.fx('fire',this.pos.x,this.pos.y+1.6,this.pos.z,A.rand(-1,1),A.rand(1,3),A.rand(-1,1),0.6,1,1);return}
  const v=this.v;this.reloadT=Math.max(0,this.reloadT-dt);if(this.recoil)this.recoil=Math.max(0,this.recoil-dt);this.repairCd=Math.max(0,this.repairCd-dt);
  if(this.repairT>0){ // repairing: crew out with tools; the tank is held in place until it's done (one press always finishes)
@@ -295,15 +297,15 @@ function hitGround(s,hp,water){
  if(s.type==='HE'||s.demo)explode(s,hp);else{A.burst('divot',hp.x,hp.y,hp.z);A.crater(hp.x,hp.z,s.cal>80?1.4:1.0);if(window.SFX){SFX.divot(hp);if(s.owner&&s.owner.isPlayer&&!s.rico)SFX.own('miss',hp)}}}
 function reflect(s,n,keep,spread){const d=s.v.dot(n);s.v.addScaledVector(n,-2*d);s.v.multiplyScalar(keep);s.v.x+=A.rand(-1,1)*spread*s.v.length();s.v.y+=Math.abs(A.rand(0,1))*spread*s.v.length()*0.5;s.v.z+=A.rand(-1,1)*spread*s.v.length();s.rico=true}
 function explode(s,hp){ // HE burst: infantry, structures, recon vehicles only
- const own=s.owner,big=s.cal>=100;const R=s.demo?9:window.PH.heRadius(s.cal);s.alive=false;s._boom=1; // demo: the Petard's charge, a 9 m blast (PH)
+ const own=s.owner,big=s.cal>=100;const R=s.demo?9:window.PH.heRadius(s.cal);s.alive=false;s._boom=1;const RK=s.wpShell?0.5:1.6; // RK: how far out it kills; a phosphorus round has a small burster and burns the rest (wp.js). demo: the Petard's charge, a 9 m blast (PH)
  A.burst('he',hp.x,hp.y,hp.z,big?2.2:s.cal>=70?1.2:0.7);if(window.SFX)SFX.heBurst(hp,big?2:s.cal/80);if(s.type==='HE')if(window.SFX&&own.isPlayer)SFX.own('he',hp);
  A.crater(hp.x,hp.z,big?4.2:s.cal>=70?2.4:1.4);if(big)A.shake=Math.max(A.shake||0,0.5*Math.max(0,1-hp.distanceTo(A.camPos||hp)/120));
- for(const q of A.inf){if(!q.alive)continue;const dq=Math.hypot(q.x-hp.x,q.z-hp.z);if(q.ride&&!q.ride.pas&&q.ride.st!=='approach'){if(dq<R*window.PH.riderHeKillFrac){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,0.7)}}else if(dq<R*1.6){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,dq/(R*1.6))}}
- if(own&&own.isPlayer)for(const c of A.civ)if(c.alive&&Math.hypot(c.x-hp.x,c.z-hp.z)<R*1.6)A.civKill(c,'HE',hp,null,own);
- for(const c of A.crew)if(c.alive&&Math.hypot(c.x-hp.x,c.z-hp.z)<R*1.6){A.killCrew(c);if(A.wound)A.wound(c,'HE',hp,null,Math.hypot(c.x-hp.x,c.z-hp.z)/(R*1.6))}
- if(A.footBlast)A.footBlast(hp,R,own);
+ for(const q of A.inf){if(!q.alive)continue;const dq=Math.hypot(q.x-hp.x,q.z-hp.z);if(q.ride&&!q.ride.pas&&q.ride.st!=='approach'){if(dq<R*window.PH.riderHeKillFrac){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,0.7)}}else if(dq<R*RK){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,dq/(R*RK))}}
+ if(own&&own.isPlayer)for(const c of A.civ)if(c.alive&&Math.hypot(c.x-hp.x,c.z-hp.z)<R*RK)A.civKill(c,'HE',hp,null,own);
+ for(const c of A.crew)if(c.alive&&Math.hypot(c.x-hp.x,c.z-hp.z)<R*RK){A.killCrew(c);if(A.wound)A.wound(c,'HE',hp,null,Math.hypot(c.x-hp.x,c.z-hp.z)/(R*1.6))}
+ if(A.footBlast)A.footBlast(hp,s.wpShell?R*0.5:R,own);
  if(A.bodyBlast)A.bodyBlast(hp,R);
- if(A.apc.on&&own&&!A.range)apcSplash(hp,R,own); // Vietnam APCs (no-op elsewhere)
+ if(A.apc.on&&own&&!A.range)apcSplash(hp,R,own,s.struck,s.cal<60?0.1:own.fly?0.5:1); // Vietnam APCs (no-op elsewhere)
  for(const t of A.tanks){const c=t.isPlayer?A.hatchHead:t.cdrHead;if(c&&!t.cdrDead&&t.team!==own.team&&!A.inSpawn(t)&&hp.distanceTo(c)<R*0.5)A.cdrHit(t,s,hp,c.clone().sub(hp).normalize(),true)}
  const pl=A.player;if(pl&&pl.alive&&Math.hypot(pl.pos.x-hp.x,pl.pos.z-hp.z)<20)A.engage(pl);
  for(const q of A.inf)if(q.ride&&q.ride.pas&&q.ride.st!=='approach'&&Math.hypot(q.x-hp.x,q.z-hp.z)<R*1.2+3)A.knockRider(q,hp,0.35); // passengers on the player's tank; MG riders stay put
@@ -315,12 +317,13 @@ function hitSolid(s,o,hp,n){
  else{A.damageSolid(o,own.v.ap*window.PH.apDmgVsStruct,hp.x,hp.y,hp.z);A.burst('chip',hp.x,hp.y,hp.z);if(window.SFX)SFX.divot(hp);if(window.SFX&&own.isPlayer)SFX.own('miss',hp);}}
 function hitTank(s,t,hit,hp){if(t.cdr)t.cdr.scare=A.time;
  const own=s.owner;
- if(s.type==='MG'){if(window.SFX)SFX.ping(hp);A.burst('ping',hp.x,hp.y,hp.z);
+ if(s.type==='MG'){if(s.hmg&&t.v.take&&t.alive&&own&&own.team!==t.team&&!A.inSpawn(t))hmgHit(s,t,hit,own);
+  if(window.SFX)SFX.ping(hp);A.burst('ping',hp.x,hp.y,hp.z);
   if(Math.random()<0.55){const wn=localToWorldN(t,hit.n);reflect(s,wn,0.5,0.35);s.p.copy(hp).addScaledVector(wn,0.2)}else s.alive=false;return}
  if(t.isPlayer)A.engage(t); // MG riders stay on: only a penetration (below) or HE right beside them can kill them
  if(!t.alive){if(window.SFX&&own.isPlayer)SFX.own('miss',hp);s.alive=false;A.burst('spark',hp.x,hp.y,hp.z);return}
  if(A.inSpawn(t)){s.alive=false;A.burst('spark',hp.x,hp.y,hp.z);if(window.SFX)SFX.ping(hp);return} // spawn protection
- if(t.v.apc){apcHit(s,t,hit,hp,own);return} // Vietnam APCs: thin armour, any tank round wrecks them
+ if(t.v.take){thinHit(s,t,hit,hp,own);return} // Vietnam light vehicles
  const face=faceOf(hit),v=t.v;const res=v.res[face]/100;
  const report={shooter:own,target:t,zone:hit.zone,face:FACES[face],res:v.res[face],dmg:0,pen:false,kind:''};
  if(A.range)Object.assign(report,{type:s.type,shell:s,hp0:{...t.hp},at:hp.clone(),dist:Math.round(own.pos.distanceTo(hp)),base:Math.round(own.v.ap*(s.type==='HE'?window.PH.heDmgFrac:1))});
@@ -393,12 +396,16 @@ function addFender(t,hit,hp,vel){if(!t.mesh||t.v.wheels)return;const v=t.v,d=v.d
 // tracks: 75 to tracks; breaking shot spills leftover x48/50 to hull; then 40 hull per track hit. hull: ap x (1 - face reduction).
 // Engine compartment hits are hull hits that also wear the engine down (four pools, Kevin's video). Tracks at 0: first gear only. Engine at 0: stopped.
 // Turret at 0: slow traverse, no coax. Returns the total % dealt (for the hit report), sets t.lastVN.
-function vnHit(t,zone,face,by,k){if(!t.alive)return 0;let P=window.PH.vn;const v=t.v,H=t.hp,o={turret:0,track:0,hull:0}; // k: a weapon weaker than a tank shell (rockets); t.dry: only a sum, nothing blows up
+function vnHit(t,zone,face,by,k,how){if(!t.alive)return 0;let P=window.PH.vn;const v=t.v,H=t.hp,o={turret:0,track:0,hull:0}; // k: a weapon weaker than a tank shell (rockets); t.dry: only a sum, nothing blows up
  const K=(k||1)*(by&&by.v&&by.v.dmgK||1); // dmgK: a light gun (PT-76) deals a fraction of the hub numbers
+ const Q=v.take;if(Q){const L=how==='ROCKET'?(by&&by.fly?0.5:1):how==='HE'&&k<1?k:by&&by.v&&by.v.dmgK?P.lightK:1,side=face===0?0:face===3?2:1; // light vehicles: how = 'HE', 'ROCKET' (a helicopter's does half) or a solid shell
+  const d=how==='ROCKET'?Q.rocket[side]*L:how==='HE'?Q.he*L:(100-v.res[face])*L;
+  if(zone==='turret'){o.turret=Math.min(H.turret,100*L);o.hull=v.apc||how==='HE'?d:P.thinTurret*L}else if(zone==='track'){o.track=Math.min(H.track,100*L);o.hull=d*P.trackHull}else{o.hull=d;if(zone==='engine')H.engine=Math.max(0,H.engine-P.engineDmg*L)}}
+ else{
  if(K!==1)P={...P,turretDmg:P.turretDmg*K,trackDmg:P.trackDmg*K,trackDeadHull:P.trackDeadHull*K,engineDmg:P.engineDmg*K};
  if(zone==='turret'){if(H.turret>0){o.turret=Math.min(H.turret,P.turretDmg);const left=P.turretDmg-o.turret;if(left>0)o.hull=left*P.turretSpill}else o.hull=P.turretDmg*P.turretDeadSpill}
  else if(zone==='track'){const d=P.trackDmg*(P.faceToTracks?(1-v.res[face]/100):1);if(H.track>0){o.track=Math.min(H.track,d);const left=d-o.track;if(left>0)o.hull=left*P.trackSpill}else o.hull=P.trackDeadHull}
- else{o.hull=v.ap*K*(1-v.res[face]/100);if(zone==='engine')H.engine=Math.max(0,H.engine-P.engineDmg)}
+ else{o.hull=v.ap*K*(1-v.res[face]/100);if(zone==='engine')H.engine=Math.max(0,H.engine-P.engineDmg)}}
  t.lastHitBy=by;H.turret=Math.max(0,H.turret-o.turret);H.track=Math.max(0,H.track-o.track);const hb=H.hull;H.hull=Math.max(0,H.hull-o.hull);o.hullDealt=hb-H.hull;t.lastVN=o;
  if(H.engine<=0)t.immobile=true;if(H.turret<=0)t.turretOut=true;
  if(H.hull<=1e-6){H.hull=0;if(t.dry)t.alive=false;else A.kill(t,by)}
@@ -410,11 +417,11 @@ function applyDamage(t,zone,dmg,by){if(!t.alive)return;t.lastHitBy=by;
  if(t.hp.engine<=0||t.hp.track<=0)t.immobile=true;
  if(t.hp.turret<=0){if(window.PH.turretZeroKills)t.hp.hull=0;else t.turretOut=true}
  if(t.hp.hull<=0)A.kill(t,by);return spill}
-A.kill=function(t,by){if(!t.alive)return;t.alive=false;t.deadT=0;t.speed=0;A.burst('kill',t.pos.x,t.pos.y,t.pos.z);if(window.SFX)SFX.heBurst(t.pos,2.2);
+A.kill=function(t,by){if(!t.alive)return;t.alive=false;t.deadT=0;t.speed=0;const how=A.cook?A.cook.pick(t):(t._forceCook||Math.random()<window.PH.cookoffChance)&&!t.v.casemate?'toss':'',boom=()=>A.burst('kill',t.pos.x,t.pos.y,t.pos.z);if(how==='cook')A.cook.soft(boom);else boom();if(window.SFX)SFX.heBurst(t.pos,2.2);
  if(t.mesh){t.mesh.traverse(o=>{if(o.isMesh&&o!==t.marker)o.material=A.mat(0x2a2724)})}
  // ammo cook-off at random (PH chance): the turret is thrown about 15 m (50 ft) up, spins, and lands
  if(t.engineFire)t.endFire('dead');
- if((t._forceCook||Math.random()<window.PH.cookoffChance)&&!t.v.casemate){A.cookoff(t)}else if(t.tu){t.tu.rotation.z=A.rand(-0.3,0.3);t.tu.position.y+=0.15}
+ if(how==='toss')A.cookoff(t);else if(how==='cook')A.cook.start(t);else if(t.tu){t.tu.rotation.z=A.rand(-0.3,0.3);t.tu.position.y+=0.15}
  A.score[by&&by.team||'?']=(A.score[by&&by.team||'?']||0)+1;if(by&&by.team&&by.team!==t.team){if(by.isPlayer)A.myPoints++;else A.bank[by.team]=(A.bank[by.team]||0)+1}
  A.feed.unshift({t:A.time,txt:(by?(by.isPlayer?'You':by.v.name)+' ':'')+'destroyed '+(t.isPlayer?'you':t.v.name),team:by?by.team:''});if(A.feed.length>5)A.feed.pop();
  if(t.rider)A.knockRider(t.rider,null,0.6);if(t.pass)for(const q of t.pass.slice())A.knockRider(q,null,0.6);A.bailOut(t);
@@ -564,7 +571,8 @@ A.updateInf=function(dt){
   s.y=A.H(s.x,s.z)+(s.lift||0);s.bob+=dt*10;
   if(s.mesh){const st=s.engT>0&&!s.cov?s.stance:0;s.mesh.position.set(s.x,s.y+(s.hold>0?(st===2?0.16:0):Math.abs(Math.sin(s.bob))*0.08),s.z);s.mesh.rotation.set(st===2?1.5:st===1?0.12:0,s.yaw,0);s.mesh.scale.set(1.1,st===1?0.74:1.1,1.1)}}
  const cnt={US:0,GER:0};for(const s of A.inf)if(s.alive&&!s.sq)cnt[s.team]++;
- for(const tm of['US','GER'])if(cnt[tm]<A.infCap/2&&Math.random()<dt*0.5)A.spawnInf(tm)};
+ const half=A.infCap/2,par={US:half,GER:A.era==='vn'?half+Math.min(3,Math.max(0,cnt.US-half)/2):half}; // the NVA bring up one man for every two extra the Hueys land
+ for(const tm of['US','GER'])if(cnt[tm]<par[tm]&&Math.random()<dt*0.5)A.spawnInf(tm)};
 // ---------- crew bail-outs and MG riders (posable low-poly soldiers, capped) ----------
 A.crew=[];A.crewQ=[];A.crewCap=8;A.riderCap=3;
 const PGEO={},POOL={};
@@ -817,7 +825,10 @@ A.eraDefault=team=>{const d=window.ERA_DEFAULT&&window.ERA_DEFAULT[A.era];if(tea
 A.pickBot=team=>{const R=A.botRoster()[team];let k=R[Math.floor(Math.random()*R.length)];const c=window.PH.cost[window.VEH[k].cls]||0;
  if(c>0){if((A.bank[team]||0)>=c)A.bank[team]-=c;else k=A.eraDefault(team)}return k};
 A.spawnTank=function(key,team,isPlayer,slot){const hq=A.M.hq[team];const enemy=A.M.hq[team==='US'?'GER':'US'];const yaw=Math.atan2(enemy[0]-hq[0],enemy[1]-hq[1]);
- const a=(slot||0)*1.3;const x=hq[0]+Math.cos(a)*14*(1+((slot||0)%3)),z=hq[1]+Math.sin(a)*14*(1+((slot||0)%3));const t=new A.Tank(key,team,isPlayer,x,z,yaw);t.slot=slot;A.tanks.push(t);return t};
+ const a=(slot||0)*1.3;const x=hq[0]+Math.cos(a)*14*(1+((slot||0)%3)),z=hq[1]+Math.sin(a)*14*(1+((slot||0)%3));const t=new A.Tank(key,team,isPlayer,x,z,yaw);t.slot=slot;clearStart(t);A.tanks.push(t);return t};
+// a start position up against a house (some house arrangements on Tobruk and Stalingrad): the nearest free spot instead
+function clearStart(t){const free=(x,z)=>{const g=A.H(x,z);if(Math.abs(x)>A.HALF-10||Math.abs(z)>A.HALF-10||A.isWater(x,z))return false;A.solidsNear(x,z,t.r+3,tmp2);for(const o of tmp2)if(o.alive!==false&&o.y+o.hy-g>1&&A.circleBox(x,z,t.r,g,o))return false;return !A.tanks.some(q=>q.alive&&Math.hypot(q.pos.x-x,q.pos.z-z)<q.r+t.r+1)};
+ const x=t.pos.x,z=t.pos.z;if(A.range||!A.M||free(x,z))return;for(let r=3;r<=36;r+=3)for(let i=0;i<12;i++){const a=i*Math.PI/6,X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;if(free(X,Z)){t.pos.x=X;t.pos.z=Z;t.pos.y=A.H(X,Z);if(t.sync)t.sync();return}}}
 function los(a,b){ // terrain, buildings and smoke between two points
  if(A.smokes.length&&A.smokeBlocks(a,b))return false;
  const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,L=Math.hypot(dx,dy,dz);const n=Math.ceil(L/12);
@@ -873,7 +884,7 @@ function driveBot(t,dt,engaging){const b=t.bot,v=t.v;
  if(t.repairT>0||t.immobile){t.throttle=0;t.steer=0}
 }
 A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
- b.think=(b.think||0)-dt;b.aimErr=b.aimErr??A.rand(0.4,0.85);
+ b.think=(b.think||0)-dt;b.aimErr=b.aimErr??A.rand(0.76,1.61);
  if(b.think<=0){b.think=A.rand(0.4,0.8);
   // roles: by slot, two push the next point, one flanks it, one holds the point we own nearest the fight; SPAs support from behind
   if(!b.role)b.role=v.cls==='SPA'&&!v.lob?'support':(['push','push','flank','hold','push'][(t.slot||0)%5]);
@@ -927,18 +938,18 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
  if(b.target){const o=b.target;const d=t.pos.distanceTo(o.pos);b.lock+=dt;const ex=b.ex||[0,0];
   // aim point: hull centre, or tracks if my class can't pen the face they show me
   const toMe=Math.atan2(t.pos.x-o.pos.x,t.pos.z-o.pos.z);let rel=Math.atan2(Math.sin(toMe-o.yaw),Math.cos(toMe-o.yaw));const face=Math.abs(rel)<0.8?0:Math.abs(rel)>2.4?3:(rel>0?2:1);
-  const canPen=o.v.pen[face].indexOf(t.classLetter())>=0;let ay=1.2;if(!canPen)ay=0.5;
+  const canPen=o.v.pen[face].indexOf(t.classLetter())>=0;let ay=o.v.pct?A.clamp(1.2+o.Z.turY-M48TUR,0.9,1.4):1.2;if(!canPen)ay=0.5;
   const tx=o.pos.x+o.forward().x*o.speed*d/t.v.mv,tz=o.pos.z+o.forward().z*o.speed*d/t.v.mv;
   // aim error is held for ~0.6 s and shrinks as the gunner settles (same spread as before, no per-frame twitch)
-  const err=b.aimErr*Math.max(0.12,1.3-b.lock*0.4);t.aimYaw=Math.atan2(tx-t.pos.x,tz-t.pos.z)+ex[0]*err*0.004*(1+d/400);
+  const err=b.aimErr*Math.max(1.2,1.3-b.lock*0.4);t.aimYaw=Math.atan2(tx-t.pos.x,tz-t.pos.z)+ex[0]*err*0.004*(1+d/400);
   const mz=t.muzzleWorld();t.ammo=t.apLeft<=0&&t.heLeft>0&&(v.cls==='SPA'||o.v.cls==='Recon')?'HE':'AP'; // AP for tanks; HE only when AP is gone and it can still hurt
-  t.aimPitch=ballisticPitch(d,o.pos.y+ay-mz.p.y,v.mv)+t.pitchH+ex[1]*err*0.0025*(1+d/300);
+  t.aimPitch=ballisticPitch(d,o.pos.y+ay-mz.p.y,v.mv)+ex[1]*err*0.0025*(1+d/300);
   const yawErr=Math.abs(Math.atan2(Math.sin(t.aimYaw-t.yaw-t.tur),Math.cos(t.aimYaw-t.yaw-t.tur)));
   // don't fire through a friend or a wreck in the line
   let clear=true;for(const f of A.tanks){if(f===t||f===o||(f.alive&&f.team!==t.team))continue;const fx=f.pos.x-t.pos.x,fz=f.pos.z-t.pos.z;const along=fx*Math.sin(t.aimYaw)+fz*Math.cos(t.aimYaw);
    if(along>0&&along<d){const side=Math.abs(fx*Math.cos(t.aimYaw)-fz*Math.sin(t.aimYaw));if(side<f.r+1.2){clear=false;break}}}
-  if(clear&&yawErr<0.02&&Math.abs(A.clamp(t.aimPitch-t.pitchH,-0.14,0.7)-t.pitch)<0.012&&b.lock>1.2&&(!v.lob||d<(v.range||250))&&t.canFireMain())t.fireMain()}
- else if(b.infT){const s=b.infT;const d=Math.hypot(s.x-t.pos.x,s.z-t.pos.z);t.aimYaw=Math.atan2(s.x-t.pos.x,s.z-t.pos.z);const mz=t.muzzleWorld();t.aimPitch=Math.atan2(s.y+0.8-mz.p.y,d)+t.pitchH;
+  if(clear&&yawErr<0.02&&Math.abs(t.aimPitch-t.pitchH-t.pitch)<0.012&&b.lock>1.2&&(!v.lob||d<(v.range||250))&&t.canFireMain())t.fireMain()}
+ else if(b.infT){const s=b.infT;const d=Math.hypot(s.x-t.pos.x,s.z-t.pos.z);t.aimYaw=Math.atan2(s.x-t.pos.x,s.z-t.pos.z);const mz=t.muzzleWorld();t.aimPitch=Math.atan2(s.y+0.8-mz.p.y,d);
   const yawErr=Math.abs(Math.atan2(Math.sin(t.aimYaw-t.yaw-t.tur),Math.cos(t.aimYaw-t.yaw-t.tur)));if(yawErr<0.05&&d<220&&(!s.foot||s.alive&&A.footMg(t)))t.mg=true;
   if((!s.foot||s.alive&&A.footHe(t))&&d>60&&d<300&&t.heLeft>0&&yawErr<0.03&&Math.random()<dt*0.2){t.ammo='HE';t.fireMain();t.ammo='AP'}}
  else{t.aimYaw=t.yaw;t.aimPitch=t.pitchH}};
@@ -946,7 +957,7 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
 // Each side keeps 1-2 (PH.apc.perSide), never more than PH.apc.max on the map (phones). An APC drives up from its HQ toward the front
 // point, parks short of it behind cover, drops a squad through the normal infantry code (that side's look), then stays and gives fire
 // support with its MGs on infantry and crews (on armour the rounds only spark). Shot at by a tank it reverses off and takes a spot further back.
-// Any tank AP round wrecks or cripples it; HE always destroys it and it cooks off into a burning wreck. Respawns PH.apc.respawn s after.
+// Damage: v.take in data.js. A tank shell needs one hit from the side or rear, two from the front. Respawns PH.apc.respawn s after.
 A.apc={on:false,slots:[],pool:null,spawned:0,drops:0,men:0};
 A.apcInit=function(){const P=window.PH.apc,B=window.APC_BY_ERA;A.apc.slots=[];A.apc.spawned=A.apc.drops=A.apc.men=0;A.apc.on=!!(P&&B&&B[A.era]&&!A.range&&A.M);if(!A.apc.on)return;
  const n=()=>P.perSide[0]+Math.floor(Math.random()*(P.perSide[1]-P.perSide[0]+1));let nU=n(),nG=n();while(nU+nG>P.max){if(nU>=nG)nU--;else nG--}
@@ -984,16 +995,21 @@ A.updateAPC=function(t,dt){const b=t.bot,v=t.v,P=window.PH.apc;t.mg=false;if(!t.
   // MG target: nearest enemy soldier or bailed-out crewman in range and in sight
   let best=null,bd=P.mgRange;for(const q of A.inf){if(!q.alive||q.team===t.team)continue;const d=Math.hypot(q.x-t.pos.x,q.z-t.pos.z);if(d<bd){bd=d;best=q}}
   for(const c of A.crew){if(!c.alive||c.team===t.team)continue;const d=Math.hypot(c.x-t.pos.x,c.z-t.pos.z);if(d<bd){bd=d;best=c}}
-  if(best&&!los({x:t.pos.x,y:t.pos.y+t.Z.turY+0.8,z:t.pos.z},{x:best.x,y:best.y+1,z:best.z}))best=null;b.mgT=best}
+  if(best&&!los({x:t.pos.x,y:t.pos.y+t.Z.turY+0.8,z:t.pos.z},{x:best.x,y:best.y+1,z:best.z}))best=null;
+  // no men in sight: an enemy carrier or light tank, whose sides a heavy MG can get through
+  if(!best&&v.hmg){let o=null,od=P.mgRange;for(const e of A.tanks){if(!e.alive||e.team===t.team||!e.v.take||A.inSpawn(e))continue;const d=e.pos.distanceTo(t.pos);if(d<od&&los({x:t.pos.x,y:t.pos.y+t.Z.turY+0.8,z:t.pos.z},{x:e.pos.x,y:e.pos.y+1.4,z:e.pos.z})){od=d;o=e}}
+   if(o)best={get x(){return o.pos.x},get y(){return o.pos.y+0.6},get z(){return o.pos.z},get alive(){return o.alive}}}
+  b.mgT=best;
+  if((t.hp.track<=0||t.immobile)&&!(A.time-b.shotT<8))t.startRepair()}
  if(b.st==='drive'){driveBot(t,dt,false);if(b.atGoal){b.st=b.squad?'support':'drop';b.dropT=0}}
  else if(b.st==='drop'){t.throttle=0;t.steer=0;b.dropT+=dt;const n=b.nDrop||(b.nDrop=v.troops[0]+Math.floor(Math.random()*(v.troops[1]-v.troops[0]+1)));
   if(b.dropT>0.8+b.squad*0.35&&b.squad<n){if(apcDropOne(t,b))b.squad++;else b.squad=n}
   if(b.squad>=n&&b.dropT>0.8+n*0.35+0.5){b.st='support';b.supT=0;A.apc.drops++}}
  else if(b.st==='reverse'){b.revT-=dt;t.throttle=-1;t.steer=b.revSteer;if(b.revT<=0||t.immobile){const s=apcStage(t,b.back);b.goal=s.g;b.obj=s.obj;b.atGoal=false;b.st='drive'}}
  else{b.supT=(b.supT||0)+dt;driveBot(t,dt,false)}
- if(t.immobile){t.throttle=0;t.steer=0}
+ if(t.immobile||t.repairT>0){t.throttle=0;t.steer=0}
  // fire support: bursts from the main MG (the turret pivot is the cupola / MG mount), ACAV side M60s on the side facing the target
- const q=b.mgT;if(q&&q.alive){const d=Math.hypot(q.x-t.pos.x,q.z-t.pos.z);t.aimYaw=Math.atan2(q.x-t.pos.x,q.z-t.pos.z);const mz=t.muzzleWorld();t.aimPitch=Math.atan2(q.y+0.7-mz.p.y,d)+t.pitchH;
+ const q=b.mgT;if(q&&q.alive){const d=Math.hypot(q.x-t.pos.x,q.z-t.pos.z);t.aimYaw=Math.atan2(q.x-t.pos.x,q.z-t.pos.z);const mz=t.muzzleWorld();t.aimPitch=Math.atan2(q.y+0.7-mz.p.y,d);
   b.bT-=dt;if(b.bT<=0){b.bOn=!b.bOn;b.bT=b.bOn?A.rand(1,2.2):A.rand(0.7,1.6)}
   const yawErr=Math.abs(Math.atan2(Math.sin(t.aimYaw-t.yaw-t.tur),Math.cos(t.aimYaw-t.yaw-t.tur)));if(b.bOn&&yawErr<0.08&&b.st!=='drop'){t.mg=true;A.apc.shots=(A.apc.shots||0)+1}
   if(t.mg&&v.sideMG){b.sT=(b.sT||0)-dt;if(b.sT<=0){b.sT=0.13;const lx=Math.cos(t.yaw)*(q.x-t.pos.x)-Math.sin(t.yaw)*(q.z-t.pos.z),sg=lx>=0?1:-1;
@@ -1001,17 +1017,23 @@ A.updateAPC=function(t,dt){const b=t.bot,v=t.v,P=window.PH.apc;t.mg=false;if(!t.
    const dd=new T.Vector3(q.x-p.x,q.y+0.8-p.y,q.z-p.z).normalize();dd.x+=A.rand(-0.012,0.012);dd.y+=A.rand(-0.006,0.01);dd.z+=A.rand(-0.012,0.012);dd.normalize();
    if(Math.abs(Math.atan2(Math.sin(Math.atan2(dd.x,dd.z)-t.yaw-sg*Math.PI/2),Math.cos(Math.atan2(dd.x,dd.z)-t.yaw-sg*Math.PI/2)))<1.3){A.spawnShell(t,p,dd.multiplyScalar(850),'MG',8);if(window.SFX&&Math.random()<0.5)SFX.mg(p,false)}}}}
  else{t.aimYaw=t.yaw;t.aimPitch=t.pitchH}};
-// a tank round on an APC: aluminium / thin steel, so AP wrecks or cripples it (PH.apc.apDmg % of its health) and HE always destroys it
-function apcHit(s,t,hit,hp,own){s.alive=false;const P=window.PH.apc,he=s.type==='HE'||!!s.demo,face=faceOf(hit),hb=t.hp.hull;
- const dmg=he?100:Math.round(A.rand(P.apDmg[0],P.apDmg[1]));t.lastHitBy=own;if(t.bot)t.bot.shotT=A.time;t.hp.hull=Math.max(0,hb-dmg);
- A.burst('pen',hp.x,hp.y,hp.z);if(window.SFX)SFX.pen(hp);if(window.SFX&&own&&own.isPlayer)SFX.own('pen',hp);addMark(t,hit,hp,he?'he':'pen',s.v);
- if(t.hp.hull<=0){t._forceCook=he||Math.random()<0.5;A.kill(t,own);if(t.cooked)t.cookT=24} // a burning wreck
- else{if(Math.random()<0.5){t.hp.track=0;t.immobile=true}if(!t.engineFire)t.startFire(own)} // crippled: often stopped, always burning
- if(he)explode(s,hp);const dl=Math.round(hb-t.hp.hull);
- A.report({shooter:own,target:t,zone:hit.zone==='track'?'track':'hull',face:FACES[face],res:0,dmg:dl,pen:true,kind:'penetration',pct:true,split:{turret:0,track:0,hull:dl,hullDealt:dl}})}
+// a tank shell on a light vehicle (v.take in data.js): no bounces off plate this thin, HE hurts it too, sums in vnHit
+const GLK=0.05; // a 40 mm grenade (the Cobra's) against a light vehicle, next to a tank gun's HE
+function thinHit(s,t,hit,hp,own){s.alive=false;s.struck=t;const v=t.v,he=s.type==='HE'||!!s.demo,gl=he&&s.cal<60?GLK:1,face=faceOf(hit);let zone=hit.zone;if(zone==='hull'&&hit.lp.z<t.Z.engZ)zone='engine';
+ const report={shooter:own,target:t,zone,face:FACES[face],res:zone==='turret'||zone==='track'||he?0:v.res[face],dmg:0,pen:true,kind:he?'HE hit':zone==='track'?'track hit':'penetration',pct:true};
+ if(A.range)Object.assign(report,{type:s.type,shell:s,hp0:{...t.hp},at:hp.clone(),dist:Math.round(own.pos.distanceTo(hp)),base:he?v.take.he:100,ob:0,cls:own.classLetter(),need:v.pen[face],cheek:false});
+ if(t.bot)t.bot.shotT=A.time;t._forceCook=v.apc&&(he&&gl===1||Math.random()<0.5); // a carrier often burns out
+ report.dmg=vnHit(t,zone,face,own,gl,he?'HE':'AP');report.split=t.lastVN;if(zone==='turret')report.spill=t.lastVN.hull>0;
+ A.burst('pen',hp.x,hp.y,hp.z);if(window.SFX){zone==='track'?SFX.trackHit(hp):SFX.pen(hp);if(own&&own.isPlayer)SFX.own('pen',hp)}addMark(t,hit,hp,he?'he':zone==='track'?'track':'pen',s.v);
+ if(t.alive){t._forceCook=false;if(t.rider&&Math.random()<window.PH.riderPenKill)A.killInf(t.rider,own,'shell');
+  if(zone!=='track'&&!t.engineFire&&Math.random()<(v.apc?window.PH.apc.fire:zone==='engine'?window.PH.fireChanceEngine:window.PH.fireChanceOther)*(gl<1?0.1:1)){t.startFire(own);report.fire=true}}
+ else if(v.apc&&t.cooked)t.cookT=24;
+ if(he)explode(s,hp);A.report(report)}
+// 12.7 and 14.5 mm rounds chew through light plate, slowly and mostly from the side or rear
+function hmgHit(s,t,hit,own){const f=faceOf(hit),d=t.v.take.hmg[f===0?0:f===3?2:1]*s.hmg;if(!d||hit.zone==='track')return;if(t.bot)t.bot.shotT=A.time;t.lastHitBy=own;t.hp.hull=Math.max(0,t.hp.hull-d);if(t.isPlayer)A.engage(t);if(t.hp.hull<=0)A.kill(t,own)}
 // HE landing beside an APC: blast and fragments through the thin plate
-function apcSplash(hp,R,own){for(const o of A.tanks){if(!o.alive||!o.v.apc||A.inSpawn(o))continue;const d=Math.hypot(o.pos.x-hp.x,o.pos.z-hp.z);if(d>R*0.8+2)continue;
- o.hp.hull=Math.max(0,o.hp.hull-Math.round(45*(1-d/(R*0.8+2))+10));o.lastHitBy=own;if(o.bot)o.bot.shotT=A.time;if(o.hp.hull<=0){o._forceCook=true;A.kill(o,own);if(o.cooked)o.cookT=24}}}
+function apcSplash(hp,R,own,struck,k){for(const o of A.tanks){if(!o.alive||!o.v.apc||o===struck||A.inSpawn(o))continue;const d=Math.hypot(o.pos.x-hp.x,o.pos.z-hp.z);if(d>R*0.8+2)continue;
+ o.hp.hull=Math.max(0,o.hp.hull-Math.round((45*(1-d/(R*0.8+2))+10)*(k||1)));o.lastHitBy=own;if(o.bot)o.bot.shotT=A.time;if(o.hp.hull<=0){o._forceCook=true;A.kill(o,own);if(o.cooked)o.cookT=24}}}
 // ---------- match ----------
 A.startMatch=function(mapKey,team,vehKey,scene){A.era=A.era==='vn'?'vn':'ww2';
  {const e=A.mapEntry&&A.mapEntry(mapKey),M=window.MAPS&&window.MAPS[mapKey];A.allies=(e&&e.allies)||(M&&M.allies)||'US'} // 'UK': the Allied ('US' team) side is British on this map
@@ -1038,7 +1060,7 @@ A.updateRestock=function(dt){for(const t of A.tanks){const v=t.v,mh=v.heShells||
   t.restock=true;t.rsA=(t.rsA||0)+dt*v.apShells/25;t.rsH=(t.rsH||0)+dt*mh/25;const a=Math.floor(t.rsA),h=Math.floor(t.rsH);t.rsA-=a;t.rsH-=h;t.apLeft=Math.min(v.apShells,t.apLeft+a);t.heLeft=Math.min(mh,t.heLeft+h)}};
 A.step=function(dt){if(A.ended)return;A.time+=dt;A.timeLeft-=dt;
  for(const t of A.tanks){if(!t.isPlayer&&!A.range){if(t.v.apc)A.updateAPC(t,dt);else A.updateBot(t,dt)}t.update(dt)}if(A.updateCdr)A.updateCdr(dt);
- for(const t of A.tanks.slice())if(!t.alive&&t.deadT>window.PH.respawn&&!t.isPlayer&&!A.range&&!t.v.apc)A.respawn(t);
+ for(const t of A.tanks.slice())if(!t.alive&&t.deadT>window.PH.respawn&&!t.isPlayer&&!A.range&&!t.v.apc&&!(A.cook&&A.cook.busy(t)))A.respawn(t);
  if(A.apc.on&&!A.range)A.apcStep(dt);
  A.updateShells(dt);A.updateFlying(dt);A.updateSmokes(dt);A.updateTracks(dt);A.updateChatter&&A.updateChatter(dt);A.updateInf(dt);A.updateCrew(dt);if(A.updateGore)A.updateGore(dt);if(A.range)A.rangeTick(dt);else{A.updatePoints(dt);A.updateRestock(dt)}A.updateFX(dt);A.updateCraters(dt);A.updateVeg(dt);A.updateSolids(dt);
  if(A.range)return;
@@ -1388,7 +1410,7 @@ const LANG={ww2:{US:'en-US',GER:'de-DE',UK:'en-GB',SOV:'ru-RU'},vn:{US:'en-US',G
 let CUR=L;A.chatLines=L;A.chatLinesByEra={ww2:L,vn:LV};A.chatLang=LANG.ww2; // line language by team, for the UI's voice pick
 const decks={},lastLine={};
 A.setChatEra=function(era){const e=era==='vn'?'vn':'ww2';CUR=e==='vn'?LV:L;A.chatLines=CUR;A.chatLang=e==='ww2'&&A.allies==='SOV'?Object.assign({},LANG.ww2,{US:'ru-RU'}):e==='vn'&&A.allies==='AUS'?Object.assign({},LANG.vn,{US:'en-AU'}):LANG[e];for(const k in decks)delete decks[k]}; // Soviet maps: the Allied line language is Russian
-function draw(team,kind){if(team==='US'&&CUR===LV&&A.allies==='AUS'&&A.ausLine){const l=A.ausLine(kind);if(l)return l} // Australian lines (anzac.js)
+function draw(team,kind){if(team==='US'&&CUR===LV&&A.allies==='AUS'&&A.ausLine)return A.ausLine(kind) // Australian lines (anzac.js)
  if(team==='US'&&CUR===L&&(A.allies==='UK'||A.allies==='SOV'))team=A.allies; // British / Soviet infantry on allies:'UK' / 'SOV' maps
  const k=team+kind,src=CUR[team][kind]||CUR[team].idle;let d=decks[k];
  if(!d||!d.length){d=decks[k]=src.slice();for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
@@ -1398,7 +1420,7 @@ let cd=A.rand(10,18),ecd=0,lastSpk=null;A.chatStats={lines:0,byKind:{}};
 A.resetChatter=function(){cd=A.rand(10,18);ecd=0;lastSpk=null};
 // speak one line; ev=true for event lines (their own cooldown, may cut into the ambient timer)
 A.say=function(s,kind,ev){if(!s||!s.alive||s===lastSpk)return false;if(ev?ecd>0:cd>0)return false;const P=A.camPos;if(!P)return false;const d=Math.hypot(s.x-P.x,s.z-P.z);if(d>75)return false;
- let line=draw(s.team,kind);{const i=line.indexOf('~');s.sayTxt=i>=0?line.slice(i+1):null;if(i>=0)line=line.slice(0,i)}lastSpk=s;s.sayT=3.4;if(ev){ecd=kind==='panic'?A.rand(4,6.5):A.rand(7,9);cd=Math.max(cd,A.rand(8,12))}else{cd=A.rand(18,35);ecd=Math.max(ecd,4)}
+ let line=draw(s.team,kind);if(!line)return false;{const i=line.indexOf('~');s.sayTxt=i>=0?line.slice(i+1):null;if(i>=0)line=line.slice(0,i)}lastSpk=s;s.sayT=3.4;if(ev){ecd=kind==='panic'?A.rand(4,6.5):A.rand(7,9);cd=Math.max(cd,A.rand(8,12))}else{cd=A.rand(18,35);ecd=Math.max(ecd,4)}
  A.chatStats.lines++;A.chatStats.byKind[kind]=(A.chatStats.byKind[kind]||0)+1;if(A.onChatter)A.onChatter(s,line,d);return true};
 A.sayForce=function(s,kind){ecd=0;if(lastSpk===s)lastSpk=null;return A.say(s,kind,true)};
 A.chatterEvent=function(kind,x,z){if(ecd>0)return;let best=null,bd=60;for(const s of A.inf){if(!s.alive||s===lastSpk)continue;const d=Math.hypot(s.x-x,s.z-z);if(d<bd){bd=d;best=s}}if(best)A.say(best,kind,true)};

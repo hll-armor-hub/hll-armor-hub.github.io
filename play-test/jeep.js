@@ -45,7 +45,7 @@ A.jeepShot=function(p0,d,len,s){let best=null;for(const j of A.jeeps){if(j.dead|
 S.nearJeep=function(){if(this.rng||this.car)return null;let b=null,bd=J.reach;for(const j of A.jeeps){if(j.dead||j.driver)continue;const d=hyp(j.pos.x-this.pos.x,j.pos.z-this.pos.z);if(d<bd&&Math.abs(j.pos.y-this.pos.y)<2.5){bd=d;b=j}}return b};
 function seat(s,j,i){s.car=j;s.cs=i;s.goal=[s.x,s.z];s.wp=s.cov=s.ck=s.ft=null;s.trail=[];s.engT=0;s.stance=0;s.hold=0;s.burst=0;s.inCov=false;if(A.footSeat)A.footSeat(s,true)}
 function unseat(s,x,z){s.car=null;if(A.footSeat)A.footSeat(s,false);s.x=x;s.z=z;s.y=A.H(x,z);s.goal=[x,z];s.lx=x;s.lz=z}
-function enter(p,j){p.car=j;j.driver=p;p.vel.set(0,0,0);p.crouched=false;p.slideT=0;p.ads=0;p.spr=0;p.sprT=0;p.gRl=0;p.reloadT=0;p.plant=0;p.queued=0;p.ground=true;p.pitch=-0.12;p.yaw=j.yaw;j.lookT=-9;j.bT=0.25;p.sqHold=null;
+function enter(p,j){p.car=j;j.driver=p;p.vel.set(0,0,0);p.crouched=false;p.slideT=0;p.ads=0;p.spr=0;p.sprT=0;p.gRl=0;p.reloadT=0;p.plant=0;p.queued=0;p.ground=true;p.pitch=-0.12;p.yaw=j.yaw;j.lookT=-9;j.lk=null;j.snap=0;j.bT=0.25;p.sqHold=null;
  if(j.mesh&&A.infMesh){if(!j.man||j.manT!==p.team){if(j.man)j.mesh.remove(j.man);j.man=A.infMesh(p.team);j.manT=p.team;if(j.man){if(A.footTorso)A.footTorso(j.man);j.man.scale.setScalar(1.05);const q=SEAT[0];j.man.position.set(q[0],q[1],q[2]);j.man.rotation.set(0,0,0);j.mesh.add(j.man)}}if(j.man)j.man.visible=true}
  if(window.SFX){SFX.engineStop();SFX.engineStart(47,null,p.team==='GER',true);SFX.clip&&SFX.clip('inf_step',p.eyePos(),0.6,20)}}
 function outAt(j,side,f){const c=Math.cos(j.yaw),n=Math.sin(j.yaw);return [j.pos.x+c*side+n*f,j.pos.z-n*side+c*f]}
@@ -65,7 +65,11 @@ function drive(j,p,dt){const I=p?p.inp:null,f=I?clamp(I.f,-1,1):0,s=I?clamp(I.s,
  j.st+=(s-j.st)*(1-Math.exp(-7*dt));const v0=j.v;
  if(!I)j.v-=Math.sign(j.v)*Math.min(Math.abs(j.v),9*dt);else if(f>0)j.v+=(j.v<0?J.brake:J.acc*(1-clamp(j.v/top,0,1)*0.85))*f*dt;else if(f<0)j.v+=(j.v>0.3?J.brake:J.acc*0.8)*f*dt;else j.v-=Math.sign(j.v)*Math.min(Math.abs(j.v),J.coast*dt);
  if(j.v>top)j.v+=(top-j.v)*Math.min(1,3*dt);j.v=Math.max(-J.rev,j.v);
- const dy=-j.st*J.steer*clamp(j.v/6,-1,1)/(1+Math.abs(j.v)/15)*dt;j.yaw+=dy;if(p){p.yaw+=dy;if(A.time-j.lookT>1.4&&Math.abs(j.v)>3){const e=Math.atan2(Math.sin(j.yaw-p.yaw),Math.cos(j.yaw-p.yaw));p.yaw+=e*Math.min(1,dt*2.2);p.pitch+=(-0.12-p.pitch)*Math.min(1,dt*2)}}
+ const dy=-j.st*J.steer*clamp(j.v/6,-1,1)/(1+Math.abs(j.v)/15)*dt;j.yaw+=dy;if(p){p.yaw+=dy;
+  // hold the look key: the view stays where you turn it, and swings back when you let go
+  const lk=!!(A.keyHeld&&A.keyHeld('i_look'));if(lk){if(!j.lk)j.lk=[p.yaw-j.yaw,p.pitch];j.lookT=A.time;j.snap=0}else if(j.lk){j.snap=0.35;j.back=j.lk;j.lk=null}
+  if(j.snap>0){j.snap-=dt;const e=j.yaw+j.back[0]-p.yaw,k=1-Math.exp(-dt/0.06);p.yaw+=Math.atan2(Math.sin(e),Math.cos(e))*k;p.pitch+=(j.back[1]-p.pitch)*k}
+  if(A.time-j.lookT>1.4&&Math.abs(j.v)>3){const e=Math.atan2(Math.sin(j.yaw-p.yaw),Math.cos(j.yaw-p.yaw));p.yaw+=e*Math.min(1,dt*2.2);p.pitch+=(-0.12-p.pitch)*Math.min(1,dt*2)}}
  const sn=Math.sin(j.yaw),cs=Math.cos(j.yaw),g=1-Math.exp(-(j.vy?0.2:5.5)*dt);j.vx+=(sn*j.v-j.vx)*g;j.vz+=(cs*j.v-j.vz)*g;
  let x=j.pos.x+j.vx*dt,z=j.pos.z+j.vz*dt,hx=0,hz=0;const gy=A.H(x,z);
  for(const o of[1.05,-1.05]){const X=x+sn*o,Z=z+cs*o;A.solidsNear(X,Z,1.6,near);for(const w of near){if(w.alive===false||w.y+w.hy-gy<0.55)continue;const q=A.circleBox(X,Z,0.85,gy,w);if(q){x+=q[0];z+=q[1];hx+=q[0];hz+=q[1]}}

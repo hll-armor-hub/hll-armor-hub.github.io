@@ -828,7 +828,8 @@ function buildVegFrom(scene,M,T0,B0){const wi=A.winter,tr=A.tropical;
  let trunkG=new T.CylinderGeometry(0.25,0.35,4,5);trunkG.translate(0,2,0);
  let canG=new T.IcosahedronGeometry(2.6,0);canG.scale(1,1.25,1);canG.translate(0,5.6,0);
  let bushG=new T.IcosahedronGeometry(1.25,0);bushG.scale(1,0.8,1);bushG.translate(0,0.8,0);
- let cols=[new T.Color(0x3e5a2b),new T.Color(0x4a6332),new T.Color(0x36502a),new T.Color(0x52653a)];let canM=A.mat(0x3f5a2c),bushM=A.mat(0x4a6430),trunkM=A.mat(0x4a3c2c);
+ // near-white materials of their own: the colour comes from cols alone (a green material on top of it turned them black)
+ let cols=[new T.Color(0x42592e),new T.Color(0x4d6336),new T.Color(0x3b502a),new T.Color(0x56623b)];let canM=A.mat(0xfffff1),bushM=A.mat(0xfffff0),trunkM=A.mat(0x4a3c2c);
  if(wi){ // pines/firs: three dark-green tiers, each capped with snow; one vertex-coloured geometry so it stays one instanced draw per tile
   const b=new A.GB(),G=0x27382a,G2=0x2f4231,S=0xdfe4e8;const tiers=[[2.6,4.4,3.7,G],[1.75,3.8,6.6,G2]];
   for(const [r,h,y,c] of tiers){const cg=new T.ConeGeometry(1,1,6,1,true);b.add(cg,c,0,y,0,0,0,0,r,h,r);b.add(cg,S,0,y+h*0.26,0,0,0.45,0,r*0.62,h*0.5,r*0.62)}
@@ -1223,4 +1224,15 @@ A.updateSolids=function(dt){for(let i=A.towerDown.length-1;i>=0;i--)if(updateTow
   o.mesh.matrix.copy(m);if(k<=0.1){A.scene.remove(o.mesh);o.mesh=null;o.rubble=true;o.collapsing=0;dirty(o)}}
  else if(o.collapsing>3)o.collapsing=0}
  A.flushTiles()};
+// Eight fixed arrangements per map, the same eight as in the Unreal version. A.rand sets house sizes and spacing, so it runs from one of these seeds
+// while a map is built; adding or removing an A.rand call in the map building changes every arrangement. A new match never gets the one that map had last;
+// a resumed match gets its own back (A.resumeLay, resume.js). The shooting range always uses the first.
+A.LAYOUTS=[2654435761,29,22,53,55,36,32,49];
+{const build=A.buildMap,KEY='ahlay';A.buildMap=function(key,scene){const keep=A.rand,N=A.LAYOUTS.length;let last={},i=A.resumeLay;A.resumeLay=null;
+ try{last=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
+ if(!(Number.isInteger(i)&&i>=0&&i<N)){if(A.range)i=0;else{const l=last[key];i=Number.isInteger(l)?(l+1+Math.floor(Math.random()*(N-1)))%N:Math.floor(Math.random()*N)}}
+ A.layout=i;if(!A.range){last[key]=i;try{localStorage.setItem(KEY,JSON.stringify(last))}catch(e){}}
+ let s=A.LAYOUTS[i]>>>0;
+ A.rand=(a,b)=>{s=s+0x6D2B79F5>>>0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return a+((t^t>>>14)>>>0)/4294967296*(b-a)};
+ try{return build(key,scene)}finally{A.rand=keep}}}
 })(window.AH);

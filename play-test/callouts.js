@@ -304,6 +304,7 @@ L.NVA={
 
 // short callout names (subtitle / spoken) per side
 const VEH={
+ 'PT-76':{AUS:['PT-76','PT seventy-six'],US:['PT-76']},'BTR-50':{AUS:['BTR-50','BTR fifty'],US:['BTR-50']},'BTR-60':{AUS:['BTR-60','BTR sixty'],US:['BTR-60']},
  'M4 Sherman':['Sherman'],'Sherman 75 Jumbo':['Jumbo'],'Sherman 76 Jumbo':['Jumbo'],'Sherman M4A3 105':['Sherman'],'M5A1 Stuart':['Stuart'],'Greyhound':{US:['Greyhound'],GER:['Spähwagen']},
  'Cromwell':['Cromwell'],'Sherman Firefly':{UK:['Firefly'],US:['Firefly'],GER:['Firefly','Sherman Firefly']},'Churchill Mk.VII':{UK:['Churchill'],US:['Churchill'],GER:['Churchill']},'Daimler':{UK:['Daimler'],US:['Daimler'],GER:['Spähwagen']},
  'Panther':{SOV:['Пантера'],US:['Panther'],GER:['Panther'],UK:['Panther']},'Tiger I':{SOV:['Тигр'],US:['Tiger'],GER:['Tiger'],UK:['Tiger']},'Puma':{SOV:['Пума','броневик'],US:['Puma'],GER:['Puma'],UK:['Puma']},'Luchs':{SOV:['Рысь','Лухс'],US:['Luchs'],GER:['Luchs'],UK:['Luchs']},
@@ -361,7 +362,7 @@ function event(kind,data){data=data||{};const p=PRIO[kind];if(!p)return false;
  return true} // said on the next update(), so events from the same frame compete by priority
 
 function update(dt,ctx){dt=Math.min(Math.max(+dt||0,0),0.5);t+=dt;ctx=ctx||{};const pl=ctx.player;
- if(pl&&pl.team){const vn=A.era==='vn';side=pl.team==='GER'?(vn?'NVA':'GER'):(vn?'VUS':A.allies==='UK'?'UK':A.allies==='SOV'?'SOV':'US')} // UK / SOV: the British or Soviet crew (map allies)
+ if(pl&&pl.team){const vn=A.era==='vn';side=pl.team==='GER'?(vn?'NVA':'GER'):(vn?(A.allies==='AUS'?'AUS':'VUS'):A.allies==='UK'?'UK':A.allies==='SOV'?'SOV':'US')} // UK / SOV: the British or Soviet crew (map allies)
  lastUnderFire=!!ctx.underFire;if(lastUnderFire)scaredUntil=Math.max(scaredUntil,t+cfg.scaredHold*0.5);
  if(pl&&pl.alive===false){queue.length=0;if(cur&&t>=cur.until){cur=null;hide()}return}
  if(cur&&t>=cur.until){cur=null;hide()}
@@ -467,15 +468,17 @@ function hide(){try{if(el)el.classList.remove('co-show')}catch(e){}}
 // ---- speech
 let spokeOurs=false,stopTake=null;
 function pickVoice(role){const ss=window.speechSynthesis;let vs=[];try{vs=ss.getVoices()||[]}catch(e){}if(!vs.length)return null;
- const prefs=side==='NVA'?cfg.nvaVoicePref:side==='GER'?cfg.gerVoicePref:side==='UK'?cfg.ukVoicePref:side==='SOV'?cfg.sovVoicePref:cfg.usVoicePref;
+ const prefs=side==='NVA'?cfg.nvaVoicePref:side==='GER'?cfg.gerVoicePref:side==='UK'?cfg.ukVoicePref:side==='SOV'?cfg.sovVoicePref:side==='AUS'?['en-AU','en-GB','en']:cfg.usVoicePref;
  for(const p of prefs){const c=vs.filter(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith(p.toLowerCase()));if(c.length)return c[ROLEVOICE[role].i%c.length]}return null}
 function speak(line,scared,interrupt,me){const over=()=>{if(me&&me===cur)me.end=Math.min(me.end,t)};if(me)me.end=Math.max(me.end,t);if(A.voiceOn===false||(typeof A.voiceOn==='function'&&!A.voiceOn())||api.mute)return;
  try{const ss=window.speechSynthesis;if(stopTake)stopTake();
+  // the crew talk over the intercom, with a faint hiss (the Radio slider); a commander out of the hatch is heard plainly
+  const onNet=!(line.role==='C'&&A.hatchHead);let hiss=null;const quiet=()=>{if(hiss){hiss();hiss=null}},tune=()=>{if(onNet&&SFX.radio)hiss=SFX.radio(6,0.3)};
   if(line.take&&window.SFX&&SFX.voice){const v=A.voiceVol?A.voiceVol('crew'):1;if(!(v>0))return;if(ss)ss.cancel();
-   const stop=SFX.voice(line.take,v,()=>{if(stopTake===stop)stopTake=null;SFX.duck('crew',null);over()});if(stop){stopTake=stop;SFX.duck('crew',0.4);if(me)me.end=t+8;return}}
+   const stop=SFX.voice(line.take,v,()=>{if(stopTake===stop)stopTake=null;quiet();SFX.duck('crew',null);over()},onNet);if(stop){stopTake=stop;tune();SFX.duck('crew',0.4);if(me)me.end=t+8;return}}
   // a generated clip for this line (vopack.js), in this crew member's voice; else the phone's own voice below
   if(line.vo&&A.vo&&window.SFX&&SFX.voice){const clips=clipsFor(line,scared);
-   if(clips){const v=A.voiceVol?A.voiceVol('crew'):1;if(!(v>0))return;if(ss)ss.cancel();const stop=A.vo.play(clips,v,()=>{if(stopTake===stop)stopTake=null;SFX.duck('crew',null);over()});if(stop){stopTake=stop;SFX.duck('crew',0.4);if(me)me.end=t+8;return}}}
+   if(clips){const v=A.voiceVol?A.voiceVol('crew'):1;if(!(v>0))return;if(ss)ss.cancel();const stop=A.vo.play(clips,v,()=>{if(stopTake===stop)stopTake=null;quiet();SFX.duck('crew',null);over()},onNet);if(stop){stopTake=stop;tune();SFX.duck('crew',0.4);if(me)me.end=t+8;return}}}
   if(!ss||typeof window.SpeechSynthesisUtterance!=='function')return;
   if(interrupt||ss.pending)ss.cancel(); // otherwise let the line being spoken finish
   const v=pickVoice(line.role);if(!v&&side==='NVA')return;// no Vietnamese voice on this device: subtitle only

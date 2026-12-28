@@ -33,7 +33,7 @@ function lagged(fn,reliable){let last=0;return d=>{const L=N.lab;if(!L)return fn
  let at=now()*1000+L.d+Math.random()*L.j;if(reliable){if(Math.random()<L.loss)at+=L.d*2+50;at=last=Math.max(at,last)}setTimeout(()=>fn(d),at-now()*1000)}}
 function connect(path,on){return new Promise((ok,bad)=>{const w=new WebSocket(N.url.replace(/^http/,'ws')+path);let first=true;
  w.onmessage=e=>{let m;try{if(typeof e.data!=='string'||e.data.length>20000)return;m=JSON.parse(e.data)}catch(x){return}if(!m||typeof m!=='object')return;if(first){first=false;ok({w,m})}else on(m)};
- w.onclose=()=>{if(first){first=false;bad(new Error('no match with that code'))}else on({t:'closed'})}})}
+ w.onclose=()=>{if(first){first=false;bad(new Error(path==='/host'?'Could not get a code right now. Try again in a few minutes.':'no match with that code'))}else on({t:'closed'})}})}
 const say=(w,o)=>{if(w&&w.readyState===1)w.send(JSON.stringify(o))};
 function peerConn(ice,send){const pc=new RTCPeerConnection({iceServers:Array.isArray(ice)?ice:[],iceTransportPolicy:N.relayOnly?'relay':'all'});
  pc.onicecandidate=e=>{if(e.candidate&&e.candidate.candidate)send({candidate:e.candidate.candidate,sdpMid:e.candidate.sdpMid,sdpMLineIndex:e.candidate.sdpMLineIndex})};

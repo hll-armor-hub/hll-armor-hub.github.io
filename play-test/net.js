@@ -49,10 +49,10 @@ function put(c,data){if(!c||c.readyState!=='open')return;if(c.id===1&&c.buffered
 
 // ================= HOST =================
 // A room outlives its matches. phase 'lobby': everyone is connected and the host picks the map; phase 'play': a match runs
-N.host=async function(){if(A.isRunning()&&(A.range||A.era==='vn'||A.player.foot))throw new Error('Start a WWII match in a tank first.');N.leave();N.mode='host';N.who=new Map();N.nid=1;if(A.isRunning())begin();else N.phase='lobby';
+N.host=async function(){noOffer();if(A.isRunning()&&(A.range||A.era==='vn'||A.player.foot))throw new Error('Start a WWII match in a tank first.');N.leave();N.mode='host';N.who=new Map();N.nid=1;if(A.isRunning())begin();else N.phase='lobby';
  try{await N.recode()}catch(e){N.leave();throw e}if(N.phase==='lobby')lobbyShow();return N.code};
 N.recode=async()=>{const old=N.ws;N.ws=null;N.code=null;if(old)try{old.close()}catch(e){}let w0=null;const{w,m}=await connect('/host',m=>{if(N.ws===w0)hostSig(m)});if(N.mode!=='host'){w.close();return}if(m.t!=='code')throw new Error('No code came back.');w0=N.ws=w;N.ice=m.ice;N.code=m.code;for(const p of N.peers)p.old=true;ui()};
-function begin(){N.gen=1;N.ev=[];N.tickT=0;N.tickN=0;N.changed=new Set();N.M=A.M;for(const t of A.tanks)fresh(t);N.phase='play'}
+function begin(){N.gen=1;N.ev=[];N.tickT=0;N.tickN=0;N.changed=new Set();N.M=A.M;for(const t of A.tanks)fresh(t);N.phase='play';if(A.dropMatch)A.dropMatch()}
 const tellAll=o=>{for(const p of N.peers)if(p.hi)reply(p,{...o,id:p.id})},lobbyMsg=()=>({t:'lobby',end:!!A.ended,map:A.sel.map,team:A.sel.team,go:!!N.starting,L:[[0,cleanName(N.name),A.sel.veh],...N.peers.filter(p=>p.hi).map(p=>[p.id,p.name,p.pick||''])]});
 // the round is over, or the host went back to the menu: everyone stays connected
 function hostLobby(){if(N.mode!=='host'||N.phase!=='play')return;N.phase='lobby';for(const p of N.peers){const t=p.idx!=null&&A.tanks[p.idx];if(t&&t.net===p){t.net=null;delete t.update}p.ready=false;p.idx=null;p.q=[];clearTimeout(p.to)}tellAll(lobbyMsg());lobbySoon()}
@@ -178,7 +178,7 @@ function stateFor(p,c){const out=new Uint8Array(5+OWNB+c.byteLength),v=new DataV
  out.set(new Uint8Array(c),5+OWNB);return out.buffer}
 
 // ================= GUEST =================
-N.join=async function(code){N.leave();code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==8)throw new Error('A code has 8 letters and numbers.');N.mode='guest';N.up=false;N.snaps=[];N.evq=[];N.seq=0;N.pend=[];N.hist=[];N.ms=0;N.sendT=0;N.view=null;N.men=new Map();N.err=[];N.who=new Map();N.inMap=false;N.seats=[];N.phase=null;N.stat='Reaching your friend...';
+N.join=async function(code){N.leave();noOffer();code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==8)throw new Error('A code has 8 letters and numbers.');N.mode='guest';N.up=false;N.snaps=[];N.evq=[];N.seq=0;N.pend=[];N.hist=[];N.ms=0;N.sendT=0;N.view=null;N.men=new Map();N.err=[];N.who=new Map();N.inMap=false;N.seats=[];N.phase=null;N.stat='Reaching your friend...';
  return new Promise(async(ok,bad)=>{let settled=false;const yes=()=>{settled=true;ok(true)},stop=e=>{const inMap=N.inMap;N.leave();if(inMap&&A.isRunning())A.toLobby();if(settled)tell('You are not in the match',e.message);else bad(e)};try{const{w,m}=await connect('/join?code='+code,m=>{if(N.ws!==w)return;if(m.t==='sig'&&m.s)N.pc.sig(m.s);else if(m.t==='no')stop(new Error('The match is full or over.'));else if(m.t==='closed'&&!N.up)N.ws=null});
   N.ws=w;const pc=N.pc=peerConn(m.ice,s=>say(w,{t:'sig',s}));N.u=pc.createDataChannel('u',UNREL);N.r=pc.createDataChannel('r',REL);N.u.binaryType='arraybuffer';
   const uOk=bucket(60,60),rOk=bucket(80,400);
@@ -197,7 +197,7 @@ function onTell(d,ok,stop){if(typeof d!=='string'||d.length>65536)return;const m
   N.seats=m.L.slice(0,8).filter(q=>Array.isArray(q)&&Number.isInteger(q[0])).map(q=>[q[0],cleanName(q[1]),pickOk(q[2])]);
   if(was==='play'){N.who=new Map();if(A.isRunning())lobby0.call(A);lobbySoon()}else if(first){lobbyShow();ok(true)}else lobbyFill();ui();return}
  if(m.t==='welcome'&&(!N.hi||N.phase==='lobby')){lobbyHide();if(A.ended)lobby0.call(A);N.phase='play';N.up=false;N.heard=now();N.snaps=[];N.evq=[];N.seq=0;N.pend=[];N.hist=[];N.ms=0;N.sendT=0;N.view=null;N.men=new Map();N.who=new Map();if(!(window.MAP_LIST||[]).some(x=>x.key===m.map)||!OWN.includes(m.team)||!m.team||!Number.isInteger(m.seed))return stop(new Error('bad welcome'));N.hi=true;N.id=m.id;N.seed=m.seed>>>0;if(!N.keep)N.keep={...A.sel};
-  const key=keyOkFor(A.sel.veh,m.team)?A.sel.veh:null;Object.assign(A.sel,{map:m.map,team:m.team,foot:null});N.inMap=true;N.stat='Loading the map...';const pc0=N.pc;A.resumeWx=typeof m.wx==='string'&&/^[a-z0-9_]{1,20}$/i.test(m.wx)?m.wx:null;
+  const key=keyOkFor(A.sel.veh,m.team)?A.sel.veh:null;Object.assign(A.sel,{map:m.map,team:m.team,foot:null,era:'ww2'});N.inMap=true;N.stat='Loading the map...';const pc0=N.pc;A.resumeWx=typeof m.wx==='string'&&/^[a-z0-9_]{1,20}$/i.test(m.wx)?m.wx:null;
   A.deploy().then(good=>{N.seed=null;A.resumeWx=null;if(N.mode!=='guest'||N.pc!==pc0){if(good&&!N.mode&&A.isRunning())A.toLobby();return}if(!good)return stop(new Error('The map did not load.'));N.M=A.M;for(const s of A.inf)if(s.mesh)A.scene.remove(s.mesh);A.inf=[];A.shells=[];put(N.r,JSON.stringify({t:'ready',map:mapHash(),key:key||A.sel.veh}));N.stat='Taking your place in the match...';setTimeout(()=>{if(N.pc===pc0&&!N.up)stop(new Error('The host did not answer.'))},30000)})}
  else if(m.t==='state'&&N.phase==='play'&&!N.up){if(!Array.isArray(m.roster)||m.roster.length!==A.tanks.length||!Array.isArray(m.solids))return stop(new Error('bad state'));
   apply=true;try{for(const s of m.solids){const o=N.solids[s[0]];if(!o||!fin(s[1]))continue;if(s[1]>0)o.hp=s[1];else if(o.alive)solid0(o,1e7,o.x,o.y,o.z)}}finally{apply=false}
@@ -279,7 +279,10 @@ let pump=null;function tick(){if(!N.mode)return;if(!A.isRunning()){if(N.phase===
 function startPump(){if(pump)return;try{pump=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'})));pump.onmessage=tick}catch(e){pump=setInterval(tick,50)}}startPump();
 N.leave=function(){const m=N.mode;N.mode=null;N.phase=null;N.starting=false;N.seed=null;lobbyHide();N.hi=N.up=false;N.code=null;if(N.ws){const w=N.ws;N.ws=null;w.onmessage=null;try{w.close()}catch(e){}}
  if(m==='host')for(const p of N.peers.slice())dropPeer(p);N.peers=[];N.who=new Map();if(m==='guest'){if(N.pc)try{N.pc.close()}catch(e){}N.pc=null;if(N.keep){Object.assign(A.sel,N.keep);N.keep=null}}ui()};
-const save0=A.saveMatch;if(save0)A.saveMatch=function(){return N.mode==='guest'?false:save0.apply(this,arguments)}; // a friend's copy of the match is not theirs to resume
+// the game saves the running match every second and offers it again after a reload. A shared match is never saved, and that offer never covers an invite.
+// (its timer holds the original save function, so the stop sits in getStats, which only the save calls)
+if(A.getStats){const f=A.getStats;A.getStats=function(){if(N.mode)throw new Error('a shared match is not saved');return f.apply(this,arguments)}}
+const noOffer=()=>{const e=document.getElementById('resume');if(e)e.remove()};
 const lobby0=A.toLobby;A.toLobby=function(){if(N.mode==='host'&&N.phase==='play')hostLobby();else N.leave();return lobby0.apply(this,arguments)};addEventListener('pagehide',()=>N.leave());
 // ---- messages: a stack at the top for everyone to see, and a window in the middle for what must not be missed. Text goes in with textContent only ----
 const el=(tag,txt,p,css)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;if(css)e.style.cssText=css;if(p)p.appendChild(e);return e};
@@ -296,14 +299,19 @@ const warnIn=(p,t)=>{el('div',t,p,'margin:10px 0;padding:6px 10px;border-left:3p
 try{N.name=cleanName(localStorage.getItem('ahname'))}catch(e){}
 function nameIn(p){el('div','Your name, shown over your tank',p,'margin-top:10px;font-size:14px');const i=el('input','',p,FIELD);i.maxLength=16;i.placeholder='Your name';i.className='netname';i.value=N.name==='Player'?'':N.name;i.addEventListener('input',()=>{N.name=cleanName(i.value);try{localStorage.setItem('ahname',N.name)}catch(e){}})}
 // nothing connects, not even to the invite service, before this is answered. Asked every time
-function agree(title,go,no,noText){const c=open(title);nameIn(c);warnIn(c,WARN);btn(c,'OK',()=>{shut();go()},GO);btn(c,noText||'Cancel',()=>{shut();if(no)no();ui()})}
+function agree(title,go,no,noText){const c=open(title);nameIn(c);warnIn(c,WARN);btn(c,'OK',()=>{shut();current(go)},GO);btn(c,noText||'Cancel',()=>{shut();if(no)no();ui()})}
 // joining fills the screen until you are really in, or says plainly that you are not
 function enter(code){if(N.mode)N.leave();const c=open('Joining your friend'),line=el('div','Reaching your friend...',c);btn(c,'Cancel',()=>{N.gaveUp=true;const m=N.inMap;N.leave();if(m&&A.isRunning())A.toLobby();shut();ui()});N.gaveUp=false;const tm=setInterval(()=>{line.textContent=N.stat||''},200);
  N.join(code).then(()=>{shut();note(N.phase==='lobby'?'You are in the lobby':'You are in '+hostName()+'\'s match')},e=>{if(!N.gaveUp)tell('You are not in the match',e.message,()=>enter(code))}).finally(()=>{clearInterval(tm);ui()})}
 const hostName=()=>{const h=N.who&&N.who.get(0);return h&&h.name!=='Player'?h.name:'your friend'};
 const linked=()=>{const m=/#join=([A-Za-z0-9]{8})(?![A-Za-z0-9])/.exec(location.hash);return m?m[1].toUpperCase():null};
+// a copy of the page from before an update can't play with a new one: say so before anyone connects
+const VER=((document.querySelector('script[src*="net.js?v="]')||{}).src||'').split('v=')[1]||'';let verAt=-1e9,verNew=false;
+async function stale(){if(!VER)return false;if(now()-verAt>20){try{const r=await fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}),m=r.ok&&/net\.js\?v=([0-9a-f]+)/.exec(await r.text());if(m){verNew=m[1]!==VER;verAt=now()}}catch(e){}}return verNew}
+const reload=()=>{const u=new URL(location.href);u.searchParams.set('v',Date.now().toString(36));location.replace(u.href)};
+const current=f=>stale().then(old=>{if(!old)return f();const c=open('There is a newer version');el('div','This page is an old copy, and old copies cannot play with new ones. Reload to get the new one. Your friends should reload too.',c);btn(c,'Reload now',reload,GO);btn(c,'Later',()=>{shut();ui()})});
 // opened from a friend's link: joining is the only big choice, so nobody starts a solo match by mistake
-function invited(){const code=linked();if(!code||N.mode||A.isRunning()||!N.url)return;const drop=()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}};agree('A friend invited you to a match',()=>enter(code),drop,'No thanks, open the game instead')}
+function invited(){const code=linked();if(!code||N.mode||A.isRunning()||!N.url)return;noOffer();const drop=()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}};agree('A friend invited you to a match',()=>enter(code),drop,'No thanks, open the game instead')}
 addEventListener('hashchange',invited);setTimeout(invited,0);
 // ---- the panel: at the bottom left of the menu, under the minimap in a match ----
 let box=null,list=null,listKey='';const SPOT={menu:'left:12px;bottom:12px;max-width:260px',match:'right:12px;top:50%;transform:translateY(-50%);max-width:260px'};
@@ -313,14 +321,15 @@ function ui(msg){if(!box){box=el('div');box.id='netbox';document.body.appendChil
  const err=e=>{tell('That did not work',e.message);ui()};
  if(N.mode==='host'){el('div',N.code?'Your friends type this code:':'The old code has expired. Friends in the match stay.',box);
   if(N.code){el('div',N.code.slice(0,4)+' '+N.code.slice(4),box,'font:bold 22px monospace;letter-spacing:2px');warnIn(box,'Send it only to people you know: they can see your internet (IP) address.');btn(box,'Copy link',()=>navigator.clipboard.writeText(location.href.split('#')[0]+'#join='+N.code).then(()=>ui('Link copied.'),()=>ui('Could not copy. Send the code instead.')))}
+  else btn(box,'Get a new code',()=>{ui('Getting a code...');N.recode().then(()=>ui(),err)},GO);
   list=el('div','',box);fill()}
  else if(N.mode==='guest'){if(N.up){list=el('div','',box);fill()}else el('div','Joining...',box)}
  else{el('b','Want to play with a friend?',box);if(A.isRunning())el('div','You are playing alone.',box);
   if(A.isRunning())btn(box,'Invite friends to this match',()=>agree('Invite friends',()=>{ui('Getting a code...');N.host().catch(err)}));
   else{btn(box,'Host a match',()=>agree('Host a match',()=>{ui('Getting a code...');N.host().catch(err)}));
    const i=el('input','',box,FIELD);i.maxLength=9;i.placeholder='Code from a friend';i.className='netcode';i.value=linked()||'';btn(box,'Join',()=>{const c=i.value;agree('Join a friend',()=>enter(c))})}}
- if(A.isRunning())el('div','U hides this. Press Esc for the mouse.',box,'margin-top:8px;font-size:13px;color:#b5ad8f');if(msg)el('div',msg,box)}
-addEventListener('keydown',e=>{if(e.code!==PKEY||e.repeat||e.ctrlKey||e.metaKey||!A.isRunning()||/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))return;shownBox=!shownBox;ui()});
+ if(A.isRunning())el('div','U hides this. Friends can join while you play.',box,'margin-top:8px;font-size:13px;color:#b5ad8f');if(msg)el('div',msg,box)}
+addEventListener('keydown',e=>{if(e.code!==PKEY||e.repeat||e.ctrlKey||e.metaKey||!A.isRunning()||/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))return;shownBox=!shownBox;if(shownBox&&document.pointerLockElement)document.exitPointerLock();ui()});
 // the key list on screen gets a line for it
 function guideRow(){const g=document.getElementById('guide');if(!g||!g.children.length||g.querySelector('.netkey'))return;const b=el('b','U',g);b.className='netkey';el('span','Players',g)}
 // who is in the match and how good each line is

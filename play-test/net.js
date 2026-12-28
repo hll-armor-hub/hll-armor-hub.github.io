@@ -39,9 +39,17 @@ function connect(path,on){return new Promise((ok,bad)=>{const w=new WebSocket(N.
  w.onmessage=e=>{let m;try{if(typeof e.data!=='string'||e.data.length>20000)return;m=JSON.parse(e.data)}catch(x){return}if(!m||typeof m!=='object')return;if(first){first=false;ok({w,m})}else on(m)};
  w.onclose=()=>{if(first){first=false;bad(new Error(path==='/host'?'Could not get a code right now. Try again in a few minutes.':'No match has that code. It may have expired. Ask your friend for a new link.'))}else on({t:'closed'})}})}
 const say=(w,o)=>{if(w&&w.readyState===1)w.send(JSON.stringify(o))};
-function peerConn(ice,send){const pc=new RTCPeerConnection({iceServers:Array.isArray(ice)?ice:[],iceTransportPolicy:N.relayOnly?'relay':'all'});
- pc.onicecandidate=e=>{if(e.candidate&&e.candidate.candidate)send({candidate:e.candidate.candidate,sdpMid:e.candidate.sdpMid,sdpMLineIndex:e.candidate.sdpMLineIndex})};
- const wait=[];pc.sig=async s=>{try{if(s.sdp){await pc.setRemoteDescription({type:s.type,sdp:s.sdp});if(s.type==='offer'){await pc.setLocalDescription();send({type:pc.localDescription.type,sdp:pc.localDescription.sdp})}for(const c of wait.splice(0))await pc.addIceCandidate(c)}
+// Free helpers that tell a browser its own public address. One is enough; several help when a network blocks one, and show if the network is of the kind that blocks direct play
+const STUN=['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302'].map(urls=>({urls}));
+const cand=(L,c)=>{const m=/ (udp|tcp) \d+ (\S+) (\d+) typ (\w+)/i.exec(' '+c);if(m&&L.length<60)L.push({ip:m[2],port:m[3],typ:m[4],udp:/udp/i.test(m[1])})};
+// why two browsers did not find each other, in plain words. me and them: how to call the two sides
+function reason(pc,me,them){const pub=L=>new Set(L.filter(c=>c.udp&&c.typ==='srflx').map(c=>c.ip+' '+c.port)),shut=L=>!pub(L).size&&!L.some(c=>c.typ==='host'&&/^[23][0-9a-f]{3}:/i.test(c.ip)),hard=L=>{const n={};for(const q of pub(L)){const ip=q.split(' ')[0];if(ip.includes('.'))n[ip]=(n[ip]||0)+1}return Object.values(n).some(k=>k>1)};
+ const l=pc.seenL,m=pc.seenR,tip=' Turn off any VPN, or try another network, such as a phone hotspot.';if(!pc.remoteDescription)return them+' browser did not answer. Reload the page there and try again.';
+ if(shut(l)&&!pc.relayed)return me+' network or browser blocks direct connections.'+tip;if(shut(m))return them+' network or browser blocks direct connections.'+tip;
+ if(hard(l)&&hard(m))return 'Both networks block direct connections.'+tip;if(hard(l))return me+' network probably blocks direct connections.'+tip;if(hard(m))return them+' network probably blocks direct connections.'+tip;return 'The two networks would not connect directly.'+tip}
+function peerConn(ice,send){const pc=new RTCPeerConnection({iceServers:[...(Array.isArray(ice)?ice:[]),...STUN],iceTransportPolicy:N.relayOnly?'relay':'all'});
+ pc.seenL=[];pc.seenR=[];pc.onicecandidate=e=>{if(e.candidate&&e.candidate.candidate)cand(pc.seenL,e.candidate.candidate),send({candidate:e.candidate.candidate,sdpMid:e.candidate.sdpMid,sdpMLineIndex:e.candidate.sdpMLineIndex})};
+ const wait=[];pc.sig=async s=>{try{if(s.candidate)cand(pc.seenR,s.candidate);if(s.sdp){for(const l of String(s.sdp).split('\n'))if(l.startsWith('a=candidate:'))cand(pc.seenR,l);await pc.setRemoteDescription({type:s.type,sdp:s.sdp});if(s.type==='offer'){await pc.setLocalDescription();send({type:pc.localDescription.type,sdp:pc.localDescription.sdp})}for(const c of wait.splice(0))await pc.addIceCandidate(c)}
   else if(pc.remoteDescription)await pc.addIceCandidate(s);else if(wait.length<40)wait.push(s)}catch(e){console.warn('net signal',e.message)}};return pc}
 const UNREL={ordered:false,maxRetransmits:0,negotiated:true,id:1},REL={ordered:true,negotiated:true,id:2};
 function put(c,data){if(!c||c.readyState!=='open')return;if(c.id===1&&c.bufferedAmount>60000)return; // a slow line drops old states instead of queueing them
@@ -62,6 +70,7 @@ function welcome(p){const mine=A.playerTeam,n=tm=>N.peers.filter(q=>q!==p&&q.tea
  reply(p,{t:'welcome',map:A.sel.map,seed:A.mapSeed,team:p.team,wx:A.weather&&A.weather.name||null,id:p.id})}
 function hostSig(m){if(N.mode!=='host')return;if(m.t==='stale'){N.code=null;ui();return}if(m.t==='closed'){N.code=null;N.ws=null;ui();lobbyFill();return} // friends already in the match stay
  const p=N.peers.find(q=>q.wid===m.id&&!q.old);
+ if(m.t==='gone'){if(p&&!p.hi)setTimeout(()=>{if(!p.hi)dropPeer(p)},3000);return} // they gave up: the seat is free again
  if(m.t==='knock'){if(!Number.isInteger(m.id)||N.peers.length>=N.max-1){say(N.ws,{t:'no',id:m.id});return}addPeer(m.id)}
  else if(m.t==='sig'&&p&&m.s)p.pc.sig(m.s)}
 function addPeer(wid){const id=N.nextId=(N.nextId||0)%200+1,p={id,wid,name:'Player',q:[],seq:0,credit:0,starve:0,lag:0.15,seen:now(),pts:0,bad:0,ready:false,uOk:bucket(60,30),rOk:bucket(4,10),t0:now(),inBytes:0};N.peers.push(p);
@@ -74,7 +83,7 @@ function addPeer(wid){const id=N.nextId=(N.nextId||0)%200+1,p={id,wid,name:'Play
 function strike(p){if(++p.bad>40)dropPeer(p)} // a broken or hostile page is dropped
 function dropPeer(p){if(p.dead)return;p.dead=true;clearTimeout(p.to);N.peers=N.peers.filter(q=>q!==p);try{p.pc.close()}catch(e){}
  const t=p.idx!=null&&A.tanks[p.idx];if(t&&t.net===p){t.net=null;delete t.update;t.throttle=t.steer=0;t.mg=false;N.ev.push(['T',...row(p.idx)])}
- if(N.mode==='host'){if(N.phase==='lobby'&&p.hi&&!p.why)note(p.name+' left','bad');else if(p.ready)note(p.name+' left. The AI has their tank.','bad');else if(!p.why)note((p.hi?p.name:'A friend')+' could not get in. Ask them to try again.','bad');if(N.phase==='lobby')tellAll(lobbyMsg())}ui();lobbyFill()}
+ if(N.mode==='host'){if(N.phase==='lobby'&&p.hi&&!p.why)note(p.name+' left','bad');else if(p.ready)note(p.name+' left. The AI has their tank.','bad');else if(!p.why)note(p.hi?p.name+' could not get in. Ask them to try again.':'A friend could not get in. '+reason(p.pc,'Your','Their'),'bad');if(N.phase==='lobby')tellAll(lobbyMsg())}ui();lobbyFill()}
 N.kick=id=>{const p=N.peers.find(q=>q.id===id);if(p)dropPeer(p)};
 const turnAway=(p,why)=>{p.why=why;reply(p,{t:'no',why});note(p.name+' could not get in: '+WHYNO[why],'bad');setTimeout(()=>dropPeer(p),1000)};
 const fresh=t=>{t.gen=N.gen=(N.gen%250)+1;t.hist=[];t._e={}};
@@ -185,8 +194,9 @@ N.join=async function(code){N.leave();noOffer();code=String(code||'').toUpperCas
   N.u.onmessage=lagged(e=>{if(uOk()&&N.mode==='guest')try{onState(e.data)}catch(x){N.badState=(N.badState||0)+1}});
   N.r.onmessage=lagged(e=>{if(!rOk()||N.mode!=='guest')return;try{onTell(e.data,yes,stop)}catch(x){console.warn('net',x)}},true);
   N.r.onopen=()=>put(N.r,JSON.stringify({t:'hello',name:cleanName(N.name),rules:rules(),key:A.sel.veh}));
-  N.r.onclose=()=>{if(N.pc===pc)lost('The host left, so the match is over.')};pc.onconnectionstatechange=()=>{if(N.pc===pc&&pc.connectionState==='failed')lost('Lost the connection to the host.')};
-  setTimeout(()=>{if(N.pc===pc&&!N.hi)stop(new Error('Your browsers could not reach each other. One of your home networks may be blocking direct connections. Try again, or have someone else host.'))},25000)}catch(e){stop(e)}})};
+  N.r.onclose=()=>{if(N.pc===pc)lost('The host left, so the match is over.')};pc.onconnectionstatechange=()=>{if(N.pc===pc&&pc.connectionState==='failed'){if(!N.hi)stop(noWay(pc));else lost('Lost the connection to the host.')}};
+  setTimeout(()=>{if(N.pc===pc&&!N.hi)stop(noWay(pc))},35000)}catch(e){stop(e)}})};
+const noWay=pc=>Object.assign(new Error('Your browser and the host\'s could not connect. '+reason(pc,'Your','The host\'s')),{again:true});
 function lost(why){if(N.mode!=='guest'||!N.phase)return;N.leave();A.toLobby();N.lastNote=why;tell('You are out of the match',why)}
 const WHYNO=['','You and the host have different versions of the game. Both reload the page.','The map came out differently. Both reload the page.','That side has no free tank.'];
 function onTell(d,ok,stop){if(typeof d!=='string'||d.length>65536)return;const m=JSON.parse(d);
@@ -289,7 +299,7 @@ const el=(tag,txt,p,css)=>{const e=document.createElement(tag);if(txt)e.textCont
 const FONT="'Archivo Narrow','Arial Narrow',sans-serif",BTN='display:block;margin:8px 0 0;padding:9px 12px;width:100%;font:600 15px '+FONT+';cursor:pointer;border:1px solid #6b6545;',GO=BTN+'background:#c9b36a;color:#1a190f',DULL=BTN+'background:#3a3828;color:#e8e2cc',FIELD='display:block;width:100%;margin:6px 0;padding:8px;font:16px '+FONT+';background:#12110b;color:#efe9d6;border:1px solid #6b6545';
 const btn=(p,t,f,css)=>{const b=el('button',t,p,css||DULL);b.addEventListener('click',f);return b};
 let toasts=null;function note(t,kind){if(!toasts)toasts=el('div','',document.body,'position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:70;pointer-events:none;text-align:center'),toasts.id='nettoast';
- const e=el('div',t,toasts,'margin:0 0 6px;padding:8px 16px;font:700 20px '+FONT+';color:#fff;background:'+(kind==='bad'?'rgba(120,38,28,.92)':'rgba(38,84,42,.92)')+';border:1px solid rgba(255,255,255,.35)');while(toasts.children.length>4)toasts.firstChild.remove();setTimeout(()=>e.remove(),7000)}
+ const e=el('div',t,toasts,'margin:0 0 6px;padding:8px 16px;font:700 20px '+FONT+';color:#fff;background:'+(kind==='bad'?'rgba(120,38,28,.92)':'rgba(38,84,42,.92)')+';border:1px solid rgba(255,255,255,.35);max-width:min(720px,90vw)');while(toasts.children.length>4)toasts.firstChild.remove();setTimeout(()=>e.remove(),t.length>70?20000:7000)}
 let win=null;const shut=()=>{if(win)win.remove();win=null};
 function open(title){shut();if(document.pointerLockElement)document.exitPointerLock();win=el('div','',document.body,'position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(8,8,5,.82)');win.id='netwin';
  const c=el('div','',win,'width:min(400px,92vw);max-height:92vh;overflow:auto;padding:18px 20px;background:#1d1c13;color:#e8e2cc;border:1px solid #8a8258;font:16px/1.45 '+FONT);el('div',title,c,'font:700 24px '+FONT+';margin-bottom:6px');return c}
@@ -302,7 +312,7 @@ function nameIn(p){el('div','Your name, shown over your tank',p,'margin-top:10px
 function agree(title,go,no,noText){const c=open(title);nameIn(c);warnIn(c,WARN);btn(c,'OK',()=>{shut();current(go)},GO);btn(c,noText||'Cancel',()=>{shut();if(no)no();ui()})}
 // joining fills the screen until you are really in, or says plainly that you are not
 function enter(code){if(N.mode)N.leave();const c=open('Joining your friend'),line=el('div','Reaching your friend...',c);btn(c,'Cancel',()=>{N.gaveUp=true;const m=N.inMap;N.leave();if(m&&A.isRunning())A.toLobby();shut();ui()});N.gaveUp=false;const tm=setInterval(()=>{line.textContent=N.stat||''},200);
- N.join(code).then(()=>{shut();note(N.phase==='lobby'?'You are in the lobby':'You are in '+hostName()+'\'s match')},e=>{if(!N.gaveUp)tell('You are not in the match',e.message,()=>enter(code))}).finally(()=>{clearInterval(tm);ui()})}
+ N.join(code).catch(e=>{if(!e.again||N.gaveUp)throw e;N.stat='That did not connect. Trying once more...';return new Promise(f=>setTimeout(f,1500)).then(()=>{if(N.gaveUp)throw e;return N.join(code)})}).then(()=>{shut();note(N.phase==='lobby'?'You are in the lobby':'You are in '+hostName()+'\'s match')},e=>{if(!N.gaveUp)tell('You are not in the match',e.message,()=>enter(code))}).finally(()=>{clearInterval(tm);ui()})}
 const hostName=()=>{const h=N.who&&N.who.get(0);return h&&h.name!=='Player'?h.name:'your friend'};
 const linked=()=>{const m=/#join=([A-Za-z0-9]{8})(?![A-Za-z0-9])/.exec(location.hash);return m?m[1].toUpperCase():null};
 // a copy of the page from before an update can't play with a new one: say so before anyone connects

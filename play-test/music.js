@@ -2,11 +2,11 @@
 // and tune.js holds the finished recording, so it is ready to play at once.
 (function(A){
 let buffer=null,rendering=false,want=true,src=null,gain=null;
-const RUN=1,LOOP=80,FROM=32; // one second of run-in, the loop, and where to come in: straight into the full strings and brass
+const RUN=1,LOOP=80,FROM=32,LEVEL=0.32; // one second of run-in, the loop, and where to come in: straight into the full strings and brass. LEVEL: how loud the menu music is at a given slider setting (0.32 = -10 dB, about half as loud to the ear); the helicopters' songs share the slider but not this
 function render(){if(buffer||rendering||!window.TUNE)return;rendering=true;const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;let X=null;for(const r of[32000,44100])if(!X)try{X=new C(2,r,r)}catch(e){}if(!X)return;
  const b=atob(window.TUNE),u=new Uint8Array(b.length);for(let i=0;i<u.length;i++)u[i]=b.charCodeAt(i);window.TUNE=null;X.decodeAudioData(u.buffer,o=>{buffer=o;play()},()=>{})}
 function play(){const c=SFX.ctx;if(src&&c&&gain.context!==c)src=gain=null; // the sound was restarted
- if(!want||src||!buffer||!c||c.state!=='running')return;const g=document.hidden?0:1;gain=c.createGain();gain.gain.setValueAtTime(0,c.currentTime);gain.gain.linearRampToValueAtTime(g,c.currentTime+0.05);gain.connect(SFX.musOut);
+ if(!want||src||!buffer||!c||c.state!=='running')return;const g=document.hidden?0:LEVEL;gain=c.createGain();gain.gain.setValueAtTime(0,c.currentTime);gain.gain.linearRampToValueAtTime(g,c.currentTime+0.05);gain.connect(SFX.musOut);
  src=c.createBufferSource();src.buffer=buffer;src.loop=true;src.loopStart=RUN;src.loopEnd=RUN+LOOP;src.connect(gain);src.start(0,RUN+FROM)}
 function stop(){const c=SFX.ctx;if(!src||!c)return;const s=src,g=gain,t=c.currentTime;src=gain=null;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,0.7);s.stop(t+5);s.onended=()=>g.disconnect()}
 A.menuMusic=on=>{want=on;if(on){render();play()}else stop()};
@@ -14,7 +14,7 @@ A.menuMusic.state=()=>({buffer,playing:!!src,gain});
 // browsers allow sound only after a click, tap or key press
 const wake=()=>{if(!want||src&&gain.context===SFX.ctx)return;SFX.resume();const c=SFX.ctx;if(!c)return;if(c.state==='running')play();else c.resume().then(play).catch(()=>{})};
 for(const e of['pointerdown','pointerup','click','keydown'])document.addEventListener(e,wake,true);
-document.addEventListener('visibilitychange',()=>{const c=SFX.ctx;if(gain&&c){gain.gain.cancelScheduledValues(c.currentTime);gain.gain.setTargetAtTime(document.hidden?0:1,c.currentTime,0.4)}});
+document.addEventListener('visibilitychange',()=>{const c=SFX.ctx;if(gain&&c){gain.gain.cancelScheduledValues(c.currentTime);gain.gain.setTargetAtTime(document.hidden?0:LEVEL,c.currentTime,0.4)}});
 render();
 // some browsers let a page you visit often play at once: try on load, otherwise the first click or key starts it
 addEventListener('load',()=>{if(want&&!src){SFX.resume();const c=SFX.ctx;if(c){c.addEventListener('statechange',()=>play());play()}}});

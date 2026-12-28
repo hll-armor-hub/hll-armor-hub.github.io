@@ -23,7 +23,7 @@ function body(kind,c){const id=kind+c;if(geo[id])return geo[id];const D=new T.Co
  return geo[id]=merge(p)}
 function wheel(){if(wheelG)return wheelG;return wheelG=merge([cy(0.36,0.17,0,0,0,0x191a18,'x'),cy(0.2,0.19,0,0,0,0x4c4f3c,'x'),bx(0.2,0.05,0.3,0,0,0,0x2b2d24)])}
 // your side's car: Willys, Kübelwagen, M151 or GAZ-69
-function kindOf(team){if(A.era==='vn')return team==='US'?['jeep',0x4a5233,'M151 jeep']:['gaz',0x565c3c,'GAZ-69'];const d=A.isDesertMap&&A.isDesertMap();if(team==='GER')return ['kubel',d?0xa08c5c:0x666a55,'Kübelwagen'];return ['jeep',d?0x9a8658:0x525a35,'jeep']}
+function kindOf(team){if(A.era==='vn')return team==='US'?['jeep',0x4a5233,'M151 jeep']:['gaz',0x565c3c,'GAZ-69'];const d=A.isDesertMap&&A.isDesertMap();if(team==='GER'&&A.axis==='JPN')return ['gaz',0x7a734c,'Type 95 Kurogane'];if(team==='GER')return ['kubel',d?0xa08c5c:0x666a55,'Kübelwagen'];return ['jeep',d?0x9a8658:0x525a35,'jeep']}
 function mesh(k){const g=new T.Group(),m=A.mat(0xffffff,{vc:1});g.rotation.order='YXZ';g.add(new T.Mesh(body(k[0],k[1]),m));g.w=WH.map(w=>{const o=new T.Group(),q=new T.Mesh(wheel(),m);o.position.set(w[0],0.36,w[1]);o.rotation.order='YXZ';o.add(q);g.add(o);return q});return g}
 // ---------- parking ----------
 function spotNear(x,z,r0,r1){for(let k=0;k<90;k++){const a=Math.random()*6.283,r=r0+(r1-r0)*Math.random()+k*0.2,X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;if(Math.abs(X)>A.HALF-15||Math.abs(Z)>A.HALF-15||A.isWater(X,Z)||A.indoors(X,Z,3)||Math.abs(A.H(X+1.5,Z)-A.H(X-1.5,Z))>0.9||Math.abs(A.H(X,Z+1.5)-A.H(X,Z-1.5))>0.9)continue;

@@ -88,7 +88,7 @@ A.leaveTank=function(){const t=A.player;if(!t||t.foot||!t.alive||A.range||act||!
  s.inTank=false;s.look0=null;s.arcs=[];s.hitT=-99;s.firedT=-99;A.player=s;
  // your crew stays behind and holds
  t.isPlayer=false;t.kept=false;t.bot={};t.throttle=t.steer=0;t.mg=false;t.milsMode=false;if(t.ammo==='WP')t.ammo='AP';t.cdr=null;t.cdrHead=null;t.mesh.visible=true;release();t.held=1;t.heldBy=s;t.farT=0;
- if(!t.marker){const m=new T.Mesh(new T.OctahedronGeometry(0.35,0),A.mat(0x7fb2ff,{basic:1}));m.position.y=t.v.dim.H+t.v.tur.h+1.6;t.mesh.add(m);t.marker=m}
+ if(!t.marker){const m=new T.Mesh(A.markGeo||new T.OctahedronGeometry(0.35,0),A.mat(0x3d8bff,{basic:1}));m.position.y=t.v.dim.H+t.v.tur.h+1.6;t.mesh.add(m);t.marker=m}
  const g=local(t,at.x,A.H(at.x,at.z),at.z),P=route(t,g).reverse();s.yaw=look;s.pitch=0;if(A.uiSwap)A.uiSwap(true);const c=begin(s,t,'out',g,P);c.look=look;s.sqOn=true;clank(t);return true};
 // ---------- the soldier while he climbs ----------
 {const t0=S.tick;S.tick=function(dt){const c=this.climb;if(!c||!this.alive)return t0.call(this,dt);const t=c.t;

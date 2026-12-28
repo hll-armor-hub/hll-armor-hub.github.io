@@ -12,8 +12,9 @@ const sel={map:'carentan',team:'US',veh:'m4',q:'med',look:'real',era:'ww2'};
 if(('ontouchstart' in window)||navigator.maxTouchPoints>0)sel.q='low';sel.sens=1;sel.helper=true;
 try{Object.assign(sel,JSON.parse(localStorage.getItem('ahtank')||'{}'))}catch(e){}
 // ---------- volume mixer ----------
-const VOLS=[['master','Master',1],['crew','Your crew',1],['radio','Tank radio',1],['inf','Infantry voices',0.9],['guns','Guns and explosions',0.8],['engine','Engines and tracks',0.8],['amb','Weather and distant battle',0.8],['mus','Menu and helicopter music',0.7]];
+const VOLS=[['master','Master',1],['crew','Your crew',1],['radio','Tank radio',1],['inf','Infantry voices',0.9],['guns','Guns and explosions',0.8],['engine','Engines and tracks',0.8],['amb','Weather and distant battle',0.8],['mus','Menu music',0.7],['hmus','Helicopter music',0.7]];
 if(sel.vol&&!sel.infUp&&sel.vol.inf===0.8)delete sel.vol.inf;sel.infUp=1;if(sel.vol&&!sel.radUp&&sel.vol.radio===0.8)delete sel.vol.radio;sel.radUp=1; // the old default, saved before it went up
+if(sel.vol&&sel.vol.mus!==undefined&&sel.vol.hmus===undefined)sel.vol.hmus=sel.vol.mus; // one slider became two: both start where the old one stood
 sel.vol=Object.assign(Object.fromEntries(VOLS.map(v=>[v[0],v[2]])),sel.vol);SFX.setMix(sel.vol);
 A.voiceVol=k=>Math.max(0,Math.min(1,sel.vol[k]*sel.vol.master));
 {const dT={};A.voiceDuck=(u,who,level)=>{const off=()=>{clearTimeout(dT[who]);SFX.duck(who,null)};u.onstart=()=>{SFX.duck(who,u.volume>0?level:null);clearTimeout(dT[who]);dT[who]=setTimeout(off,6000)};u.onend=u.onerror=off}}
@@ -65,13 +66,16 @@ function mapName(k){const L=window.MAP_LIST;const m=Array.isArray(L)&&L.find(x=>
 // the Allied side's nation: 'UK' (or 'SOV', the Soviet Union on the Eastern Front) on maps whose MAP_LIST entry (or map file) says allies:'UK'/'SOV', else 'US'. Team ids stay 'US'/'GER'.
 function curAllies(){if(running)return A.allies||'US';const e=A.mapEntry&&A.mapEntry(sel.map),M=window.MAPS&&window.MAPS[sel.map],a=(e&&e.allies)||(M&&M.allies)||'US';if(sel.era==='vn')return a==='AUS'?'AUS':'US';return a} // vn: 'AUS' on Australian maps (anzac.js)
 A.curAllies=curAllies;
-function rosterFor(era,team){const V=window.VEH||{};const R=window.ROSTERS_BY_ERA||A.ROSTERS_BY_ERA;const na=curAllies(),uk=team==='US'&&na!=='US'&&(era==='ww2'||na==='AUS');let r=R&&R[era]&&R[era][uk?na:team];
+// 'JPN' on maps whose enemy side is Japan (axis:'JPN'), else null
+function curAxis(){return running?A.axis||null:sel.era==='vn'?null:A.axisOf(sel.map)}
+A.curAxis=curAxis;
+function rosterFor(era,team){const V=window.VEH||{};const R=window.ROSTERS_BY_ERA||A.ROSTERS_BY_ERA;const na=curAllies(),uk=team==='US'&&na!=='US'&&(era==='ww2'||na==='AUS');const jp=era==='ww2'&&curAxis()==='JPN';let r=R&&R[era]&&R[era][jp?(team==='US'?'PAC':'JPN'):uk?na:team];
  if(!Array.isArray(r))r=uk?Object.keys(V).filter(k=>V[k].nat===na):era==='ww2'?ROSTERS[team]:Object.keys(V).filter(k=>V[k].era===era&&V[k].team===team);
- const seen={};return r.filter(k=>{if(seen[k]||!V[k]||(V[k].era||'ww2')!==era||V[k].team!==team)return false;seen[k]=1;return true})}
+ const seen={};return r.filter(k=>{if(seen[k]||!V[k]||(V[k].era||'ww2')!==era||V[k].team!==team||era==='ww2'&&!window.vehFits(k,jp?'JPN':null))return false;seen[k]=1;return true})}
 const curEra=()=>running?(A.era||sel.era):sel.era;
 // display names: WWII US / Germany, Vietnam US / NVA
-function sideName(t,long){const vn=curEra()==='vn';if(t==='US'&&vn&&curAllies()==='AUS')return long?'Australia':'Australian';if(t==='US')return !vn&&curAllies()==='UK'?(long?'Britain':'British'):!vn&&curAllies()==='SOV'?(long?'Soviet Union':'Soviet'):long?'United States':'US';return vn?'NVA':'Germany'}
-function sideForces(t){return curEra()==='vn'?(t==='US'?(curAllies()==='AUS'?'Australian forces':'US forces'):'NVA forces'):(t==='US'?(curAllies()==='UK'?'British forces':curAllies()==='SOV'?'Soviet forces':'US forces'):'German forces')}
+function sideName(t,long){const vn=curEra()==='vn';if(t==='US'&&vn&&curAllies()==='AUS')return long?'Australia':'Australian';if(t==='US')return !vn&&curAllies()==='UK'?(long?'Britain':'British'):!vn&&curAllies()==='SOV'?(long?'Soviet Union':'Soviet'):long?'United States':'US';return vn?'NVA':curAxis()==='JPN'?(long?'Japan':'Japanese'):'Germany'}
+function sideForces(t){return curEra()==='vn'?(t==='US'?(curAllies()==='AUS'?'Australian forces':'US forces'):'NVA forces'):(t==='US'?(curAllies()==='UK'?'British forces':curAllies()==='SOV'?'Soviet forces':curAxis()==='JPN'?'US Marines':'US forces'):curAxis()==='JPN'?'Japanese forces':'German forces')}
 A.sideName=sideName;
 if(sel.map==='khesanh_night'){sel.map='khesanh';sel.wx=Object.assign({},sel.wx||{},{khesanh:'vnight'})} // Khe Sanh by night used to be a map of its own
 {const ml=mapList(sel.era);if(!ml.some(m=>m.key===sel.map)&&ml.length)sel.map=ml[0].key}
@@ -86,7 +90,7 @@ function show(id){for(const k of SCREENS){const el=$(k);if(el)el.classList.toggl
 A.showScreen=show;
 // ---------- menu ----------
 function eraUI(){const vn=sel.era==='vn';document.body.classList.toggle('vn',vn);for(const b of document.querySelectorAll('.erab'))b.classList.toggle('on',b.dataset.era===sel.era);
- const t=(id,v)=>{const el=$(id);if(el)el.textContent=v};t('pEra',vn?(curAllies()==='AUS'?'Long Tan · Phuoc Tuy · 1966':'Khe Sanh · Quang Tri · 1968'):curAllies()==='UK'?'Gelderland · September 1944':curAllies()==='SOV'?mapInfo(sel.map).join(' · '):'Normandy · June 1944');t('pForm',vn?'Form DA-68':'Form T-44');t('pFoot',vn?(curAllies()==='AUS'?'5 v 5 · Australia vs NVA':'5 v 5 · US vs NVA'):'5 v 5 · AI crews')}
+ const t=(id,v)=>{const el=$(id);if(el)el.textContent=v};t('pEra',vn?(curAllies()==='AUS'?'Long Tan · Phuoc Tuy · 1966':'Khe Sanh · Quang Tri · 1968'):curAllies()==='UK'?'Gelderland · September 1944':curAllies()==='SOV'||curAxis()==='JPN'?mapInfo(sel.map).join(' · '):'Normandy · June 1944');t('pForm',vn?'Form DA-68':'Form T-44');t('pFoot',vn?(curAllies()==='AUS'?'5 v 5 · Australia vs NVA':'5 v 5 · US vs NVA'):'5 v 5 · AI crews')}
 function menu(){eraUI();
  const ml=mapList(sel.era);if(!ml.some(m=>m.key===sel.map)&&ml.length)sel.map=ml[0].key;
  {const ws=$('wxsel');if(ws){const L=(A.weather&&A.weather.forMap?A.weather.forMap(sel.map):[]).filter(o=>o[0]!=='vnight');const cur=(sel.wx||{})[sel.map]||'',vn=sel.era==='vn',nt=vn&&cur==='vnight';
@@ -115,8 +119,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 function redeploy(k){if(!running||A.player.alive||!VEH[k])return;const c=cost(k);if(c>A.myPoints)return;grab();A.myPoints-=c;A.nextKey=k;$('dead').classList.add('hide');if(A.player.foot){A.toTank(k);A.infCap=Q[quality].inf}else A.respawn(A.player);sel.foot=null;onSpawn();co('newtank',{delay:2,ttl:6});SFX.click()}
 // ---------- on foot in a match ----------
 const FOOTS=[['rifle','ON FOOT · RIFLE','rockets and a satchel against tanks'],['mg','ON FOOT · MACHINE GUN','slower, fires without a break']];
-const GUNNAMES={US:['M1 Garand','M1919A6'],UK:['Lee-Enfield','Bren'],SOV:['Mosin-Nagant','DP-27'],GER:['Karabiner 98k','MG 42'],vnUS:['M16A1','M60'],vnGER:['Type 56','RPD']}; // guns.js is only loaded once you go on foot
-function footGun(team,g){const vn=curEra()==='vn';return GUNNAMES[vn?'vn'+team:team==='US'?curAllies():'GER'][g==='mg'?1:0]}
+const GUNNAMES={US:['M1 Garand','M1919A6'],UK:['Lee-Enfield','Bren'],SOV:['Mosin-Nagant','DP-27'],GER:['Karabiner 98k','MG 42'],JPN:['Arisaka Type 99','Type 99 LMG'],vnUS:['M16A1','M60'],vnGER:['Type 56','RPD']}; // guns.js is only loaded once you go on foot
+function footGun(team,g){const vn=curEra()==='vn';return GUNNAMES[vn?'vn'+team:team==='US'?curAllies():curAxis()==='JPN'?'JPN':'GER'][g==='mg'?1:0]}
 const footCap=()=>{const n=Q[quality].inf;return n+(quality==='low'?6:10)}; // more men in the field when you are one of them
 // helicopters: Vietnam, US side. Models and paint are in heli-paint.js, flying in fly.js
 const isFly=k=>k==='huey'||k==='cobra',flyOk=(era,team)=>!!A.HELI&&era==='vn'&&team==='US';
@@ -164,14 +168,14 @@ function buildMatch(range){if(A.menuMusic)A.menuMusic(false);if(running)stopMatc
  if(renderer.shadowMap){renderer.shadowMap.enabled=A.shadows;renderer.shadowMap.type=T.PCFShadowMap}for(const m of A.allMats())m.needsUpdate=true;
  if(A.shadows){sun.castShadow=true;const sz=quality==='high'?2048:1024;sun.shadow.mapSize.set(sz,sz);const c=sun.shadow.camera;c.left=c.bottom=-70;c.right=c.top=70;c.near=1;c.far=400;sun.shadow.bias=-0.0008;sun.shadow.normalBias=0.4;scene.add(sun.target);sunL=sun}else sunL=null;
  {const n0=scene.children.length;A.initFX(scene);fxMeshes=scene.children.slice(n0)}A.startMatch(mapK,range?A.rangeTeam():sel.team,range?sel.range.me:sel.veh,scene);A.scene=scene;if(A.sndLoad)A.sndLoad(range?'ww2':A.era);if(A.vo)safe('vo.loadFor',()=>A.vo.loadFor(A.playerTeam||(range?A.rangeTeam():sel.team),A.era,A.allies));if(real)makeGrass(quality);else grass=null;
- let wx=null;if(A.weather){safe('weather.dispose',()=>A.weather.dispose());wx=safe('weather.init',()=>A.weather.init(scene,mapK,quality,range?'overcast':(A.resumeWx||(sel.wx||{})[mapK]||undefined)))}if(A.ambience){A.ambience.dispose();A.ambience.init(scene,mapK,quality)}if(A.callouts)safe('callouts.reset',()=>A.callouts.reset());if(A.radio)safe('radio.reset',()=>A.radio.reset());safe('night.init',()=>A.initNight(scene));safe('lamp.init',()=>A.initLamp(scene));resetStats();if(A.applyResume)A.applyResume();
+ let wx=null;if(A.weather){safe('weather.dispose',()=>A.weather.dispose());wx=safe('weather.init',()=>A.weather.init(scene,mapK,quality,range?'overcast':(A.resumeWx||(sel.wx||{})[mapK]||undefined)))}if(A.ambience){A.ambience.dispose();A.ambience.init(scene,mapK,quality)}if(A.callouts)safe('callouts.reset',()=>A.callouts.reset());if(A.radio)safe('radio.reset',()=>A.radio.reset());safe('night.init',()=>A.initNight(scene));safe('lamp.init',()=>A.initLamp(scene));resetStats();if(A.iwo)safe('iwo.init',()=>A.iwoInit(scene,camera,quality,A.resuming));if(A.applyResume)A.applyResume();
  tacImg=null;mapMark=null;marks.clear();for(const k of SCREENS)$(k).classList.add('hide');$('end').classList.add('hide');$('dead').classList.add('hide');$('hudwrap').classList.remove('hide');document.body.classList.toggle('touch',touch);
  guide();resize();onSpawn();running=true;last=performance.now();if(!rafOn){rafOn=true;requestAnimationFrame(loop)}
  A.rangeUI(!!range);brief(range?'SHOOTING RANGE':mapName(sel.map).toUpperCase(),wx&&(wx.label||wx.name)||'')}
 // ---------- deploy: themed loading screen while the map file loads, the match is built and the shaders compile ----------
 // WWII: a typed operations order with the map sheet beside it. Vietnam: a radio operator's map under acetate with grease-pencil marks.
 // No artificial delay: each step paints once, then the next starts; the screen lifts after the first two frames have rendered behind it.
-const MAPINFO={carentan:['Carentan, Normandy','12 June 1944'],sme:['Sainte-Mère-Église','6 June 1944'],smdm:['Sainte-Marie-du-Mont','6 June 1944'],utah:['Utah Beach, Normandy','6 June 1944'],
+const MAPINFO={iwojima:['Iwo Jima, Volcano Islands','19 February 1945'],carentan:['Carentan, Normandy','12 June 1944'],sme:['Sainte-Mère-Église','6 June 1944'],smdm:['Sainte-Marie-du-Mont','6 June 1944'],utah:['Utah Beach, Normandy','6 June 1944'],
  foy:['Foy, Belgium','January 1945'],omaha:['Omaha Beach, Normandy','6 June 1944'],hurtgen:['Hürtgen Forest, Germany','November 1944'],phl:['Purple Heart Lane, Carentan','10 June 1944'],driel:['Driel, Gelderland','September 1944'],purpleheart:['Purple Heart Lane, Carentan','10 June 1944'],
  khesanh:['Khe Sanh, Quảng Trị','February 1968'],longtan:['Long Tan · Phuoc Tuy','18 August 1966'],driel:['Driel, the Netherlands','September 1944'],elalamein:['El Alamein, Egypt','October 1942'],tobruk:['Tobruk, Libya','November 1941'],
  hue:['Huế, Thừa Thiên','February 1968'],kursk:['Kursk salient, Ponyri','July 1943'],stalingrad:['Stalingrad, the Volga','November 1942'],kharkov:['Kharkov, Ukraine','March 1943'],smolensk:['Smolensk, the Dnieper','September 1943'],dakto:['Đắk Tô, Kon Tum','November 1967'],thanhhoa:['Hàm Rồng, Thanh Hóa','April 1965']};
@@ -181,11 +185,11 @@ const STEPS={ww2:['Map sheet','Ground and villages','Crews and vehicles','Gun si
 let LD=null,loadTok=0,ldFrames=0;
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 function showLoading(key){const era=eraOfMap(key)==='vn'?'vn':'ww2',vn=era==='vn',box=$('ldbox');const [place,date0]=mapInfo(key),team=sel.team,date=vn&&(A.resumeWx||(sel.wx||{})[key])==='vnight'?date0+', 0300 hours':date0;
- const call=vn?(team==='US'?(curAllies()==='AUS'?'1 ATF HQ · 6 RAR / 1 APC SQN':'TANGO SIX · 3RD TANK BN, USMC'):'ĐÀI 1 · TIỂU ĐOÀN XE TĂNG'):(team==='US'?(curAllies()==='UK'?'HQ · GUARDS ARMOURED DIVISION':curAllies()==='SOV'?'HQ · 5TH GUARDS TANK ARMY':'HQ · COMBAT COMMAND B'):'HQ · PANZER-ABTEILUNG');
+ const call=vn?(team==='US'?(curAllies()==='AUS'?'1 ATF HQ · 6 RAR / 1 APC SQN':'TANGO SIX · 3RD TANK BN, USMC'):'ĐÀI 1 · TIỂU ĐOÀN XE TĂNG'):(team==='US'?(curAllies()==='UK'?'HQ · GUARDS ARMOURED DIVISION':curAllies()==='SOV'?'HQ · 5TH GUARDS TANK ARMY':curAxis()==='JPN'?'HQ · 5TH TANK BN, USMC':'HQ · COMBAT COMMAND B'):curAxis()==='JPN'?'戦車第二十六連隊 本部':'HQ · PANZER-ABTEILUNG');
  box.className='ld'+(vn?' vn':'');
- if(!vn)box.innerHTML=`<div class="ldcard"><div class="ldhd"><span>Operations order</span><span>${team==='US'?'SECRET':'GEHEIM'}</span></div>
+ if(!vn)box.innerHTML=`<div class="ldcard"><div class="ldhd"><span>Operations order</span><span>${team==='US'?'SECRET':curAxis()==='JPN'?'軍事極秘':'GEHEIM'}</span></div>
   <h2 class="stencil">${esc(mapName(key))}</h2><div class="lddate">${esc(place)} · ${esc(date)}</div><div class="ldtype" id="ldtype"></div>
-  <div class="ldbar"><span id="ldstep">${STEPS.ww2[0]}</span><b id="ldprog">[··········]</b></div><div class="ldst">${team==='US'?'Copy 3 of 5':'Ausfertigung 3'}</div></div>
+  <div class="ldbar"><span id="ldstep">${STEPS.ww2[0]}</span><b id="ldprog">[··········]</b></div><div class="ldst">${team==='US'?'Copy 3 of 5':curAxis()==='JPN'?'第三号':'Ausfertigung 3'}</div></div>
   <div class="ldsheet"><i></i><canvas id="ldcv"></canvas></div>`;
  else box.innerHTML=`<div class="vnmap"><canvas id="ldcv"></canvas></div><div class="vnlog"><div class="dim">${team==='US'?'PRC-25 · NET 46.50 · SECURE':'Đài PRC-25 · tần số 46.50'}</div>
   <h2>${esc(mapName(key))}</h2><div class="dim">${esc(place)} · ${esc(date)}</div><div class="cs">${esc(call)}</div><div class="ldtype" id="ldtype"></div>
@@ -209,6 +213,7 @@ function loadFail(msg){if(!LD)return;const el=$('ldstep');if(el)el.textContent=m
 function drawSheet(key,era){const cv=$('ldcv');if(!cv)return;const M=window.MAPS&&window.MAPS[key];const s=Math.max(120,Math.round((cv.clientWidth||300)*Math.min(2,window.devicePixelRatio||1)));cv.width=cv.height=s;
  const c=cv.getContext('2d');if(!c||!c.fillRect)return;const vn=era==='vn',k=s/1240,X=v=>v*k;
  c.fillStyle=vn?'#a3ab8c':'#d9d0b1';c.fillRect(0,0,s,s);
+ if(M&&M.biome==='volcanic')A.iwoTac(c,s);
  // grid: 1 km squares numbered like a military sheet
  c.strokeStyle=vn?'rgba(40,52,36,.35)':'rgba(70,60,40,.28)';c.lineWidth=Math.max(1,s/600);c.font=`${Math.round(s/40)}px monospace`;c.fillStyle=vn?'rgba(30,40,28,.6)':'rgba(60,50,30,.6)';
  for(let g=0;g<=1240;g+=155){c.beginPath();c.moveTo(X(g),0);c.lineTo(X(g),s);c.moveTo(0,X(g));c.lineTo(s,X(g));c.stroke();if(g<1240){c.fillText(String(41+g/155),X(g)+3,s/36);c.fillText(String(88-g/155),3,X(g)+s/30)}}
@@ -258,7 +263,7 @@ const _gm=new T.Matrix4(),_gq=new T.Quaternion(),_gs=new T.Vector3(),_gp=new T.V
 function updGrass(){if(!grass)return;const c=camera.position;const R=grass.R,S=R*2;if(Math.hypot(c.x-grass.cx,c.z-grass.cz)<0.8)return;grass.cx=c.x;grass.cz=c.z;let k=0;
  // each tuft has a fixed spot on a repeating 2R tile, so tufts stay put as you move and only wrap at the far edge, where they've already shrunk to nothing
  for(const [u,v,r,s] of grass.pts){let x=u*S,z=v*S;x=c.x+(((x-c.x)%S+S*1.5)%S)-R;z=c.z+(((z-c.z)%S+S*1.5)%S)-R;const d=Math.hypot(x-c.x,z-c.z);if(d>R)continue;
-  const f=Math.min(1,(R-d)/(R*0.35));const sc=s*f*f*(3-2*f);if(sc<0.05||A.isWater(x,z))continue;
+  const f=Math.min(1,(R-d)/(R*0.35));const sc=s*f*f*(3-2*f);if(sc<0.05||A.isWater(x,z)||A.iwo&&A.iwoGrass(x,z))continue;
   _gp.set(x,A.H(x,z),z);_gq.setFromAxisAngle(_gy,r);_gs.set(sc,sc*(A.isMarsh(x,z)?1.4:1),sc);_gm.compose(_gp,_gq,_gs);grass.im.setMatrixAt(k++,_gm)}grass.im.count=k;grass.im.instanceMatrix.needsUpdate=true}
 A.onMuzzle=(p,cal)=>{if(!flashL||!A.camPos||p.distanceTo(A.camPos)>220)return;flashL.position.copy(p);flashL.intensity=Math.min(4,cal/22);flashT2=0.09;A.nv.kick(cal/140*Math.max(0,1-p.distanceTo(A.camPos)/60))};
 function smoke(){const p=A.player;if(!running||!p.alive)return;if(p.fireSmoke())flash('Smoke out','good');else flash('No smoke left')}
@@ -272,10 +277,10 @@ A.onChatter=(s,line,d)=>{if(!scene||!s.mesh)return;const b=bubbleTex(line,s.team
  while(bubbles.length>2){const o=bubbles.shift();scene.remove(o.sp);o.sp.material.dispose()}
  if(A.ausSpeak&&sel.voice!==false)try{if(A.ausSpeak(s,line,d))return}catch(e){} // Australian lines: recorded clip or en-AU phone voice (anzac.js)
  // a generated clip (vopack.js) in a native voice, quieter with distance; else the phone's own voice
- try{if(A.vo&&sel.voice!==false&&window.SFX&&SFX.voice&&!(s.team==='US'&&A.allies==='SOV'&&curEra()!=='vn')){if(infStop)return;const vn=curEra()==='vn',ip='inf_'+(s.team==='GER'?(vn?'nva':'ger'):(vn?'vus':A.allies==='UK'?'uk':'us')),vol=Math.max(0.3,1-d/120)*A.voiceVol('inf');
+ try{if(A.vo&&sel.voice!==false&&window.SFX&&SFX.voice&&!(s.team==='US'&&A.allies==='SOV'&&curEra()!=='vn')){if(infStop)return;const vn=curEra()==='vn',ip='inf_'+(s.team==='GER'?(vn?'nva':curAxis()==='JPN'?'jpn':'ger'):(vn?'vus':A.allies==='UK'?'uk':'us')),vol=Math.max(0.3,1-d/120)*A.voiceVol('inf');
   if(vol>0&&A.vo.has(ip,(s.sayTxt||line).trim())){const st=A.vo.sayInf(ip,(s.sayTxt||line).trim(),vol,()=>{infStop=null;SFX.duck('inf',null)});if(st){infStop=st;SFX.duck('inf',0.65);return}}}}catch(e){}
  try{if(window.speechSynthesis&&sel.voice!==false){if(speechSynthesis.speaking||speechSynthesis.pending)return;const uk=s.team==='US'&&A.allies==='UK'&&curEra()!=='vn',u=new SpeechSynthesisUtterance(s.sayTxt||line);u.rate=/!$/.test(line)?A.rand(1.2,1.4):A.rand(1.0,1.2);u.pitch=A.rand(0.75,1.0);u.volume=Math.max(0.3,1-d/120)*A.voiceVol('inf');
-  const sov=s.team==='US'&&A.allies==='SOV'&&curEra()!=='vn';let want=s.team==='GER'?(curEra()==='vn'?'vi':'de'):sov?'ru':'en';let vs=voices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(want));if(sov&&!vs.length){want='en';vs=voices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith('en'))} /* Soviet infantry: a ru-RU voice when the phone has one */if(uk){const gb=vs.filter(v=>/gb/i.test(v.lang));if(gb.length)vs=gb} /* British infantry: an en-GB voice when there is one */if(vs.length)u.voice=vs[Math.floor(Math.random()*vs.length)];else if(want==='vi')return;u.lang=u.voice?u.voice.lang:(want==='de'?'de-DE':want==='ru'?'ru-RU':uk?'en-GB':'en-US');A.voiceDuck(u,'inf',0.65);speechSynthesis.speak(u)}}catch(e){}};
+  const sov=s.team==='US'&&A.allies==='SOV'&&curEra()!=='vn';let want=s.team==='GER'?(curEra()==='vn'?'vi':curAxis()==='JPN'?'ja':'de'):sov?'ru':'en';let vs=voices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(want));if(sov&&!vs.length){want='en';vs=voices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith('en'))} /* Soviet infantry: a ru-RU voice when the phone has one */if(uk){const gb=vs.filter(v=>/gb/i.test(v.lang));if(gb.length)vs=gb} /* British infantry: an en-GB voice when there is one */if(vs.length)u.voice=vs[Math.floor(Math.random()*vs.length)];else if(want==='vi'||want==='ja')return;u.lang=u.voice?u.voice.lang:(want==='de'?'de-DE':want==='ru'?'ru-RU':uk?'en-GB':'en-US');A.voiceDuck(u,'inf',0.65);speechSynthesis.speak(u)}}catch(e){}};
 function updBubbles(dt){for(let i=bubbles.length-1;i>=0;i--){const o=bubbles[i];if(!o.s.alive||!(o.s.sayT>0)){scene.remove(o.sp);o.sp.material.dispose();bubbles.splice(i,1);continue}o.sp.position.set(o.s.x,o.s.y+2.9,o.s.z);
   // always solid and the same size on screen at any zoom; one that would cover the crosshair or gun marker slides up clear of it
   const tf=Math.tan(camera.fov*D2R/2),z=tf/Math.tan(35*D2R);o.sp.scale.set(o.w*z,o.h*z,1);
@@ -580,6 +585,7 @@ function drawTac(c,S,full){const M=A.M,k=S/A.SIZE,X=x=>(x+A.HALF)*k,Z=z=>(z+A.HA
  c.fillStyle='#d9d0b1';c.fillRect(0,0,S,S);
  // field patchwork, like the terrain
  for(let fx=0;fx<A.SIZE;fx+=68)for(let fz=0;fz<A.SIZE;fz+=58){const r=((Math.floor(fx/68)*73856093)^(Math.floor(fz/58)*19349663))>>>0;c.fillStyle=['#d3cba9','#cfc9a1','#dad2b2','#c9c59b','#d6ccab'][r%5];c.fillRect(fx*k,fz*k,68*k+1,58*k+1)}
+ if(A.iwo)A.iwoTac(c,S);
  for(const P of M.flood){c.fillStyle='#aeb48c';c.beginPath();P.forEach((p,i)=>i?c.lineTo(X(p[0]),Z(p[1])):c.moveTo(X(p[0]),Z(p[1])));c.fill()}
  c.fillStyle='rgba(74,98,48,.45)';for(const t of A.trees){if(!t.down){c.beginPath();c.arc(X(t.x),Z(t.z),Math.max(1,2.6*k),0,7);c.fill()}}
  c.lineCap='round';c.lineJoin='round';
@@ -600,7 +606,7 @@ function drawMapLayer(c,S,full){const M=A.M,k=S/A.SIZE,X=x=>(x+A.HALF)*k,Z=z=>(z
   c.fillStyle='#14120e';c.textAlign='center';c.font=`bold ${Math.round(full?24*u:Math.max(11,S/14))}px monospace`;c.fillText('ABC'[i],X(p.x),Z(p.z)+(full?8:4)*u);
   if(full){c.font=`bold ${Math.round(14*u)}px sans-serif`;const t=p.name;const w=c.measureText(t).width+10*u;c.fillStyle='rgba(20,18,14,.75)';c.fillRect(X(p.x)-w/2,Z(p.z)+r+4*u,w,19*u);c.fillStyle='#fff';c.fillText(t,X(p.x),Z(p.z)+r+18*u)}});
  for(const tm of['US','GER']){const h=M.hq[tm];const s=(full?9:4)*u;c.fillStyle=tm==='US'?'#3d6fbf':'#bf4637';c.fillRect(X(h[0])-s,Z(h[1])-s,2*s,2*s);
-  if(full){c.fillStyle='#14120e';c.font=`bold ${Math.round(13*u)}px sans-serif`;c.fillText(tm==='US'?(curAllies()==='AUS'?'1 ATF HQ':curAllies()==='UK'?'UK HQ':curAllies()==='SOV'?'SOV HQ':'US HQ'):'GER HQ',X(h[0]),Z(h[1])-s-4*u)}}
+  if(full){c.fillStyle='#14120e';c.font=`bold ${Math.round(13*u)}px sans-serif`;c.fillText(tm==='US'?(curAllies()==='AUS'?'1 ATF HQ':curAllies()==='UK'?'UK HQ':curAllies()==='SOV'?'SOV HQ':'US HQ'):curAxis()==='JPN'?'JPN HQ':'GER HQ',X(h[0]),Z(h[1])-s-4*u)}}
  for(const t of A.tanks){if(!t.alive)continue;let show=t.team===me.team||marks.has(t);if(!show){for(const f of A.tanks)if(f.alive&&f.team===me.team&&f.pos.distanceTo(t.pos)<260){show=true;break}}if(!show)continue;
   const s=(t===me?(full?13:7):(full?9:5))*u;c.save();c.translate(X(t.pos.x),Z(t.pos.z));c.rotate(-t.yaw+Math.PI);
   c.fillStyle=t===me?'#ffd21f':t.team===me.team?'#2f66c4':'#d0392b';c.strokeStyle='#111';c.lineWidth=1.5*u;c.beginPath();c.moveTo(0,-s);c.lineTo(s*0.7,s*0.8);c.lineTo(-s*0.7,s*0.8);c.closePath();c.fill();c.stroke();c.restore()}
@@ -629,7 +635,8 @@ let promptH='';function prompts(p){const L=[],k=(a,t)=>touch?`tap <kbd>${t}</kbd
   if(p.engineFire){const n=extCharges(p);L.push(['fire',n===0?'FIRE! No extinguisher left':p.extCd>0?`FIRE! Extinguisher ready in ${Math.ceil(p.extCd)} s`:`FIRE! ${k('ext','EXTINGUISH')} for the extinguisher`])}
   if(p.repairT<=0){const w=H.track<=0?'TRACKS BROKEN':H.engine<=0?'ENGINE KNOCKED OUT':p.immobile?'CAN\'T MOVE':p.turretOut?'TURRET KNOCKED OUT':'';const hurt=w||['engine','track','turret'].some(z=>H[z]<V[z]*0.5)&&'DAMAGED';
    if(hurt&&(w||p.repairCd<=0))L.push([w?'':'low',`${hurt}: ${p.repairCd>0?`repair ready in ${Math.ceil(p.repairCd)} s`:k('repair','REPAIR')+' to repair'}`])}
-  const mh=p.v.heShells||p.v.munitions||30;if(p.restock)L.push(['ok',`RESTOCKING SHELLS · AP ${p.apLeft}/${p.v.apShells} · HE ${p.heLeft}/${mh}`]);
+  const mh=p.v.heShells||p.v.munitions||30;if(p.v.flame){if(p.restock)L.push(['ok','REFUELLING THE FLAMETHROWER']);else if(p.heLeft<=mh*0.2)L.push(['low','LOW ON FUEL: refill at a base you hold'])}
+  else if(p.restock)L.push(['ok',`RESTOCKING SHELLS · AP ${p.apLeft}/${p.v.apShells} · HE ${p.heLeft}/${mh}`]);
   else if(p.apLeft<=p.v.apShells*0.2||p.heLeft===0&&p.ammo==='HE')L.push(['low','LOW ON SHELLS: restock at a base you hold'])}
  if(A.ac130&&A.ac130.canCall()&&!RP)L.push(['ok',`AC-130 GUNSHIP READY: ${k('gunship','AC-130')} (${A.ac130.cost} points)`]);
  const h=L.map(([c,t])=>`<div class="${c}">${t}</div>`).join('');if(h!==promptH)$('prompt').innerHTML=promptH=h}
@@ -639,7 +646,7 @@ function bars(){const p=A.player,v=p.v;prompts(p);let h='';for(const z of['hull'
  $('bars').innerHTML=h;$('status').textContent=!p.alive?'DESTROYED':p.engineFire?'ENGINE FIRE'+(touch?' · EXTINGUISH':' · press '+keyName(binds.ext[0]||binds.ext[1])):p.repairT>0?`REPAIRING ${Math.ceil(p.repairT)} s`:p.immobile?'IMMOBILISED · press REPAIR':p.v.pct&&p.hp.track<=0?'TRACKS BROKEN · first gear only · press REPAIR':p.turretOut?(p.v.pct?'TURRET DAMAGED · slow traverse, no coax':'TURRET KNOCKED OUT'):'';
  $('pts2').textContent=`Tank points ${A.myPoints}`;{const eb=$('bExt');if(eb){const on=!!(p.alive&&p.engineFire);eb.classList.toggle('hide',!on);if(on){const n=extCharges(p);eb.textContent='EXTINGUISH'+(n!=null?' '+n:'')}}}
  if(!p.alive&&(deadPts!==A.myPoints||deadSig!==footSig())&&!$('dead').classList.contains('hide'))showDead();$('bRepair').classList.toggle('dim',!p.damaged()||p.repairCd>0);$('bSmoke').textContent='SMOKE '+p.smokeLeft;$('bSmoke').classList.toggle('dim',p.smokeLeft<=0);
- $('ammo').innerHTML=`<b class="${p.ammo==='AP'?'on':''}">AP ${p.apLeft}</b> <b class="${p.ammo==='HE'?'on':''}">HE ${p.heLeft}</b>${A.wp&&A.wp.has(v)?` <b class="${p.ammo==='WP'?'on':''}">WP ${A.wp.left(p)}</b>`:''}${v.mag?` <small>mag ${p.mag}/${v.mag}</small>`:''}`;
+ $('ammo').innerHTML=v.flame?`<b class="on">FUEL ${Math.round(p.heLeft/v.heShells*100)}%</b> <small>burst ${p.mag}/${v.mag}</small>`:`<b class="${p.ammo==='AP'?'on':''}">AP ${p.apLeft}</b> <b class="${p.ammo==='HE'?'on':''}">HE ${p.heLeft}</b>${A.wp&&A.wp.has(v)?` <b class="${p.ammo==='WP'?'on':''}">WP ${A.wp.left(p)}</b>`:''}${v.mag?` <small>mag ${p.mag}/${v.mag}</small>`:''}`;
  $('rel').style.width=Math.round((1-p.reloadT/(v.mag&&p.mag!==v.mag?1/v.rof:v.reload))*100)+'%';$('spd').textContent=Math.round(Math.abs(p.speed)*3.6)+' km/h';matchHud(p)}
 // points, clock, hold countdown and kill feed: the same in a tank and on foot
 function matchHud(p){const P=A.M.points;$('pts').innerHTML=P.map((q,i)=>`<div class="pt ${q.owner==='US'?'us':q.owner==='GER'?'ger':''}"><b>${'ABC'[i]}</b><i style="width:${Math.round(Math.abs(q.prog)*100)}%;background:${q.prog>0?'#5b8fd8':'#d8574a'}"></i></div>`).join('');
@@ -772,7 +779,7 @@ function spot(p){_sa.set(p.pos.x,p.pos.y+2.4,p.pos.z);let best=null,bd=401;
  for(const t of A.tanks){if(!t.alive||t.team===p.team||t._spot)continue;const d=t.pos.distanceTo(p.pos);if(d>=bd)continue;_sb.set(t.pos.x,t.pos.y+1.8,t.pos.z);if(A.los&&!A.los(_sa,_sb))continue;best=t;bd=d}
  if(best){best._spot=true;const rel=Math.atan2(best.pos.x-p.pos.x,best.pos.z-p.pos.z)-p.yaw;const h=((Math.round(-rel/(Math.PI/6))%12)+12)%12;co('spotted',{veh:best.v.name,clock:CLOCK[h]+" o'clock",range:Math.round(bd)});if(/Tiger|Panther/.test(best.v.name)&&p.team==='US'&&Math.random()<0.6)co('big_cat',{delay:2.5,ttl:6})}}
 // our own shells: how close each one passed to an enemy tank, so the crew can call a miss and which way it went
-function watchShots(p){for(const s of A.shells)if(s.owner===p&&s.type!=='MG'&&s.type!=='smoke'&&!s._w){s._w=1;mine.push({s,o:s.org.clone(),x:s.org.clone(),d:1e9})}
+function watchShots(p){for(const s of A.shells)if(s.owner===p&&s.type!=='MG'&&s.type!=='smoke'&&!s.flame&&!s._w){s._w=1;mine.push({s,o:s.org.clone(),x:s.org.clone(),d:1e9})}
  for(const m of mine){const a=m.x,b=m.s.p,dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=dx*dx+dy*dy+dz*dz||1e-6;
   for(const t of A.tanks){if(!t.alive||t.team===p.team)continue;const c=t.pos,k=Math.max(0,Math.min(1,((c.x-a.x)*dx+(c.y+1.4-a.y)*dy+(c.z-a.z)*dz)/l)),x=a.x+dx*k-c.x,y=a.y+dy*k-c.y-1.4,z=a.z+dz*k-c.z,d=Math.hypot(x,y,z);if(d<m.d){m.d=d;m.off=[x,y,z];m.tk=t}}
   a.copy(b);if(m.s.alive)continue;m.done=true;if(A.time-hitAt<0.2||m.d>16||!m.tk||!m.tk.alive)continue;
@@ -785,7 +792,7 @@ function gameTick(dt){const p=A.player;if(!ST||!p)return;
   const tr=p.hp.track>0,en=p.hp.engine>0;if(wasTrack&&!tr)co('track_out');if(wasEng&&!en)co('engine_out');wasTrack=tr;wasEng=en;
   const low=p.hp.hull<p.v.hp.hull*0.3;if(low&&!wasLow){co('low_health');if(A.radio)A.radio.event('warn')}wasLow=low;
   const fi=!!p.engineFire;if(fi&&!wasFire)co('on_fire');if(!fi&&wasFire)co('fire_out');wasFire=fi;
-  const tu=!!p.turretOut;if(tu&&!wasTur)co('turret_out');wasTur=tu;const la=!A.range&&p.apLeft<=4;if(la&&!wasLowAp)co('ammo_low',{ttl:6});wasLowAp=la;watchShots(p);
+  const tu=!!p.turretOut;if(tu&&!wasTur)co('turret_out');wasTur=tu;const la=!A.range&&!p.v.flame&&p.apLeft<=4;if(la&&!wasLowAp)co('ammo_low',{ttl:6});wasLowAp=la;watchShots(p);
   spotT-=dt;if(spotT<=0){spotT=0.5;spot(p);const m=A.tanks.filter(o=>o.team===p.team&&o!==p),al=m.length>1&&!m.some(o=>o.alive);if(al&&!alone)co('last_one',{delay:2,ttl:8});alone=al}}
  if(A.callouts)safe('callouts.update',()=>A.callouts.update(dt,{player:p,underFire:A.time-lastThreat<4,moving:Math.abs(p.speed||0)>1.5,bad:p.immobile||alone||p.hp.hull<p.v.hp.hull*0.4}));
  if(A.radio)safe('radio.update',()=>A.radio.update(dt));

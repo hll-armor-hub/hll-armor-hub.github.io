@@ -17,6 +17,7 @@ const P={on:false,force:false,ph:null,photos:[],q:[],last:-99,kinds:{},stats:{ki
 let rt=null,pcam=null,buf=null;
 // ---------- lines (WWII Allied, WWII German PK, Vietnam US, NVA) ----------
 const LINES={
+ jpn:{start:['報道班員だ。気にせず続けてくれ。','内地の新聞に載せる写真だ。頼むぞ。'],shot:['そのまま！いい写真だ！','よし、撮れた！','動くな……よし、撮った。'],duck:['伏せろ！近いぞ！','俺は写真屋だ、兵隊じゃない！'],idle:['火を貸してくれ。マッチが湿ってる。','フィルムはあと十二枚。'],grim:['なんてことだ……乗員は。','撮るしかない。誰かが残さないと。']},
  ww2:{start:["Mind if I tag along? My editor wants pictures, not excuses.","Press. Don't mind me, I'm just here for the pictures.","Twelve exposures and a prayer. Let's go."],
   shot:["Hold it right there, that's the cover shot!","Got it! That one's going on the front page.","Beautiful. Horrible, but beautiful.","One more... one more... got it!","Don't move! Perfect. Okay, now move!"],
   duck:["Christ, that was close!","I'm a photographer, not a hero!","Keep your head down, kid, and so will I.","My editor never said anything about this!"],
@@ -44,7 +45,7 @@ const LINES={
   grim:["I'm getting this. Somebody has to.","Oh man. Oh man, don't make me look at that.","His mother is gonna see this in a magazine."],
   civ:["Oh my God. Those were villagers. Those were just villagers.","Those were civilians! Did anybody see that? I saw that.","I'm getting all of it. All of it. People need to know."]},
  nva:{start:["Phóng viên mặt trận. Cứ tiếp tục đi."],shot:["Giữ nguyên! Ảnh này cho cả nước xem.","Được rồi! Chụp được rồi!"],duck:["Cúi xuống! Cúi xuống!"],idle:["Còn một cuộn phim thôi."],grim:["Trời ơi..."]}};
-function lines(){if(P.era==='vn')return P.side==='GER'?LINES.nva:LINES.vn;if(P.side==='GER')return LINES.ger;return A.allies==='UK'?LINES.uk:A.allies==='SOV'?LINES.sov:LINES.ww2} // sov: a Red Army frontline photographer with a FED
+function lines(){if(P.era==='vn')return P.side==='GER'?LINES.nva:LINES.vn;if(P.side==='GER')return A.axis==='JPN'?LINES.jpn:LINES.ger;return A.allies==='UK'?LINES.uk:A.allies==='SOV'?LINES.sov:LINES.ww2} // sov: a Red Army frontline photographer with a FED
 // ---------- captions ----------
 const CAP={
  kill:["The {veh} scores: a {enemy} burns near {map}.","One shot, one {enemy}. The crew of the {veh} did not stop to look.","A {enemy} knocked out by the {veh}. {map}, {date}."],
@@ -56,6 +57,7 @@ const CAP={
  crashvn:["A plane comes down beyond the perimeter. Nobody saw a chute.","An aircraft goes in, trailing fire, past the treeline."],
  napalm:["Napalm rolls through the treeline. The heat reached the men three hundred yards away.","An air strike lays napalm on the treeline. Then the treeline was gone."],
  wp:["Willie Pete: a white phosphorus shell bursts in its trademark octopus of burning trails.","White phosphorus over enemy positions. Anything it touches burns."],
+ firemar:['Fires burn on the black sand near {map}.','Fuel and ammunition burn after the shelling.'],
  fire:["Hedgerows burn after the shelling near {map}.","Fields and trees burn after the shelling."],
  firevn:["The treeline burns. Nobody wants to go near it.","Thatch and jungle burn after the shelling."],
  tank:["The {veh} fires on the move near {map}.","The {veh} at work. Every round is felt in the chest at this range.","Gun smoke and dust: the {veh} engages."],
@@ -64,7 +66,7 @@ const CAP={
  vomit:["Some things you never get used to. He hasn't, either.","The trail took his breakfast. It nearly took more."],
  civ:["Villagers lie where the tank's fire found them. The Army had no comment.","Civilians killed in the tank action near {map}. The photographer kept shooting."],
  civS:["The squad turned their rifles on the villagers. No one gave the order out loud.","Villagers shot during the sweep near {map}."],
- candid:{ww2:["A rifleman demonstrates the regulation method of being bored.","'Is this the way to Paris?' Nobody knew.","K-ration review: one star, would not liberate again.","Two riflemen debate whether the local cows are on our side."],
+ candid:{jpn:['A soldier writes a letter home between shellings.','Water is rationed. Nobody spills a drop.'],mar:['A Marine empties half the island out of his boots.','Coffee, black as the sand and with some of the sand in it.','Two Marines argue about whose hole this is.'],ww2:["A rifleman demonstrates the regulation method of being bored.","'Is this the way to Paris?' Nobody knew.","K-ration review: one star, would not liberate again.","Two riflemen debate whether the local cows are on our side."],
   uk:["Tea up. The war resumes in five minutes.","A Tommy explains cricket to anyone who stands still long enough.","Regulation British Army method of waiting: complain, then wait."],
   sov:["Tea from a samovar that has followed the battalion since Moscow.","A tankist plays the accordion on the engine deck. The engine is louder.","Two riflemen share the last of the makhorka and argue about football."],
   ger:["A Landser inspects his rations and finds them wanting.","Two grenadiers argue about whose turn it is to dig."],
@@ -72,12 +74,12 @@ const CAP={
   nva:["A soldier rests before the next march south.","Rice, tea, and five minutes of quiet."]}};
 const PRIO={civ:100,civS:90,loss:70,cookoff:60,toss:62,crash:55,napalm:52,kill:48,wp:45,trap:40,infkill:32,tank:30,fire:28,kill2:26,vomit:22,candid:18};
 const KMAX={tank:2,fire:2,candid:2,vomit:2,kill2:2,wp:2,napalm:2,crash:2,trap:2,civ:2,civS:2};
-const DATE={carentan:'JUNE 1944',sme:'JUNE 1944',smdm:'JUNE 1944',utah:'JUNE 1944',omaha:'JUNE 1944',foy:'JANUARY 1945',hurtgen:'NOVEMBER 1944',phl:'JUNE 1944',driel:'SEPTEMBER 1944',elalamein:'OCTOBER 1942',tobruk:'JUNE 1942',kursk:'JULY 1943',stalingrad:'NOVEMBER 1942',kharkov:'MARCH 1943',smolensk:'SEPTEMBER 1943',khesanh:'FEBRUARY 1968'};
+const DATE={iwojima:'FEBRUARY 1945',carentan:'JUNE 1944',sme:'JUNE 1944',smdm:'JUNE 1944',utah:'JUNE 1944',omaha:'JUNE 1944',foy:'JANUARY 1945',hurtgen:'NOVEMBER 1944',phl:'JUNE 1944',driel:'SEPTEMBER 1944',elalamein:'OCTOBER 1942',tobruk:'JUNE 1942',kursk:'JULY 1943',stalingrad:'NOVEMBER 1942',kharkov:'MARCH 1943',smolensk:'SEPTEMBER 1943',khesanh:'FEBRUARY 1968'};
 function fill(s,o){const p=A.player;return s.replace(/\{(veh|enemy)\}/g,'\u0001$&').replace(/\{veh\}/g,(p&&p.v.name)||'tank').replace(/\{enemy\}/g,(o&&o.enemy)||'enemy tank').replace(/\{map\}/g,P.map||'the front').replace(/\{date\}/g,dateStr().toLowerCase().replace(/^\w/,c=>c.toUpperCase())).replace(/\b([Aa]) \u0001(?=[AEIOU]|[FHLMNRSX][\d\-A-Z ])/g,'$1n ').replace(/\u0001/g,'')}
 function dateStr(){return DATE[P.mapKey]||(P.era==='vn'?'1968':'1944')}
 function caption(kind,o){const vn=P.era==='vn';let L;
- if(kind==='candid')L=CAP.candid[vn?(P.side==='GER'?'nva':'vn'):P.side==='GER'?'ger':A.allies==='UK'?'uk':A.allies==='SOV'?'sov':'ww2'];
- else L=CAP[vn&&CAP[kind+'vn']?kind+'vn':kind]||CAP.kill2;return fill(pick(L),o)}
+ if(kind==='candid')L=CAP.candid[vn?(P.side==='GER'?'nva':'vn'):P.side==='GER'?(A.axis==='JPN'?'jpn':'ger'):A.axis==='JPN'?'mar':A.allies==='UK'?'uk':A.allies==='SOV'?'sov':'ww2'];
+ else L=CAP[vn&&CAP[kind+'vn']?kind+'vn':A.axis==='JPN'&&!vn&&CAP[kind+'mar']?kind+'mar':kind]||CAP.kill2;return fill(pick(L),o)}
 // ---------- the photographer ----------
 function ground(x,z){try{return A.H(x,z)}catch(e){return 0}}
 function prop(g,w,h,d,x,y,z,c){const m=new T.Mesh(new T.BoxGeometry(w,h,d),A.mat?A.mat(c):new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);g.add(m);return m}
@@ -204,7 +206,7 @@ function headline(e){const vn=P.era==='vn',M=(P.map||'THE FRONT').toUpperCase(),
  return [vn?'TANKS PULL BACK NEAR '+M+' AFTER HEAVY FIGHTING':'ARMOR TURNED BACK AT '+M,'Heavy losses as the enemy holds; '+(S.lost?'crews knocked out under fire':'the line wavers')]}
 function paper(e){const best=P.photos.filter(p=>p.canvas&&(p.kind!=='civ'||P.stats.civPSeen>0)).sort((a,b)=>b.score-a.score)[0];const c=document.createElement('canvas');c.width=760;c.height=1000;const g=c.getContext('2d');if(!g||!g.fillRect)return null;
  const vn=P.era==='vn',H=headline(e);g.fillStyle=vn?'#efeadf':'#e9e1cc';g.fillRect(0,0,760,1000);g.fillStyle='#161410';g.textAlign='center';g.textBaseline='alphabetic';
- g.font=vn?'bold 58px Georgia, "Times New Roman", serif':'bold 62px "Old English Text MT", Georgia, "Times New Roman", serif';g.fillText(vn?(P.side==='GER'?'Voice of the Front':'The Saigon Dispatch'):(P.side==='GER'?'Die Frontzeitung':A.allies==='SOV'?'Фронтовая газета':'The Frontline Gazette'),380,82);
+ g.font=vn?'bold 58px Georgia, "Times New Roman", serif':'bold 62px "Old English Text MT", Georgia, "Times New Roman", serif';g.fillText(vn?(P.side==='GER'?'Voice of the Front':'The Saigon Dispatch'):(P.side==='GER'?(A.axis==='JPN'?'戦線新聞':'Die Frontzeitung'):A.allies==='SOV'?'Фронтовая газета':'The Frontline Gazette'),380,82);
  g.fillRect(30,98,700,3);g.fillRect(30,128,700,1);g.font='13px Georgia, serif';g.fillText(dateStr()+'   ·   LATE CITY EDITION   ·   '+(vn?'TEN CENTS':'FIVE CENTS'),380,119);
  let hs=46;g.font='bold 46px "Archivo Narrow", "Arial Narrow", Impact, sans-serif';if(g.measureText(H[0]).width>1380){hs=38;g.font='bold 38px "Archivo Narrow", "Arial Narrow", Impact, sans-serif'}const n=wrap(g,H[0],380,176,690,hs+2,3);g.font='italic 19px Georgia, serif';const y2=176+n*(hs+2);wrap(g,H[1],380,y2,640,23,2);
  let y=y2+44;if(best){const cr=best.canvas._crop||[0,0,best.canvas.width,best.canvas.height];let ih=Math.round(700*cr[3]/cr[2]),iw=700;if(ih>1000-y-190){ih=1000-y-190;iw=Math.round(ih*cr[2]/cr[3])}const ix=380-iw/2;
@@ -226,7 +228,7 @@ function view(c,cap,name){if(!viewer){viewer=document.createElement('div');viewe
  viewer._c=c;viewer._n=name;viewer._cap=cap;viewer.querySelector('img').src=c.toDataURL('image/jpeg',0.9);viewer.querySelector('p').textContent=cap||'';viewer.classList.remove('hide')}
 function debrief(e){const el=document.getElementById('press');if(!el)return;el.innerHTML='';el.classList.add('hide');if(!P.on||!P.ph)return;
  const vn=P.era==='vn',ph=P.photos.filter(p=>p.canvas);el.classList.remove('hide');
- const who=vn?(P.side==='GER'?'Front correspondent':'Combat photographer'):P.side==='GER'?'PK photographer':'War correspondent';
+ const who=vn?(P.side==='GER'?'Front correspondent':'Combat photographer'):P.side==='GER'?(A.axis==='JPN'?'Army press corps':'PK photographer'):'War correspondent';
  el.innerHTML='<div class="dtag">PRESS · '+who.toUpperCase()+' · '+P.photos.length+' EXPOSURE'+(P.photos.length===1?'':'S')+'</div><div class="pthumbs"></div>';const box=el.querySelector('.pthumbs');
  let np=null;try{np=paper(e)}catch(x){np=null}
  const add=(c,cap,name,cls)=>{const b=document.createElement('button');b.className='pth'+(cls?' '+cls:'');let src='';try{src=c.toDataURL('image/jpeg',0.7)}catch(x){}b.innerHTML='<img alt="">';b.querySelector('img').src=src;b.title=cap||'';b.addEventListener('click',()=>view(c,cap,name));box.appendChild(b)};

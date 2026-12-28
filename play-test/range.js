@@ -21,7 +21,7 @@ function drop(t){if(!t)return;if(t.mesh)A.scene.remove(t.mesh);if(t.flyTur){A.sc
 function clearRing(){if(ring){A.scene.remove(ring);ring.material.map.dispose();ring.material.dispose();ring=null}}
 // a fresh target, or the same one moved: new armour, no holes
 function placeTarget(){const r=A.range,team=A.rangeTeam()==='US'?'GER':'US',old=target();drop(old);if(old)A.tanks.splice(A.tanks.indexOf(old),1);clearRing();for(const c of A.crew)if(c.mesh)A.freeMesh(c.mesh);A.crew=[];A.crewQ=[];if(A.clearClip)A.clearClip();A.shells=A.shells.filter(s=>s.type==='MG');pending=[];
- A.tanks.push(new A.Tank(r.tgt,team,false,0,LINE+gap(),Math.PI+r.face*D2R));shots=0;total=0;last=null;deadT=0;shoot=0;if($('rshot'))$('rshot').classList.add('hide');card()}
+ {const t=new A.Tank(r.tgt,team,false,0,LINE+gap(),Math.PI+r.face*D2R);if(A.aiPaint)A.aiPaint(t);A.tanks.push(t)}shots=0;total=0;last=null;deadT=0;shoot=0;if($('rshot'))$('rshot').classList.add('hide');card()}
 function placeMe(){const r=A.range,team=A.rangeTeam(),i=A.tanks.findIndex(t=>t.isPlayer);if(i>=0){drop(A.tanks[i]);A.tanks.splice(i,1)}if(A.player&&A.player.foot)A.player.dispose();A.playerTeam=team;
  if(onFoot()){const K=kit();A.player=new A.Soldier(K,0,LINE,0,r.fuse,A.gunFor(team,r.gun,K.era,K.key==='piat'?'UK':'US'));A.player.slot=0;return} // on foot you are not in the list of tanks
  const t=new A.Tank(r.me,team,true,0,LINE,0);t.slot=0;A.tanks.unshift(t);A.player=t}
@@ -85,7 +85,7 @@ function card(){const el=$('rcard');if(!el||!A.range)return;const t=target(),r=l
  $('rinfo').innerHTML=h;$('rOpen').textContent=`${onFoot()?'Change setup':'Change tanks'}${k('range')?' ('+k('range')+')':''}`;$('rNew').textContent=`New target${k('rangeReset')?' ('+k('rangeReset')+')':''}`}
 
 // ---------- the setup panel: every choice applies at once, with the range still visible beside it ----------
-function options(cur){return ['US','GER'].map(tm=>`<optgroup label="${tm==='US'?'United States':'Germany'}">${Object.keys(VEH).filter(k=>VEH[k].team===tm).map(k=>`<option value="${k}"${k===cur?' selected':''}>${VEH[k].name} (${VEH[k].cls})</option>`).join('')}</optgroup>`).join('')}
+function options(cur){return ['US','GER','JPN'].map(tm=>`<optgroup label="${tm==='US'?'United States':tm==='JPN'?'Japan':'Germany'}">${Object.keys(VEH).filter(k=>(VEH[k].nat==='JPN'?'JPN':VEH[k].team)===tm).map(k=>`<option value="${k}"${k===cur?' selected':''}>${VEH[k].name} (${VEH[k].cls})</option>`).join('')}</optgroup>`).join('')}
 function panel(){const r=A.range;$('rMe').innerHTML=options(r.me);$('rTgt').innerHTML=options(r.tgt);$('rFace').value=r.face;labels()}
 function labels(){const r=A.range,f=onFoot(),chip=(on,d,v,t)=>`<button class="chip${on?' on':''}" data-${d}="${v}">${t}</button>`;
  $('rMode').innerHTML=chip(!f,'rmode','tank','In a tank')+chip(f,'rmode','foot','On foot');$('rTankBox').classList.toggle('hide',f);$('rFootBox').classList.toggle('hide',!f);

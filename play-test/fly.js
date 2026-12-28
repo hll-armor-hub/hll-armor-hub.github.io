@@ -19,7 +19,7 @@ const F=A.FLY={
   cobra:{pitch:1.4,roll:1.85,yaw:1.1,resp:3.1,hp:135,rockets:52,mg:4000,gl:250,cool:0.13,lift:1}},
  rocket:{v0:75,vMax:430,burn:0.95,vn:15,cal:70}, // half a LAW against a tank: a guess, no video or hub number exists for helicopter rockets
  mgV:850,mgRate:18,glV:250,glRate:6.5,
- aa:{range:640,rate:9,dmg:5,back:100},rifle:0.9,rpg:74,tough:1.35};
+ aa:{range:640,rate:9,dmg:1.25,back:100},rifle:0.9,rpg:74,tough:1.35};
 // what a shot can hit: built from the cross-sections the model itself is made of (heli-paint.js), see A.hitShape in helis.js
 const HIT={};{const HS=A.hitShape;for(const k in H.TYPES){const t=H.TYPES[k],h=k==='huey',w=h?1.16:.98,x0=h?.75:.35,y0=h?-1.25:-.95,S=HIT[k]=[...HS.loft('boom',t.hull.filter(r=>r[0]<=-2.4),.62),...HS.loft('cabin',t.hull.filter(r=>r[0]>=(h?-2.4:-2.9)),.62),...HS.loft('engine',t.top,.66),...(t.can?HS.loft('cabin',t.can,.8):[]),
   ...HS.loft('engine',[[h?-3.17:-3.37,h?.72:.62,.26,.26],[h?-2.54:-2.74,h?.72:.62,.26,.26]],1),...HS.box('mast',.18,1.05,.18,0,1.5,0),

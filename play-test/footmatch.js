@@ -15,7 +15,8 @@ function clear(ax,ay,az,bx,by,bz){const dx=bx-ax,dy=by-ay,dz=bz-az,L=hyp(dx,dy,d
 A.footClear=clear;
 
 // ---------- spawning ----------
-const kitFor=team=>{if(A.era==='vn')return window.KITS[team==='US'?'law':'rpg2'];if(team==='GER')return window.KITS.psch;if(A.allies==='UK')return window.KITS.piat;
+const kitFor=team=>{if(A.era==='vn')return window.KITS[team==='US'?'law':'rpg2'];if(team==='GER'&&A.axis==='JPN')return A._jpnKit||(A._jpnKit=Object.assign({},window.KITS.rpg2,{key:'none',none:1,name:'Rifleman',team:'GER',sleeve:0x857c50})); // Japanese: no rocket launcher, a second satchel
+ if(team==='GER')return window.KITS.psch;if(A.allies==='UK')return window.KITS.piat;
  // no Soviet launcher could be confirmed for the game, so they carry a second satchel instead
  if(A.allies==='SOV')return A._sovKit||(A._sovKit=Object.assign({},window.KITS.rpg2,{key:'none',none:1,name:'Rifleman',team:'US',sleeve:0x7f7b52}));return window.KITS.bazooka};
 const enemiesNear=(team,x,z,r)=>{let n=0;for(const s of A.inf)if(s.alive&&s.team!==team&&hyp(s.x-x,s.z-z)<r)n++;for(const t of A.tanks)if(t.alive&&t.team!==team&&hyp(t.pos.x-x,t.pos.z-z)<r)n++;return n};
@@ -54,7 +55,7 @@ A.footShot=function(s,me,d){const h=eyeOf(s),x=me.pos.x,y=me.pos.y,z=me.pos.z,he
  const p=(s.mg?0.1:0.17)*clamp(1.25-d/190,0.15,1.1)*(me.speed>6?0.42:me.speed>2?0.68:1)*(me.crouched?0.75:1)*Math.min(1,0.12+(A.time-(s.footT||0))/2.2)*Math.min(1,3/Math.max(1,n))*(body?1:head?0.4:0);
  if(Math.random()<p&&A.time-me.bornT>F.grace){me.hurt(s.mg?F.mg:F.rifle,s,'a '+who(s.team)+(s.mg?' machine gun':' rifleman'));return true}
  if(window.SFX&&Math.random()<0.5){const a=Math.random()*6.283;SFX.whiz({x:x+Math.sin(a)*2,y:y+me.eye,z:z+Math.cos(a)*2},A.rand(0.6,5))}return false};
-const who=t=>A.era==='vn'?(t==='US'?(A.allies==='AUS'?'Australian':'US'):'North Vietnamese'):t==='GER'?'German':A.allies==='UK'?'British':A.allies==='SOV'?'Soviet':'American';
+const who=t=>A.era==='vn'?(t==='US'?(A.allies==='AUS'?'Australian':'US'):'North Vietnamese'):t==='GER'?(A.axis==='JPN'?'Japanese':'German'):A.allies==='UK'?'British':A.allies==='SOV'?'Soviet':'American';
 A.footHurt=function(me,s,zone,hp,d){const o=s.owner,n=o&&o.v&&o.v.name||'tank';if(s.type==='MG')me.hurt(F.tankMg*(zone===0?1.6:1),o&&o.pos||hp,`the machine gun of a ${n}`,o);else me.hurt(400,o&&o.pos||hp,`a shell from a ${n}`,o)};
 // a burst nearby: deadly close up, a wall or a fold in the ground takes most of it
 A.footBlast=function(hp,R,own){const me=A.footMe();if(!me||own===me||own&&own.team===me.team)return;const r=R*1.7,d=hyp(me.pos.x-hp.x,me.pos.y+0.8-hp.y,me.pos.z-hp.z);if(d>r)return;const k=1-d/r,open=clear(hp.x,hp.y+0.7,hp.z,me.pos.x,me.pos.y+me.eye*0.7,me.pos.z);

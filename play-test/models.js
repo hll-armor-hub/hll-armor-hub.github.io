@@ -61,7 +61,11 @@ function tracks(b,L,W,tw,y0,n,r,opt){opt=opt||{};const xs=[-(W/2-tw/2),(W/2-tw/2
   if(opt.vvss){for(let k=0;k<3;k++){const z=-L*0.3+k*L*0.3;b.box(tw*0.5,0.5,0.9,STEEL,x,y0+r+0.15,z);b.cyl(0.13,tw*0.6,6,STEEL,x,y0+r*2+0.3,z,0,0,Math.PI/2)}}
   if(opt.returns){for(let k=0;k<opt.returns;k++)b.cyl(0.11,tw*0.6,6,STEEL,x,y0+r*2+0.02,-L*0.3+k*(L*0.6/(opt.returns-1)),0,0,Math.PI/2)}}teeth(b,L,W,tw,y0,r)}
 function wheels(b,L,W,n,r,y0){for(const x of[-(W/2-0.2),(W/2-0.2)])for(let i=0;i<n;i++){const z=-L*0.35+i*(L*0.7/(n-1));b.cyl(r,0.34,10,RUB,x,y0+r,z,0,0,Math.PI/2);b.cyl(r*0.45,0.36,6,STEEL,x,y0+r,z,0,0,Math.PI/2)}}
-function star(b,x,y,z,ry){b.box(0.03,0.5,0.5,STAR,x,y,z,0,ry||0,0)}
+// a real five-pointed star on a thin plate. It used to be a plain square that only custom.js turned into a star, so every tank custom.js did not touch showed white squares
+const STARG=(function(){const p=[],P=[];for(let i=0;i<10;i++){const a=H0+i*Math.PI/5,r=i%2?0.2:0.52;P.push([Math.sin(a)*r,Math.cos(a)*r])}
+ const t=(a,b,c)=>p.push(...a,...b,...c);for(let i=0;i<10;i++){const[y0,z0]=P[i],[y1,z1]=P[(i+1)%10],f=(x,y,z)=>[x,y,z];t(f(.5,0,0),f(.5,y1,z1),f(.5,y0,z0));t(f(-.5,0,0),f(-.5,y0,z0),f(-.5,y1,z1));t(f(.5,y0,z0),f(.5,y1,z1),f(-.5,y1,z1));t(f(.5,y0,z0),f(-.5,y1,z1),f(-.5,y0,z0))}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));return g})();
+function star(b,x,y,z,ry,size,flat){const s=size||0.5;b.add(STARG,STAR,x,y,z,0,ry||0,flat?H0:0,flat?0.02:0.03,s,s)}
 function cross(b,x,y,z,ry){b.box(0.03,0.46,0.14,CROSS,x,y,z,0,ry||0,0);b.box(0.03,0.14,0.46,CROSS,x,y,z,0,ry||0,0);b.box(0.025,0.5,0.06,WHITE,x,y,z,0,ry||0,0)}
 function camo(b,col,w,l,y,n){return; // the paint schemes do this now
  for(let i=0;i<n;i++){b.box(A.rand(0.4,1.1),0.03,A.rand(0.6,1.5),i%2?0x56603a:0x6e4d33,A.rand(-w/2.4,w/2.4),y,A.rand(-l/2.4,l/2.4),0,A.rand(0,3),0)}}
@@ -102,7 +106,7 @@ const L=v.dim.L,W=v.dim.W,hh=v.dim.H-0.75,dk=shade(c,0.75),y=0.55;
  for(const s of[-1,1]){b.box(0.56,0.5,0.62,c,s*0.52,y+hh-0.13,L*0.2);b.box(0.42,0.1,0.4,dk,s*0.52,y+hh+0.14,L*0.185)} // driver hoods and hatches
  if(uk)b.box(0.36,0.3,0.08,c,0.55,y+hh*0.6,L*0.32,0.75,0,0);else{b.cyl(0.14,0.2,10,dk,0.55,y+hh*0.58,L*0.33,H0*0.8,0,0);b.cyl(0.035,0.45,5,STEEL,0.55,y+hh*0.6,L*0.37,H0,0,0)} // bow MG in its ball
  for(let i=0;i<5;i++)b.box(0.05,0.1,0.28,TRK,W/2-0.02,y+hh*0.75,-L*0.05+i*0.3); // spare track links
- if(!uk){star(b,-(W/2+0.01),y+hh*0.72,0,0);star(b,(W/2+0.01),y+hh*0.72,0,0);b.box(0.5,0.02,0.5,STAR,0,y+hh+0.11,-L*0.05)}
+ if(!uk){star(b,-(W/2+0.01),y+hh*0.72,0,0);star(b,(W/2+0.01),y+hh*0.72,0,0);star(b,0,y+hh+0.11,-L*0.05,0,0.5,1)}
  if(jumbo){const a=Math.atan2(hh*0.85,L*0.3),n=0.03;b.box(W-0.34,0.1,Math.hypot(hh*0.85,L*0.3)*0.86,c,0,y+hh*0.55+Math.cos(a)*n,L*0.31+Math.sin(a)*n,a,0,0)}}
 function shermanTur(t,v,c,jumbo,uk){const w=v.tur.w,h=v.tur.h,l=v.tur.l,dk=shade(c,0.75);
  // cast turret: tucked in at the ring, fullest at mid height, domed roof, bustle at the back
@@ -110,7 +114,7 @@ function shermanTur(t,v,c,jumbo,uk){const w=v.tur.w,h=v.tur.h,l=v.tur.l,dk=shade
  t.cyl(0.36,0.4,8,dk,-0.35,h+0.045,-0.2);t.cyl(0.3,0.2,12,dk,0.36,h-0.02,-0.1); // cupola, loader hatch
  if(!uk){t.cyl(0.03,0.3,5,STEEL,-0.35,h+0.36,0.02);t.box(0.1,0.15,0.5,STEEL,-0.35,h+0.55,0.0);t.cyl(0.026,0.85,6,STEEL,-0.35,h+0.57,0.65,H0,0,0);t.box(0.12,0.17,0.26,dk,-0.2,h+0.53,0.05)} // .50 cal, ammo box (US only)
  t.cyl(0.05,0.12,6,STEEL,0.42,h-0.02,-0.7);t.cyl(0.012,1.5,4,STEEL,0.42,h+0.75,-0.7); // antenna base
- if(!uk)for(const s of[-1,1])t.box(0.03,0.4,0.4,STAR,s*(w/2+0.002),h*0.5,0)}
+ if(!uk)for(const s of[-1,1])star(t,s*(w/2+0.002),h*0.5,0,0,0.4)}
 function gunParts(g,v,c,len,cal,brake,mant){const r=Math.max(0.045,cal/1000*0.98),dk=shade(c,0.7);
  if(mant[3]){const mw=mant[0]/2,mh=mant[1]/2,md=mant[2];g.loft([[-0.12,1,1],[0.02,1,1],[md*0.4,0.93,0.94],[md*0.68,0.72,0.8],[md*0.86,0.42,0.6],[md,0.24,0.4]].map(([z,a,e])=>sring(20,mw*a,mh*e,a>0.6?3.4:2.4,(x,yy)=>[x,yy,z])),c)} // curved cast shield
  else g.box(mant[0],mant[1],mant[2],c,0,0,mant[2]/2-0.05);
@@ -228,7 +232,7 @@ function shermanDet(p,v,jumbo){const h=p.h,t=p.t,g=p.g,c=v.col,dk=shade(c,0.75),
  const th=v.tur.h,w=v.tur.w;vports(t,8,0.36,-0.35,th+0.15,-0.2);scope(t,dk,0.4,th+0.12,0.22);
  t.cyl(0.13,0.1,6,dk,0.15,th+0.05,-0.6);t.box(0.04,0.16,0.18,dk,-(w/2-0.02),th*0.55,-0.35); // vent dome, pistol port
  if(jumbo)g.box(1.0,0.66,0.1,c,0,0,-0.02);else for(const s of[-1,1])g.cyl(0.035,0.12,6,GLASS,s*0.36,0.03,0.33,H0,0,0)} // rotor shield behind the gun shield
-DT.m4=p=>shermanDet(p,VEH.m4,0);DT.m105=p=>shermanDet(p,VEH.m105,0);DT.j75=p=>shermanDet(p,VEH.j75,1);DT.j76=p=>shermanDet(p,VEH.j76,1);
+DT.m4=p=>shermanDet(p,VEH.m4,0);DT.m4a3=p=>shermanDet(p,VEH.m4a3,0);DT.m4fl=p=>shermanDet(p,VEH.m4fl,0);DT.m105=p=>shermanDet(p,VEH.m105,0);DT.j75=p=>shermanDet(p,VEH.j75,1);DT.j76=p=>shermanDet(p,VEH.j76,1);
 DT.m5=p=>{const v=VEH.m5,h=p.h,t=p.t,c=v.col,dk=shade(c,0.75),L=v.dim.L,W=v.dim.W,hh=v.dim.H-0.7,y=0.5,tp=y+hh;
  h.cyl(0.06,0.45,5,STEEL,0.42,1.0,1.3,H*1.1,0,0);                   // bow .30 cal
  for(const s of[-1,1])scope(h,dk,s*0.4,tp+0.25,L*0.12+0.16);
@@ -610,6 +614,41 @@ MK.t70=(v,c)=>{const h=new GB(),t=new GB(),g=new GB();const L=v.dim.L,W=v.dim.W,
  const w=v.tur.w,th=v.tur.h,l=v.tur.l,oc=[[-0.28,0.5],[0.28,0.5],[0.5,0.25],[0.5,-0.3],[0.3,-0.5],[-0.3,-0.5],[-0.5,-0.3],[-0.5,0.25]];
  t.loft([1,0.78].map((f,k)=>oc.map(q=>[q[0]*w*f,k*th,q[1]*l*f])),c,1);t.cyl(0.28,0.08,10,dk,0,th+0.03,-0.15);scope(t,dk,0.1,th+0.1,0.05);t.cyl(0.01,1.2,4,STEEL,-0.4,th+0.6,-0.5);
  gunParts(g,v,c,v.gunL,45,0,[0.5,0.38,0.22]);g.cyl(0.025,0.3,5,STEEL,0.2,0.02,0.32,H,0,0);return {h,t,g}}; // coax DT
+// Japanese tanks (Iwo Jima). Type 95 Ha-Go: riveted, four road wheels in two bogies, bulged hull sides, a small round turret left of the middle
+const slab=(b,L,r,n)=>{for(const s of[-1,1])for(let i=0;i<n;i++)b.quad(0.035,0.035,STEEL,s*r[0],r[1],-L/2+(i+0.5)*L/n,0,0,-s*H)}; // a row of rivets along the side
+function jbell(h,W,tw,L,y,k){for(const s of[-1,1]){h.cyl(0.07,L*0.34,6,STEEL,s*(W/2-0.05),y+0.36,0,H,0,0);for(const z of k)h.box(0.09,0.1,0.62,shade(CUR,0.8),s*(W/2-0.02),y+0.16,z)}} // bell-crank arms and the long spring tube on the hull side
+MK.hago=(v,c)=>{const h=new GB(),t=new GB(),g=new GB();const L=v.dim.L,W=v.dim.W,tw=v.dim.tw,hh=v.dim.H-0.75,dk=shade(c,0.75),y=0.5,tp=0.55+hh,hw=W-2*tw+0.06,nz=L/2;
+ tracks(h,L,W,tw,0,4,0.28,{returns:2});jbell(h,W,tw,L,0.12,[-0.85,0.85]);
+ prism(h,[[nz-0.12,0.78],[nz-0.7,1.0],[nz-1.15,1.02],[nz-1.35,tp],[-0.55,tp],[-L/2+0.35,tp-0.22],[-L/2+0.1,0.85],[-L/2+0.2,0.42],[nz-0.45,0.4]],hw/2,c);
+ frustum(h,[[-W/2+0.06,-0.95],[W/2-0.06,-0.95],[W/2-0.06,0.55],[-W/2+0.06,0.55]],0.84,[[-hw/2+0.06,-0.85],[hw/2-0.06,-0.85],[hw/2-0.06,0.5],[-hw/2+0.06,0.5]],tp-0.02,c); // the bulged fighting compartment over the tracks
+ for(const s of[-1,1]){h.box(tw+0.12,0.03,L*0.94,dk,s*(W/2-tw/2),0.78,0);h.box(0.1,0.13,0.62,DK2,s*(W/2-0.1),0.95,-L*0.36)} // guards, exhaust
+ h.box(0.62,0.32,0.16,c,-0.36,1.18,nz-1.2);fq(h,0.3,0.04,GLASS,-0.36,1.22,nz-1.115);h.cyl(0.09,0.1,8,dk,0.38,1.16,nz-1.2,H,0,0);h.cyl(0.026,0.42,5,DK2,0.38,1.16,nz-0.98,H,0,0); // driver's hood, hull MG
+ lamp(h,0,1.05,nz-0.55,1);slab(h,2.6,[hw/2+0.01,tp-0.06],11);h.box(hw-0.3,0.05,0.9,dk,0,tp-0.1,-L*0.32,0.18,0,0);
+ const w=v.tur.w,th=v.tur.h;t.cyl(w/2,th,12,c,0,th/2,0,0,0,0,w/2*0.84);t.cyl(0.29,0.16,10,dk,-0.12,th+0.07,-0.16);t.box(0.3,0.03,0.34,dk,-0.12,th+0.17,-0.16);t.cyl(0.025,0.42,5,DK2,-0.38,0.3,-0.62,H,0.6,0); // cupola, the MG in the turret's rear
+ gunParts(g,v,c,v.gunL,37,0,[0.36,0.32,0.18]);return {h,t,g}};
+// Type 97 Chi-Ha and its later 47 mm version: six road wheels, sloped riveted hull; early turret with the horseshoe aerial, later one long and flat-sided
+function chihaHull(h,v,c){const L=v.dim.L,W=v.dim.W,tw=v.dim.tw,hh=v.dim.H-0.75,dk=shade(c,0.75),tp=0.55+hh,hw=W-2*tw+0.06,nz=L/2;
+ tracks(h,L,W,tw,0,6,0.26,{returns:3});jbell(h,W,tw,L,0.1,[-1.15,0,1.15]);
+ prism(h,[[nz-0.1,0.76],[nz-0.95,1.02],[nz-1.4,1.05],[nz-1.62,tp],[-0.75,tp],[-L/2+0.55,tp-0.16],[-L/2+0.1,0.95],[-L/2+0.2,0.42],[nz-0.5,0.4]],hw/2,c);
+ frustum(h,[[-W/2+0.08,-1.15],[W/2-0.08,-1.15],[W/2-0.08,0.95],[-W/2+0.08,0.95]],0.86,[[-hw/2+0.02,-1.05],[hw/2-0.02,-1.05],[hw/2-0.02,0.9],[-hw/2+0.02,0.9]],tp-0.03,c);
+ for(const s of[-1,1]){h.box(tw+0.12,0.03,L*0.95,dk,s*(W/2-tw/2),0.8,0);h.cyl(0.09,0.85,8,DK2,s*(W/2-0.16),0.98,-L*0.33,H,0,0);h.box(0.2,0.2,0.55,dk,s*(W/2-0.2),0.93,L*0.24)} // guards, silencers, boxes
+ h.box(0.6,0.34,0.14,c,0.4,1.24,nz-1.5);fq(h,0.3,0.045,GLASS,0.4,1.28,nz-1.425);h.cyl(0.13,0.12,10,dk,-0.42,1.22,nz-1.5,H,0,0);h.cyl(0.028,0.46,5,DK2,-0.42,1.22,nz-1.26,H,0,0); // driver's visor, hull MG
+ lamp(h,0,1.08,nz-0.85,1);slab(h,3.4,[hw/2+0.01,tp-0.07],14);for(let i=0;i<4;i++)h.box(hw-0.5,0.03,0.07,STEEL,0,tp+0.0-i*0.03,-L*0.2-i*0.2);h.box(hw-0.25,0.04,1.1,dk,0,tp-0.08,-L*0.29,0.1,0,0)}
+MK.chiha=(v,c)=>{const h=new GB(),t=new GB(),g=new GB();chihaHull(h,v,c);const w=v.tur.w,th=v.tur.h,dk=shade(c,0.75);
+ t.cyl(w/2,th,14,c,0,th/2,0,0,0,0,w/2*0.86);t.box(w*0.6,th*0.72,0.36,c,0,th*0.42,-w/2+0.02);t.cyl(0.31,0.2,10,dk,0.2,th+0.09,-0.2);t.box(0.36,0.03,0.36,dk,0.2,th+0.2,-0.2);scope(t,dk,-0.3,th+0.05,0.28);
+ const RA=w/2+0.02;for(let i=0;i<13;i++){const a=-2.45+i*4.9/12;t.box(0.045,0.045,RA*0.43,STEEL,Math.sin(a)*RA,th+0.2,Math.cos(a)*RA,0,a+H,0);if(i%3===0)t.box(0.035,0.28,0.035,STEEL,Math.sin(a)*RA,th+0.08,Math.cos(a)*RA)} // the horseshoe aerial round the turret
+ t.cyl(0.026,0.44,5,DK2,0.18,0.32,-w/2-0.3,H,0,0);gunParts(g,v,c,v.gunL,57,0,[0.46,0.4,0.24]);return {h,t,g}};
+MK.shinhoto=(v,c)=>{const h=new GB(),t=new GB(),g=new GB();chihaHull(h,v,c);const w=v.tur.w,th=v.tur.h,l=v.tur.l,dk=shade(c,0.75);
+ const oc=[[-0.27,0.4],[0.27,0.4],[0.46,0.16],[0.5,-0.16],[0.4,-0.6],[-0.4,-0.6],[-0.5,-0.16],[-0.46,0.16]];t.loft([1,0.88].map((f,k)=>oc.map(q=>[q[0]*w*f,k*th,q[1]*l*(k?0.96:1)])),c,1);
+ t.cyl(0.32,0.17,10,dk,0.32,th+0.07,-0.25);t.box(0.36,0.03,0.38,dk,0.32,th+0.17,-0.25);t.box(0.44,0.04,0.5,dk,-0.34,th+0.02,-0.3);scope(t,dk,-0.32,th+0.05,0.32);t.cyl(0.01,1.5,4,STEEL,-0.5,th+0.75,-1.0);
+ for(const s of[-1,1])for(let i=0;i<6;i++)t.quad(0.04,0.04,STEEL,s*(w*0.475),th*0.5,-0.2-i*0.16,0,0,-s*H);t.cyl(0.026,0.42,5,DK2,-0.3,0.34,-l*0.6-0.12,H,0,0); // rivets, rear MG
+ gunParts(g,v,c,v.gunL,47,0,[0.52,0.4,0.24]);return {h,t,g}};
+// The Marines' M4A3: welded hull, and the flamethrower version with a thick tube in place of the 75
+MK.m4a3=(v,c)=>{const h=new GB(),t=new GB(),g=new GB();shermanHull(h,v,c,0,0);shermanTur(t,v,c,0);gunParts(g,v,c,v.gunL,75,0,[1.16,0.62,0.42,1]);pacKit(h,t,v,c);return {h,t,g}};
+MK.m4fl=(v,c)=>{const h=new GB(),t=new GB(),g=new GB();shermanHull(h,v,c,0,0);shermanTur(t,v,c,0);gunParts(g,v,c,v.gunL,105,0,[1.16,0.62,0.42,1]);g.cyl(0.13,0.12,10,DK2,0,0,v.gunL+0.2,H,0,0);pacKit(h,t,v,c);return {h,t,g}};
+// what the Marine tank battalions added: planks on the hull sides against magnetic charges, and the tall wading stacks at the back
+function pacKit(h,t,v,c){const L=v.dim.L,W=v.dim.W,tp=0.55+v.dim.H-0.75,WD=0x6b5a3e;for(const s of[-1,1]){for(let i=0;i<3;i++)h.box(0.05,0.2,L*0.62,i%2?WD:0x5f5038,s*(W/2+0.035),tp-0.62+i*0.21,-0.1);h.box(0.07,0.66,0.07,0x4c4030,s*(W/2+0.05),tp-0.4,L*0.12);h.box(0.07,0.66,0.07,0x4c4030,s*(W/2+0.05),tp-0.4,-L*0.24)}
+ h.box(W*0.52,0.75,0.5,c,0,tp+0.32,-L/2+0.42);h.box(W*0.46,0.06,0.44,DK2,0,tp+0.7,-L/2+0.42)}
 // BA-10 (1938): six-wheel (6x4) armoured car on a truck chassis: armoured bonnet over the front engine, sloped visor plates, the crew
 // box at the back with a small cylindrical turret and bustle (45 mm 20-K), spare wheels on the hull sides, mudguards over every wheel
 MK.ba10=(v,c)=>{const h=new GB(),t=new GB(),g=new GB();const L=v.dim.L,W=v.dim.W,hh=v.dim.H-0.75,dk=shade(c,0.75),tp=0.55+hh,wc=shade(c,0.8);

@@ -16,7 +16,7 @@ function load(names){if(typeof document==='undefined'||window.__HEADLESS)return;
  for(const n of names){if(P[n]||loading[n])continue;loading[n]=1;
   try{const s=document.createElement('script');s.src='vo/'+n+'.js';s.async=true;s.onerror=()=>{loading[n]=0};(document.head||document.body).appendChild(s)}catch(e){loading[n]=0}}}
 // the packs a match needs: team 'US'|'GER', era 'ww2'|'vn', allies 'UK' on British maps, 'SOV' on Soviet ones
-function packsFor(team,era,allies){const vn=era==='vn',aus=vn&&allies==='AUS',uk=!vn&&allies==='UK',sov=!vn&&allies==='SOV';
+function packsFor(team,era,allies){if(era!=='vn'&&A.axis==='JPN')return (team==='GER'?[]:['us','us_talk','us_radio']).concat('inf_us');const vn=era==='vn',aus=vn&&allies==='AUS',uk=!vn&&allies==='UK',sov=!vn&&allies==='SOV';
  // SOV (allies:'SOV'): no Soviet packs (Piper's only Russian voice is female), so the Soviet crew, net and infantry use the phone's ru-RU voice
  const crew=team==='GER'?(vn?'nva':'ger'):(vn?(aus?'aus':'vus'):uk?'uk':sov?null:'us');
  const radio=team==='GER'?(vn?null:'ger_radio'):(aus?'aus_radio':uk?'uk_radio':sov?null:'us_radio'); // Vietnam-era US tanks use the US net; NVA has no radio lines

@@ -7,6 +7,7 @@ window.MAP_LIST=[
  {key:'utah',name:'Utah Beach',era:'ww2',file:'maps/utah.js'},
  {key:'foy',name:'Foy',era:'ww2',file:'maps/foy.js',winter:true},
  {key:'omaha',name:'Omaha Beach',era:'ww2',file:'maps/omaha.js'},
+ {key:'iwojima',name:'Iwo Jima',era:'ww2',file:'maps/iwojima.js',axis:'JPN',biome:'volcanic',wx:'iwo',date:'19 February 1945'}, // axis:'JPN': US Marines vs Japan
  {key:'hurtgen',name:'Hürtgen Forest',era:'ww2',file:'maps/hurtgen.js'},
  {key:'phl',name:'Purple Heart Lane',era:'ww2',file:'maps/phl.js'},
  {key:'driel',name:'Driel',era:'ww2',file:'maps/driel.js',allies:'UK'}, // allies:'UK': British vs Germany

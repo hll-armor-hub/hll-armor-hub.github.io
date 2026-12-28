@@ -50,7 +50,7 @@ function lightInf(q,own,civ){if(!q||!q.alive||q.wpFire||q.car)return;q.wpFire={t
 // you on foot
 function lightMe(own){const p=A.footMe&&A.footMe();if(!p||A.inSpawn(p))return;if(!W.me){W.me={t:0,ht:0,own};if(p.say)p.say('YOU ARE ON FIRE','bad')}else W.me.t=Math.min(W.me.t,1)}
 let edge=null;function burnMe(dt){const p=A.footMe&&A.footMe(),f=W.me;if(!p)W.me=null;let k=0;if(p&&f){f.t+=dt;if(f.t>B.me.life||A.isWater&&A.isWater(p.pos.x,p.pos.z))W.me=null;else{k=Math.min(1,(B.me.life-f.t)/1.2)*R(0.8,1);
-   if((f.ht-=dt)<=0){f.ht=B.me.every;p.hurt(B.me.hurt*B.me.every,null,'white phosphorus',f.own&&f.own.team!==p.team?f.own:null)}}}
+   if((f.ht-=dt)<=0){f.ht=B.me.every;p.hurt(B.me.hurt*B.me.every,null,f.own&&f.own.v&&f.own.v.flame?'a flamethrower':'white phosphorus',f.own&&f.own.team!==p.team?f.own:null)}}}
  if(A.HEADLESS||typeof document==='undefined')return;if(!edge){if(!k)return;edge=document.createElement('div');edge.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at 50% 40%,rgba(255,120,20,0) 55%,rgba(255,120,20,.4) 82%,rgba(255,190,80,.85) 105%)';document.body.appendChild(edge)}edge.style.opacity=k.toFixed(2)}
 // everyone near, whichever side: soldiers, villagers, bailed-out crews and you on foot. burst: sure close in, thinning out to `edge` at the rim
 function scorchMen(x,z,r,own,p,burst){p=p==null?1:p;const hit=(a,b)=>{const d=Math.hypot(a-x,b-z);if(d>=r)return false;const u=d/r;return Math.random()<(burst?(u<B.sure?1:1-(1-B.edge)*(u-B.sure)/(1-B.sure)):p)};
@@ -170,5 +170,5 @@ function install(){if(inst||!A.Tank||!A.spawnShell||!A.updateSmokes)return;inst=
  const sm0=A.startMatch;A.startMatch=function(m,team,veh,sc){const r=sm0.apply(this,arguments);try{reset(sc||A.scene)}catch(e){console.warn('wp reset',e)}return r};
  if(A.updateRestock){const rs0=A.updateRestock;A.updateRestock=function(dt){rs0.call(this,dt);for(const t of A.tanks||[])if(t.restock&&has(t.v)&&left(t)<t.v.wp.shells){t.wpRt=(t.wpRt||0)+dt;if(t.wpRt>6){t.wpRt=0;t.wpLeft++}}}}}
 install();setTimeout(install,0);
-A.wp={has,left,next,impact,update,reset,stats:W.stats,_W:W};
+A.wp={scorch:scorchMen,has,left,next,impact,update,reset,stats:W.stats,_W:W};
 })(window.AH);

@@ -29,7 +29,7 @@ const build0=A.buildMap;A.buildMap=function(){const low=A.sel&&A.sel.q==='low';i
  try{return sameMath(()=>build0.apply(this,arguments))}finally{if(low)A.sel.q='low';A.rand=r0;A.solids.forEach((o,i)=>{o.nid=i;o.hp0=o.hp});N.solids=A.solids.slice()}};
 const hash=str=>{let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return h>>>0};
 const mapHash=()=>hash(N.solids.map(o=>[o.x,o.z,o.hy].map(v=>Math.round(v*20)).join()).join(';'));
-const rules=()=>hash(JSON.stringify([window.VEH,window.PH,5])); // both must run the same version of the game
+const rules=()=>hash(JSON.stringify([window.VEH,window.PH,6])); // both must run the same version of the game
 
 // ---- connection ----
 // limiter: n messages a second with a burst of b; false when over it
@@ -80,7 +80,7 @@ const emptier=p=>{const n=tm=>N.peers.filter(q=>q!==p&&q.hi&&q.side===tm).length
 // the round is over, or the host went back to the menu: everyone stays connected
 function hostLobby(){if(N.mode!=='host'||N.phase!=='play')return;N.phase='lobby';limits(false);for(const p of N.peers){const t=p.idx!=null&&A.tanks[p.idx];if(t&&t.net===p){t.net=null;delete t.update}dropMan(p);p.ready=p.wait=false;p.idx=null;p.q=[];clearTimeout(p.to)}for(const m of N.old||[])m.dispose();N.old=[];tellAll(lobbyMsg());lobbySoon()}
 N.start=async()=>{if(N.mode!=='host'||N.phase!=='lobby'||N.starting)return;N.starting=true;tellAll(lobbyMsg());lobbyHide();if(A.ended)lobby0.call(A);if(GUNK.indexOf(A.sel.foot)<0)A.sel.foot=null;setEra(A.sel.map);let good=false;try{await needFoot();good=await A.deploy()}catch(e){}N.starting=false;if(N.mode!=='host')return;
- if(!good){tellAll(lobbyMsg());lobbyShow();return note('The map did not load. Try again or pick another.','bad')}begin();ui();for(const p of N.peers)if(p.hi)welcome(p)};
+ if(!good){tellAll(lobbyMsg());lobbyShow();return note('The map did not load. Try again or pick another.','bad')}begin();if(A.ticketReset&&N.peers.some(p=>GUNK.includes(p.pick)))A.ticketReset(true);ui();for(const p of N.peers)if(p.hi)welcome(p)};
 function welcome(p){p.wait=false;p.team=p.side;p.ready=false;p.idx=null;p.q=[];p.seq=0;p.pts=0;p.credit=0;p.pev=[];dropMan(p);clearTimeout(p.to);p.to=setTimeout(()=>{if(!p.ready&&N.phase==='play')dropPeer(p)},90000);
  reply(p,{t:'welcome',map:A.sel.map,seed:A.mapSeed,lay:Number.isInteger(A.layout)?A.layout:null,team:p.team,wx:A.weather&&A.weather.name||null,id:p.id})}
 function hostSig(m){if(N.mode!=='host')return;if(m.t==='stale'){N.code=null;ui();return}if(m.t==='closed'){N.code=null;N.ws=null;ui();lobbyFill();return} // friends already in the match stay
@@ -108,13 +108,14 @@ const fresh=t=>{do N.gen=(N.gen%250)+1;while(A.tanks.some(o=>o!==t&&o.gen===N.ge
 const row=i=>{const t=A.tanks[i];return[i,t.key,t.team,t.slot,t.gen,t.net?t.net.id:t.isPlayer?0:-1,t.net?t.net.name:t.isPlayer?cleanName(N.name):'',r2(t.pos.x),r2(t.pos.z),r3(t.yaw)]};
 // may this side drive this tank here, and can the player pay for it?
 function keyOk(k,team,pts){const V=window.VEH;if(typeof k!=='string'||!Object.prototype.hasOwnProperty.call(V,k))return false;const v=V[k];
- return v.team===team&&(v.era||'ww2')===A.era&&!v.apc&&(team!=='US'||(v.nat||'US')===(A.allies||'US'))&&(window.PH.cost[v.cls]||0)<=pts}
+ return v.team===team&&(v.era||'ww2')===A.era&&!v.apc&&(team!=='US'||(v.nat||'US')===(A.allies||'US'))&&(A.era!=='ww2'||!window.vehFits||window.vehFits(k,A.axis))&&(window.PH.cost[v.cls]||0)<=pts}
 const pickOk=k=>typeof k==='string'&&(GUNK.includes(k)||Object.prototype.hasOwnProperty.call(window.VEH,k))?k:'';
 const reply=(p,o)=>put(p.r,JSON.stringify(o));
 function onAsk(p,d){if(typeof d!=='string'||d.length>300)return strike(p);const m=JSON.parse(d);if(!m||typeof m!=='object')return strike(p);p.seen=now();
  if(m.t==='hello'&&!p.hi){p.hi=true;p.name=cleanName(m.name);if(p.name==='Player')p.name='Player '+(p.id+1);if(m.rules!==rules())return turnAway(p,1);p.pick=pickOk(m.key);p.side=emptier(p);if(N.phase==='lobby'){note(p.name+' joined the lobby');tellAll(lobbyMsg());ui();lobbyFill()}else{note(p.name+' is picking a side...');p.wait=true;tellWaiting();ui()}}
  else if(m.t==='here'&&p.hi);
  else if(m.t==='pick'&&p.hi){p.pick=pickOk(m.key);if(SIDES.includes(m.side))p.side=m.side;if(N.phase==='lobby'){tellAll(lobbyMsg());lobbyFill()}else tellWaiting()}
+ else if(m.t==='paint'&&p.hi){const x=paintOk(m);if(!x)return strike(p);if((p.pn=(p.pn||0)+1)<200)p.paint=x} // looks only; a flood of them is ignored
  else if(m.t==='go'&&p.wait){if(N.phase==='play')welcome(p)}
  else if(m.t==='ready'&&p.hi&&!p.ready){if(N.phase!=='play'||p.idx!=null)return;if(m.map!==mapHash())return turnAway(p,2);
   if(GUNK.includes(m.key)){p.pev=[];giveFoot(p,GUNK.indexOf(m.key),-1)}else{const i=aiTank(p);if(i<0)return turnAway(p,3);p.idx=i;give(p,keyOk(m.key,p.team,0)?m.key:A.eraDefault(p.team),true)}
@@ -255,6 +256,7 @@ function onTell(d,ok,stop){if(typeof d!=='string'||d.length>65536)return;const m
   apply=true;try{for(const s of m.solids){const o=N.solids[s[0]];if(!o||!fin(s[1]))continue;if(s[1]>0)o.hp=s[1];else if(o.alive)solid0(o,1e7,o.x,o.y,o.z)}}finally{apply=false}
   N.you=-1;N.you0=m.you;for(const q of(Array.isArray(m.pl)?m.pl:[]).slice(0,8))if(Array.isArray(q)&&Number.isInteger(q[0])&&q[0]!==N.id)N.who.set(q[0],{i:null,name:cleanName(q[1])});for(const r of m.roster)setTank(r);for(const q of(Array.isArray(m.ch)?m.ch:[]).slice(0,20))if(Array.isArray(q))N.chq.push([now(),q]);if(Array.isArray(m.tun)&&A.vnLife){const P=A.vnLife.props||[];P.forEach((g,i)=>{const t=m.tun[i];if(Array.isArray(t)&&fin(t[0],t[1]))g.position.set(t[0],A.H(t[0],t[1]),t[1]);else g.visible=false})}
   if(Array.isArray(m.ships)&&fin(m.at))for(const q of m.ships.slice(0,2))if(Array.isArray(q))shipMsg(q,m.at/1000);N.up=true;N.heard=now();N.t0=now();if(N.ws){const w=N.ws;N.ws=null;w.close()}ui();ok(true)}
+ else if(m.t==='paint'){const x=paintOk(m);if(x&&Number.isInteger(m.id)&&m.id>=0&&m.id<99)N.paint.set(m.id,x)}
  else if(m.t==='ev'&&N.phase==='play'&&Array.isArray(m.ev)&&m.ev.length<400&&fin(m.at)){for(const e of m.ev)if(Array.isArray(e)&&e[0]==='H'&&N.up)try{shipMsg(e.slice(1),m.at/1000)}catch(x){console.warn('net ship',x)}N.evq.push(m)}}
 function setTank(r){const[i,key,team,slot,gen,who,name,x,z,yaw]=r;if(!Number.isInteger(i)||i<0||i>A.tanks.length||i>=MAXT||!Object.prototype.hasOwnProperty.call(window.VEH,key)||(team!=='US'&&team!=='GER')||!Number.isInteger(slot)||slot<0||slot>9)return;
  const o=A.tanks[i]||{},me=who===N.id;if(!o.v&&!window.VEH[key].apc)return;people(i,who,name,team);if(o.gen===gen&&o.key===key){o.pname=who>=0?cleanName(name):'';if(me)sitIn(i,o);return}
@@ -308,7 +310,7 @@ function guestStep(dt){A.time+=dt;if(N.phase!=='play')return;if(!N.up||A.M!==N.M
   if(t.repairT>0){t.repairT=1;t.immobile=true}upd.call(t,dt);t.pos.x=px;t.pos.z=pz;t.yaw=yaw;t.tur=tur;t.pitch=pit;t.speed=x.speed;t.sync()});
  men(dt);civs(dt);ships(dt);if(hooked){ghosts(dt,a,b,k);jeepsGuest(dt,a,b,k);chargesGuest(dt);const all=A.tanks;A.tanks=[];try{A.updateInf(dt)}finally{A.tanks=all}} // legs, wheels and climbing men; no AI runs here
  const save=A.tanks.map(t=>[t,{...t.hp},t.turretOut,t.immobile,t.engineFire]);A.updateShells(dt);for(const[t,h,to,im,ef]of save){Object.assign(t.hp,h);t.turretOut=to;t.immobile=im;t.engineFire=ef} // shells here are only pictures
- A.updateFlying(dt);A.updateSmokes(dt);A.updateTracks(dt);A.updateFX(dt);A.updateCraters(dt);A.updateVeg(dt);A.updateSolids(dt);
+ A.updateFlying(dt);A.updateSmokes(dt);A.updateTracks(dt);A.updateFX(dt);A.updateCraters(dt);A.updateVeg(dt);A.updateSolids(dt);if(A.iwo&&A.iwoStep)A.iwoStep(dt);if(A.flameStep)A.flameStep(dt);
  A.timeLeft=Math.max(0,a.left);A.score.US=a.us;A.score.GER=a.ger;A.hold=a.hold[0]?{team:a.hold[0],left:a.hold[1]}:null;
  A.M.points.forEach((q,j)=>{const[o,g]=a.pts[j];q.prog=g;if(o!==q.owner){const was=q.owner;q.owner=o;if(q.flag)q.flag.material=A.mat(o==='US'?0x6e9de0:o==='GER'?0xe05a4a:0xdedad0,{basic:1});if(A.onPoint)A.onPoint(q,was)}})}
 // soldiers, 10 times a second
@@ -387,7 +389,10 @@ const nameOf=x=>!x?'The enemy':x.isPlayer?cleanName(N.name):x.pname||(x.net&&x.n
 const myOverlay=()=>{const q=A.player;if(A.footOverlay)A.footOverlay(q&&q.foot?q.alive?Math.pow(clamp(1-q.hp.hull/100,0,1),0.8):0.75:0)};
 // a friend's soldier runs on the host's page: sounds and shakes that belong to the player himself stay off there
 const MUTE=['click','ui','own','hitTick','reload','engineStart','engineStop','engineSet'];let hush=0;
-function quiet(f){if(hush)return f();const X=window.SFX,old=X?[...MUTE,'mg','clip'].map(k=>[k,X[k]]):[],sh=A.shake,pf=A.onPlayerFire;hush++;if(X){for(const k of MUTE)X[k]=nop;const mg=X.mg,cl=X.clip;X.mg=(p,a)=>mg(p,a,false);if(cl)X.clip=(k,p,v,d,r)=>cl(k,p,v,d,r)}A.onPlayerFire=null;
+// a friend's MG 42 or M60 sounds like any soldier's: from where it stands, and it never pushes your other sounds down the way your own gun does
+const mgMen=new Map();
+function theirMg(p,k){const X=window.SFX;if(!X||!X.infMg)return;let m=null;for(const q of mgMen.values())if(q.k===k&&hyp(q.x-p.x,q.z-p.z)<4)m=q;if(!m){if(mgMen.size>8)mgMen.clear();m={k,team:k==='mg42'?'GER':'US',mgEnd:0};mgMen.set(m,m)}m.x=p.x;m.z=p.z;X.infMg(p,m,3)}
+function quiet(f){if(hush)return f();const X=window.SFX,old=X?[...MUTE,'mg','clip'].map(k=>[k,X[k]]):[],sh=A.shake,pf=A.onPlayerFire;hush++;if(X){for(const k of MUTE)X[k]=nop;const mg=X.mg,cl=X.clip,hm=X.handMg;if(hm){old.push(['handMg',hm]);X.handMg=(p,k)=>theirMg(p,k)}X.mg=(p,a)=>mg(p,a,false);if(cl)X.clip=(k,p,v,d,r)=>cl(k,p,v,d,r)}A.onPlayerFire=null;
  try{return f()}finally{hush--;for(const[k,v]of old)X[k]=v;A.shake=sh;A.onPlayerFire=pf;myOverlay()}}
 const loadFoot0=A.loadFoot;if(loadFoot0)A.loadFoot=function(){return loadFoot0.apply(this,arguments).then(ok=>{if(ok)hookFoot();return ok})};
 const needFoot=()=>A.loadFoot().then(ok=>{if(!ok)throw new Error('A part of the game did not load. Check your connection and try again.')});
@@ -402,6 +407,7 @@ let hooked=false;function hookFoot(){if(hooked||!A.Soldier||!A.CLIMB||!A.CLIMB.r
  wrap1(A,'footFront',f=>function(team){if(!hosting())return f(team);const L=men1();if(!L.length)return null;const m=L[Math.random()*L.length|0],h=A.player;A.player=m;try{return as(m,()=>f(team))}finally{A.player=h}});
  wrap1(A,'jeepShot',f=>function(p0,d,len,s){let b=f.apply(this,arguments);if(hosting()&&s.owner)for(const p of N.peers){const m=p.man;if(!m||!m.alive||m===s.owner||m.team===s.owner.team)continue;const h=A.manHit(m,p0,d,len);if(h&&(!b||h.t<b.t))b={kind:'me',t:h.t,me:m,z:h.z}}return b});
  // a player's rifle against a player: the same damage as against any other man
+ wrap1(A,'rocketAt',f=>function(s){return s&&s.owner&&s.owner!==A.player?quiet(()=>f.apply(this,arguments)):f.apply(this,arguments)});
  wrap1(A,'footHurt',f=>function(me,s,z){const G=s.bul,o=s.owner;if(!G||!N.mode)return f.apply(this,arguments);me.hurt(G.dmg[z]*clamp(1.15-s.p.distanceTo(s.org)/900,0.6,1),o.pos,nameOf(o)+' with the '+G.name,o);const k=me.alive?1:z===0?3:2;if(o.net)o.net.tick1=1;if(o.mark)o.mark(k);if(o.net)o.net.tick1=0;else if(o===A.player&&window.SFX)SFX.hitTick(k)});
  wrap1(A,'bulletMan',f=>function(s,q,z,hp,d){if(visiting()){for(let i=0;i<3;i++)A.fx('blood',hp.x,hp.y,hp.z,d.x*2+A.rand(-1,1),A.rand(0.2,1.4),d.z*2+A.rand(-1,1),0.5,0.07,0,7);return}const p=s.owner.net;if(p)p.tick1=1;try{return f.apply(this,arguments)}finally{if(p)p.tick1=0}});
  // squads: each player has their own four men
@@ -419,7 +425,7 @@ let hooked=false;function hookFoot(){if(hooked||!A.Soldier||!A.CLIMB||!A.CLIMB.r
  wrap1(S,'place',f=>function(b){const r=f.apply(this,arguments);if(hosting()){const c=this.charges[this.charges.length-1];if(c){c.nid=N.cn=(N.cn||0)%60000+1;const t=b.tank,p=t?b.hit.lp:b.p,n=t?b.hit.n:b.n;N.ev.push(c.row=['G',c.nid,code(this),t?A.tanks.indexOf(t):-1,r3(p.x),r3(p.y),r3(p.z),r3(n.x),r3(n.y),r3(n.z)]);c.row.push(Math.round(c.t))}}return r});
  wrap1(S,'removeCharge',f=>function(c){if(hosting()&&c.nid)N.ev.push(['g',c.nid]);return f.apply(this,arguments)});
  wrap1(S,'blow',f=>function(c){if(hosting()){const p=c.at();N.ev.push(['W',r2(p.x),r2(p.y),r2(p.z)])}return f.apply(this,arguments)});
- wrap1(S,'die',f=>function(what,by){const was=this.alive,r=f.apply(this,arguments);if(was&&!this.alive&&hosting())N.ev.push(['Z',-10-code(this),code(by),plain(what)]);return r});
+ wrap1(S,'die',f=>function(what,by){const was=this.alive,r=f.apply(this,arguments);if(was&&!this.alive&&hosting()&&this!==A.player&&A.ticketLoss)A.ticketLoss(this.team,'man');if(was&&!this.alive&&hosting())N.ev.push(['Z',-10-code(this),code(by),plain(what)]);return r});
  wrap1(A,'onFootDead',f=>function(p,by){if(!N.mode||N.phase!=='play')return f.apply(this,arguments);if(p===A.player)f.apply(this,arguments);else{A.feed.unshift({t:A.time,txt:'',team:other(p.team)});if(A.feed.length>5)A.feed.pop()}A.feed[0].txt=(by&&by===A.player?'You':nameOf(by))+' killed '+(p===A.player?'you':nameOf(p))});
  wrap1(A,'updateInf',f=>function(dt){const r=f.apply(this,arguments);if(N.mode==='host')for(let i=A.inf.length-1;i>=0;i--)if(A.inf[i].gh)A.inf.splice(i,1);return r})}
 // a map's jeeps are set out even when the host sits in a tank; helicopters to fly are not in multiplayer yet, so their pads stay away
@@ -459,7 +465,7 @@ const hatchAt=t=>{const[x,z,h]=A.hatchXZ(t);t.mesh.updateMatrixWorld(true);retur
 function exitSpot(t){t.sync();const v=t.v.dim,h=t.mesh.worldToLocal(hatchAt(t)),z=clamp(h.z,-v.L*0.3,v.L*0.3),W=v.W/2+0.6,B=v.L/2+0.6,L=[];let foe=null,fd=400,b=null,bs=-1e9;for(const o of A.tanks)if(o.alive&&o.team!==t.team){const d=o.pos.distanceTo(t.pos);if(d<fd){fd=d;foe=o}}
  [[W,z],[-W,z],[v.W*0.25,-B],[-v.W*0.25,-B],[W,-v.L*0.3],[-W,-v.L*0.3]].forEach(([x,z],i)=>{const q=t.mesh.localToWorld(new V3(x,0,z)),g=A.H(q.x,q.z);if(A.indoors(q.x,q.z,0.5)||Math.abs(g-t.pos.y)>2||Math.abs(q.x)>A.HALF-6||Math.abs(q.z)>A.HALF-6||A.tanks.some(o=>o!==t&&hyp(o.pos.x-q.x,o.pos.z-q.z)<o.r+0.8))return;A.solidsNear(q.x,q.z,1,L);if(L.some(o=>o.alive!==false&&o.y+o.hy>g+0.6&&A.circleBox(q.x,q.z,0.4,g,o)))return;
   let s=-i*0.6-(A.isWater(q.x,q.z)?6:0);if(foe)s+=(hyp(foe.pos.x-q.x,foe.pos.z-q.z)-fd)*0.8;if(s>bs){bs=s;b=q}});return b}
-function climbOut(p,g){const t=A.tanks[p.idx];if(!t||t.net!==p||!t.alive||p.man)return;const tellNo=x=>p.pev.push(['Y',x,2]);if(Math.abs(t.speed)>2)return tellNo('Stop the tank to climb out');const at=exitSpot(t);if(!at)return tellNo('No room to climb out here');
+function climbOut(p,g){const t=A.tanks[p.idx];if(!t||t.net!==p||!t.alive||p.man)return;const tellNo=x=>p.pev.push(['Y',x,2]);if(t.ride)return tellNo('Wait until the craft has landed');if(Math.abs(t.speed)>2)return tellNo('Stop the tank to climb out');const at=exitSpot(t);if(!at)return tellNo('No room to climb out here');
  const i=p.idx;let s=p.man0;letGo(p,t);t.bot=t.bot||{};if(s){s.hp.hull=Math.min(100,s.hp.hull+(A.time-(p.inAt||0))*20);p.man0=null}else s=recruit(stub(p.team),GUNK[g],-1);suit(p,s);s.arcs=[];s.hitT=s.firedT=-99;s.bornT=A.time;s.crouched=false;s.pos.copy(hatchAt(t));s.vel.set(0,0,0);
  for(const o of A.tanks)if(o.nheld===s)o.nheld=null;t.nheld=s;t.farT=0;t.climbBy=p;p.climb={dir:'out',t,k:0,dur:CLIMB_OUT,b:new V3(at.x,A.H(at.x,at.z),at.z)};p.pev.push(['O',i,t.gen,s.gen,GUNK.indexOf(s.gunKind),r2(at.x),r2(at.z),CLIMB_OUT])}
 function climbStep(p,dt){const c=p.climb,s=p.man,t=c.t,end=()=>{t.climbBy=null;p.climb=null},g=(x,z)=>{s.pos.set(x,A.H(x,z),z);s.floor=s.pos.y;s.vel.set(0,0,0);s.ground=true};
@@ -541,7 +547,7 @@ function ghosts(dt,a,b,k){const seen=new Set();for(const q of a.men){if(q.id===N
   const s=g.s,y=b&&b.men.find(o=>o.id===q.id&&o.gen===q.gen)||q,x=q.x+(y.x-q.x)*k,z=q.z+(y.z-q.z)*k;s.pname=w?w.name:'Player';s.pos.set(x,A.H(x,z)+q.yo+(y.yo-q.yo)*k,z);s.yaw=s.tur=q.yaw+wrap(y.yaw-q.yaw)*k;s.pitch=q.pit;s.crouched=!!(q.f&2);s.eye=s.crouched?1.08:1.68;s.alive=!!(q.f&1);s.car=null;s._car=!!(q.f&4);figure(g.g,{team,crouched:s.crouched,yaw:s.yaw,alive:s.alive,car:s._car},x,s.pos.y,z,dt);
   const d=(q.n-g.n)&255;g.n=q.n;if(d&&d<30&&s.alive)shots(s,Math.min(d,3));s.tickRockets()}
  for(const id of N.gh.keys())if(!seen.has(id))dropGhost(id)}
-function shots(s,n){const G=s.gun,d=s.dir(new V3()),p=s.eyePos(new V3()).addScaledVector(d,0.9);p.y-=0.1;A.fx('flash',p.x,p.y,p.z,0,0,0,0.05,G.mg?0.5:0.38);if(A.bolt&&(G.mg||!G.auto||Math.random()<0.5)){let L=400;for(let r=4;r<400;r+=6)if(A.H(p.x+d.x*r,p.z+d.z*r)>p.y+d.y*r){L=r;break}A.bolt(p.x+d.x,p.y+d.y,p.z+d.z,d,L,s.team,!!G.mg)}if(!window.SFX)return;for(let i=0;i<(G.snd?1:n);i++)if(G.snd)SFX.handMg(p,G.snd);else if(G.mg)SFX.mg(p,true,false);else SFX.rifle(p,{team:s.team,clip:0})}
+function shots(s,n){const G=s.gun,d=s.dir(new V3()),p=s.eyePos(new V3()).addScaledVector(d,0.9);p.y-=0.1;A.fx('flash',p.x,p.y,p.z,0,0,0,0.05,G.mg?0.5:0.38);if(A.bolt&&(G.mg||!G.auto||Math.random()<0.5)){let L=400;for(let r=4;r<400;r+=6)if(A.H(p.x+d.x*r,p.z+d.z*r)>p.y+d.y*r){L=r;break}A.bolt(p.x+d.x,p.y+d.y,p.z+d.z,d,L,s.team,!!G.mg)}if(!window.SFX)return;for(let i=0;i<(G.snd?1:n);i++)if(G.snd)theirMg(p,G.snd);else if(G.mg)SFX.mg(p,true,false);else SFX.rifle(p,{team:s.team,clip:0})}
 // the body and motor of someone else's rocket; its smoke trail is the game's own
 let rktG=null;function rocketBody(s,o){if(!rktG)rktG=new T.CylinderGeometry(0.05,0.05,0.6,8).rotateX(Math.PI/2);const g=new T.Group();g.add(new T.Mesh(rktG,A.mat(0x4b5a34)));const f=new T.Mesh(new T.SphereGeometry(0.09,8,6),A.mat(0xffd27a,{basic:1}));f.position.z=-0.4;g.add(f);A.scene.add(g);g.position.y=-99;o.rockets.push({s,o:g,off:new V3(),tr:0})}
 const jeepOf=hi=>{let j=A.jeeps.find(q=>q.hi===hi);if(j||!N.homes||!N.homes[hi])return j||null;const src=A.jeeps.find(q=>q.mesh);if(!src)return null;const m=src.mesh.clone();m.w=m.children.slice(1,5).map(o=>o.children[0]);while(m.children.length>5)m.remove(m.children[5]);A.scene.add(m);j={hi,home:{x:N.homes[hi][0],z:N.homes[hi][1],r0:12,r1:26},pos:new V3(),yaw:0,name:src.name,spin:0,mesh:m,driver:null,v:0,vx:0,vz:0,vy:0,st:0,px:0,rz:0,hp:100,dead:0,idle:0,left:0};A.jeeps.push(j);return j};
@@ -611,6 +617,14 @@ const current=f=>stale().then(old=>{if(!old)return f();const c=open('There is a 
 // opened from a friend's link: joining is the only big choice, so nobody starts a solo match by mistake
 function invited(){const code=linked();if(!code||N.mode||A.isRunning()||!N.url)return;noOffer();const drop=()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}};agree('A friend invited you to a match',()=>enter(code),drop,'No thanks, open the game instead')}
 addEventListener('hashchange',invited);setTimeout(invited,0);
+// ---- sound: a computer that is busy (hosting, or another heavy program) gets a longer audio buffer, so short stalls are not heard. 60 ms is too short to notice ----
+for(const k of['AudioContext','webkitAudioContext']){const C=window[k];if(C&&!C._net){const W=class extends C{constructor(o){super({latencyHint:0.06,...o})}};W._net=true;try{window[k]=W}catch(e){}}}
+// what the player hears as a cut: the audio clock falls behind the real one (gap), the game rebuilds its sound (restart), or the page itself stands still (stall)
+const snd={gaps:0,stalls:0,c:null,a:0,t:0,last:now()};N.snd=snd;
+setInterval(()=>{const c=window.SFX&&SFX.ctx,t=now(),late=t-snd.last;snd.last=t;if(late>0.45&&!document.hidden)snd.stalls++;if(!c||c.state!=='running'||document.hidden){snd.c=null;return}
+ const st=c.playbackStats||c.playoutStats,n=st&&(st.underrunEvents??st.fallbackFramesEvents);if(Number.isFinite(n)){snd.gaps=n;return}
+ if(snd.c!==c){snd.c=c;snd.a=c.currentTime;snd.t=t;return}const d=(t-snd.t)-(c.currentTime-snd.a);if(d>0.12){snd.gaps++;snd.a=c.currentTime;snd.t=t}else if(d<0){snd.a=c.currentTime;snd.t=t}},250);
+N.sound=()=>{const h=window.SFX&&SFX.health;return h?'Sound: '+(h.state==='running'?'on':h.state||'off')+' · restarts '+h.rebuilds+' · gaps '+snd.gaps+' · page stalls '+snd.stalls:''};
 // ---- the panel: at the bottom left of the menu, under the minimap in a match ----
 let box=null,list=null,listKey='';const SPOT={menu:'left:12px;bottom:12px;max-width:260px',match:'right:12px;top:50%;transform:translateY(-50%);max-width:260px'};
 const PKEY='KeyU';let shownBox=false;
@@ -634,7 +648,7 @@ function guideRow(){const g=document.getElementById('guide');if(!g||!g.children.
 function fill(){if(!list)return;const t=now(),L=[];
  if(N.mode==='host'){L.push([-1,N.name==='Player'?'You':N.name+' (you)','host','#9fd08a']);for(const p of N.peers){const gap=t-p.seen;L.push([p.id,p.name,!p.hi?'connecting':p.wait?'picking a side':!p.ready?'loading the map':gap>2?'not answering, '+Math.round(gap)+' s':'connected'+(p.team===A.playerTeam?'':' · other side')+(p.via?' · through the server':p.rtt?' · '+p.rtt+' ms':''),!p.ready?'#e8c860':gap>2?'#e07a6a':'#9fd08a'])}}
  else if(N.up){const gap=t-N.heard;L.push([-1,N.name==='Player'?'You':N.name+' (you)',gap>2?'connection lost, '+Math.round(gap)+' s':'connected'+(N.rtt?' · '+N.rtt+' ms':''),gap>2?'#e07a6a':'#9fd08a']);for(const[id,q]of N.who)L.push([-1,id===0&&q.name==='Player'?'Your friend':q.name,(id===0?'host':'in the match')+(A.player&&bodyOf(id,q)&&bodyOf(id,q).team!==A.player.team?' · other side':''),'#9fd08a'])}
- const key=JSON.stringify(L);if(key===listKey)return;listKey=key;list.textContent='';el('b','In this match: '+L.length+' of '+N.max,list,'display:block;margin-top:8px');
+ const key=JSON.stringify([L,N.sound()]);if(key===listKey)return;listKey=key;list.textContent='';if(N.sound())el('div',N.sound(),list,'font-size:13px;color:#b5ad8f');el('b','In this match: '+L.length+' of '+N.max,list,'display:block;margin-top:8px');
  for(const[id,n,st,c]of L){const r=el('div','',list,'margin:3px 0');el('span','● ',r,'color:'+c);el('span',n,r,'font-weight:700');el('span',' '+st,r,'color:'+c+';font-size:13px');if(id>=0){const b=el('button','remove',r,'margin-left:8px;font-size:12px');b.addEventListener('click',()=>N.kick(id))}}
  if(N.mode==='host'&&!N.peers.length)el('div','Nobody has joined yet.',list,'color:#e8c860')}
 let ago=0;const ping=(pc,o)=>pc.getStats().then(S=>S.forEach(x=>{if(x.type==='candidate-pair'&&x.state==='succeeded'&&x.currentRoundTripTime>0&&(x.nominated||x.selected))o.rtt=Math.round(x.currentRoundTripTime*1000)})).catch(()=>{});
@@ -668,14 +682,31 @@ function drawTags(){requestAnimationFrame(drawTags);grabCam();const on=N.phase==
    if(front&&Math.hypot(mx,my)<Math.max(H*0.06,size*0.75)&&inOpen(t)){if(g.name!==name)g.p.lastChild.textContent=g.name=name;const c=own?'#3fdc4a':'#ff5a45';if(g.c!==c)g.p.style.borderColor=g.p.firstChild.style.background=g.c=c;g.p.style.display='flex';const Y=Math.max(40,Math.min(y-(own&&!sight?14:2),H/2-(sight?H*0.1:26))); // always clear of the crosshair
     g.p.style.transform=`translate(${Math.max(80,Math.min(W-80,x)).toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-100%)`}}
   const r=own&&(maps[1]||maps[0]);if(r){const S=Math.min(r.width,r.height),k=S/A.SIZE,x=r.left+(r.width-S)/2+(t.pos.x+A.HALF)*k,y=r.top+(r.height-S)/2+(t.pos.z+A.HALF)*k;g.d.style.display='';g.d.style.transform=`translate(${(x-5.5).toFixed(1)}px,${(y-5.5).toFixed(1)}px)`}})}
+// ---- everyone's own paint job: sent as a row of small numbers, checked, and put on their tank on every screen. Only looks ----
+const MARKS=['none','star','starb','circle','cross','both','flash'],PCOL=['white','black','red','yellow','blue'],SIGNS=['','tri','sq','cir'];
+N.paint=new Map();
+const schemes=()=>Object.keys(A.custom.schemes),paintRow=k=>{const s=A.custom.get(k);return[schemes().indexOf(s.scheme),Math.round(s.cov*100),Math.round(s.wear*100),s.seed,Math.max(0,MARKS.indexOf(s.mark)),Math.max(0,PCOL.indexOf(s.numCol)),s.num?+s.num:-1,s.num.length,s.cs?1:0,A.custom.decos.reduce((n,d,i)=>n|(s.deco[d[0]]?1<<i:0),0),Math.max(0,SIGNS.indexOf(s.sign)),Math.max(0,PCOL.indexOf(s.signCol))]};
+const PMAX=()=>[schemes().length-1,100,100,9999,MARKS.length-1,3,999,3,1,(1<<A.custom.decos.length)-1,SIGNS.length-1,PCOL.length-1];
+// {k: the tank it is for, v: the row}, or null for rubbish. k '' = no paint of their own on what they drive now
+function paintOk(m){if(m.k==='')return{k:'',v:[]};const M=PMAX(),v=m.v;if(typeof m.k!=='string'||!Object.prototype.hasOwnProperty.call(window.VEH,m.k)||!Array.isArray(v)||v.length!==M.length||v.some((x,i)=>!Number.isInteger(x)||x<(i===6?-1:0)||x>M[i]))return null;return{k:m.k,v:v.slice()}}
+const paintLook=v=>{const deco={};A.custom.decos.forEach((d,i)=>{if(v[9]&1<<i)deco[d[0]]=1});return{auto:0,scheme:schemes()[v[0]],cov:v[1]/100,wear:v[2]/100,seed:v[3],mark:MARKS[v[4]],numCol:PCOL[v[5]],num:v[6]<0?'':String(v[6]).padStart(v[7],'0'),cs:v[8],deco,sign:SIGNS[v[10]],signCol:PCOL[v[11]]}};
+let paintSent='';
+function paintTick(){if(!N.mode){paintSent='';if(N.paint.size)N.paint.clear();return}if(!A.custom||!A.custom.applyLook||N.phase!=='play'||!A.isRunning()||N.mode==='guest'&&!N.up){paintSent='';return}
+ const p=A.player,k=p&&!p.foot&&p.alive&&!p.kept?p.key:'',me=p&&!p.foot&&!p.alive?null:{k,v:k?paintRow(k):[]}; // a tank taken over from the AI keeps the look it had
+ const all=N.mode==='host'?[[0,me],...N.peers.map(q=>[q.id,q.paint])]:null;
+ if(me){const s=JSON.stringify(me);if(all){N.mine=me}else if(s!==paintSent){paintSent=s;put(N.r,JSON.stringify({t:'paint',...me}))}}
+ if(all){all[0][1]=N.mine;for(const q of N.peers){if(!q.ready){q.told={};continue}q.told=q.told||{};for(const[id,x]of all)if(x&&id!==q.id){const s=JSON.stringify(x);if(q.told[id]!==s){q.told[id]=s;reply(q,{t:'paint',id,...x})}}}}
+ const who=N.mode==='host'?N.peers.filter(q=>q.ready&&!q.man).map(q=>[q.paint,A.tanks[q.idx]]):[...N.who].map(([id,q])=>[N.paint.get(id),A.tanks[q.i]]);
+ for(const[x,t]of who){if(!x||!t||t===A.player||t.foot||!t.mesh||!t.alive||x.k!==t.key)continue;const s=t.gen+JSON.stringify(x.v);if(t._pnt===s)continue;t._pnt=s;t.look=paintLook(x.v);A.custom.applyLook(t.mesh,t.key,t.look,{tu:t.tu,gp:t.gp});if(A.shadows)t.mesh.traverse(o=>{if(o.isMesh&&o!==t.marker)o.castShadow=o.receiveShadow=true})}}
+setInterval(paintTick,700);
 // ---- the lobby: before the first round and after each one ----
 let lob=null,lobKey='',lobAt=0;
 const lobbyHide=()=>{if(lob)lob.remove();lob=null;lobAt=0};
 function lobbySoon(){lobbyHide();if(A.isRunning()||A.ended){lobAt=now()+(A.ended?12:0.3);if(A.ended)note('Back to the lobby in a few seconds')}else lobbyShow()} // time to read the report first
 for(const id of['again','endMenu']){const b=document.getElementById(id);if(b)b.addEventListener('click',e=>{if(N.phase!=='lobby')return;e.stopImmediatePropagation();e.preventDefault();lobbyShow()},true)}
 function lobbyShow(){if(N.phase!=='lobby')return;lobAt=0;if(A.isRunning()||A.ended){lobby0.call(A);A.ended=null}if(document.pointerLockElement)document.exitPointerLock();if(!lob){lob=el('div','',document.body,'position:fixed;inset:0;z-index:24;overflow:auto;background:rgba(14,14,9,.96);color:#e8e2cc;font:16px/1.4 '+FONT);lob.id='netlobby'}lobKey='';ui();lobbyFill()}
-const sideName=(map,team)=>{const e=A.mapEntry(map)||{};if(e.era==='vn')return team==='GER'?'North Vietnamese':e.allies==='AUS'?'Australians':'Americans';return team==='GER'?'Germans':e.allies==='UK'?'British':e.allies==='SOV'?'Soviets':'Americans'};
-const freeTanks=(map,team)=>{const e=A.mapEntry(map)||{},al=e.allies||'US';return Object.keys(window.VEH).filter(k=>{const v=window.VEH[k];return v.team===team&&(v.era||'ww2')===(e.era||'ww2')&&!v.apc&&(team!=='US'||(v.nat||'US')===al)&&!(window.PH.cost[v.cls]>0)})};
+const sideName=(map,team)=>{const e=A.mapEntry(map)||{};if(e.era==='vn')return team==='GER'?'North Vietnamese':e.allies==='AUS'?'Australians':'Americans';if(A.axisOf&&A.axisOf(map)==='JPN')return team==='GER'?'Japanese':'US Marines';return team==='GER'?'Germans':e.allies==='UK'?'British':e.allies==='SOV'?'Soviets':'Americans'};
+const freeTanks=(map,team)=>{const e=A.mapEntry(map)||{},al=e.allies||'US';return Object.keys(window.VEH).filter(k=>{const v=window.VEH[k];return v.team===team&&(v.era||'ww2')===(e.era||'ww2')&&!v.apc&&(team!=='US'||(v.nat||'US')===al)&&((e.era||'ww2')!=='ww2'||!window.vehFits||window.vehFits(k,A.axisOf&&A.axisOf(map)))&&!(window.PH.cost[v.cls]>0)})};
 function lobbyFill(){if(!lob||N.phase!=='lobby')return;const host=N.mode==='host',map=host?A.sel.map:N.room.map,team=host?A.sel.team:N.side,maps=window.MAP_LIST||[],T0=freeTanks(map,team);
  if(host&&!maps.some(m=>m.key===map)){A.sel.map=maps[0].key;setEra(A.sel.map);return lobbyFill()}if(T0.length&&!T0.includes(A.sel.veh)){A.sel.veh=['m4','m48'].find(k=>T0.includes(k))||T0[0];if(!host)tellPick()}
  const ft=host?(GUNK.includes(A.sel.foot)?A.sel.foot:null):N.foot||null,seats=host?[[0,cleanName(N.name),ft||A.sel.veh,team],...N.peers.map(p=>[p.id,p.hi?p.name:'A friend',p.hi?p.pick:null,p.side||null,p])]:N.seats,key=JSON.stringify([map,team,A.sel.veh,ft,hooked,N.code,N.room&&N.room.go,N.room&&N.room.on,seats.map(q=>q.slice(0,4))]);if(key===lobKey)return;lobKey=key;const top=lob.scrollTop;lob.textContent='';
@@ -691,7 +722,7 @@ function lobbyFill(){if(!lob||N.phase!=='lobby')return;const host=N.mode==='host
  for(const q of seats)if(!q[3])line(c,q);
  if(host){for(const era of['ww2','vn']){head(era==='vn'?'Vietnam maps':'World War II maps');const m=el('div','',c);for(const e of maps)if((e.era||'ww2')===era)pick(m,e.name||e.key,e.key===map,()=>{A.sel.map=e.key;setEra(e.key);sync()})}}
  else{head(hn+(N.room.on?' is already playing':N.room.go?' is starting the match':' is choosing the map'));el('div',((A.mapEntry(map)||{}).name||map),c,'font-size:20px;font-weight:700')}
- head('Your place in the fight');{const v=el('div','',c),e=A.mapEntry(map)||{};for(const g of GUNK){const G=hooked&&A.gunFor?A.gunFor(team,g,e.era==='vn'?'vn':'ww2',e.allies||'US'):null;pick(v,'On foot: '+(G?G.name:g==='mg'?'machine gun':'rifle'),ft===g,()=>{A.sel.footGun=g;if(host){A.sel.foot=g;sync()}else{N.foot=g;tellPick();lobbyFill()}})}}const v=el('div','',c);for(const k of T0)pick(v,window.VEH[k].name,!ft&&k===A.sel.veh,()=>{A.sel.veh=k;if(host)A.sel.foot=null;else N.foot=null;if(host)sync();else{tellPick();lobbyFill()}});el('div','On foot you can drive jeeps and climb into any tank of your side. Bigger tanks cost points that you earn in battle.',c,'font-size:14px;color:#b5ad8f');
+ head('Your place in the fight');{const v=el('div','',c),e=A.mapEntry(map)||{};for(const g of GUNK){const ax=A.axis;if(A.axisOf)A.axis=A.axisOf(map);const G=hooked&&A.gunFor?A.gunFor(team,g,e.era==='vn'?'vn':'ww2',e.allies||'US'):null;A.axis=ax;pick(v,'On foot: '+(G?G.name:g==='mg'?'machine gun':'rifle'),ft===g,()=>{A.sel.footGun=g;if(host){A.sel.foot=g;sync()}else{N.foot=g;tellPick();lobbyFill()}})}}const v=el('div','',c);for(const k of T0)pick(v,window.VEH[k].name,!ft&&k===A.sel.veh,()=>{A.sel.veh=k;if(host)A.sel.foot=null;else N.foot=null;if(host)sync();else{tellPick();lobbyFill()}});el('div','On foot you can drive jeeps and climb into any tank of your side. Bigger tanks cost points that you earn in battle.',c,'font-size:14px;color:#b5ad8f');
  const f=el('div','',c,'margin-top:20px;display:flex;gap:10px;flex-wrap:wrap');if(host){const b=btn(f,'START THE MATCH',()=>N.start(),'padding:14px 28px;cursor:pointer;font:700 20px '+FONT+';background:#c9b36a;color:#1a190f;border:0');b.id='netstart'}else if(N.room.on){const b=btn(f,'JOIN THE MATCH',()=>{b.disabled=true;b.textContent='Joining...';put(N.r,'{"t":"go"}')},'padding:14px 28px;cursor:pointer;font:700 20px '+FONT+';background:#c9b36a;color:#1a190f;border:0');b.id='netgo'}else el('div',N.room.go?'Loading...':'Waiting for '+hn+' to start.',f,'padding:12px 0;font-size:18px');
  btn(f,host?'Close the lobby':'Leave',()=>{N.leave();A.toLobby()},'padding:14px 18px;cursor:pointer;background:#3a3828;color:#e8e2cc;border:1px solid #6b6545;font:600 16px '+FONT);lob.scrollTop=top}
 // a player picks a side; a tank the new side does not have makes way for one it has (lobbyFill)

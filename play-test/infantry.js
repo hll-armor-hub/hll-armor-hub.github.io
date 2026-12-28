@@ -116,7 +116,7 @@ class Soldier{
   this.loaded=false;if(!this.rng)this.rk--;this.wait=0.55;this.kickV+=k.kick;this.punch=k.punch*D2R;this.land+=0.02;A.shake=Math.max(A.shake||0,k.shake);
   if(k.blast){A.fx('flash',mz.x,mz.y,mz.z,0,0,0,0.05,0.28);if(A.onMuzzle)A.onMuzzle(mz,22);const b=e.clone().addScaledVector(d,-1.3);for(let i=0;i<9;i++)A.fx('smoke',b.x,b.y-0.1,b.z,-d.x*A.rand(4,15)+A.rand(-1,1),A.rand(-0.2,1),-d.z*A.rand(4,15)+A.rand(-1,1),A.rand(0.8,1.6),0.4,1.9);
    for(let i=0;i<7;i++)A.fx('dust',this.pos.x+A.rand(-1,1),this.pos.y+0.15,this.pos.z+A.rand(-1,1),A.rand(-2,2),A.rand(0.3,1),A.rand(-2,2),1.3,0.4,1.3)}
-  if(window.SFX){SFX.clip(k.snd,e,k.vol,1600,k.rate,'rkt')||SFX.cannon(e,k.cal,k.mv,true)}if(A.onPlayerFire)A.onPlayerFire()}
+  if(window.SFX){SFX.clip(k.snd,e,k.vol,1600,k.rate,'lau')||SFX.cannon(e,k.cal,k.mv,true)}if(A.onPlayerFire)A.onPlayerFire()}
  // ---- satchel charges
  spot(){const e=this.eyePos(new V3()),d=this.dir(new V3());let b=null;for(const t of A.tanks){if(t===this||!t.alive)continue;const h=A.tankRay(t,e.x,e.y,e.z,d.x,d.y,d.z,REACH);if(h&&(!b||h.t<b.t))b={t:h.t,tank:t,hit:h}}
   A.solidsNear(e.x,e.z,REACH,near);for(const o of near){const n=new V3(),t=A.rayBox(e.x,e.y,e.z,d.x,d.y,d.z,o,REACH,n);if(t>=0&&(!b||t<b.t))b={t,n:new V3(n.x*o.c+n.z*o.s,n.y,-n.x*o.s+n.z*o.c)}}

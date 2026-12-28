@@ -205,7 +205,7 @@ const UK=['cromwell','crusader','firefly','churchill7','churchill3','honey','tet
 // Soviet tanks: the Sherman's layout too (driver forward, turret crew around a breech-loaded gun, no German fittings); the KV-2 like the other SPAs.
 const SOV=['t34','is1','t70','ba10','kv2'];
 I.layoutFor=function(key){if(key==='m4'||key==='pz4')return key;if(US.includes(key))return 'm4';if(GER.includes(key))return 'pz4';if(UK.includes(key)||SOV.includes(key))return 'm4';
- const v=window.VEH&&VEH[key];if(v&&v.team)return v.team==='US'?'m4':'pz4';return null};
+ const v=window.VEH&&VEH[key];if(v&&v.team)return v.team==='US'||v.nat==='JPN'?'m4':'pz4';return null};
 I.build=function(key,v){I.dispose();const lay=I.layoutFor(key);if(!lay)return null;
  const mk=A.mat||((c,o)=>new T.MeshBasicMaterial({color:c,vertexColors:true,side:T.DoubleSide}));
  const mats={b:mk(0xfffffe,{basic:1,vc:1,side:1}),fx:mk(0xfffffd,{basic:1,vc:1,add:1,side:1})};

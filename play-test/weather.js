@@ -66,7 +66,7 @@ const P={
   filter:'saturate(.66) contrast(1.15) brightness(.84) sepia(.25) hue-rotate(2deg)',fx:'flares',snd:'breeze'}
 };
 const W={normandy:{overcast:44,rain:20,fog:18,dusk:18},utah:{overcast:42,rain:16,fog:24,dusk:18},foy:{winter:35,snow:40,storm:25},vn:{humid:46,monsoon:22,vmist:18,vdusk:14,vnight:0},desert:{hot:46,dust:16,haze:22,ddusk:16},
- steppe:{shot:40,overcast:18,sstorm:18,smoke:24},stal:{smoke:28,winter:22,snow:30,ember:20},eastw:{winter:28,snow:34,storm:20,frost:18}};
+ steppe:{shot:40,overcast:18,sstorm:18,smoke:24},stal:{smoke:28,winter:22,snow:30,ember:20},eastw:{winter:28,snow:34,storm:20,frost:18},iwo:{clear:44,overcast:26,shot:14,ddusk:16}};
 // Eastern Front pool of a map: its MAP_LIST entry's (or map file's) wx
 function wxOf(mapKey){const L=window.MAP_LIST,m=Array.isArray(L)&&L.find(x=>x.key===mapKey),M=window.MAPS&&window.MAPS[mapKey];const k=(m&&m.wx)||(M&&M.wx)||(A.M&&A.mapKey===mapKey&&A.M.wx);return k&&W[k]?k:null}
 // particle counts per quality (rain on low is a light shower, as the owner asked for a Low setting)
@@ -85,7 +85,7 @@ A.weather=api;
 function isVN(mapKey){if(mapKey==='khesanh'||A.era==='vn'||(A.M&&A.M.era==='vn'))return true;const L=window.MAP_LIST,m=Array.isArray(L)&&L.find(x=>x.key===mapKey);if(m&&m.era==='vn')return true;const M=window.MAPS&&window.MAPS[mapKey];return !!(M&&M.era==='vn')}
 function isDesert(mapKey){if(A.desert||(A.M&&A.M.biome==='desert'))return true;const L=window.MAP_LIST,m=Array.isArray(L)&&L.find(x=>x.key===mapKey);if(m&&m.biome==='desert')return true;const M=window.MAPS&&window.MAPS[mapKey];return !!(M&&M.biome==='desert')}
 // The deploy screen's weather choice: [[key,label],...] for one map, the map's random pool plus its clear day (desert's clear is 'hot').
-function forMap(mapKey){let w,c;const ex=wxOf(mapKey);if(ex){w=W[ex];c=ex==='steppe'?'clear':'wclear'}else if(isDesert(mapKey)){w=W.desert;c=null}else if(isVN(mapKey)){w=W.vn;c='vclear'}else{const L=window.MAP_LIST,m=Array.isArray(L)&&L.find(x=>x.key===mapKey);
+function forMap(mapKey){let w,c;const ex=wxOf(mapKey);if(ex){w=W[ex];c=ex==='steppe'?'clear':ex==='iwo'?null:'wclear'}else if(isDesert(mapKey)){w=W.desert;c=null}else if(isVN(mapKey)){w=W.vn;c='vclear'}else{const L=window.MAP_LIST,m=Array.isArray(L)&&L.find(x=>x.key===mapKey);
  const winter=mapKey==='foy'||!!(m&&m.winter)||!!(window.MAPS&&window.MAPS[mapKey]&&window.MAPS[mapKey].winter);w=winter?W.foy:mapKey==='utah'?W.utah:W.normandy;c=winter?'wclear':'clear'}
  const out=Object.keys(w).map(k=>[k,P[k].label]);if(c)out.unshift([c,P[c].label]);else out.sort((a,b)=>a[0]==='hot'?-1:b[0]==='hot'?1:0);return out}
 const stormy=n=>n==='storm'||n==='dust';

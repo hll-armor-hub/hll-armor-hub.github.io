@@ -3,7 +3,7 @@
 (function(A){
 const T=window.THREE,r=(a,b)=>A.rand(a,b);
 // where he stands, in the turret's frame [x,z, extra height]; anything not listed stands at the back of the turret roof
-A.HATCH={m4:[-.35,-.2],j75:[-.35,-.2],j76:[-.35,-.2],m105:[-.35,-.2],panther:[.32,-.6],tiger:[.45,-.55],m5:[.25,-.1],grey:[0,-.1],puma:[0,-.4],luchs:[0,-.3],brumm:[.4,-.6],firefly:[-.35,-.2],cromwell:[-.4,-.25],churchill7:[-.45,-.3],churchill3:[-.45,-.3],avre:[-.45,-.3],honey:[-.22,-.12],crusader:[-.3,-.2],tetrarch:[-.42,-.3],
+A.HATCH={m4a3:[-.35,-.2],m4fl:[-.35,-.2],hago:[-.12,-.16,.1],chiha:[.2,-.2,.1],shinhoto:[.32,-.25,.08],m4:[-.35,-.2],j75:[-.35,-.2],j76:[-.35,-.2],m105:[-.35,-.2],panther:[.32,-.6],tiger:[.45,-.55],m5:[.25,-.1],grey:[0,-.1],puma:[0,-.4],luchs:[0,-.3],brumm:[.4,-.6],firefly:[-.35,-.2],cromwell:[-.4,-.25],churchill7:[-.45,-.3],churchill3:[-.45,-.3],avre:[-.45,-.3],honey:[-.22,-.12],crusader:[-.3,-.2],tetrarch:[-.42,-.3],
  t34:[-.36,-.25],is1:[-.42,-.45],t70:[0,-.15],ba10:[-.18,-.1],kv2:[.3,-.35],m48:[.55,-.45,.22],t54:[-.45,-.25]};
 A.hatchXZ=t=>A.HATCH[t.key]||[0,-t.v.tur.l/2+.35];
 A.hatchTop=(t,out)=>{const [x,z,h]=A.hatchXZ(t);out.set(x,t.v.tur.h+0.98+(h||0),z);t.tu.updateWorldMatrix(true,false);return t.tu.localToWorld(out)};

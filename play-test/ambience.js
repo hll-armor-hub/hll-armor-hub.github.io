@@ -150,7 +150,7 @@ function build(scene,mapKey,q){const t=T(),cp=CAPS[q],H=A.HALF||620;
   S.cols.push(S.desert||sky||(S.east&&i%3===0)?{x,z,y:A.H(x,z),h:rnd(200,380),per:rnd(14,22),w:rnd(0.7,1.1),dark:rnd(0.07,0.15),fire:1}:{x,z,y:A.H(x,z),h:rnd(170,330),per:rnd(16,24),w:rnd(0.8,1.3),dark:rnd(0.18,0.3)})}
  // event timers (seconds); scaled by quality rate
  const R=cp.rate;S.right=[1,0];S.bed=0.16;S.tm={stk:rnd(20,40),form:rnd(3,7),art:rnd(1,3)*R,storm:rnd(8,16)*R,thump:1,guns:rnd(1,3),bed:3,flare:rnd(12,25)*R,glide:rnd(30,60)*R,naval:mapKey==='utah'||seaR?rnd(2,5):1e9};
- S.isAirborne=mapKey==='sme'||mapKey==='smdm'||mapKey==='carentan';S.zero=0;S.fwd=[0,1];buildExtra(scene,q)}
+ if(A.iwo)S.tm.stk=1e9;S.isAirborne=mapKey==='sme'||mapKey==='smdm'||mapKey==='carentan';S.zero=0;S.fwd=[0,1];buildExtra(scene,q)}
 function part(){return {on:false,add:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,age:0,life:1,s0:1,s1:1,sx:1,sy:1,r:1,g:1,b:1,a:1,fade:0,sd:0,flk:0}}
 
 // ---------- spawners ----------
@@ -174,12 +174,16 @@ function naval(){if(!S.ships.length)return;const sh=S.ships[Math.random()*S.ship
   else{const e=(Math.random()<0.5?-1:1)*(H+rnd(150,600)),l=rnd(-H*0.6,H*1.3);if(sx){x=sx*l;z=e}else{z=sz*l;x=e}}later(rnd(6,10)+i*0.4,2,x,A.H(x,z),z,1)}}
 function flare(){const n=1+(Math.random()<0.4?1:0);for(let i=0;i<n;i++){const a=S.front+rnd(-1.2,1.2),p=farPoint(a,rnd(500,1100));const k=Math.random(),r=k<0.4?1:k<0.7?0.55:1,g=k<0.4?0.35:k<0.7?1:0.95,b=k<0.4?0.25:k<0.7?0.45:0.7;
  const f=emit(S.pa,true,p[0],A.H(p[0],p[1])+5,p[1],opt(14,16,12,r,g,b,1,46,0.25,1,1,1));if(f){f.vx=rnd(-4,4);f.vz=rnd(-4,4)}}}
-function formation(){if(S.desert)return desertFlight();if(S.east&&Math.random()<0.8)return eastFlight();const c=S.camP,H=S.H,utah=S.map==='utah';const drop=S.isAirborne?Math.random()<0.85:!utah&&Math.random()<0.4;
+// airborne drops and gliders stay off the battlefield: a flight line that passes the whole map at a distance, on one side of it
+const DROPGAP=450; // metres between the map's corners and the line
+function passBy(dx,dz){const o=(S.H*1.42+DROPGAP+rnd(0,250))*(Math.random()<0.5?-1:1);return [dz*o,-dx*o]}
+const offMap=(x,z,m)=>Math.max(Math.abs(x),Math.abs(z))>S.H+m;
+function formation(){if(S.desert)return desertFlight();if(S.east&&Math.random()<0.8)return eastFlight();const c=S.camP,H=S.H,utah=S.map==='utah';const drop=A.iwo?false:S.isAirborne?Math.random()<0.85:!utah&&Math.random()<0.4;
  // heading: from the US side toward the enemy, with some spread
  const hd=S.front+rnd(-0.6,0.6);const dx=Math.sin(hd),dz=Math.cos(hd);
  const lat=drop?(Math.random()<0.5?-1:1)*rnd(260,650):rnd(-450,450);
  const n=drop?Math.min(S.cp.air,Math.max(3,S.cp.air-3)):S.cp.air,alt=drop?rnd(170,240):rnd(300,420);
- const sx=c.x-dx*2600+dz*lat,sz=c.z-dz*2600-dx*lat;
+ const o=drop&&passBy(dx,dz),sx=o?o[0]-dx*2600:c.x-dx*2600+dz*lat,sz=o?o[1]-dz*2600:c.z-dz*2600-dx*lat;
  for(let i=0;i<n;i++){const pl=S.planes[i],grp=i/3|0,wing=i%3;const gx=(grp%2?1:-1)*Math.ceil(grp/2)*70,gz=-Math.ceil(grp/2)*80; // vics of three in a big V
   pl.ox=gx+(wing===0?0:wing===1?-22:22);pl.oz=gz+(wing===0?0:-18);pl.oy=rnd(-6,6)+grp*6;pl.drp=rnd(0,2.5)}
  S.form={n,x:sx,z:sz,dx,dz,y:alt,v:drop?62:78,s:0,len:5200,drop,dropS:2600+(Math.random()-0.5)*600,dropped:0,dr:null,col:drop?0x4d4f40:0x4a4c3f}}
@@ -215,9 +219,9 @@ function desertFlight(){const c=S.camP,stk=Math.random()<0.5,hd=S.front+(stk?Mat
  const sx=c.x-dx*2600+dz*lat,sz=c.z-dz*2600-dx*lat;
  for(let i=0;i<n;i++){const pl=S.planes[i],wing=i%3,grp=i/3|0;pl.ox=(wing===0?0:wing===1?-18:18)+(grp?40:0);pl.oz=(wing===0?0:-14)-grp*50;pl.oy=rnd(-5,5);pl.drp=i*0.7+rnd(0,0.4);pl.bomb=false}
  S.form={n,x:sx,z:sz,dx,dz,y:alt,v:stk?80:105,s:0,len:5200,drop:false,dropS:2600,dropped:0,dr:null,col:stk?0x6e6a52:0x6a5c46,mesh:stk?S.stk:S.ftr,stuka:stk}}
-function gliders(){const n=Math.min(S.cp.glide,2+(Math.random()*2|0)),a=S.front+rnd(-1,1),p=farPoint(a,rnd(600,1100));const hd=Math.atan2(p[0]-S.camP.x,p[1]-S.camP.z)+(Math.random()<0.5?1:-1)*Math.PI/2+rnd(-0.5,0.5);
- for(let i=0;i<n;i++){const gl=S.gliders[i];gl.on=true;gl.x=p[0]-Math.sin(hd)*900+rnd(-60,60)*i;gl.z=p[1]-Math.cos(hd)*900+i*45;gl.gy=A.H(p[0],p[1]);gl.y=gl.gy+rnd(230,300);gl.dx=Math.sin(hd)*34;gl.dz=Math.cos(hd)*34;gl.vy=-rnd(4,6);gl.yaw=hd}}
-function paraDrop(x,y,z){for(const p of S.paras){if(p.on)continue;p.on=true;p.x=x+rnd(-6,6);p.y=y-8;p.z=z+rnd(-6,6);p.sw=Math.random()*6;p.gy=A.H(cl(x,-S.H,S.H),cl(z,-S.H,S.H));p.yaw=Math.random()*6;p.t=-rnd(0.5,1.1);return}}
+function gliders(){const n=Math.min(S.cp.glide,2+(Math.random()*2|0)),hd=Math.random()*6.283,dx=Math.sin(hd),dz=Math.cos(hd),p=passBy(dx,dz),s0=rnd(700,1100);
+ for(let i=0;i<n;i++){const gl=S.gliders[i];gl.on=true;gl.x=p[0]-dx*s0+rnd(-60,60)*i;gl.z=p[1]-dz*s0+i*45;gl.gy=A.H(cl(p[0],-S.H,S.H),cl(p[1],-S.H,S.H));gl.y=gl.gy+rnd(230,300);gl.dx=dx*34;gl.dz=dz*34;gl.vy=-rnd(4,6);gl.yaw=hd}}
+function paraDrop(x,y,z){if(!offMap(x,z,300))return;for(const p of S.paras){if(p.on)continue;p.on=true;p.x=x+rnd(-6,6);p.y=y-8;p.z=z+rnd(-6,6);p.sw=Math.random()*6;p.gy=A.H(cl(x,-S.H,S.H),cl(z,-S.H,S.H));p.yaw=Math.random()*6;p.t=-rnd(0.5,1.1);return}}
 
 // ---------- per-frame ----------
 function proj(x,y,z,R){const c=S.camP,v=S.v;const dx=x-c.x,dy=y-c.y,dz=z-c.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz);const f=d>R?R/d:1;v.set(c.x+dx*f,c.y+dy*f,c.z+dz*f);S.zero=d;return f}
@@ -265,7 +269,7 @@ function step(dt,cam){S.time+=dt;S.camP.copy(cam.position);const R=(cam.far||100
   if(F.s>F.len){droneStop(F.dr);S.form=null}}
  am.count=na;am.instanceMatrix.needsUpdate=true;if(am.instanceColor)am.instanceColor.needsUpdate=true;
  // paratroopers
- let np=0;for(const p of S.paras){if(!p.on)continue;p.t+=dt;p.y-=(p.t<0?26:p.t<1?26-20*p.t:6)*dt;p.x+=S.wind[0]*dt;p.z+=S.wind[1]*dt;p.sw+=dt*1.3;if(p.y<p.gy){p.on=false;continue}
+ let np=0;for(const p of S.paras){if(!p.on)continue;p.t+=dt;p.y-=(p.t<0?26:p.t<1?26-20*p.t:6)*dt;p.x+=S.wind[0]*dt;p.z+=S.wind[1]*dt;p.sw+=dt*1.3;if(p.y<p.gy||!offMap(p.x,p.z,150)){p.on=false;continue}
   setInst(S.para,np,p.x,p.y,p.z,p.yaw,0,Math.sin(p.sw)*0.12*cl(p.t,0,1),1.7,R,0xffffff,0.6);
   if(p.t<1.2){const o=cl((p.t+0.1)/1.2,0.08,1),d=S.dummy;d.scale.x*=o;d.scale.z*=o;d.updateMatrix();S.para.setMatrixAt(np,d.matrix)}np++} // the canopy streams, then fills
  S.para.count=np;S.para.instanceMatrix.needsUpdate=true;if(S.para.instanceColor)S.para.instanceColor.needsUpdate=true;
@@ -426,7 +430,7 @@ function helis(){const a=rnd(0,6.283),dx=Math.sin(a),dz=Math.cos(a),sd=Math.rand
 function crashStart(){const c=S.camP,H=S.H;let tx=0,tz=0,ok=false,hd=rnd(0,6.283);
  if(S.front2){const e=S.front2;const d=rnd(230,330),l=rnd(-60,60);tx=c.x+e[0]*d+e[1]*l;tz=c.z+e[1]*d-e[0]*l;ok=Math.abs(tx)<H*0.95&&Math.abs(tz)<H*0.95;hd=Math.atan2(e[0],e[1])+(Math.random()<0.5?1:-1)*Math.PI/2}
  for(let k=0;k<30&&!ok;k++){tx=rnd(-0.82,0.82)*H;tz=rnd(-0.82,0.82)*H;ok=clearSpot(tx,tz,170,170,0)}if(!ok)return false;
- let key,big=false,heli=false;if(S.vn){const r=Math.random();key=r<0.5?'ph':r<0.65?'sky':'huey';heli=key==='huey'}else{const r=Math.random();key=r<0.45?'ftr':r<0.7?'stk':'bmb';big=key==='bmb'}
+ let key,big=false,heli=false;if(S.vn){const r=Math.random();key=r<0.5?'ph':r<0.65?'sky':'huey';heli=key==='huey'}else{const r=Math.random();key=r<0.45||A.iwo&&r<0.7?'ftr':r<0.7?'stk':'bmb';big=key==='bmb'}
  const ty=A.H(tx,tz),L=heli?rnd(120,240):big?rnd(700,1000):rnd(550,900),h0=heli?rnd(150,220):big?rnd(380,480):rnd(300,420),D=heli?rnd(7,10):big?rnd(13,17):rnd(10,14);
  const col=S.vn?(heli?0x4a5136:0x5c6348):S.desert?(key==='bmb'?0x7a6e54:Math.random()<0.5?0x8a7a5a:0x6e6a52):key==='stk'?0x5e6250:key==='bmb'?0x4a4c3e:(Math.random()<0.5?0x55593f:0x676b63);
  S.crash={key,tx,tz,ty,hd,dx:Math.sin(hd),dz:Math.cos(hd),L,h0,D,t:0,R:!heli&&!big&&Math.random()<0.45?rnd(60,120):0,w:rnd(0.6,1.0)*(Math.random()<0.5?-1:1),roll:0,rr:heli?0:big?rnd(0.3,0.6):rnd(1.5,3.4)*(Math.random()<0.5?-1:1),

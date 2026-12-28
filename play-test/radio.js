@@ -81,12 +81,12 @@ const SHOUT={down:1,xhit:1,leaddown:1,hit:1,track:1,fire:1,low:1,warn:1,alone:1,
 const PRIO={down:3,leaddown:3,fire:2,track:2,hit:2,low:2,warn:2,xhit:2,contact:1,alone:1},GAP={hit:9,xhit:9,contact:9,kill:4,nice:12,warn:25,low:20,alone:60,track:8,fire:8};
 let q=[],cur=null,t=0,last={},bag={},seen=[],chatT=25,scanT=0,side='US',box=null,reply=null;
 const lk=()=>side==='US'&&A.era==='vn'&&A.allies==='AUS'&&L.AUS?'AUS':side==='US'&&A.era!=='vn'&&(A.allies==='UK'||A.allies==='SOV')?A.allies:side; // line set: 'UK' / 'SOV' for the British or Soviet side
-const pick=(k,a)=>{const key=lk()+k;let b=bag[key];if(!b||!b.length)b=bag[key]=a.map((_,i)=>i).sort(()=>Math.random()-0.5);return a[b.pop()]};
+const pick=(k,a)=>{if(A.pacLines)a=A.pacLines(side,k,a);const key=lk()+k;let b=bag[key];if(!b||!b.length)b=bag[key]=a.map((_,i)=>i).sort(()=>Math.random()-0.5);return a[b.pop()]};
 const mates=()=>A.tanks.filter(o=>o.team===side&&!o.isPlayer&&o.alive);
 const sign=o=>SIGN[lk()][o.slot||0]||SIGN[lk()][0];
 function push(o,kind,text,vo){if(q.length>4){q.sort((a,b)=>b.p-a.p);q.pop()}q.push({slot:o.slot||0,kind,text,vo,p:PRIO[kind]||0,at:t,shout:!!SHOUT[kind]});q.sort((a,b)=>b.p-a.p||a.at-b.at)}
 // kind, the tank it is about, and extras
-function event(kind,o,d){side=A.playerTeam||'US';if(A.era==='vn'&&side==='GER')return false;// NVA tanks: no radio chatter yet (no Vietnamese radio lines)
+function event(kind,o,d){side=A.playerTeam||'US';if((A.era==='vn'||A.axis==='JPN')&&side==='GER')return false;// NVA tanks: no radio chatter yet (no Vietnamese radio lines)
  const S=L[lk()],m=mates();if(GAP[kind]&&t-(last[kind]||-99)<GAP[kind])return false;
  let who=o;if(kind==='down'||kind==='xhit'||!o||o.isPlayer||!o.alive){const near=m.filter(x=>x!==o),p=(o||A.player).pos;if(!near.length)return false;who=near.sort((a,b)=>a.pos.distanceTo(p)-b.pos.distanceTo(p))[0]}
  last[kind]=t;let s=pick(kind,S[kind]).replace('{x}',o?sign(o):'');

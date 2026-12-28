@@ -21,13 +21,15 @@ const GUNS=A.GUNS={
  dp:{...mgun,name:'DP-27',mag:47,gap:0.11,reload:3.6,res:235,shape:'dp'},
  m60:{...mgun,name:'M60',mag:100,gap:0.109,reload:4.6,res:300,snd:'m60_loop',shape:'m60'},
  rpd:{...mgun,name:'RPD',mag:100,gap:0.092,reload:4.4,res:300,shape:'rpd'},
+ arisaka:{name:'Arisaka Type 99',mag:5,gap:1.05,bolt:1,reload:2.9,dmg:RIFLE,rise:1.4,kick:2.8,res:60,shape:'kar98'}, // Iwo Jima; the first-person models are the closest ones we have
+ type99:{...mgun,name:'Type 99 LMG',mag:30,gap:0.08,reload:3,cone:0.12,res:240,shape:'bren'},
  // Australian (allies:'AUS', anzac.js). Shapes reuse existing first-person models until real ones are made: PLACEHOLDER looks.
  slr:{name:'L1A1 SLR',mag:20,gap:0.16,reload:2.5,dmg:RIFLE,rise:1.1,kick:2.8,res:100,ping:0,shape:'garand'}, // semi-auto 7.62 mm; gap/res PLACEHOLDER
  f1:{name:'F1 SMG',mag:34,gap:0.1,auto:1,reload:2.2,dmg:[180,45,30],rise:0.4,cone:0.12,kick:1.1,res:170,trace:0,shape:'m16'}}; // 9 mm, ~600 rpm; dmg PLACEHOLDER
 for(const k in GUNS)GUNS[k]=Object.assign({},base,GUNS[k],{key:k});
 // what this side carries: kind is 'rifle' or 'mg'
 A.gunFor=function(team,kind,era,allies){const mg=kind==='mg';if(era==='vn'&&team==='US'&&allies==='AUS')return GUNS[mg?'m60':kind==='smg'?'f1':'slr']; // Australians: SLR, F1 for 'smg', the M60 as section gun
- if(era==='vn')return GUNS[team==='US'?(mg?'m60':'m16'):(mg?'rpd':'ak')];if(team==='GER')return GUNS[mg?'mg42':'kar98'];
+ if(era==='vn')return GUNS[team==='US'?(mg?'m60':'m16'):(mg?'rpd':'ak')];if(team==='GER')return A.axis==='JPN'?GUNS[mg?'type99':'arisaka']:GUNS[mg?'mg42':'kar98'];
  return GUNS[allies==='UK'?(mg?'bren':'enfield'):allies==='SOV'?(mg?'dp':'mosin'):(mg?'m1919':'garand')]};
 
 // ---------- firing ----------
@@ -55,7 +57,7 @@ S.shoot=function(){const G=this.gun,d=this.dir(new V3()),sp=this.gunSpread();thi
  const k=(this.crouched?0.68:1)*(1-0.22*ease(this.ads)),cap=(G.mg?3.4:4.5)*D2R;this.rcT=Math.min(cap,this.rcT+G.rise*D2R*k*A.rand(0.85,1.15));this.rcS=clamp(this.rcS+A.rand(-1,1)*G.rise*D2R*0.42*k,-1.2*D2R,1.2*D2R);
  this.kickV+=G.kick*(G.auto?0.8:1);this.punch+=G.rise*D2R*0.16;this.gHeat=Math.min(1,this.gHeat+(G.mg?0.1:G.auto?0.12:0.35));this.fl=0.035;if(G.bolt)this.gBolt=G.gap*0.8;A.shake=Math.max(A.shake||0,G.bolt?0.07:0.045);
  A.engageFoot&&A.engageFoot(this);if(A.onMuzzle)A.onMuzzle(mz,G.mg?16:13);if(this.gN%(G.auto?4:1)===0)A.fx('smoke',mz.x+d.x*0.4,mz.y,mz.z+d.z*0.4,d.x*2,0.5,d.z*2,0.5,0.06,0.5);
- if(window.SFX){if(G.snd)SFX.handMg(e,G.snd);else if(G.mg)SFX.mg(e,true,true);else{if(G.ping)this.man.clip=this.gMag===0?7:0;SFX.rifle(e,this.man)}if(!G.bolt)SFX.casing(e)}
+ if(window.SFX){if(G.snd)SFX.handMg(e,G.snd);else if(G.mg)SFX.mg(e,true,'foot');else{if(G.ping)this.man.clip=this.gMag===0?7:0;SFX.rifle(e,this.man)}if(!G.bolt)SFX.casing(e)}
  if(A.onPlayerFire)A.onPlayerFire()};
 // ---------- where a bullet meets a man ----------
 // q stands, kneels or lies; returns {t,z}: distance along the segment and 0 head, 1 body, 2 legs. Slightly generous, so what looks like a hit is one

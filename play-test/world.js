@@ -114,6 +114,7 @@ A.fxCap=260;
 A.initFX=function(scene){
  if(A.HEADLESS)return;const g=new T.BoxGeometry(1,1,1);
  for(const k in FXTYPES){const im=new T.InstancedMesh(g,A.mat(FXTYPES[k][0],FXTYPES[k][1]),A.fxCap);im.count=0;im.frustumCulled=false;scene.add(im);fxMesh[k]=im}};
+A.fxAsh=()=>{if(fxMesh.dust){fxMesh.dust.material=A.mat(0x57524c,FXTYPES.dust[1]);fxMesh.dirt.material=A.mat(0x35312d,FXTYPES.dirt[1])}}; // black volcanic sand
 A.fx=function(type,x,y,z,vx,vy,vz,life,size,grow,grav){if(FX.length>=A.fxCap)FX.shift();FX.push({type,x,y,z,vx,vy,vz,life,max:life,size,grow:grow||0,grav:grav||0})};
 A._lastFX=()=>FX[FX.length-1];A.fxCount=()=>FX.length;
 const _m=new T.Matrix4(),_q=new T.Quaternion(),_s=new T.Vector3(),_p=new T.Vector3(),_e=new T.Euler();
@@ -176,12 +177,12 @@ A.buildMap=function(key,scene){
  M.rivers.forEach(r=>r.pts=r.pts.map(W));M.flood=M.flood.map(P=>P.map(W));M.rails=M.rails.map(P=>P.map(W));M.roads=M.roads.map(P=>P.map(W));
  M.bumps=M.bumps.map(b=>[b[0]-HALF,b[1]-HALF,b[2],b[3]]);A.bridges=M.bridges.map(b=>[b[0]-HALF,b[1]-HALF,b[2]]);
  M.towns=M.towns.map(t=>[t[0]-HALF,t[1]-HALF,t[2]]);M.landmarks=M.landmarks.map(l=>[l[0]-HALF,l[1]-HALF,l[2]]);M.pois=M.pois.map(l=>[l[0]-HALF,l[1]-HALF,l[2]]);
- M.points=M.points.map(p=>({name:p[0],x:p[1]-HALF,z:p[2]-HALF}));A.winter=!!M.winter;A.biome=M.biome||(M.winter?'winter':'temperate');A.tropical=M.biome==='tropical';A.desert=M.biome==='desert';A.east=!!M.east;A.steppe=!!M.steppe;
+ M.points=M.points.map(p=>({name:p[0],x:p[1]-HALF,z:p[2]-HALF}));A.winter=!!M.winter;A.biome=M.biome||(M.winter?'winter':'temperate');A.tropical=M.biome==='tropical';A.desert=M.biome==='desert';A.east=!!M.east;A.steppe=!!M.steppe;A.iwo=M.biome==='volcanic';
  for(const k of['airstrips','trenches','clearings','grass','palms','plantations','orchards','ditches'])M[k]=M[k]||[];
  M.orchards=M.orchards.map(o=>[o[0]-HALF,o[1]-HALF,o[2],o[3],o[4]||0]);M.ditches=M.ditches.map(P=>P.map(W)); // Driel: orchard blocks [x,z,w,d,yaw], polder drainage ditches (shallow dips, not water)
  M.airstrips=M.airstrips.map(s=>[s[0]-HALF,s[1]-HALF,s[2]-HALF,s[3]-HALF,s[4]||24]);M.trenches=M.trenches.map(P=>P.map(W));M.clearings=M.clearings.map(c=>[c[0]-HALF,c[1]-HALF,c[2]]);
  M.grass=M.grass.map(c=>[c[0]-HALF,c[1]-HALF,c[2]]);M.palms=M.palms.map(c=>[c[0]-HALF,c[1]-HALF,c[2],c[3]||12]);M.plantations=M.plantations.map(c=>[c[0]-HALF,c[1]-HALF,c[2],c[3],c[4]||0]);if(M.rubber)M.rubber=M.rubber.map(c=>[c[0]-HALF,c[1]-HALF,c[2],c[3],c[4]||0]);/* rubber: [x,z,w,d,yaw] rubber plantation blocks (maps/longtan.js) */M.hq={US:W(M.hq_us),GER:W(M.hq_ger)};M.compounds=(M.compounds||[]).map(W);M.woods=(M.woods||[]).map(w=>[w[0]-HALF,w[1]-HALF,w[2]]);
- if(A.desert||A.east)desertFields(M,W); // Eastern Front maps borrow the wadi (balka gully), anti-tank ditch and wreck lists
+ if(A.iwo)A.iwoBegin(M);if(A.desert||A.east)desertFields(M,W); // Eastern Front maps borrow the wadi (balka gully), anti-tank ditch and wreck lists
  A.towerDown=[];A.solids=[];grid=new Map();tiles=new Map();A.trees=[];A.bushes=[];A.craters=[];A.fires=[];A.fireStats={lit:0,burnt:0};
  PADDY=A.tropical?paddyCells(M):null;
  HG=new Float32Array(GN*GN);WG=new Uint8Array(GN*GN);MG=new Uint8Array(GN*GN);IG=M.rivers.some(r=>r.frozen)?new Uint8Array(GN*GN):null;
@@ -192,10 +193,12 @@ A.buildMap=function(key,scene){
   else for(const P of M.flood)if(inPoly(x,z,P)){MG[j*GN+i]=1;h-=0.4}
   for(const P of M.ditches){const d=polyDist(x,z,P);if(d<3)h-=0.7*(1-d/3)}
   if(A.desert||A.east)h=desertH(x,z,h,M);
+  if(A.iwo){h=A.iwoH(x,z);wet=A.iwoWet(x,z,h)?1:0}
   HG[j*GN+i]=h;WG[j*GN+i]=wet}
  // bridges: keep a dry deck height over water
  for(const b of A.bridges){for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const x=-HALF+i*GS,z=-HALF+j*GS;const d=Math.hypot(x-b[0],z-b[1]);if(d<13){HG[j*GN+i]=Math.max(HG[j*GN+i],baseH(x,z,M)-0.3);WG[j*GN+i]=0}}}
  if(!A.HEADLESS)buildTerrainMesh(scene,M);
+ if(A.iwo){A.iwoBuild(scene,M);buildVegetation(scene,M);A.buildTiles();if(!A.HEADLESS)A.iwoRibbons(scene,M);return M}
  buildTowns(scene,M);buildCompounds(scene,M);buildVegetation(scene,M);buildProps(scene,M);buildPoles(scene,M);A.buildTiles();
  if(!A.HEADLESS)buildRibbons(scene,M);
  return M};
@@ -240,7 +243,8 @@ function buildTerrainMesh(scene,M){
  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);const h=A.H(x,z);pos.setY(i,h);
   const fx=Math.floor((x+HALF)/68),fz=Math.floor((z+HALF)/58);const r=((fx*73856093)^(fz*19349663))>>>0;const v=(r%7)/7;
   const nz=Math.sin(x*0.21+z*0.13)*Math.sin(z*0.17-x*0.07)*0.5+Math.sin(x*0.051-z*0.043)*0.5; // cheap tonal noise
-  if(A.desert)desertCol(c,x,z,M);
+  if(A.iwo)A.iwoCol(c,x,z,M);
+  else if(A.desert)desertCol(c,x,z,M);
   else if(A.tropical)tropCol(c,x,z,M);
   else if(A.winter){snowCol(c,x,z,r,v,fx,fz,M)}
   else if(A.isWater(x,z))c.setRGB(0.27,0.30,0.25);
@@ -265,7 +269,7 @@ function buildTerrainMesh(scene,M){
   for(let j=0;j<GN-1;j++)for(let i=0;i<GN-1;i++)if(inF(i,j)||inF(i+1,j)||inF(i,j+1)||inF(i+1,j+1)){const a=vert(i,j),b=vert(i+1,j),c=vert(i,j+1),d=vert(i+1,j+1);ix.push(a,c,b,c,d,b)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);scene.add(new T.Mesh(g,A.mat(0x56604a,{basic:1,op:0.55})))}
  // land beyond the map: a frame around it, never under it. One big plane at -3 m used to cover every valley deeper than that, and tanks drove below it
- {const K=62,ring=[],v=[],ix=[];for(let s=0;s<4;s++)for(let k=0;k<K;k++){const t=-HALF+k*A.SIZE/K;ring.push(s===0?[t,-HALF]:s===1?[HALF,t]:s===2?[-t,HALF]:[-HALF,-t])}
+ if(A.iwo)A.iwoRing(scene);else{const K=62,ring=[],v=[],ix=[];for(let s=0;s<4;s++)for(let k=0;k<K;k++){const t=-HALF+k*A.SIZE/K;ring.push(s===0?[t,-HALF]:s===1?[HALF,t]:s===2?[-t,HALF]:[-HALF,-t])}
   let low=-3;for(const p of ring)low=Math.min(low,A.H(p[0],p[1])-0.2);const n=ring.length;
   for(const p of ring)v.push(p[0],A.H(p[0],p[1]),p[1]);for(const p of ring)v.push(p[0]*1.13,low,p[1]*1.13);for(const p of ring)v.push(p[0]*4.9,low,p[1]*4.9);
   for(let r=0;r<2;r++)for(let k=0;k<n;k++){const a=r*n+k,b=r*n+(k+1)%n,c=a+n,d=b+n;ix.push(a,b,c,b,d,c)}
@@ -809,7 +813,7 @@ function tropGeos(){ // per-type vertex-coloured geometry (trunk merged in), so 
  const g3=new A.GB();g3.add(new T.CylinderGeometry(0.15,0.22,7.2,4,1,true),0x77705e,0,3.6,0);g3.box(0.3,0.5,0.06,0xcbc3a2,0,1.3,0.2);g3.add(ico1,0x34542a,0,8.1,0,0,0.5,0,2.3,1.5,2.3);g3.add(oct1,0x2c4a24,0.8,7.0,-0.5,0,0.2,0,1.6,1.1,1.6); // rubber tree: slim grey trunk, tapping scar, small high crown (M.rubber)
  return {tree:[g0,g1,g2,g3].map(b=>b.mesh().geometry),bush:gb.mesh().geometry}}
 function buildVegetation(scene,M){
- const T0=[],B0=[];if(A.tropical)return buildVegFrom(scene,M,T0,B0,tropVeg(M,T0,B0));if(A.desert){desertVeg(M,T0,B0);return buildVegFrom(scene,M,T0,B0)}
+ const T0=[],B0=[];if(A.iwo){A.iwoVeg(M,T0,B0);return buildVegFrom(scene,M,T0,B0)}if(A.tropical)return buildVegFrom(scene,M,T0,B0,tropVeg(M,T0,B0));if(A.desert){desertVeg(M,T0,B0);return buildVegFrom(scene,M,T0,B0)}
  const wi=A.winter,dens=wi?1.7:1.4; // Ardennes pine plantations are dense
  for(const w of M.woods){for(let i=0;i<w[2]*dens;i++){const a=A.sr()*6.283,r=Math.sqrt(A.sr())*w[2];const x=w[0]+Math.cos(a)*r,z=w[1]+Math.sin(a)*r;if(okVeg(x,z,M))T0.push([x,z,A.rand(0.8,1.25)])}}
  // hedgerows on field edges, with trees in them (bocage feel: thick, near-continuous rows you can push through, with a gateway gap)
@@ -1227,6 +1231,7 @@ A.updateSolids=function(dt){for(let i=A.towerDown.length-1;i>=0;i--)if(updateTow
 // Eight fixed arrangements per map, the same eight as in the Unreal version. A.rand sets house sizes and spacing, so it runs from one of these seeds
 // while a map is built; adding or removing an A.rand call in the map building changes every arrangement. A new match never gets the one that map had last;
 // a resumed match gets its own back (A.resumeLay, resume.js). The shooting range always uses the first.
+A._w={free,tchunk,ribbon,stripInto,mergedStrips,visMesh}; // for iwo.js
 A.LAYOUTS=[2654435761,29,22,53,55,36,32,49];
 {const build=A.buildMap,KEY='ahlay';A.buildMap=function(key,scene){const keep=A.rand,N=A.LAYOUTS.length;let last={},i=A.resumeLay;A.resumeLay=null;
  try{last=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}

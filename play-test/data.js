@@ -154,17 +154,38 @@ window.VEH={
   mv:533,cal:76,take:{he:50,rocket:[35,50,50],hmg:[0,0.5,0.8]},dmgK:0.5, // real: L5A1 HESH ~533 m/s; dmgK: same punch as the PT-76, slower shell
   dim:{L:4.86,W:2.69,H:2.05,tw:0.38},tur:{w:1.75,l:1.85,h:0.62,z:-0.35},gunL:1.9,col:0x4d5134,trav:20,sight:'M105',fireK:0.35}
 };
+// Iwo Jima (maps with axis:'JPN'). None of these are on the Armor Hub: every number is our own choice (see build/iwo-jima/NOTES.md),
+// set so that a match is fair; the sizes, guns, crews and shell speeds are real. pac: only offered on axis:'JPN' maps.
+Object.assign(window.VEH,{
+ m4a3:{era:'ww2',pac:1,name:'M4A3 Sherman',team:'US',cls:'Medium',gun:'75mm M3',wp:{shells:6,name:'M64 WP'},speed:29,reload:6,ap:690,apShells:45,heShells:45,hp:{hull:860,turret:750,engine:500,track:670},
+  res:[16,8,8,8],pen:['MH','LMH','LMH','RLMH'],mv:619,cal:75,
+  dim:{L:5.9,W:2.62,H:1.85,tw:0.5},tur:{w:1.75,l:2.0,h:0.85,z:0.35,cast:1},gunL:2.7,col:0x59603a,trav:14,elev:[-10,25,5],sight:'M70'},
+ m4fl:{era:'ww2',pac:1,name:'M4A3 Flame Sherman',team:'US',cls:'Medium',gun:'CB-H1 flamethrower',flame:1,range:88,speed:29,reload:5,ap:26,mag:24,rof:9,apShells:0,heShells:288,hp:{hull:860,turret:750,engine:500,track:670},
+  res:[16,8,8,8],pen:['MH','LMH','LMH','RLMH'],mv:62,cal:75,
+  dim:{L:5.9,W:2.62,H:1.85,tw:0.5},tur:{w:1.75,l:2.0,h:0.85,z:0.35,cast:1},gunL:1.9,col:0x59603a,trav:14,elev:[-10,25,5],sight:'M70'},
+ shinhoto:{era:'ww2',nat:'JPN',name:'Shinhoto Chi-Ha',team:'GER',cls:'Medium',gun:'47mm Type 1',speed:30,reload:5,ap:560,apShells:52,heShells:52,hp:{hull:800,turret:700,engine:460,track:640},
+  res:[16,8,8,8],pen:['MH','LMH','LMH','RLMH'],mv:810,cal:47,
+  dim:{L:5.5,W:2.33,H:1.75,tw:0.33},tur:{w:1.6,l:2.3,h:0.62,z:0.1},gunL:2.1,col:0x77704a,trav:16,elev:[-15,20,5],sight:'JPN'},
+ chiha:{era:'ww2',nat:'JPN',name:'Type 97 Chi-Ha',team:'GER',cls:'Medium',gun:'57mm Type 97',speed:30,reload:5.5,ap:590,apShells:40,heShells:80,hp:{hull:800,turret:660,engine:460,track:640},
+  res:[16,8,8,8],pen:['MH','LMH','LMH','RLMH'],mv:420,cal:57,
+  dim:{L:5.5,W:2.33,H:1.75,tw:0.33},tur:{w:1.45,l:1.6,h:0.6,z:0.25,x:-0.14},gunL:1.05,col:0x77704a,trav:16,elev:[-9,21,5],sight:'JPN'},
+ hago:{era:'ww2',nat:'JPN',name:'Type 95 Ha-Go',team:'GER',cls:'Light',gun:'37mm Type 98',speed:36,reload:3.5,crew:3,ap:380,apShells:60,heShells:60,hp:{hull:560,turret:490,engine:260,track:440},
+  res:[8,8,8,8],pen:['LMH','LMH','LMH','RLMH'],mv:675,cal:37,
+  dim:{L:4.38,W:2.07,H:1.6,tw:0.25},tur:{w:1.2,l:1.3,h:0.58,z:0.2,x:0.16},gunL:1.35,col:0x77704a,trav:18,elev:[-15,20,6],sight:'JPN'}
+});
+// does this tank belong on a map whose enemy side is axis ('JPN' or null)?
+window.vehFits=(k,axis)=>{const v=window.VEH[k];return !!v&&(axis==='JPN'?v.nat==='JPN'||!!v.pac:v.nat!=='JPN'&&!v.pac)};
 // Rosters by era. UI lists (player picks) and bot pools (weighted: repeats = more likely). Team ids stay 'US'/'GER';
 // in 'vn' 'GER' is the NVA side. Vietnam is mediums only, so no heavy is ever offered there.
 window.ROSTERS_BY_ERA={
- ww2:{US:['m4','j75','j76','m5','grey','m105'],GER:['pz4','panther','tiger','luchs','puma','brumm','pz3n'],UK:['cromwell','crusader','firefly','churchill7','churchill3','honey','tetrarch','daimler','bishop','avre'],SOV:['t34','is1','t70','ba10','kv2']}, // UK / SOV: the Allied ('US' team) list on maps with allies:'UK' / 'SOV'
+ ww2:{US:['m4','j75','j76','m5','grey','m105'],GER:['pz4','panther','tiger','luchs','puma','brumm','pz3n'],UK:['cromwell','crusader','firefly','churchill7','churchill3','honey','tetrarch','daimler','bishop','avre'],SOV:['t34','is1','t70','ba10','kv2'],PAC:['m4a3','m4fl'],JPN:['shinhoto','chiha','hago']}, // PAC / JPN: both sides on maps with axis:'JPN' // UK / SOV: the Allied ('US' team) list on maps with allies:'UK' / 'SOV'
  vn:{US:['m48'],GER:['t54','pt76'],AUS:['centurion','fsv']}}; // AUS: the Allied list on maps with allies:'AUS'
 window.BOT_ROSTERS_BY_ERA={
- ww2:{US:['m4','m4','m4','j76','j75','m5','grey','m105'],GER:['pz4','pz4','pz4','panther','tiger','luchs','puma','brumm','pz3n'],UK:['cromwell','cromwell','cromwell','crusader','crusader','firefly','churchill7','churchill3','honey','tetrarch','daimler','bishop','avre'],SOV:['t34','t34','t34','t70','t70','is1','ba10','kv2']},
+ ww2:{US:['m4','m4','m4','j76','j75','m5','grey','m105'],GER:['pz4','pz4','pz4','panther','tiger','luchs','puma','brumm','pz3n'],UK:['cromwell','cromwell','cromwell','crusader','crusader','firefly','churchill7','churchill3','honey','tetrarch','daimler','bishop','avre'],SOV:['t34','t34','t34','t70','t70','is1','ba10','kv2'],PAC:['m4a3','m4a3','m4a3','m4a3','m4fl'],JPN:['shinhoto','shinhoto','shinhoto','chiha','chiha','hago']},
  vn:{US:['m48'],GER:['t54','t54','t54','t54','t54','pt76'],AUS:['centurion','centurion','centurion','centurion','centurion','fsv']}}; // APCs are not in the pools: A.apcStep keeps 1-2 a side
 window.APC_BY_ERA={vn:{US:['m113','acav'],GER:['btr50','btr60']}};
-window.ERA_DEFAULT={ww2:{US:'m4',GER:'pz4',UK:'cromwell',SOV:'t34'},vn:{US:'m48',GER:'t54',AUS:'centurion'}}; // free fallback tank per side
-window.ERA_SIDES={ww2:{US:'United States',GER:'Germany',UK:'Britain',SOV:'Soviet Union'},vn:{US:'United States',GER:'North Vietnam (NVA)',AUS:'Australia'}};
+window.ERA_DEFAULT={ww2:{US:'m4',GER:'pz4',UK:'cromwell',SOV:'t34',PAC:'m4a3',JPN:'shinhoto'},vn:{US:'m48',GER:'t54',AUS:'centurion'}}; // free fallback tank per side
+window.ERA_SIDES={ww2:{US:'United States',GER:'Germany',UK:'Britain',SOV:'Soviet Union',JPN:'Japan'},vn:{US:'United States',GER:'North Vietnam (NVA)',AUS:'Australia'}};
 // SPA mil tables (HUB Calcs & Sights > SPA calculator, flat ground, no pitch).
 // US/Soviet 200-600 m: 200=100, 400=233, 600=366. Germany 200-500 m: 200=100, 500=366. Linear between.
 window.SPA_TABLE={US:{min:200,max:600,m0:100,k:0.665},GER:{min:200,max:500,m0:100,k:0.8867},

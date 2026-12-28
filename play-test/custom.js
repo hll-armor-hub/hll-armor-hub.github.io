@@ -20,13 +20,20 @@ function rng(s){s=(s>>>0)||1;return()=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;
 const P={od:C(0x565c37),odDark:C(0x4a4f30),black:C(0x232320),white:C(0xd8d7cc),whiteW:C(0xc9c8bc),
  dg:C(0xb09a60),gr:C(0x4c5634),br:C(0x5f3d29),ger_gray:C(0x4d5052),
  scc15:C(0x4f5236),scc2:C(0x5a4b36),dak:C(0xc0a66b),dakG:C(0x7a7d63),stone:C(0xbfae80),silver:C(0x9c9d90),slate:C(0x55605f),
- bo4:C(0x4a5233),bo4d:C(0x3f4630),k6:C(0x5e4a33)}; // Soviet 4BO protective green (1943 shade), a darker 4BO, 6K brown
+ bo4:C(0x4a5233),bo4d:C(0x3f4630),k6:C(0x5e4a33),
+ odF:C(0x6c6f49),pink:C(0xbd9f80),dkol:C(0x454a34),blk:C(0x2a2b27),dak42:C(0xa38a58),dakGr:C(0x77725f),k7:C(0x9a8a5e),
+ vnod:C(0x4a4e30),vnodF:C(0x676a48),usmc:C(0x3c4a34),usmcF:C(0x586350),lat:C(0x7f4a2e),latD:C(0x9a6a48),nva:C(0x56603c),nvaF:C(0x737a52),nvaD:C(0x414b2e),clay:C(0x7a6748),
+ aus:C(0x4d5134),ausF:C(0x696b4b),iwoS:C(0xa08f68),iwoB:C(0x6a4130),jk:C(0x8a7c4e),jg:C(0x47542f),jb:C(0x5a3a26),jyl:C(0xb59a45)}; // Soviet 4BO protective green (1943 shade), a darker 4BO, 6K brown
 // ---------------- schemes ----------------
 // fn(p,n,ctx) -> rgb paint colour at tank-local point p (with normal n). ctx: {cov,wear,seed,rnd,face}
 function tri(p,ctx,soft,sc){const s=ctx.seed,k=sc||0.62,c=ctx.cov;
  const g=fbm(p[0]*k+11,p[1]*k*1.25,p[2]*k,s),b=fbm(p[0]*k-7,p[1]*k*1.25+3,p[2]*k+19,s+101);
  const tg=0.6-c*0.14,tb=0.6-c*0.14,w=soft?0.04:0.006;
  return{g:sst(tg-w,tg+w,g),b:sst(tb-w,tb+w,b)}}
+// two paints in soft or hard patches; mud or dust thrown up from the tracks over a base coat
+const patch=(a,b,k,off,t0,w)=>(p,n,x)=>{const f=fbm(p[0]*k+off,p[1]*k*1.5,p[2]*k,x.seed+off),t=t0-x.cov*0.16;return mix3(a,b,sst(t-w,t+w,f))};
+const mudOn=(base,m1,m2)=>(p,n,x)=>{const m=fbm(p[0]*0.6+3,p[1]*1.8,p[2]*0.6,x.seed),h=sst(1.9,0.3,p[1]);return mix3(base,m>0.6?m2:m1,cl((h*1.1+(m-0.4)*2.2*x.cov)*(0.55+x.cov*0.5),0,0.9))};
+const hasty=(base)=>(p,n,x)=>{const f=fbm(p[0]*0.7+9,p[1]*0.9,p[2]*0.7,x.seed),up=n[1]>0.5,t=up?0.5-x.cov*0.3:0.66-x.cov*0.2;return mix3(base,up?P.white:P.whiteW,sst(t-0.03,t+0.03,f))};
 const SCH={
  od:{name:'Olive Drab',sub:'Factory OD No.9',team:'US',sw:[P.od,P.od,P.odDark],flat:1,fn:(p,n,x)=>P.od},
  odmud:{name:'OD, mud wash',sub:'Field-applied mud and dust',team:'US',sw:[P.od,EARTH,DUST],fn:(p,n,x)=>{
@@ -38,6 +45,27 @@ const SCH={
  ussnow:{name:'Hasty snow',sub:'Patchy white over OD',team:'US',sw:[P.od,P.white,P.od],winter:1,fn:(p,n,x)=>{
   const f=fbm(p[0]*0.7+9,p[1]*0.9,p[2]*0.7,x.seed),up=n[1];const t=up>0.5?0.5-x.cov*0.3:0.66-x.cov*0.2;
   return mix3(P.od,up>0.5?P.white:P.whiteW,sst(t-0.03,t+0.03,f))}},
+ odfade:{name:'OD, sun-faded',sub:'Weathered olive drab',team:'US',sw:[P.odF,P.odF,P.od],flat:1,fn:()=>P.odF},
+ oddark:{name:'OD, fresh and dark',sub:'New paint, slightly darker batch',team:'US',sw:[P.odDark,P.odDark,P.od],flat:1,fn:()=>P.odDark},
+ usiwo:{name:'Marines, Iwo Jima',sub:'Sand and red-brown over OD',team:'US',sw:[P.od,P.iwoS,P.iwoB],fn:(p,n,x)=>{const t=tri(p,x,0,0.55);return mix3(mix3(P.od,P.iwoS,t.b),P.iwoB,t.g)}},
+ // ---- Vietnam: US Army and Marines ----
+ vnod:{name:'Olive drab',sub:'US Army, Vietnam',team:'VUS',sw:[P.vnod,P.vnod,P.vnod],flat:1,fn:()=>P.vnod},
+ vnfade:{name:'Olive drab, sun-bleached',sub:'A year in the sun',team:'VUS',sw:[P.vnodF,P.vnodF,P.vnod],flat:1,fn:()=>P.vnodF},
+ vnred:{name:'Olive drab, red earth',sub:'Highlands mud and dust',team:'VUS',sw:[P.vnod,P.lat,P.latD],fn:mudOn(P.vnod,P.lat,P.latD)},
+ usmc:{name:'Marine green',sub:'US Marine Corps, Vietnam',team:'VUS',sw:[P.usmc,P.usmc,P.usmc],flat:1,fn:()=>P.usmc},
+ usmcfade:{name:'Marine green, faded',sub:'Bleached and dusty',team:'VUS',sw:[P.usmcF,P.usmcF,P.usmc],flat:1,fn:()=>P.usmcF},
+ // ---- Vietnam: North Vietnam, Australia ----
+ nva:{name:'Protective green',sub:'As delivered from the Soviet Union',team:'NVA',sw:[P.nva,P.nva,P.nva],flat:1,fn:()=>P.nva},
+ nvafade:{name:'Protective green, faded',sub:'Sun-bleached',team:'NVA',sw:[P.nvaF,P.nvaF,P.nva],flat:1,fn:()=>P.nvaF},
+ nvadark:{name:'Dark green',sub:'Local repaint',team:'NVA',sw:[P.nvaD,P.nvaD,P.nva],flat:1,fn:()=>P.nvaD},
+ nvamud:{name:'Green, smeared with clay',sub:'Field camouflage with mud',team:'NVA',sw:[P.nva,P.clay,P.nva],fn:patch(P.nva,P.clay,0.6,17,0.62,0.06)},
+ ausod:{name:'Olive drab',sub:'Australian Army',team:'AUS',sw:[P.aus,P.aus,P.aus],flat:1,fn:()=>P.aus},
+ ausfade:{name:'Olive drab, sun-faded',sub:'Weathered',team:'AUS',sw:[P.ausF,P.ausF,P.aus],flat:1,fn:()=>P.ausF},
+ ausred:{name:'Olive drab, red mud',sub:'Phuoc Tuy mud and dust',team:'AUS',sw:[P.aus,P.lat,P.latD],fn:mudOn(P.aus,P.lat,P.latD)},
+ // ---- Japan (Iwo Jima) ----
+ jpn3:{name:'Three-tone',sub:'Khaki, green, brown',team:'JPN',sw:[P.jk,P.jg,P.jb],fn:(p,n,x)=>{const t=tri(p,x,0,0.6);return mix3(mix3(P.jk,P.jb,t.b),P.jg,t.g)}},
+
+  jpn2:{name:'Khaki and green',sub:'Two-tone',team:'JPN',sw:[P.jk,P.jg,P.jk],fn:patch(P.jk,P.jg,0.55,23,0.56,0.02)},
  dg:{name:'Dunkelgelb',sub:'Factory dark yellow',team:'GER',sw:[P.dg,P.dg,P.dg],flat:1,fn:(p,n,x)=>P.dg},
  tri_soft:{name:'Three-tone, sprayed',sub:'Dunkelgelb, olivgrün, rotbraun',team:'GER',sw:[P.dg,P.gr,P.br],fn:(p,n,x)=>{
   const t=tri(p,x,1);return mix3(mix3(P.dg,P.br,t.b),P.gr,t.g)}},
@@ -48,6 +76,11 @@ const SCH={
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const X=gx+a,Y=gy+b,Z=gz+c;const qx=(X+hsh(X,Y,Z,x.seed))*cs,qy=(Y+hsh(X,Y,Z,x.seed+1))*cs,qz=(Z+hsh(X,Y,Z,x.seed+2))*cs;
    const d=Math.hypot(p[0]-qx,p[1]-qy,p[2]-qz);if(d<best){best=d;col=hsh(X,Y,Z,x.seed+3)}}
   const r=cs*0.44;return mix3(P.dg,col<0.5?P.gr:P.br,sst(r+0.03,r-0.03,best))}},
+ dggr:{name:'Dunkelgelb, green',sub:'Sprayed olivgrün',team:'GER',sw:[P.dg,P.gr,P.dg],fn:patch(P.dg,P.gr,0.62,31,0.6,0.05)},
+ dgbr:{name:'Dunkelgelb, brown',sub:'Sprayed rotbraun',team:'GER',sw:[P.dg,P.br,P.dg],fn:patch(P.dg,P.br,0.62,37,0.6,0.05)},
+ gergrey:{name:'Panzer grey',sub:'Dark grey, until early 1943',team:'GER',sw:[P.ger_gray,P.ger_gray,P.ger_gray],flat:1,fn:()=>P.ger_gray},
+ gerwing:{name:'Whitewash over grey',sub:'Winter 1942-43, worn',team:'GER',sw:[P.white,P.white,P.ger_gray],winter:1,fn:(p,n,x)=>wash(p,n,x,P.ger_gray)},
+ gerpatch:{name:'Hasty snow over grey',sub:'Patchy white, winter 1942-43',team:'GER',sw:[P.ger_gray,P.white,P.ger_gray],winter:1,fn:hasty(P.ger_gray)},
  gerwin:{name:'Winter whitewash',sub:'Over dunkelgelb, worn',team:'GER',sw:[P.white,P.white,P.dg],winter:1,fn:(p,n,x)=>wash(p,n,x,P.dg)},
  gerwin3:{name:'Whitewash over camo',sub:'Worn white over three-tone',team:'GER',sw:[P.white,P.gr,P.br],winter:1,fn:(p,n,x)=>{
   const t=tri(p,x,1);return wash(p,n,x,mix3(mix3(P.dg,P.br,t.b),P.gr,t.g))}},
@@ -55,7 +88,17 @@ const SCH={
  dak:{name:'Afrika sand',sub:'Sand-yellow (Gelbbraun)',team:'GER',sw:[P.dak,P.dak,P.dak],flat:1,desert:1,fn:(p,n,x)=>P.dak},
  dak2:{name:'Afrika sand, mottled',sub:'Sand with grey-green spots',team:'GER',sw:[P.dak,P.dakG,P.dak],desert:1,fn:(p,n,x)=>{
   const f=fbm(p[0]*0.9+3,p[1]*1.1,p[2]*0.9,x.seed+3),t=0.66-x.cov*0.16;return mix3(P.dak,P.dakG,sst(t-0.03,t+0.03,f))}},
+ dakgrey:{name:'Sand over grey',sub:'1941, sand wash on panzer grey',team:'GER',sw:[P.ger_gray,P.dak,P.dak],desert:1,fn:patch(P.ger_gray,P.dak,0.7,43,0.42,0.08)},
+ dak42:{name:'Afrika brown',sub:'1942 brown (RAL 8020)',team:'GER',sw:[P.dak42,P.dak42,P.dak42],flat:1,desert:1,fn:()=>P.dak42},
+ dak42b:{name:'Afrika brown and grey',sub:'1942 brown with grey (RAL 7027)',team:'GER',sw:[P.dak42,P.dakGr,P.dak42],desert:1,fn:patch(P.dak42,P.dakGr,0.6,47,0.6,0.05)},
  // ---- British ----
+ scc2:{name:'SCC 2 brown',sub:'British 1941 to 1944, older paint',team:'UK',sw:[P.scc2,P.scc2,P.scc2],flat:1,fn:()=>P.scc2},
+ scc2b:{name:'SCC 2 brown, black',sub:'With black disruptive',team:'UK',sw:[P.scc2,P.blk,P.scc2],fn:patch(P.scc2,P.blk,0.5,53,0.62,0.015)},
+ ukmud:{name:'SCC 15, mud wash',sub:'Field-applied mud and dust',team:'UK',sw:[P.scc15,EARTH,DUST],fn:mudOn(P.scc15,EARTH,DUST)},
+ ukslate:{name:'Light stone and slate',sub:'Two-colour, 1941',team:'UK',sw:[P.stone,P.slate,P.stone],desert:1,fn:patch(P.stone,P.slate,0.45,59,0.6,0.012)},
+ ukpink:{name:'Desert pink',sub:'Late 1942',team:'UK',sw:[P.pink,P.pink,P.pink],flat:1,desert:1,fn:()=>P.pink},
+ ukpinkg:{name:'Desert pink, dark olive',sub:'Disruptive, October 1942',team:'UK',sw:[P.pink,P.dkol,P.pink],desert:1,fn:patch(P.pink,P.dkol,0.42,61,0.6,0.012)},
+ ukgreen:{name:'Light stone, dark green',sub:'Disruptive, 1942',team:'UK',sw:[P.stone,P.dkol,P.stone],desert:1,fn:patch(P.stone,P.dkol,0.42,67,0.6,0.012)},
  scc15:{name:'SCC 15 olive drab',sub:'British 1944 standard',team:'UK',sw:[P.scc15,P.scc15,P.scc15],flat:1,fn:(p,n,x)=>P.scc15},
  scc15b:{name:'SCC 15, brown disruptive',sub:'SCC 15 with SCC 1A brown',team:'UK',sw:[P.scc15,P.scc2,P.scc15],fn:(p,n,x)=>{
   const f=fbm(p[0]*0.55+1,p[1]*1.2,p[2]*0.55,x.seed+21),t=0.64-x.cov*0.14;return mix3(P.scc15,P.scc2,sst(t-0.015,t+0.015,f))}},
@@ -68,6 +111,9 @@ const SCH={
  sov4bo:{name:'4BO green',sub:'Soviet factory protective green',team:'SOV',sw:[P.bo4,P.bo4,P.bo4d],flat:1,fn:(p,n,x)=>P.bo4},
  sov43:{name:'4BO with 6K brown',sub:'Summer 1943 disruptive',team:'SOV',sw:[P.bo4,P.k6,P.bo4],fn:(p,n,x)=>{
   const f=fbm(p[0]*0.6+5,p[1]*1.1,p[2]*0.6,x.seed+41),t=0.63-x.cov*0.14;return mix3(P.bo4,P.k6,sst(t-0.02,t+0.02,f))}},
+ sov43s:{name:'4BO with brown and sand',sub:'Three-colour, 1943',team:'SOV',sw:[P.bo4,P.k6,P.k7],fn:(p,n,x)=>{const t=tri(p,x,0,0.5);return mix3(mix3(P.bo4,P.k7,t.b),P.k6,t.g)}},
+ sovmud:{name:'4BO, mud wash',sub:'Field-applied mud and dust',team:'SOV',sw:[P.bo4,EARTH,DUST],fn:mudOn(P.bo4,EARTH,DUST)},
+ sovpatch:{name:'Hasty snow',sub:'Patchy white over 4BO',team:'SOV',sw:[P.bo4,P.white,P.bo4],winter:1,fn:hasty(P.bo4)},
  sovwin:{name:'Winter whitewash',sub:'Lime wash over 4BO, worn',team:'SOV',sw:[P.white,P.white,P.bo4],winter:1,fn:(p,n,x)=>wash(p,n,x,P.bo4)},
 };
 // worn whitewash: brushed lime with streaks; base shows through at worn spots, edges and low on the hull
@@ -82,19 +128,22 @@ function load(){if(store)return store;store={};const l=ls();if(l){try{store=JSON
 function persist(){const l=ls();if(!l)return;try{l.setItem(KEY,JSON.stringify(store))}catch(e){}}
 const DECOS=[['net','Camo netting'],['foliage','Foliage branches'],['sandbags','Sandbags on glacis'],['logs','Logs on the sides'],['links','Spare track links'],['cans','Jerry cans'],['stow','Crates and bedrolls'],['tarp','Tarp on rear deck']];
 const VEHS=()=>window.VEH||{};
-function team(k){const v=VEHS()[k];return v&&v.team==='GER'?'GER':v&&v.nat==='UK'?'UK':v&&v.nat==='SOV'?'SOV':'US'} // paint side: GER, UK / SOV (British / Soviet, team id 'US') or US
+function team(k){const v=VEHS()[k]||{},n=v.nat;return n==='JPN'||n==='UK'||n==='SOV'||n==='AUS'?n:v.era==='vn'?(v.team==='GER'?'NVA':'VUS'):v.team==='GER'?'GER':'US'} // paint side: US, UK, SOV, GER, JPN; Vietnam: VUS (United States), AUS, NVA
+A.custom.side=team;
+const SIDENAME={US:'US',UK:'UK',SOV:'SOV',GER:'GER',JPN:'JPN',VUS:'US Vietnam',AUS:'Australia',NVA:'NVA'};
 // desert maps (biome:'desert'): world.js sets AH.desert; the map's biome is the fallback
 function winter(){const M=window.MAPS,k=A.mapKey;return !!(A.winter||(A.M&&A.M.winter)||(M&&k&&M[k]&&M[k].winter))} // winter maps (Kharkov): Soviet tanks default to whitewash
 function desert(){return !!(A.desert||(A.M&&A.M.biome==='desert'))}
 const CAUNTER={honey:1,tetrarch:1,crusader:1}; // early desert tanks default to Caunter, the rest to light stone
-function autoScheme(k){const t=team(k),d=desert();return t==='GER'?(d?'dak':'dg'):t==='UK'?(d?(CAUNTER[k]?'caunter':'ukstone'):'scc15'):t==='SOV'?(winter()?'sovwin':'sov4bo'):(d?'odmud':'od')}
+function autoScheme(k){const t=team(k),d=desert();if(A.camoDefault){const s=A.camoDefault(k,t);if(SCH[s]&&SCH[s].team===t)return s} // camos.js: the map's own paint
+ return t==='GER'?(d?'dak':'dg'):t==='UK'?(d?(CAUNTER[k]?'caunter':'ukstone'):'scc15'):t==='SOV'?(winter()?'sovwin':'sov4bo'):(d?'odmud':'od')}
 // auto:1 = the player never picked a scheme, so it follows the map (desert or not); cs: the Firefly's countershaded barrel
-function defaults(k){const t=team(k),g=t==='GER';const v=VEHS()[k]||{};return{scheme:autoScheme(k),auto:1,cs:v.cshade?1:0,cov:0.5,wear:0.3,seed:1,mark:g?'cross':t==='UK'||t==='SOV'||v.nat==='AUS'?'none':'star',num:'',numCol:g?'white':'white',deco:{}}}
+function defaults(k){const t=team(k),g=t==='GER';const v=VEHS()[k]||{};return{scheme:autoScheme(k),auto:1,cs:v.cshade?1:0,cov:0.5,wear:0.3,seed:1,mark:g?'cross':t==='US'||t==='VUS'?'star':'none',num:'',numCol:g?'white':'white',deco:{}}}
 function sanitize(k,s){const d=defaults(k),o=Object.assign({},d,s||{});if(s&&!('auto' in s))o.auto=0; // saved before auto existed: the player's own pick
  if(!SCH[o.scheme]||SCH[o.scheme].team!==team(k)){o.scheme=d.scheme;o.auto=1}
  o.auto=o.auto?1:0;if(o.auto)o.scheme=d.scheme;o.cs=(VEHS()[k]||{}).cshade?(o.cs===0?0:1):0;
  o.cov=cl(+o.cov||0,0,1);o.wear=cl(+o.wear||0,0,1);o.seed=Math.max(1,Math.min(9999,o.seed|0||1));
- if(['none','star','circle','cross','both'].indexOf(o.mark)<0)o.mark=d.mark;o.num=String(o.num||'').replace(/[^0-9]/g,'').slice(0,3);
+ if(['none','star','starb','circle','cross','both','flash'].indexOf(o.mark)<0||o.mark==='cross'&&d.mark!=='cross')o.mark=d.mark;o.sign=['tri','sq','cir'].indexOf(o.sign)<0?'':o.sign;o.signCol=['red','yellow','blue','white'].indexOf(o.signCol)<0?'white':o.signCol;o.num=String(o.num||'').replace(/[^0-9]/g,'').slice(0,3);
  if(['white','black','red','yellow'].indexOf(o.numCol)<0)o.numCol='white';const dc={};for(const [id] of DECOS)if(o.deco&&o.deco[id])dc[id]=1;o.deco=dc;return o}
 A.custom.get=k=>sanitize(k,load()[k]);
 A.custom.set=(k,s)=>{load()[k]=sanitize(k,s);persist();return load()[k]};
@@ -108,8 +157,9 @@ function fit(x,c){ // x ≈ a*c + b*MUD ; returns [k,f,res]
 // cls: 0 keep, 1 paint, 2 marking (painted over, replaced by decals)
 const KEEPC=[0x2c2b27,0x1f1e1b,0x34322d,0x23211d,0x17181a,0x8c8a7e,0x4e4434,0x1e1d1a].map(C);
 function classify(col,i,base,extra){const x=[col[i],col[i+1],col[i+2]];let r=fit(x,base);
- for(const e of KEEPC){const q=fit(x,e);if(q[2]<r[2]+0.002&&q[0]>0.8&&q[0]<1.2)return[0,1,0]}
- for(const m of MARKC){const q=fit(x,m);if(q[2]<0.003&&q[0]>0.95&&q[0]<1.05&&q[1]<0.08)return[2,1,q[1]]}
+ let kr=9,mr=9,mb=0;for(const e of KEEPC){const q=fit(x,e);if(q[2]<r[2]+0.002&&q[0]>0.8&&q[0]<1.2)kr=Math.min(kr,q[2]+Math.abs(q[0]-1)*0.05+q[1]*0.05)}
+ for(const m of MARKC){const q=fit(x,m);if(q[2]<0.003&&q[0]>0.95&&q[0]<1.05&&q[1]<0.08){const w=q[2]+Math.abs(q[0]-1)*0.05+q[1]*0.05;if(w<mr){mr=w;mb=q[1]}}}
+ if(mr<=kr&&mr<9)return[2,1,mb];if(kr<9)return[0,1,0];
  if(r[2]<0.012&&r[0]>0.56&&r[0]<1.08)return[1,r[0],r[1]];
  for(const e of extra){const q=fit(x,e);if(q[2]<0.01&&q[0]>0.85&&q[0]<1.1)return[1,0.92,q[1]]}
  return[0,1,0]}
@@ -157,7 +207,7 @@ function clusters(tris){const cs=[];for(const t of tris){const c=[(t[0][0]+t[1][
 const PAINTC={},PAINTK=[];
 function painted(pp,sch,s,off,vkey,part){const h=vkey+'|'+part+'|'+pp.cls.length+'|'+[s.scheme,s.cov,s.wear,s.seed,s.cs].join(',');let g=PAINTC[h];if(g)return g;
  g=new T.BufferGeometry();g.setAttribute('position',pp.g.attributes.position);g.setAttribute('normal',pp.g.attributes.normal);g.setAttribute('color',new T.BufferAttribute(new Float32Array(pp.orig.length),3));
- paint(pp,g,sch,s,off,vkey);PAINTC[h]=g;PAINTK.push(h);if(PAINTK.length>60){const o=PAINTK.shift();delete PAINTC[o]}return g}
+ paint(pp,g,sch,s,off,vkey);PAINTC[h]=g;PAINTK.push(h);if(PAINTK.length>150){const o=PAINTK.shift();delete PAINTC[o]}return g}
 const CSPALE=C(0xd0cdbd); // the pale underside of the Firefly's 17-pounder (models.js bakes it; kept through every scheme)
 function csMask(pp){if(pp.csm)return pp.csm;const n=pp.cls.length,m=new Uint8Array(n),o=pp.orig;for(let i=0;i<n;i++){const a=i*3;
   if(!pp.cls[i]){if(Math.abs(o[a]-CSPALE[0])<0.02&&Math.abs(o[a+1]-CSPALE[1])<0.02&&Math.abs(o[a+2]-CSPALE[2])<0.02)m[i]=1}else if(pp.kk[i]<0.52)m[i]=2}return pp.csm=m}
@@ -197,10 +247,14 @@ function basis(n){const N=new T.Vector3(n[0],n[1],n[2]).normalize();let U;if(Mat
 function onPlane(b,c,off,u,v){return[c[0]+b[0].x*u+b[1].x*v+b[2].x*off,c[1]+b[0].y*u+b[1].y*v+b[2].y*off,c[2]+b[0].z*u+b[1].z*v+b[2].z*off]}
 function qFromN(n){return new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(n[0],n[1],n[2]).normalize())}
 // ---------------- markings ----------------
-const STARW=C(0xe4e0d0),CRB=C(0x18181a),CRW=C(0xe2ded2),NUMC={white:C(0xe4e0d4),black:C(0x1a1a1a),red:C(0x8a2a22),yellow:C(0xc8a640)};
-function starDecal(db,c,n,R,ring){const b=basis(n),o=0.022;const pts=[];for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?R*0.382:R;pts.push(onPlane(b,c,o,Math.cos(a)*r,Math.sin(a)*r))}
+const STARW=C(0xe4e0d0),CRB=C(0x18181a),CRW=C(0xe2ded2),NUMC={white:C(0xe4e0d4),black:C(0x1a1a1a),red:C(0x8a2a22),yellow:C(0xc8a640),blue:C(0x3c5a86)};
+function starDecal(db,c,n,R,ring,STARW){STARW=STARW||NUMC.white;const b=basis(n),o=0.022;const pts=[];for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?R*0.382:R;pts.push(onPlane(b,c,o,Math.cos(a)*r,Math.sin(a)*r))}
  const cc=onPlane(b,c,o,0,0);for(let i=0;i<10;i++)db.tri(cc,pts[i],pts[(i+1)%10],STARW);
  if(ring){const N=16,r1=R*1.12,r2=R*1.26;for(let i=0;i<N;i++){const a0=i/N*Math.PI*2,a1=(i+1)/N*Math.PI*2;db.quad(onPlane(b,c,o,Math.cos(a0)*r1,Math.sin(a0)*r1),onPlane(b,c,o,Math.cos(a0)*r2,Math.sin(a0)*r2),onPlane(b,c,o,Math.cos(a1)*r2,Math.sin(a1)*r2),onPlane(b,c,o,Math.cos(a1)*r1,Math.sin(a1)*r1),STARW)}}}
+// British squadron sign (hollow triangle, square or circle) and the white-red-white recognition flash of 1941-42
+function signDecal(db,c,n,kind,R,col){const b=basis(n),N=kind==='tri'?3:kind==='sq'?4:20,a0=kind==='sq'?Math.PI/4:Math.PI/2,k=kind==='tri'?0.6:kind==='sq'?0.76:0.8,q=(i,r)=>{const a=a0+i/N*Math.PI*2;return onPlane(b,c,0.024,Math.cos(a)*r,Math.sin(a)*r)};
+ for(let i=0;i<N;i++)db.quad(q(i,R*k),q(i,R),q(i+1,R),q(i+1,R*k),col)}
+function flashDecal(db,c,n){const b=basis(n);[-1,0,1].forEach(i=>rect(db,b,c,0.024,i*0.15-0.075,-0.16,i*0.15+0.075,0.16,i?NUMC.white:NUMC.red))}
 function rect(db,b,c,o,u0,v0,u1,v1,col){db.quad(onPlane(b,c,o,u0,v0),onPlane(b,c,o,u1,v0),onPlane(b,c,o,u1,v1),onPlane(b,c,o,u0,v1),col)}
 function crossDecal(db,c,n,R){const b=basis(n);const a=R,w1=R*0.36,w2=R*0.2;
  rect(db,b,c,0.02,-a,-w1/2,a,w1/2,CRW);rect(db,b,c,0.02,-w1/2,-a,-w1/2+0,-w1/2,CRW);rect(db,b,c,0.02,-w1/2,-a,w1/2,-w1/2,CRW);rect(db,b,c,0.02,-w1/2,w1/2,w1/2,a,CRW);
@@ -247,7 +301,7 @@ function buildDeco(key,v,hullG,turG,s,tu,winter){const hd=new DB(),td=new DB(),r
  // spare track links on the front plate
  if(dc.links){const h=ray(G,[0,tp-0.15,L+2],[0,0,-1]);if(h){const q=qFromN(h.n).multiply(new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,0,0)));
    const b=basis(h.n);for(let i=0;i<7;i++){const u=-0.9+i*0.3;const c=onPlane(b,h.p,0.04,u,-0.05);hd.box(0.26,0.06,0.42,TRKC,c,null,qFromN(h.n))}}
-  for(const sx of[-1,1]){const h2=ray(TG,[sx*4,v.tur.h*0.45,-v.tur.l*0.25],[-sx,0,0]);if(h2)for(let i=0;i<3;i++)td.box(0.05,0.32,0.14,TRKC,[h2.p[0]+sx*0.03,h2.p[1],h2.p[2]-i*0.18])}}
+  if(!s.num)for(const sx of[-1,1]){const h2=ray(TG,[sx*4,v.tur.h*0.45,-v.tur.l*0.25],[-sx,0,0]);if(h2)for(let i=0;i<3;i++)td.box(0.05,0.32,0.14,TRKC,[h2.p[0]+sx*0.03,h2.p[1],h2.p[2]-i*0.18])}}
  // jerry cans on the rear plate
  if(dc.cans){const cc=team(key)==='GER'?CANGER:CANG;for(const x of[-W*0.36,-W*0.22,W*0.22,W*0.36]){const h=ray(G,[x,tp-0.25,-L-2],[0,0,1]);if(!h)continue;hd.box(0.16,0.4,0.3,cc,[h.p[0],h.p[1],h.p[2]-0.16]);hd.box(0.08,0.05,0.06,cc,[h.p[0],h.p[1]+0.22,h.p[2]-0.12])}}
  // foliage: sprigs along the hull edges and on the turret
@@ -261,6 +315,10 @@ function partsOf(root,parts){const tu=(parts&&parts.tu)||root.children.find(c=>c
  const pm=o=>o&&o.children.find(c=>c.isMesh&&!c.userData.czDeco);return{hull:pm(root),tu,tur:pm(tu),gp,gun:pm(gp)}}
 A.custom.apply=function(root,vehKey,teamIn,parts){return applyS(root,vehKey,null,parts)};
 A.custom.applyDefault=function(root,vehKey,parts){return applyS(root,vehKey,defaults(vehKey),parts)}; // bots: the map's default paint, never the player's choice
+A.custom.applyLook=function(root,vehKey,look,parts){return applyS(root,vehKey,look,parts)}; // camos.js: a computer tank's look
+// one piece (0 hull, 1 turret, 2 gun) painted ahead into the store, so a tank that comes back mid-match costs a few ms in each of four frames instead of all at once
+A.custom.warm=function(root,vehKey,look,parts,i){try{const v=VEHS()[vehKey],s=sanitize(vehKey,look),sch=SCH[s.scheme],pr=partsOf(root,parts),m=[pr.hull,pr.tur,pr.gun][i];if(!m)return;const a=pr.tu.position,b=pr.gp.position,off=i===0?[0,0,0]:i===1?[a.x,a.y,a.z]:[a.x+b.x,a.y+b.y,a.z+b.z];
+ painted(prep(m,C(v.col),!sch.flat,vehKey+i),sch,s,off,vehKey,i)}catch(e){}};
 A.custom.autoScheme=autoScheme;
 function applyS(root,vehKey,sIn,parts){if(HEAD||!root)return root;try{
  const v=VEHS()[vehKey];if(!v)return root;const s=sIn?sanitize(vehKey,sIn):A.custom.get(vehKey);const sch=SCH[s.scheme];const pr=partsOf(root,parts);if(!pr.hull)return root;
@@ -269,15 +327,19 @@ function applyS(root,vehKey,sIn,parts){if(HEAD||!root)return root;try{
  const list=[[pr.hull,[0,0,0]],[pr.tur,tuP],[pr.gun,gpP]];const preps=[];
  list.forEach(([m,off],pi)=>{if(!m){preps.push(null);return}const pp=prep(m,base,!sch.flat,vehKey+pi);preps.push(pp);m.geometry=painted(pp,sch,s,off,vehKey,pi)});
  // decals + decorations
- const ck=vehKey+'|'+JSON.stringify([s.deco,s.seed,s.mark,s.num,s.numCol,!!sch.winter,preps[0]&&preps[0].g.attributes.position.count]);let dk=decoCache[ck];
+ const ck=vehKey+'|'+JSON.stringify([s.deco,s.seed,s.mark,s.num,s.numCol,s.sign,s.signCol,!!sch.winter,preps[0]&&preps[0].g.attributes.position.count]);let dk=decoCache[ck];
  if(!dk){const d=buildDeco(vehKey,v,preps[0]&&preps[0].g0,preps[1]&&preps[1].g0,s,tuP,sch.winter);
   const ger=team(vehKey)==='GER';const tm=preps[1]?preps[1].marks:[];
   const doMark=(db,ks)=>{for(const k of ks){if(k.size<0.2)continue;const R=Math.min(0.32,k.size*0.5+0.02);
-   if(ger){if(s.mark!=='none')crossDecal(db,k.c,k.n,R)}else{if(s.mark==='star')starDecal(db,k.c,k.n,R,0);else if(s.mark==='circle')starDecal(db,k.c,k.n,R*0.88,1)}}};
+   if(ger){if(s.mark!=='none')crossDecal(db,k.c,k.n,R)}else{if(s.mark==='star'||s.mark==='starb')starDecal(db,k.c,k.n,R,0,s.mark==='starb'?CRB:null);else if(s.mark==='circle')starDecal(db,k.c,k.n,R*0.88,1)}}};
   doMark(d.h,preps[0]?preps[0].marks:[]);
   // turret number: Germans put it where the turret cross was; US further back on the turret side
   const useT=s.num&&preps[1];if(useT){for(const sx of[-1,1]){const z=ger?(tm.find(k=>k.n[0]*sx>0.5)||{c:[0,0,0]}).c[2]:-v.tur.l*0.28;const h=ray([preps[1].g0],[sx*5,v.tur.h*(ger?0.5:0.52),z],[-sx,0,0]);if(h)numDecal(d.t,h.p,h.n,s.num,ger?0.36:0.26,NUMC[s.numCol])}}
   doMark(d.t,useT&&ger?[]:tm);
+  // vehicles whose model carries no mark of its own: star or squadron sign on the turret sides, recognition flash on the hull sides
+  const at=(gs,o,dir)=>ray(gs,o,dir),T0=preps[1]&&[preps[1].g0],H0g=[preps[0].g0],own=tm.length||preps[0].marks.length;
+  for(const sx of[-1,1]){if(T0&&(s.sign||!own&&/^(star|starb|circle)$/.test(s.mark))){const h=at(T0,[sx*5,v.tur.h*0.52,v.tur.l*0.06],[-sx,0,0]);if(h){if(s.sign)signDecal(d.t,h.p,h.n,s.sign,0.23,NUMC[s.signCol]);else starDecal(d.t,h.p,h.n,0.2,s.mark==='circle',s.mark==='starb'?CRB:null)}}
+   if(s.mark==='flash'){const h=at(H0g,[sx*6,0.55+(v.dim.H-0.75)*0.72,v.dim.L*0.2],[-sx,0,0]);if(h&&Math.abs(h.n[0])>0.6)flashDecal(d.h,h.p,h.n)}}
   dk=decoCache[ck]={h:d.h.mesh(),t:d.t.mesh(),tris:d.h.count()+d.t.count()}}
  if(dk.h){const m=new T.Mesh(dk.h,DMAT());m.userData.czDeco=1;root.add(m)}if(dk.t&&pr.tu){const m=new T.Mesh(dk.t,DMAT());m.userData.czDeco=1;pr.tu.add(m)}
  root.userData.czTris=dk.tris;
@@ -314,11 +376,11 @@ const hex=c=>'#'+c.map(x=>('0'+Math.round(cl(x,0,1)*255).toString(16)).slice(-2)
 A.custom.menu=function(rootEl,opt){opt=opt||{};if(!rootEl||typeof document==='undefined')return{close(){}};
  if(!document.getElementById('cz-css')){const st=document.createElement('style');st.id='cz-css';st.textContent=CSS;document.head.appendChild(st)}
  rootEl.innerHTML='';const R=el('div','cz-root',null,rootEl);const V=VEHS();const keys=Object.keys(V).filter(k=>MKOK(k));
- const drafts={};let side=opt.team==='GER'?'GER':opt.team==='UK'?'UK':opt.team==='SOV'?'SOV':opt.team==='US'?'US':(opt.veh&&team(opt.veh))||'US';let cur=opt.veh&&V[opt.veh]?opt.veh:keys.find(k=>team(k)===side);side=team(cur);let tab='camo',closed=false;
+ const drafts={};let side=SIDENAME[opt.team]?opt.team:(opt.veh&&team(opt.veh))||'US';let cur=opt.veh&&V[opt.veh]?opt.veh:keys.find(k=>team(k)===side);side=team(cur);let tab='camo',closed=false;
  const W=k=>drafts[k]||(drafts[k]=A.custom.get(k));
  // top bar
  const top=el('div','cz-top',null,R);el('div','cz-title','Paint shop',top);
- const sideB={};for(const sd of['US','UK','SOV','GER']){if(!keys.some(k=>team(k)===sd))continue;sideB[sd]=el('button','cz-btn cz-side',sd,top);sideB[sd].onclick=()=>{side=sd;cur=keys.find(k=>team(k)===sd);refresh(1)}}
+ const sideB={};for(const sd of Object.keys(SIDENAME)){if(!keys.some(k=>team(k)===sd))continue;sideB[sd]=el('button','cz-btn cz-side',SIDENAME[sd],top);sideB[sd].onclick=()=>{side=sd;cur=keys.find(k=>team(k)===sd);refresh(1)}}
  const vehBar=el('div','cz-vehs',null,top);const bBack=el('button','cz-btn','Back',top),bSave=el('button','cz-btn cz-pri','Save',top);
  // body
  const body=el('div','cz-body',null,R),prev=el('div','cz-prev',null,body),vname=el('div','cz-vname','',prev);el('div','cz-hint','drag to turn',prev);
@@ -331,16 +393,16 @@ A.custom.menu=function(rootEl,opt){opt=opt||{};if(!rootEl||typeof document==='un
    const t=el('span',null,null,b);el('span','cz-sn',sc.name,t);el('span','cz-ss',sc.sub+(sc.winter?' · winter':sc.desert?' · desert':''),t);b.onclick=()=>{s.scheme=id;s.auto=0;dirty();refresh(0)}}
   if(V[cur].cshade){const r=el('div','cz-row',null,pane);el('span','cz-lab','17-pdr shading',r);for(const [on,lab] of [[1,'Countershaded'],[0,'Plain']]){const b=el('button','cz-btn'+(s.cs===on?' cz-on':''),lab,r);b.onclick=()=>{s.cs=on;dirty();refresh(0)}}
    el('div','cz-note','Fireflies had the underside of the long barrel painted pale and the top dark, so from a distance the gun looked as short as a 75mm.',pane)}
-  if(s.auto)el('div','cz-note','Default paint: follows the map (desert maps use the desert scheme) until you pick one.',pane)
+  if(s.auto)el('div','cz-note','Default paint: follows the map (snow, desert, jungle) until you pick one.',pane)
   if(!SCH[s.scheme].flat)slider(pane,SCH[s.scheme].winter?'Coverage':'Pattern',s.cov,v=>s.cov=v);
   slider(pane,'Wear / dirt',s.wear,v=>s.wear=v);
   if(!SCH[s.scheme].flat){const r=el('div','cz-row',null,pane);el('span','cz-lab','Pattern seed',r);const n=el('span','cz-ss','#'+s.seed,r);const b=el('button','cz-btn','Shuffle',r);b.onclick=()=>{s.seed=1+((Math.random()*9998)|0);n.textContent='#'+s.seed;dirty()}}}
  function paneMark(){const s=W(cur);const r=el('div','cz-row',null,pane);el('span','cz-lab','National',r);
-  const opts=side==='GER'?[['none','None'],['cross','Balkenkreuz']]:side==='UK'||side==='SOV'?[['none','None']]:[['none','None'],['star','White star'],['circle','Star in circle']];
+  const opts=side==='GER'?[['none','None'],['cross','Balkenkreuz']]:side==='US'||side==='VUS'?[['none','None'],['star','White star'],['circle','Star in circle']].concat(side==='VUS'?[['starb','Black star']]:[]):[['none','None']];
   for(const [id,lab] of opts){const b=el('button','cz-btn'+(s.mark===id?' cz-on':''),lab,r);b.onclick=()=>{s.mark=id;dirty();refresh(0)}}
   const r2=el('div','cz-row',null,pane);el('span','cz-lab','Turret no.',r2);const i=el('input','cz-num',null,r2);i.inputMode='numeric';i.maxLength=3;i.placeholder='none';i.value=s.num;i.oninput=()=>{i.value=i.value.replace(/[^0-9]/g,'').slice(0,3);s.num=i.value;dirty()};
   const r3=el('div','cz-row',null,pane);el('span','cz-lab','Number colour',r3);for(const c of['white','black','red','yellow']){const b=el('button','cz-btn'+(s.numCol===c?' cz-on':''),c[0].toUpperCase()+c.slice(1),r3);b.onclick=()=>{s.numCol=c;dirty();refresh(0)}}
-  el('div','cz-note',side==='SOV'?'Soviet crews painted big white tactical numbers (and now and then a slogan) on the turret sides; set a number below.':side==='GER'?'German crews painted the company/platoon/tank number on the turret sides.':side==='UK'?'British tanks went without national marks here: unit signs and the turret number did the job.':'US tanks carried the Allied star; the circled star doubled as an air recognition mark.',pane)}
+  el('div','cz-note',side==='SOV'?'Soviet crews painted big white tactical numbers (and now and then a slogan) on the turret sides; set a number below.':side==='GER'?'German crews painted the company/platoon/tank number on the turret sides.':side==='NVA'?'North Vietnamese crews painted white three-digit numbers on the turret.':side==='AUS'||side==='JPN'?'No national mark on the turret here; set a number below if you like.':side==='UK'?'British tanks went without national marks here: unit signs and the turret number did the job.':'US tanks carried the Allied star; the circled star doubled as an air recognition mark.',pane)}
  function paneKit(){const s=W(cur);const g=el('div','cz-grid',null,pane);for(const [id,lab] of DECOS){const b=el('button','cz-btn cz-chk'+(s.deco[id]?' cz-on':''),null,g);el('b',null,null,b);el('span',null,lab,b);b.onclick=()=>{if(s.deco[id])delete s.deco[id];else s.deco[id]=1;b.classList.toggle('cz-on',!!s.deco[id]);dirty()}}
   el('div','cz-note','Cosmetic only: stowage does not change armour or hit areas.',pane)}
  function refresh(newVeh){for(const sd in sideB)sideB[sd].classList.toggle('cz-on',sd===side);for(const t in tabB)tabB[t].classList.toggle('cz-on',t===tab);vehBtns();pane.innerHTML='';

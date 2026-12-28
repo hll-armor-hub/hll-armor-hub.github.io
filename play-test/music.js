@@ -2,11 +2,11 @@
 // and tune.js holds the finished recording, so it is ready to play at once.
 (function(A){
 let buffer=null,rendering=false,want=true,src=null,gain=null;
-const RUN=1,LOOP=80,FROM=32,LEVEL=0.32; // one second of run-in, the loop, and where to come in: straight into the full strings and brass. LEVEL: how loud the menu music is at a given slider setting (0.32 = -10 dB, about half as loud to the ear); the helicopters' songs share the slider but not this
+const RUN=1,LOOP=80,FROM=32,LEVEL=0.1011; // one second of run-in, the loop, and where to come in: straight into the full strings and brass. LEVEL: how loud the menu music is at a given slider setting (-20 dB: two cuts of 10 dB, Kevin 12-28); the helicopters' songs have their own slider and bus
 function render(){if(buffer||rendering||!window.TUNE)return;rendering=true;const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;let X=null;for(const r of[32000,44100])if(!X)try{X=new C(2,r,r)}catch(e){}if(!X)return;
  const b=atob(window.TUNE),u=new Uint8Array(b.length);for(let i=0;i<u.length;i++)u[i]=b.charCodeAt(i);window.TUNE=null;X.decodeAudioData(u.buffer,o=>{buffer=o;play()},()=>{})}
 function play(){const c=SFX.ctx;if(src&&c&&gain.context!==c)src=gain=null; // the sound was restarted
- if(!want||src||!buffer||!c||c.state!=='running')return;const g=document.hidden?0:LEVEL;gain=c.createGain();gain.gain.setValueAtTime(0,c.currentTime);gain.gain.linearRampToValueAtTime(g,c.currentTime+0.05);gain.connect(SFX.musOut);
+ if(!want||src||!buffer||!c||c.state!=='running')return;const g=document.hidden?0:LEVEL;gain=c.createGain();gain.gain.setValueAtTime(0,c.currentTime);gain.gain.linearRampToValueAtTime(g,c.currentTime+0.05);gain.connect(SFX.menuOut);
  src=c.createBufferSource();src.buffer=buffer;src.loop=true;src.loopStart=RUN;src.loopEnd=RUN+LOOP;src.connect(gain);src.start(0,RUN+FROM)}
 function stop(){const c=SFX.ctx;if(!src||!c)return;const s=src,g=gain,t=c.currentTime;src=gain=null;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,0.7);s.stop(t+5);s.onended=()=>g.disconnect()}
 A.menuMusic=on=>{want=on;if(on){render();play()}else stop()};

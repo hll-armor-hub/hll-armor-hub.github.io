@@ -304,6 +304,7 @@ L.NVA={
 
 // short callout names (subtitle / spoken) per side
 const VEH={
+ 'M4A3 Sherman':{JPN:['M4戦車','エムよん戦車'],US:['Sherman']},'M4A3 Flame Sherman':{JPN:['火炎戦車'],US:['flame tank']},'Shinhoto Chi-Ha':{JPN:['新砲塔チハ'],US:['Shinhoto','Shinhoto'],GER:['Chi-Ha']},'Type 97 Chi-Ha':{JPN:['チハ車'],US:['Chi-Ha','Chee-Ha']},'Type 95 Ha-Go':{JPN:['ハ号','ハごう'],US:['Ha-Go','Hah-Go']},
  'PT-76':{AUS:['PT-76','PT seventy-six'],US:['PT-76']},'BTR-50':{AUS:['BTR-50','BTR fifty'],US:['BTR-50']},'BTR-60':{AUS:['BTR-60','BTR sixty'],US:['BTR-60']},
  'M4 Sherman':['Sherman'],'Sherman 75 Jumbo':['Jumbo'],'Sherman 76 Jumbo':['Jumbo'],'Sherman M4A3 105':['Sherman'],'M5A1 Stuart':['Stuart'],'Greyhound':{US:['Greyhound'],GER:['Spähwagen']},
  'Cromwell':['Cromwell'],'Sherman Firefly':{UK:['Firefly'],US:['Firefly'],GER:['Firefly','Sherman Firefly']},'Churchill Mk.VII':{UK:['Churchill'],US:['Churchill'],GER:['Churchill']},'Daimler':{UK:['Daimler'],US:['Daimler'],GER:['Spähwagen']},
@@ -362,7 +363,7 @@ function event(kind,data){data=data||{};const p=PRIO[kind];if(!p)return false;
  return true} // said on the next update(), so events from the same frame compete by priority
 
 function update(dt,ctx){dt=Math.min(Math.max(+dt||0,0),0.5);t+=dt;ctx=ctx||{};const pl=ctx.player;
- if(pl&&pl.team){const vn=A.era==='vn';side=pl.team==='GER'?(vn?'NVA':'GER'):(vn?(A.allies==='AUS'?'AUS':'VUS'):A.allies==='UK'?'UK':A.allies==='SOV'?'SOV':'US')} // UK / SOV: the British or Soviet crew (map allies)
+ if(pl&&pl.team){const vn=A.era==='vn';side=pl.team==='GER'?(vn?'NVA':A.axis==='JPN'&&L.JPN?'JPN':'GER'):(vn?(A.allies==='AUS'?'AUS':'VUS'):A.allies==='UK'?'UK':A.allies==='SOV'?'SOV':'US')} // UK / SOV: the British or Soviet crew (map allies)
  lastUnderFire=!!ctx.underFire;if(lastUnderFire)scaredUntil=Math.max(scaredUntil,t+cfg.scaredHold*0.5);
  if(pl&&pl.alive===false){queue.length=0;if(cur&&t>=cur.until){cur=null;hide()}return}
  if(cur&&t>=cur.until){cur=null;hide()}
@@ -375,7 +376,7 @@ function chatter(ctx){const free=!queue.length&&(!cur||t>=cur.end+cfg.pause[0]);
  if(!free||radioOn())return;
  if(isScared(false)){talkAt=Math.max(talkAt,t+9);if(t>=tenseAt&&t-lastStart>4.5){const k=ctx.bad?'panic':'fight',/* a side with few of these says them less often */n=((L[side][k]||{}).scared||[]).length||1;
   tenseAt=t+rnd(cfg.tenseEvery)*Math.max(1,12/n);event(k,{scared:true})}return}
- if(t<talkAt||t-lastStart<6)return;const T=(A.crewTalk||{})[side];if(!T){talkAt=1e9;return}
+ if(t<talkAt||t-lastStart<6)return;let T=(A.crewTalk||{})[side];if(T&&A.pacTalk)T=A.pacTalk(side,T);if(!T){talkAt=1e9;return}
  const pool=k=>(T[k]||[]).filter(usable),keys=['any'].concat(ctx.moving?['move']:[],T[(A.mapKey||'').replace('_night','')]?[A.mapKey.replace('_night','')]:[]);let all=keys.map(pool).flat();if(!all.length){talkAt=t+30;return}
  let left=all.filter(c=>!told[side+c[0]]);if(!left.length){for(const c of all)delete told[side+c[0]];left=all}
  const here=left.filter(c=>(T[(A.mapKey||'').replace('_night','')]||[]).includes(c)),set=here.length&&Math.random()<0.4?here:left,c=set[Math.floor(Math.random()*set.length)];told[side+c[0]]=1;conv={lines:c,i:0}}
@@ -394,7 +395,7 @@ function pump(){if(!queue.length)return;
  if(cur&&q.prio<4&&!(q.prio===3&&cur.prio<2)&&t<cur.end+cfg.pause[q.prio])return; // let the last line finish, then a breath
  queue.splice(queue.indexOf(q),1);say(q)}
 
-function pick(key,mood,data){const set=(L[side][key]||{})[mood];if(!set||!set.length)return null;
+function pick(key,mood,data){let set=(L[side][key]||{})[mood];if(set&&A.pacLines)set=A.pacLines(side,key,set);if(!set||!set.length)return null;
  let ok=set.map((s,i)=>i).filter(i=>fill(set[i],data)!==null);{const v=ok.filter(i=>voiced(fill(set[i],data),mood==='scared',set[i]));ok=v.length?v:ok.filter(i=>side!=='GER'||!unread(key,set[i]))}if(!ok.length)return null;
  if(key==='bestjob'&&side==='US'&&A.takes){const r=ok.filter(i=>A.takes[set[i]]);if(r.length)ok=r} // Kevin picked the gunner for this one
  // every line of a kind is said once before any comes round again
@@ -423,16 +424,16 @@ function voChunks(tpl,vals){tpl=String(tpl).trim();if(tpl.indexOf('{')<0)return[
   flush()}
  return bad?null:out}
 function fill(s,data){const role=s[0];let raw=s.slice(2),spk=null,enT=null;{const j=raw.indexOf('^');if(j>=0){enT=raw.slice(j+1);raw=raw.slice(0,j)}}{const i=raw.indexOf('~');if(i>=0){spk=raw.slice(i+1);raw=raw.slice(0,i)}}let miss=false;
- const vals={veh:vehName(data.veh,side),clock:data.clock==null?null:side==='NVA'?clockVi(data.clock):side==='GER'?clockDe(data.clock):side==='SOV'?clockRu(data.clock):(typeof data.clock==='number'?clockWord(data.clock):String(data.clock)),range:rangeWord(data.range,side),ammo:data.ammo?(side==='GER'?AMMO_DE[String(data.ammo)]||String(data.ammo):side==='SOV'?AMMO_RU[String(data.ammo)]||String(data.ammo):String(data.ammo)):null};
+ const vals={veh:vehName(data.veh,side),clock:data.clock==null?null:side==='NVA'?clockVi(data.clock):side==='JPN'?A.clockJa(data.clock,HOURS):side==='GER'?clockDe(data.clock):side==='SOV'?clockRu(data.clock):(typeof data.clock==='number'?clockWord(data.clock):String(data.clock)),range:rangeWord(data.range,side),ammo:data.ammo?(side==='JPN'?(/^A/.test(data.ammo)?'徹甲弾':'榴弾'):side==='GER'?AMMO_DE[String(data.ammo)]||String(data.ammo):side==='SOV'?AMMO_RU[String(data.ammo)]||String(data.ammo):String(data.ammo)):null};
  const r=(sp)=>raw.replace(/\{(\w+)\}/g,(m,k)=>{const v=vals[k];if(v==null||v===''){miss=true;return''}return Array.isArray(v)?(sp?v[1]:v[0]):v});
  const a=r(false);let b=r(true);if(spk){const raw0=raw;raw=spk;b=r(true);raw=raw0}if(miss)return null;const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
- let en=null;if(side==='SOV'&&enT){const ev={veh:vehName(data.veh,'US'),clock:data.clock==null?null:(typeof data.clock==='number'?clockWord(data.clock):String(data.clock)),range:vals.range,ammo:data.ammo?String(data.ammo):null};
+ let en=null;if((side==='SOV'||side==='JPN')&&enT){const ev={veh:vehName(data.veh,'US'),clock:data.clock==null?null:(typeof data.clock==='number'?clockWord(data.clock):String(data.clock)),range:vals.range,ammo:data.ammo?String(data.ammo):null};
   en=cap(enT.replace(/\{(\w+)\}/g,(m,k)=>{const v=ev[k];return v==null?'':Array.isArray(v)?v[0]:v}))}
  else if(side==='GER'&&enT)en=enT;
  else if(side==='GER'&&DE_EN[raw]){const ev={veh:vals.veh,clock:data.clock==null?null:(typeof data.clock==='number'?clockWord(data.clock):String(data.clock)),range:vals.range,ammo:data.ammo?String(data.ammo):null};
   en=cap(DE_EN[raw].replace(/\{(\w+)\}/g,(m,k)=>{const v=ev[k];return v==null?'':Array.isArray(v)?v[0]:v}))}
  const sy=side==='NVA'||side==='GER'||side==='SOV'?cap(b):cap(b).replace(/\bAT gun\b/g,'A.T. gun').replace(/\bHE\b/g,'H.E.').replace(/\bAP\b/g,'A.P.');
- const vv={};for(const k in vals){const v=vals[k];vv[k]=v==null?null:Array.isArray(v)?v[1]:v}const vo=side==='SOV'?null:voChunks(spk||raw,vv); // no Soviet pack (no male Russian Piper voice)
+ const vv={};for(const k in vals){const v=vals[k];vv[k]=v==null?null:Array.isArray(v)?v[1]:v}const vo=side==='SOV'||side==='JPN'?null:voChunks(spk||raw,vv); // no Soviet pack (no male Russian Piper voice)
  return side==='UK'?{role,sub:cap(a),en,say:sy,sayUS:ukSay(sy),vo}:{role,sub:cap(a),en,say:sy,vo}}
 // British lines read by a voice that isn't en-GB: a few phonetic spellings so it sounds less American (screen text stays normal)
 const UK_SAY=[[/\blieutenant\b/gi,'leftenant'],[/\bcan't\b/gi,'cahn\'t'],[/\brather\b/gi,'rahther'],[/\bafter\b/gi,'ahfter'],[/\bhalf\b/gi,'hahf'],[/\blast\b/gi,'lahst'],[/\bfast\b/gi,'fahst'],[/\bglass\b/gi,'glahss'],[/\bpatch(ed)?\b/gi,'pahtch$1'],[/\bdance\b/gi,'dahnce'],[/\bchance\b/gi,'chahnce'],[/\bbloody\b/gi,'bluddy'],[/\bnot\b/gi,'nott'],[/\bgot\b/gi,'gott'],[/\bhot\b/gi,'hott'],[/\bpetrol\b/gi,'petrel']];
@@ -462,13 +463,13 @@ function ensureEl(){if(el||typeof document==='undefined'||!document.body)return 
   '@media (max-width:600px){.co-wrap{font-size:15px;padding:5px 9px}.co-role{font-size:11px}}';(document.head||document.body).appendChild(st)}
  el=document.createElement('div');el.className='co-wrap';el.setAttribute('aria-live','polite');roleEl=document.createElement('span');roleEl.className='co-role';txtEl=document.createElement('span');txtEl.className='co-text';
  el.appendChild(roleEl);el.appendChild(txtEl);document.body.appendChild(el);return el}
-function show(line,scared){try{if(!ensureEl())return;roleEl.textContent=(side==='NVA'?ROLE_VI:side==='GER'?ROLE_DE:side==='SOV'?ROLE_RU:ROLE)[line.role]+':';txtEl.textContent=line.sub;if(!enEl){enEl=document.createElement('div');enEl.className='co-en';el.appendChild(enEl)}enEl.textContent=line.en||'';enEl.style.display=line.en?'block':'none';el.classList.toggle('co-scared',!!scared);el.classList.add('co-show')}catch(e){}}
+function show(line,scared){try{if(!ensureEl())return;roleEl.textContent=(side==='NVA'?ROLE_VI:side==='GER'?ROLE_DE:side==='SOV'?ROLE_RU:side==='JPN'?A.ROLE_JA:ROLE)[line.role]+':';txtEl.textContent=line.sub;if(!enEl){enEl=document.createElement('div');enEl.className='co-en';el.appendChild(enEl)}enEl.textContent=line.en||'';enEl.style.display=line.en?'block':'none';el.classList.toggle('co-scared',!!scared);el.classList.add('co-show')}catch(e){}}
 function hide(){try{if(el)el.classList.remove('co-show')}catch(e){}}
 
 // ---- speech
 let spokeOurs=false,stopTake=null;
 function pickVoice(role){const ss=window.speechSynthesis;let vs=[];try{vs=ss.getVoices()||[]}catch(e){}if(!vs.length)return null;
- const prefs=side==='NVA'?cfg.nvaVoicePref:side==='GER'?cfg.gerVoicePref:side==='UK'?cfg.ukVoicePref:side==='SOV'?cfg.sovVoicePref:side==='AUS'?['en-AU','en-GB','en']:cfg.usVoicePref;
+ const prefs=side==='NVA'?cfg.nvaVoicePref:side==='GER'?cfg.gerVoicePref:side==='UK'?cfg.ukVoicePref:side==='SOV'?cfg.sovVoicePref:side==='JPN'?['ja-JP','ja']:side==='AUS'?['en-AU','en-GB','en']:cfg.usVoicePref;
  for(const p of prefs){const c=vs.filter(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith(p.toLowerCase()));if(c.length)return c[ROLEVOICE[role].i%c.length]}return null}
 function speak(line,scared,interrupt,me){const over=()=>{if(me&&me===cur)me.end=Math.min(me.end,t)};if(me)me.end=Math.max(me.end,t);if(A.voiceOn===false||(typeof A.voiceOn==='function'&&!A.voiceOn())||api.mute)return;
  try{const ss=window.speechSynthesis;if(stopTake)stopTake();
@@ -481,7 +482,7 @@ function speak(line,scared,interrupt,me){const over=()=>{if(me&&me===cur)me.end=
    if(clips){const v=A.voiceVol?A.voiceVol('crew'):1;if(!(v>0))return;if(ss)ss.cancel();const stop=A.vo.play(clips,v,()=>{if(stopTake===stop)stopTake=null;quiet();SFX.duck('crew',null);over()},onNet);if(stop){stopTake=stop;tune();SFX.duck('crew',0.4);if(me)me.end=t+8;return}}}
   if(!ss||typeof window.SpeechSynthesisUtterance!=='function')return;
   if(interrupt||ss.pending)ss.cancel(); // otherwise let the line being spoken finish
-  const v=pickVoice(line.role);if(!v&&side==='NVA')return;// no Vietnamese voice on this device: subtitle only
+  const v=pickVoice(line.role);if(!v&&(side==='NVA'||side==='JPN'))return;// no Vietnamese voice on this device: subtitle only
   let nv=0;try{nv=(ss.getVoices()||[]).length}catch(e){}// no German voice listed: still spoken, with the language set to German so the phone's speech engine uses its German voice
   const gb=v&&/gb/i.test(v.lang||''),txt=line.sayUS&&!gb?line.sayUS:line.say; // British crew: phonetic spellings unless a British voice reads it
   const u=new window.SpeechSynthesisUtterance(txt);if(v){u.voice=v;u.lang=v.lang}else u.lang=side==='GER'?'de-DE':side==='UK'?'en-GB':side==='SOV'?'ru-RU':'en-US';

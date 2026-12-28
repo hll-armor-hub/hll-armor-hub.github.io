@@ -5,7 +5,7 @@ A.tanks=[];A.shells=[];A.inf=[];A.feed=[];A.time=0;
 const CLS_LETTER={Recon:'R',Light:'L',Medium:'M',Heavy:'H'};
 const FACES=['front','left','right','rear'];
 const M48TUR=1.65;
-const SLOPE={m4:56,j75:47,j76:47,m5:48,grey:30,m105:56,pz4:12,panther:55,tiger:8,luchs:20,puma:35,brumm:12,pz3n:10,m48:45,t54:45,centurion:45,t34:50,is1:30,t70:30,ba10:30,kv2:30}; // t34: real glacis is 60, 50 is an effective PH so head-on shots still pen as the hub says // front plate slope, degrees from vertical (m48/t54: PH.vn.frontSlope, effective, see data.js)
+const SLOPE={m4a3:47,m4fl:47,hago:45,chiha:45,shinhoto:45,m4:56,j75:47,j76:47,m5:48,grey:30,m105:56,pz4:12,panther:55,tiger:8,luchs:20,puma:35,brumm:12,pz3n:10,m48:45,t54:45,centurion:45,t34:50,is1:30,t70:30,ba10:30,kv2:30}; // t34: real glacis is 60, 50 is an effective PH so head-on shots still pen as the hub says // front plate slope, degrees from vertical (m48/t54: PH.vn.frontSlope, effective, see data.js)
 // ---------- tank mesh (low-poly, PS1) ----------
 function box(w,h,d,col,x,y,z){const m=new T.Mesh(new T.BoxGeometry(w,h,d),A.mat(col));m.position.set(x,y,z);return m}
 function cyl(r1,r2,h,n,col){return new T.Mesh(new T.CylinderGeometry(r1,r2,h,n),A.mat(col))}
@@ -62,9 +62,9 @@ A.Tank=function(key,team,isPlayer,x,z,yaw){
  this.Z=zonesFor(v);this.r=Math.max(v.dim.L,v.dim.W)*0.42;this.maxV=v.speed/3.6;this.throttle=0;this.steer=0;this.fire=false;this.mg=false;
  this.repairT=0;this.repairCd=0;this.smokeLeft=2;this.milsMode=false;this.mils=v.spaTable?150:0;this.deadT=0;this.lastHitBy=null;this.pitchH=0;this.rollH=0;this.bot=isPlayer?null:{};this.holes=0;this.marks=[];this.engineFire=false;this.fireT=0;this.fireSpread=false;this.extCharges=window.PH.extinguishers;this.extCd=0;
  this.turnRate=({Recon:50,Light:44,Medium:34,Heavy:26,SPA:30})[v.cls]*D2R*(v.turnK||1);
- if(!A.HEADLESS){const m=A.buildTank(key,v);this.mesh=m.g;this.tu=m.tu;this.gp=m.gp;this.muzzle=m.muzzle;if(!isPlayer&&isDesert()&&A.custom&&A.custom.applyDefault){try{A.custom.applyDefault(m.g,key,{tu:m.tu,gp:m.gp})}catch(e){}}if(A.shadows)this.mesh.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});A.scene.add(this.mesh);
+ if(!A.HEADLESS){const m=A.buildTank(key,v);this.mesh=m.g;this.tu=m.tu;this.gp=m.gp;this.muzzle=m.muzzle;if(A.shadows)this.mesh.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});A.scene.add(this.mesh);
   // team marker so friend and foe read at a glance
-  if(team===A.playerTeam&&!isPlayer){const mk=new T.Mesh(new T.OctahedronGeometry(0.35,0),A.mat(0x7fb2ff,{basic:1}));mk.position.y=v.dim.H+v.tur.h+1.6;this.mesh.add(mk);this.marker=mk}}
+  if(team===A.playerTeam&&!isPlayer){const mk=new T.Mesh(A.markGeo||(A.markGeo=new T.OctahedronGeometry(0.38,0).scale(0.55,1,0.55)),A.mat(0x3d8bff,{basic:1}));mk.position.y=v.dim.H+v.tur.h+1.6;this.mesh.add(mk);this.marker=mk}}
  this.sync()};
 const TP=A.Tank.prototype;
 TP.forward=function(){return new T.Vector3(Math.sin(this.yaw),0,Math.cos(this.yaw))};
@@ -82,9 +82,9 @@ TP.fireSmoke=function(){if(!this.alive||this.smokeLeft<=0)return false;this.smok
 TP.damaged=function(){const H=this.v.hp;return this.immobile||this.turretOut||this.hp.engine<H.engine||this.hp.track<H.track||this.hp.turret<H.turret||this.hp.hull<H.hull*window.PH.repairHullCap};
 TP.startRepair=function(){if(!this.alive||this.repairT>0||this.repairCd>0||!this.damaged())return false;this.repairT=window.PH.repairTime;this.speed=0;return true};
 TP.classLetter=function(){return CLS_LETTER[this.v.cls]||CLS_LETTER[window.PH.spaClass]};
-TP.canFireMain=function(){if(!this.alive||this.reloadT>0)return false;if(this.v.cls==='SPA'&&Math.abs(this.speed)>2.2)return false;
+TP.canFireMain=function(){if(!this.alive||this.reloadT>0)return false;if(this.v.flame)return this.heLeft>0&&!this.turretOut;if(this.v.cls==='SPA'&&Math.abs(this.speed)>2.2)return false;
  if(this.ammo==='AP'&&this.apLeft<=0)return false;if(this.ammo==='HE'&&this.heLeft<=0)return false;return true};
-TP.fireMain=function(){if(!this.canFireMain())return false;const v=this.v;const m=this.muzzleWorld();let speed=v.mv*(this.ammo==='HE'?window.PH.heVel:1);
+TP.fireMain=function(){if(!this.canFireMain())return false;const v=this.v;if(v.flame)return A.flameFire(this);const m=this.muzzleWorld();let speed=v.mv*(this.ammo==='HE'?window.PH.heVel:1);
  let d=m.d;
  if(this.milsMode&&v.spaTable){ // SPA indirect: gun elevation = mils above the hull; shell speed chosen so flat-ground range matches the hub table exactly
   const R=A.clamp(window.milsToRange(v.spaTable,this.mils),40,1400),th=this.mils*2*Math.PI/6400;speed=Math.sqrt(9.81*R/Math.sin(2*th))}
@@ -289,6 +289,7 @@ const _lp=new T.Vector3();
 function nearPt(p0,x,y,z,len,r,ky){const cx=x-p0.x,cy=y-p0.y,cz=z-p0.z,pr=cx*_d.x+cy*_d.y+cz*_d.z;if(pr<0||pr>len)return -1;const ex=cx-_d.x*pr,ey=cy-_d.y*pr,ez=cz-_d.z*pr;return ex*ex+ey*ey*ky+ez*ez<r*r?pr:-1}
 function hitGround(s,hp,water){
  const n=A.normalAt(hp.x,hp.z);const sp=s.v.length();const dir=s.v.clone().divideScalar(sp);const graze=Math.asin(A.clamp(-dir.dot(n),-1,1))/D2R;
+ if(water&&s.flame){s.alive=false;return}
  if(water){A.fx('smoke',hp.x,hp.y,hp.z,0,4,0,1.2,1.5,2);s.alive=false;if(s.type==='HE'||s.demo)A.burst('he',hp.x,hp.y,hp.z,0.6);return}
  if(s.type==='MG'){if(graze<14&&Math.random()<0.45){reflect(s,n,0.45,0.25);s.p.copy(hp).addScaledVector(n,0.2);return}A.burst('puff',hp.x,hp.y,hp.z);s.alive=false;return}
  if(s.type==='AP'&&graze<window.PH.skipDeg&&s.skips<2&&sp>150){ // Fury-style skip: bounces back up and flies off
@@ -296,7 +297,7 @@ function hitGround(s,hp,water){
  s.alive=false;
  if(s.type==='HE'||s.demo)explode(s,hp);else{A.burst('divot',hp.x,hp.y,hp.z);A.crater(hp.x,hp.z,s.cal>80?1.4:1.0);if(window.SFX){SFX.divot(hp);if(s.owner&&s.owner.isPlayer&&!s.rico)SFX.own('miss',hp)}}}
 function reflect(s,n,keep,spread){const d=s.v.dot(n);s.v.addScaledVector(n,-2*d);s.v.multiplyScalar(keep);s.v.x+=A.rand(-1,1)*spread*s.v.length();s.v.y+=Math.abs(A.rand(0,1))*spread*s.v.length()*0.5;s.v.z+=A.rand(-1,1)*spread*s.v.length();s.rico=true}
-function explode(s,hp){ // HE burst: infantry, structures, recon vehicles only
+function explode(s,hp){if(s.flame){s.alive=false;A.flameHit(s,hp);return} // HE burst: infantry, structures, recon vehicles only
  const own=s.owner,big=s.cal>=100;const R=s.demo?9:window.PH.heRadius(s.cal);s.alive=false;s._boom=1;const RK=s.wpShell?0.5:1.6; // RK: how far out it kills; a phosphorus round has a small burster and burns the rest (wp.js). demo: the Petard's charge, a 9 m blast (PH)
  A.burst('he',hp.x,hp.y,hp.z,big?2.2:s.cal>=70?1.2:0.7);if(window.SFX)SFX.heBurst(hp,big?2:s.cal/80);if(s.type==='HE')if(window.SFX&&own.isPlayer)SFX.own('he',hp);
  A.crater(hp.x,hp.z,big?4.2:s.cal>=70?2.4:1.4);if(big)A.shake=Math.max(A.shake||0,0.5*Math.max(0,1-hp.distanceTo(A.camPos||hp)/120));
@@ -315,7 +316,7 @@ function hitSolid(s,o,hp,n){
  s.alive=false;const own=s.owner;
  if(s.type==='HE'||s.demo){A.damageSolid(o,own.v.ap*window.PH.heDmgVsStruct,hp.x,hp.y,hp.z,true);explode(s,hp)}
  else{A.damageSolid(o,own.v.ap*window.PH.apDmgVsStruct,hp.x,hp.y,hp.z);A.burst('chip',hp.x,hp.y,hp.z);if(window.SFX)SFX.divot(hp);if(window.SFX&&own.isPlayer)SFX.own('miss',hp);}}
-function hitTank(s,t,hit,hp){if(t.cdr)t.cdr.scare=A.time;
+function hitTank(s,t,hit,hp){if(s.flame){s.alive=false;A.flameHit(s,hp,t);return}if(t.cdr)t.cdr.scare=A.time;
  const own=s.owner;
  if(s.type==='MG'){if(s.hmg&&t.v.take&&t.alive&&own&&own.team!==t.team&&!A.inSpawn(t))hmgHit(s,t,hit,own);
   if(window.SFX)SFX.ping(hp);A.burst('ping',hp.x,hp.y,hp.z);
@@ -456,18 +457,27 @@ const isVN=()=>A.era==='vn';
 const isUK=team=>team==='US'&&A.allies==='UK'&&A.era!=='vn'; // British side on maps with allies:'UK' (team id stays 'US')
 const isSOV=team=>team==='US'&&A.allies==='SOV'&&A.era!=='vn'; // Soviet side on maps with allies:'SOV' (team id stays 'US')
 const isAUS=team=>team==='US'&&A.allies==='AUS'&&A.era==='vn'; // Australian side on Vietnam maps with allies:'AUS' (team id stays 'US'; see anzac.js)
-const natKey=team=>isUK(team)?'UK':isSOV(team)?'SOV':isAUS(team)?'AUS':team; // geometry cache key per nation
+const isJPN=team=>team==='GER'&&A.axis==='JPN'&&A.era!=='vn'; // Japanese side on maps with axis:'JPN' (team id stays 'GER')
+const isMAR=team=>team==='US'&&A.axis==='JPN'&&A.era!=='vn'; // and the US Marines facing it
+A.axisOf=k=>{const e=A.mapEntry&&A.mapEntry(k),M=window.MAPS&&window.MAPS[k];return (e&&e.axis)||(M&&M.axis)||null};
+const natKey=team=>isJPN(team)?'JPN':isMAR(team)?'MAR':isUK(team)?'UK':isSOV(team)?'SOV':isAUS(team)?'AUS':team; // geometry cache key per nation
 const isDesert=()=>A.era!=='vn'&&!!(A.desert||(A.M&&A.M.biome==='desert')||(A.mapEntry&&A.mapKey&&(A.mapEntry(A.mapKey)||{}).biome==='desert')); // desert maps: Afrika Korps and khaki drill
 A.isDesertMap=isDesert;A.infMesh=t=>infMesh(t);
 function infMesh(team){if(A.HEADLESS)return null;const uk=isUK(team),sv=isSOV(team),ds=isDesert(),ek=(isVN()?'vn':'')+natKey(team)+(ds?'D':'');if(!infGeo[ek]){const parts=[];const vn=isVN();
-  const col=vn?(isAUS(team)?[0x4f5a3c,0x4b5539,0xd2ae8c]:team==='US'?[0x5d6140,0x575a3c,0xd2ae8c]:[0x70724f,0x6a6c4a,0xd2ae8c]):sv?[0x7f7b52,0x6a6846,0xd2ae8c]:uk?(ds?[0xa48d60,0x9b855a,0xd2ae8c]:[0x7b6e4b,0x6e6243,0xd2ae8c]):ds&&team==='GER'?[0x8a7f56,0x837850,0xd2ae8c]:team==='US'?[0x8a7d55,0x5e5a3e,0xd2ae8c]:[0x66766c,0x4e5a54,0xd2ae8c];
+  const jp=isJPN(team),mr=isMAR(team),col=jp?[0x857c50,0x7a7149,0xcfa583]:mr?[0x6f7655,0x68704f,0xd2ae8c]:vn?(isAUS(team)?[0x4f5a3c,0x4b5539,0xd2ae8c]:team==='US'?[0x5d6140,0x575a3c,0xd2ae8c]:[0x70724f,0x6a6c4a,0xd2ae8c]):sv?[0x7f7b52,0x6a6846,0xd2ae8c]:uk?(ds?[0xa48d60,0x9b855a,0xd2ae8c]:[0x7b6e4b,0x6e6243,0xd2ae8c]):ds&&team==='GER'?[0x8a7f56,0x837850,0xd2ae8c]:team==='US'?[0x8a7d55,0x5e5a3e,0xd2ae8c]:[0x66766c,0x4e5a54,0xd2ae8c];
   const add=(w,h,d,x,y,z,c)=>{const g=new T.BoxGeometry(w,h,d);g.translate(x,y,z);const cc=new T.Color(c);const n=g.attributes.position.count;const ca=new Float32Array(n*3);for(let i=0;i<n;i++){ca[i*3]=cc.r;ca[i*3+1]=cc.g;ca[i*3+2]=cc.b}g.setAttribute('color',new T.BufferAttribute(ca,3));parts.push(g)};
   // legs, torso, arms, head, team-shaped helmet, pack and rifle, so a soldier reads at range
   for(const x of[-0.12,0.12])add(0.17,0.82,0.2,x,0.41,0,col[1]);
   add(0.5,0.62,0.3,0,1.12,0,col[0]);add(0.54,0.1,0.32,0,0.86,0,0x3b3022);
   for(const x of[-0.33,0.33])add(0.14,0.58,0.16,x,1.1,0.06,col[0]);
   add(0.22,0.24,0.24,0,1.56,0,col[2]);
-  if(vn&&isAUS(team)){ // Australian digger (anzac.js): slouch hat (left brim turned up) or floppy jungle hat, jungle greens, '56 pattern webbing, L1A1 SLR
+  if(jp){ // Imperial Japanese Army: Type 90 helmet (round dome, short flare, small star), khaki tunic, leather belt and pouches, wrapped leggings, a blanket roll
+   add(0.35,0.13,0.37,0,1.73,0,0x6d6845);add(0.42,0.035,0.44,0,1.665,0,0x67623f);add(0.24,0.06,0.26,0,1.82,0,0x6d6845);add(0.05,0.05,0.02,0,1.74,0.19,0xb79a45);
+   add(0.52,0.07,0.33,0,0.9,0,0x5b4128);for(const x of[-0.13,0.13]){add(0.13,0.1,0.08,x,0.92,0.18,0x5b4128);add(0.18,0.36,0.21,x*0.93,0.24,0,0x6a623f)}add(0.34,0.24,0.16,0,1.24,-0.23,0x7b6f48);add(0.42,0.1,0.14,0,1.42,-0.22,0x8d835a)}
+  else if(mr){ // US Marine: M1 helmet with the spotted cloth cover, sage-green herringbone twill, canvas pack and leggings
+   add(0.36,0.15,0.38,0,1.73,0,0x76744c);add(0.42,0.04,0.44,0,1.66,0,0x6b6c46);for(const q of[[-0.1,0.12,0x4d5a37],[0.09,0.05,0x5c4b32],[-0.03,-0.1,0x4d5a37],[0.12,-0.12,0x8b8558]])add(0.1,0.02,0.09,q[0],1.81,q[1],q[2]);
+   for(const x of[-0.13,0.13]){add(0.05,0.48,0.02,x,1.16,0.16,0x8a8560);add(0.13,0.12,0.07,x,0.95,0.18,0x857f5b);add(0.18,0.32,0.21,x*0.93,0.22,0,0x9a9169)}add(0.36,0.42,0.17,0,1.18,-0.24,0x7e7a56);add(0.38,0.1,0.13,0,1.42,-0.25,0x8a8560)}
+  else if(vn&&isAUS(team)){ // Australian digger (anzac.js): slouch hat (left brim turned up) or floppy jungle hat, jungle greens, '56 pattern webbing, L1A1 SLR
    {const hc=0x5a5e3b;add(0.5,0.025,0.52,0,1.66,0,hc);add(0.3,0.13,0.32,0,1.73,0,hc);add(0.31,0.03,0.33,0,1.7,0,0x3a3024);add(0.025,0.16,0.26,-0.25,1.73,0,hc)} // brim, crown, puggaree band, brim turned up on the left
    for(const x of[-0.13,0.13]){add(0.06,0.5,0.02,x,1.16,0.16,0x55593a);add(0.13,0.15,0.07,x,0.98,0.18,0x50543a)} // webbing braces, basic pouches
    add(0.3,0.26,0.14,0,1.0,-0.23,0x4f5338);add(0.1,0.16,0.1,0.22,0.96,-0.14,0x4a4e36); // bum pack, water bottle
@@ -577,15 +587,19 @@ A.updateInf=function(dt){
 A.crew=[];A.crewQ=[];A.crewCap=8;A.riderCap=3;
 const PGEO={},POOL={};
 function cbox(parts,w,h,d,x,y,z,c){const g=new T.BoxGeometry(w,h,d);g.translate(x,y,z);const cc=new T.Color(c);const n=g.attributes.position.count;const ca=new Float32Array(n*3);for(let i=0;i<n;i++){ca[i*3]=cc.r;ca[i*3+1]=cc.g;ca[i*3+2]=cc.b}g.setAttribute('color',new T.BufferAttribute(ca,3));parts.push(g)}
-function poseGeo(team,kind){const vn=isVN(),uk=isUK(team),sv=isSOV(team),ds=!vn&&isDesert(),k=(vn?'vn':'')+natKey(team)+(ds?'D':'')+kind;if(PGEO[k])return PGEO[k];if(team==='CIV')return PGEO[k]=civGeo(kind);const crew=kind==='crew';
+function poseGeo(team,kind){const jp=isJPN(team),mr=isMAR(team),vn=isVN(),uk=isUK(team),sv=isSOV(team),ds=!vn&&isDesert(),k=(vn?'vn':'')+natKey(team)+(ds?'D':'')+kind;if(PGEO[k])return PGEO[k];if(team==='CIV')return PGEO[k]=civGeo(kind);const crew=kind==='crew';
  let top=crew?(team==='US'?0x6b6545:0x26262a):(team==='US'?0x8a7d55:0x66766c),leg=crew?(team==='US'?0x57523a:0x26262a):(team==='US'?0x5e5a3e:0x4e5a54),skin=0xd2ae8c;
  if(sv){top=crew?0x3c3f46:0x7f7b52;leg=crew?0x383b42:0x6a6846} // Soviet: khaki gymnastyorka; tank crews in dark blue-grey overalls
  if(uk){top=crew?0x5e5a40:0x7b6e4b;leg=crew?0x58543c:0x6e6243} // British: khaki battledress; crews in denim-ish overalls
  if(ds){if(uk){top=crew?0x9a875c:0xa48d60;leg=crew?0x928058:0x9b855a}else if(team==='GER'){top=crew?0x857a52:0x8a7f56;leg=crew?0x7f744d:0x837850}} // desert: khaki drill / Afrika Korps olive-tan
  if(vn&&isAUS(team)){top=0x4f5a3c;leg=0x4b5539}else if(vn){top=crew?(team==='US'?0x585b3c:0x3d4030):(team==='US'?0x4a4f34:0x70724f);leg=crew?(team==='US'?0x54573a:0x3a3d2e):(team==='US'?0x575a3c:0x6a6c4a)}
+ if(jp){top=crew?0x7d7650:0x857c50;leg=crew?0x736c47:0x7a7149}else if(mr){top=crew?0x6a7050:0x6f7655;leg=crew?0x646a4b:0x68704f}
  const hd=[],hole=[],tor=[],arm=[],lg=[],mg=[];
  cbox(tor,0.5,0.62,0.3,0,0.31,0,top);cbox(tor,0.54,0.1,0.32,0,0.04,0,crew?0x2a2420:0x3b3022);cbox(hd,0.22,0.24,0.24,0,0.74,0,skin);cbox(hd,0.23,0.16,0.04,0,0.76,-0.12,0x3a2a1c);
- if(vn&&isAUS(team)&&crew){cbox(hd,0.27,0.06,0.3,0,0.88,0,0x141416);cbox(hd,0.3,0.07,0.28,0.05,0.93,-0.01,0x141416);for(const x of[-0.15,0.15])cbox(hd,0.05,0.12,0.12,x,0.78,0,0x2a2a28)} // RAAC black beret over a headset (anzac.js)
+ if(jp&&crew){cbox(hd,0.3,0.15,0.32,0,0.89,0,0x4f3f28);for(const x of[-0.14,0.14])cbox(hd,0.05,0.18,0.14,x,0.77,0,0x4f3f28);cbox(hd,0.3,0.05,0.05,0,0.86,0.15,0x2a2a28)} // padded tank helmet, goggles
+ else if(jp){cbox(hd,0.35,0.13,0.37,0,0.91,0,0x6d6845);cbox(hd,0.42,0.035,0.44,0,0.845,0,0x67623f);cbox(hd,0.24,0.06,0.26,0,1.0,0,0x6d6845);cbox(tor,0.34,0.24,0.16,0,0.42,-0.23,0x7b6f48);cbox(tor,0.52,0.07,0.33,0,0.08,0,0x5b4128);cbox(tor,0.05,1.1,0.06,0.14,0.3,-0.32,0x4a3220)} // Type 90 helmet, pack, long Arisaka
+ else if(mr&&!crew){cbox(hd,0.36,0.15,0.38,0,0.91,0,0x76744c);cbox(hd,0.42,0.04,0.44,0,0.84,0,0x6b6c46);cbox(hd,0.1,0.02,0.09,-0.1,0.99,0.1,0x4d5a37);cbox(hd,0.1,0.02,0.09,0.09,0.99,-0.06,0x5c4b32);cbox(tor,0.36,0.42,0.17,0,0.38,-0.24,0x7e7a56);cbox(tor,0.06,1.0,0.07,0.14,0.3,-0.35,0x3a2c20)}
+ else if(vn&&isAUS(team)&&crew){cbox(hd,0.27,0.06,0.3,0,0.88,0,0x141416);cbox(hd,0.3,0.07,0.28,0.05,0.93,-0.01,0x141416);for(const x of[-0.15,0.15])cbox(hd,0.05,0.12,0.12,x,0.78,0,0x2a2a28)} // RAAC black beret over a headset (anzac.js)
  else if(vn&&isAUS(team)){cbox(hd,0.5,0.025,0.52,0,0.84,0,0x5a5e3b);cbox(hd,0.3,0.13,0.32,0,0.91,0,0x5a5e3b);cbox(hd,0.025,0.16,0.26,-0.25,0.91,0,0x5a5e3b);cbox(tor,0.3,0.26,0.14,0,0.16,-0.23,0x4f5338);cbox(tor,0.06,1.0,0.07,0.14,0.3,-0.21,0x3a2c20)} // slouch hat, bum pack, SLR
  else if(vn){if(crew&&team==='US'){cbox(hd,0.32,0.2,0.34,0,0.9,-0.01,0x56593a);for(const x of[-0.16,0.16])cbox(hd,0.05,0.14,0.14,x,0.77,0,0x56593a);cbox(hd,0.04,0.04,0.14,0.1,0.72,0.14,0x1a1a1a)} // CVC helmet, ear cups, boom mic
   else if(crew){cbox(hd,0.28,0.14,0.31,0,0.89,0,0x2f2b24);for(const x of[-0.07,0.07])cbox(hd,0.04,0.05,0.31,x,0.97,0,0x24211c);for(const x of[-0.14,0.14])cbox(hd,0.04,0.16,0.14,x,0.77,0,0x2f2b24)} // padded tank helmet with ribs and ear flaps
@@ -820,12 +834,12 @@ A.updatePoints=function(dt){const P=A.M.points;
 // ---------- bots ----------
 const ROSTER_WW2={US:['m4','m4','m4','j76','j75','m5','grey','m105'],GER:['pz4','pz4','pz4','panther','tiger','luchs','puma','brumm','pz3n']};
 A.era=A.era||'ww2';
-A.botRoster=()=>{const R=(window.BOT_ROSTERS_BY_ERA&&window.BOT_ROSTERS_BY_ERA[A.era])||ROSTER_WW2;return (A.allies==='UK'||A.allies==='SOV'||A.allies==='AUS')&&R[A.allies]?{US:R[A.allies],GER:R.GER}:R}; // British / Soviet maps: the Allied pool is that nation's
-A.eraDefault=team=>{const d=window.ERA_DEFAULT&&window.ERA_DEFAULT[A.era];if(team==='US'&&A.allies==='UK')return d&&d.UK||'cromwell';if(team==='US'&&A.allies==='SOV')return d&&d.SOV||'t34';if(team==='US'&&A.allies==='AUS'&&A.era==='vn')return d&&d.AUS||'centurion';return d&&d[team]||(team==='US'?'m4':'pz4')};
+A.botRoster=()=>{const R=(window.BOT_ROSTERS_BY_ERA&&window.BOT_ROSTERS_BY_ERA[A.era])||ROSTER_WW2;if(A.axis==='JPN'&&A.era!=='vn'&&R.JPN)return {US:R.PAC,GER:R.JPN};return (A.allies==='UK'||A.allies==='SOV'||A.allies==='AUS')&&R[A.allies]?{US:R[A.allies],GER:R.GER}:R}; // British / Soviet maps: the Allied pool is that nation's
+A.eraDefault=team=>{const d=window.ERA_DEFAULT&&window.ERA_DEFAULT[A.era];if(A.axis==='JPN'&&A.era!=='vn')return team==='US'?'m4a3':'shinhoto';if(team==='US'&&A.allies==='UK')return d&&d.UK||'cromwell';if(team==='US'&&A.allies==='SOV')return d&&d.SOV||'t34';if(team==='US'&&A.allies==='AUS'&&A.era==='vn')return d&&d.AUS||'centurion';return d&&d[team]||(team==='US'?'m4':'pz4')};
 A.pickBot=team=>{const R=A.botRoster()[team];let k=R[Math.floor(Math.random()*R.length)];const c=window.PH.cost[window.VEH[k].cls]||0;
  if(c>0){if((A.bank[team]||0)>=c)A.bank[team]-=c;else k=A.eraDefault(team)}return k};
 A.spawnTank=function(key,team,isPlayer,slot){const hq=A.M.hq[team];const enemy=A.M.hq[team==='US'?'GER':'US'];const yaw=Math.atan2(enemy[0]-hq[0],enemy[1]-hq[1]);
- const a=(slot||0)*1.3;const x=hq[0]+Math.cos(a)*14*(1+((slot||0)%3)),z=hq[1]+Math.sin(a)*14*(1+((slot||0)%3));const t=new A.Tank(key,team,isPlayer,x,z,yaw);t.slot=slot;clearStart(t);A.tanks.push(t);return t};
+ const a=(slot||0)*1.3;const x=hq[0]+Math.cos(a)*14*(1+((slot||0)%3)),z=hq[1]+Math.sin(a)*14*(1+((slot||0)%3));const t=new A.Tank(key,team,isPlayer,x,z,yaw);t.slot=slot;if(A.aiPaint)A.aiPaint(t);clearStart(t);A.tanks.push(t);return t}; // camos.js: camo and markings that fit the map
 // a start position up against a house (some house arrangements on Tobruk and Stalingrad): the nearest free spot instead
 function clearStart(t){const free=(x,z)=>{const g=A.H(x,z);if(Math.abs(x)>A.HALF-10||Math.abs(z)>A.HALF-10||A.isWater(x,z))return false;A.solidsNear(x,z,t.r+3,tmp2);for(const o of tmp2)if(o.alive!==false&&o.y+o.hy-g>1&&A.circleBox(x,z,t.r,g,o))return false;return !A.tanks.some(q=>q.alive&&Math.hypot(q.pos.x-x,q.pos.z-z)<q.r+t.r+1)};
  const x=t.pos.x,z=t.pos.z;if(A.range||!A.M||free(x,z))return;for(let r=3;r<=36;r+=3)for(let i=0;i<12;i++){const a=i*Math.PI/6,X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;if(free(X,Z)){t.pos.x=X;t.pos.z=Z;t.pos.y=A.H(X,Z);if(t.sync)t.sync();return}}}
@@ -909,7 +923,7 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
    if(A.isWater(b.goal[0],b.goal[1]))b.goal=[obj.x,obj.z]}
   b.curRole=role;
   // target: nearest visible enemy tank
-  let best=null,bd=(v.lob?v.range||250:v.cls==='SPA'?420:360)*(A.sightK?A.sightK(t):1);
+  let best=null,bd=(v.lob||v.flame?v.range||250:v.cls==='SPA'?420:360)*(A.sightK?A.sightK(t):1);
   for(const o of A.tanks){if(!o.alive||o.team===t.team||A.inSpawn(o))continue;const d=t.pos.distanceTo(o.pos)*(o.isPlayer?0.5:1)*(o.v.apc?1.8:1)*(A.litK?A.litK(o):1);if(d<bd){const a=t.pos.clone();a.y+=2.4;const c=o.pos.clone();c.y+=1.4;if(los(a,c)){bd=d;best=o}}}
   if(best!==b.target){b.target=best;b.lock=0;b.ex=null}
   if(!b.ex||A.time-b.exT>0.6){b.ex=[A.rand(-1,1),A.rand(-1,1)];b.exT=A.time}
@@ -930,7 +944,7 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
  
  if((t.immobile||t.hp.track<=0||t.hp.hull<v.hp.hull*0.45)&&!b.target&&t.startRepair()){}
  if(t.repairT>0){t.throttle=0;t.steer=0}
- const engaging=b.target&&t.pos.distanceTo(b.target.pos)<(v.lob?(v.range||250)*0.95:v.cls==='SPA'?400:230);
+ const engaging=b.target&&t.pos.distanceTo(b.target.pos)<(v.lob?(v.range||250)*0.95:v.flame?v.range*0.7:v.cls==='SPA'?400:230);
  driveBot(t,dt,engaging);
  // aim and fire
  t.mg=false;
@@ -948,10 +962,11 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
   // don't fire through a friend or a wreck in the line
   let clear=true;for(const f of A.tanks){if(f===t||f===o||(f.alive&&f.team!==t.team))continue;const fx=f.pos.x-t.pos.x,fz=f.pos.z-t.pos.z;const along=fx*Math.sin(t.aimYaw)+fz*Math.cos(t.aimYaw);
    if(along>0&&along<d){const side=Math.abs(fx*Math.cos(t.aimYaw)-fz*Math.sin(t.aimYaw));if(side<f.r+1.2){clear=false;break}}}
-  if(clear&&yawErr<0.02&&Math.abs(t.aimPitch-t.pitchH-t.pitch)<0.012&&b.lock>1.2&&(!v.lob||d<(v.range||250))&&t.canFireMain())t.fireMain()}
+  if(clear&&yawErr<0.02&&Math.abs(t.aimPitch-t.pitchH-t.pitch)<0.012&&b.lock>1.2&&(!(v.lob||v.flame)||d<(v.range||250))&&t.canFireMain())t.fireMain()}
  else if(b.infT){const s=b.infT;const d=Math.hypot(s.x-t.pos.x,s.z-t.pos.z);t.aimYaw=Math.atan2(s.x-t.pos.x,s.z-t.pos.z);const mz=t.muzzleWorld();t.aimPitch=Math.atan2(s.y+0.8-mz.p.y,d);
   const yawErr=Math.abs(Math.atan2(Math.sin(t.aimYaw-t.yaw-t.tur),Math.cos(t.aimYaw-t.yaw-t.tur)));if(yawErr<0.05&&d<220&&(!s.foot||s.alive&&A.footMg(t)))t.mg=true;
-  if((!s.foot||s.alive&&A.footHe(t))&&d>60&&d<300&&t.heLeft>0&&yawErr<0.03&&Math.random()<dt*0.2){t.ammo='HE';t.fireMain();t.ammo='AP'}}
+  if(v.flame){if(d<v.range*0.9&&(!s.foot||A.footMg(t))){t.aimPitch=ballisticPitch(d,s.y+0.6-mz.p.y,v.mv);if(yawErr<0.12&&t.canFireMain())t.fireMain()}}
+  else if((!s.foot||s.alive&&A.footHe(t))&&d>60&&d<300&&t.heLeft>0&&yawErr<0.03&&Math.random()<dt*0.2){t.ammo='HE';t.fireMain();t.ammo='AP'}}
  else{t.aimYaw=t.yaw;t.aimPitch=t.pitchH}};
 // ---------- Vietnam APCs (A.era==='vn' only; bot-driven, never the player's) ----------
 // Each side keeps 1-2 (PH.apc.perSide), never more than PH.apc.max on the map (phones). An APC drives up from its HQ toward the front
@@ -1036,9 +1051,10 @@ function apcSplash(hp,R,own,struck,k){for(const o of A.tanks){if(!o.alive||!o.v.
  o.hp.hull=Math.max(0,o.hp.hull-Math.round((45*(1-d/(R*0.8+2))+10)*(k||1)));o.lastHitBy=own;if(o.bot)o.bot.shotT=A.time;if(o.hp.hull<=0){o._forceCook=true;A.kill(o,own);if(o.cooked)o.cookT=24}}}
 // ---------- match ----------
 A.startMatch=function(mapKey,team,vehKey,scene){A.era=A.era==='vn'?'vn':'ww2';
- {const e=A.mapEntry&&A.mapEntry(mapKey),M=window.MAPS&&window.MAPS[mapKey];A.allies=(e&&e.allies)||(M&&M.allies)||'US'} // 'UK': the Allied ('US' team) side is British on this map
+ {const e=A.mapEntry&&A.mapEntry(mapKey),M=window.MAPS&&window.MAPS[mapKey];A.allies=(e&&e.allies)||(M&&M.allies)||'US';A.axis=A.era==='vn'?null:A.axisOf(mapKey);if(A.range){const V=window.VEH[vehKey];if(V&&(V.nat==='JPN'||V.pac))A.axis='JPN'}} // 'UK': the Allied ('US' team) side is British on this map
  if(window.VEH[vehKey]&&(window.VEH[vehKey].era||'ww2')!==A.era)vehKey=A.eraDefault(team); // never mix eras
  {const V=window.VEH[vehKey];if(A.range){if(V&&(V.nat==='UK'||V.nat==='SOV'||V.nat==='AUS'))A.allies=V.nat}else if(V&&V.team==='US'&&A.era==='ww2'&&((V.nat||'US')!==(A.allies==='UK'||A.allies==='SOV'?A.allies:'US')))vehKey=A.eraDefault(team);else if(!A.range&&V&&V.team==='US'&&A.era==='vn'&&!V.apc&&(V.nat||'US')!==(A.allies==='AUS'?'AUS':'US'))vehKey=A.eraDefault(team)} // Vietnam: Australian maps get Australian tanks only // never mix nations (the range: your tank's nation)
+ if(!A.range&&A.era==='ww2'&&!window.vehFits(vehKey,A.axis))vehKey=A.eraDefault(team); // Japanese tanks and the Marines' Shermans only on Iwo Jima, and nothing else there
  if(A.setChatEra)A.setChatEra(A.era);
  A.flying=[];A.crew=[];if(A.resetChatter)A.resetChatter();A.crewQ=[];A.smokes=[];A.playerTeam=team;A.myPoints=0;A.bank={US:0,GER:0};A.tanks=[];A.shells=[];A.inf=[];A.feed=[];A.time=0;A.score={US:0,GER:0};A.ended=null;A.hold=null;
  A.M=A.buildMap(mapKey,scene);A.resetTracks();A.M.a_side=window.MAPS[mapKey].a_side||'us';A.vegIndex();A.initPoints();
@@ -1423,10 +1439,11 @@ Object.assign(LV.GER,{
 const LANG={ww2:{US:'en-US',GER:'de-DE',UK:'en-GB',SOV:'ru-RU'},vn:{US:'en-US',GER:'vi-VN'}};
 let CUR=L;A.chatLines=L;A.chatLinesByEra={ww2:L,vn:LV};A.chatLang=LANG.ww2; // line language by team, for the UI's voice pick
 const decks={},lastLine={};
-A.setChatEra=function(era){const e=era==='vn'?'vn':'ww2';CUR=e==='vn'?LV:L;A.chatLines=CUR;A.chatLang=e==='ww2'&&A.allies==='SOV'?Object.assign({},LANG.ww2,{US:'ru-RU'}):e==='vn'&&A.allies==='AUS'?Object.assign({},LANG.vn,{US:'en-AU'}):LANG[e];for(const k in decks)delete decks[k]}; // Soviet maps: the Allied line language is Russian
+A.setChatEra=function(era){const e=era==='vn'?'vn':'ww2';CUR=e==='vn'?LV:L;A.chatLines=CUR;A.chatLang=e==='ww2'&&A.axis==='JPN'?Object.assign({},LANG.ww2,{GER:'ja-JP'}):e==='ww2'&&A.allies==='SOV'?Object.assign({},LANG.ww2,{US:'ru-RU'}):e==='vn'&&A.allies==='AUS'?Object.assign({},LANG.vn,{US:'en-AU'}):LANG[e];for(const k in decks)delete decks[k]}; // Soviet maps: the Allied line language is Russian
 function draw(team,kind){if(team==='US'&&CUR===LV&&A.allies==='AUS'&&A.ausLine)return A.ausLine(kind) // Australian lines (anzac.js)
  if(team==='US'&&CUR===L&&(A.allies==='UK'||A.allies==='SOV'))team=A.allies; // British / Soviet infantry on allies:'UK' / 'SOV' maps
- const k=team+kind,src=CUR[team][kind]||CUR[team].idle;let d=decks[k];
+ if(team==='GER'&&CUR===L&&A.axis==='JPN'&&L.JPN)team='JPN'; // Japanese infantry (japan.js)
+ const k=team+kind;let src=CUR[team][kind]||CUR[team].idle,d=decks[k];if(A.pacLines)src=A.pacLines(team,kind,src);
  if(!d||!d.length){d=decks[k]=src.slice();for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
   if(d.length>1&&d[d.length-1]===lastLine[k]){const j=Math.floor(Math.random()*(d.length-1));[d[d.length-1],d[j]]=[d[j],d[d.length-1]]}} // no repeat across a reshuffle
  const line=d.pop();lastLine[k]=line;return line}

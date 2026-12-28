@@ -534,7 +534,7 @@ A.updateInf=function(dt){
   if(s.ride&&updRider(s,dt))continue;
   if(s.alive&&!s.ride){s.rideT=(s.rideT??A.rand(0,2))-dt;if(s.rideT<=0){s.rideT=2;riderTry(s)}}
   if(!s.alive){s.deadT+=dt;if(s.lie)A.lieDown(s,dt);else if(s.mesh){if(s.stance){s.pr=s.stance===2&&s.engT>0;s.stance=0;s.mesh.scale.setScalar(1.1)}s.mesh.rotation.x=s.pr?1.55:Math.min(Math.PI/2,s.deadT*4);s.mesh.position.y=s.y+0.1}
-   if(s.deadT>14){if(s.mesh){if(s.mesh.userData&&s.mesh.userData.pool)freeMesh(s.mesh);else A.scene.remove(s.mesh)}A.inf.splice(i,1)}continue}
+   if(s.deadT>14+(s.keep||0)){if(s.mesh){if(s.mesh.userData&&s.mesh.userData.pool)freeMesh(s.mesh);else A.scene.remove(s.mesh)}A.inf.splice(i,1)}continue}
   if(!s.goal||!s.sq&&Math.random()<dt*0.05){const pts=A.M.points.filter(p=>p.owner!==s.team);let p=pts.length?pts[Math.floor(Math.random()*pts.length)]:A.M.points[1];
    if(Math.random()<0.6){const o=A.homeIdx[s.team]===0?[0,1,2]:[2,1,0];for(const i of o)if(A.M.points[i].owner!==s.team){p=A.M.points[i];break}}
    let ex=null;if(Math.random()<0.45){const en=A.inf.filter(o=>o.alive&&o.team!==s.team&&!o.ride);if(en.length){const o=en[Math.floor(Math.random()*en.length)],k=A.rand(0.55,0.8);ex=[s.x+(o.x-s.x)*k,s.z+(o.z-s.z)*k]}} // push toward the enemy so the lines meet
@@ -616,7 +616,7 @@ function poseMesh(team,kind){if(A.HEADLESS)return null;const pk=(isVN()?'vn':'')
   const legs=[-0.12,0.12].map(x=>{const l=new T.Group();l.position.set(x,0.82,0);l.add(new T.Mesh(G.leg,mat));m.add(l);return l});
   m.hips=hips;m.arms=arms;m.legs=legs;if(G.mg){const g=new T.Mesh(G.mg,mat);g.position.set(0.05,0.8,0.6);g.visible=false;m.add(g);m.gun=g}m.scale.setScalar(1.1);
   if(A.shadows)m.traverse(o=>{if(o.isMesh)o.castShadow=true})}
- if(A.mendBody)A.mendBody(m);m.visible=true;m.rotation.set(0,0,0);m.position.set(0,0,0);setPose(m,0.82,0,0,0,0,0);if(m.gun)m.gun.visible=false;return m}
+ if(A.mendBody)A.mendBody(m);m.visible=true;m.scale.setScalar(1.1);m.rotation.set(0,0,0);m.position.set(0,0,0);setPose(m,0.82,0,0,0,0,0);if(m.gun)m.gun.visible=false;return m}
 A.poseMesh=poseMesh;A.freeMesh=m=>freeMesh(m);A.setPose=(...a)=>setPose(...a);
 function freeMesh(m){if(!m)return;if(m.parent)m.parent.remove(m);m.visible=false;const pl=POOL[m.userData.pool];if(pl&&pl.length<10&&pl.indexOf(m)<0)pl.push(m)}
 function setPose(m,hy,lean,aL,aR,lL,lR){if(!m)return;m.hips.position.y=hy;m.hips.rotation.x=lean;m.arms[0].rotation.x=aL;m.arms[1].rotation.x=aR;m.legs[0].rotation.x=lL;m.legs[1].rotation.x=lR;
@@ -664,7 +664,7 @@ A.updateCrew=function(dt){
    if(c.burn){const r=c.k<3?(1-c.k/3)*18:0;const len=0.9;const bx=c.x+Math.sin(c.yaw)*len,bz=c.z+Math.cos(c.yaw)*len;
     if(Math.random()<dt*r)A.fx('fire',lerp(c.x,bx,Math.random()),c.y+0.3,lerp(c.z,bz,Math.random()),0,A.rand(0.8,1.6),0,0.38,0.45*(1-c.k/3)+0.15,1.2);
     if(c.k<9&&Math.random()<dt*3)A.fx('dark',bx,c.y+0.5,bz,A.rand(-.1,.1),A.rand(0.6,1.2),A.rand(-.1,.1),2.5,0.4,1)}
-   if(c.k>45){freeMesh(m);A.crew.splice(i,1);continue}}
+   if(c.k>25){freeMesh(m);A.crew.splice(i,1);continue}}
   if(m){m.position.set(c.x,c.y+(c.st==='down'||c.st==='fall'?0.15*(c.st==='down'?1:Math.min(1,c.k/0.6)):0),c.z);m.rotation.y=c.yaw;if(c.st!=='fall'&&c.st!=='down')m.rotation.x=0}}};
 // --- MG riders: a friendly soldier climbs onto a stopped tank and works the roof MG ---
 A.riderCount=()=>{let n=0;for(const s of A.inf)if(s.ride&&!s.ride.pas)n++;return n};
@@ -1125,7 +1125,7 @@ function civPose(c,dt){const m=c.mesh;if(!m)return;const g=A.H(c.x,c.z);m.positi
  setPose(m,hy,ln,aL,aR,lL,lR)}
 function civStep(dt){const cap=VL.cap;let alive=0;
  for(let i=A.civ.length-1;i>=0;i--){const c=A.civ[i];
-  if(!c.alive){c.deadT+=dt;if(c.mesh&&c.lie)A.lieDown(c,dt);if(c.deadT>45){if(c.mesh)freeMesh(c.mesh);A.civ.splice(i,1)}continue}alive++;
+  if(!c.alive){c.deadT+=dt;if(c.mesh&&c.lie)A.lieDown(c,dt);if(c.deadT>25){if(c.mesh)freeMesh(c.mesh);A.civ.splice(i,1)}continue}alive++;
   c.chk=(c.chk||0)-dt;if(c.chk<=0){c.chk=rr(0.4,0.7);const dg=danger(c);if(dg){c.fear=A.time;if(c.st!=='flee'&&c.st!=='cower'){A.vnStats.flee++;c.scT=0}
     if(dg.d<30||c.st==='flee'){c.st='flee';c.stT=rr(5,9);const a=Math.atan2(c.x-dg.p[0],c.z-dg.p[1])+rr(-0.5,0.5);c.goal=[c.x+Math.sin(a)*45,c.z+Math.cos(a)*45]}else{c.st='cower';c.stT=rr(5,10)}}}
   c.stT-=dt;if(c.stT<=0){if(c.st==='flee'){c.st='cower';c.stT=rr(4,9)}else if(c.st==='walk'&&Math.random()<0.5&&!(c.fear>A.time-30)){c.st='work';c.stT=rr(8,20)}else{c.st='walk';c.stT=rr(8,20);c.goal=null}}
@@ -1166,18 +1166,18 @@ function emerge(t,tg){const s=A.spawnInf('GER');if(!s)return;const a=rr(0,6.283)
 function ambStep(dt){for(const s of A.inf){if(!s.amb||!s.alive||s.emT==null||s.emT>=1.4)continue;s.emT+=dt;const k=Math.min(1,s.emT/1.4),dy=-1.7*(1-k);if(s.mesh){s.mesh.position.y=A.H(s.x,s.z)+dy;s.mesh.rotation.x=0}}} // rises out of the hole
 // ---- booby traps: invisible until one goes. Punji pit, tripwire grenade, bouncing mine, swinging spike trap ----
 function trap(){const P=A.camPos,hq=A.M.hq.US;let c=null,bd=1e9;
- for(const s of A.inf){if(!s.alive||s.ride||s.team!=='US'||s.engT>0||s.hold>0||s.vm||s.amb)continue;if(Math.hypot(s.x-hq[0],s.z-hq[1])<80||A.indoors(s.x,s.z,0.6))continue;const d=P?Math.hypot(P.x-s.x,P.z-s.z):rr(0,100);if(d<bd){bd=d;c=s}}
+ for(const s of A.inf){if(!s.alive||s.ride||s.car||s.team!=='US'||s.engT>0||s.hold>0||s.vm||s.amb)continue;if(Math.hypot(s.x-hq[0],s.z-hq[1])<80||A.indoors(s.x,s.z,0.6))continue;const d=P?Math.hypot(P.x-s.x,P.z-s.z):rr(0,100);if(d<bd){bd=d;c=s}}
  if(!c||(P&&bd>160&&Math.random()<0.6))return false;const r=Math.random(),kind=r<0.4?'punji':r<0.65?'wire':r<0.85?'betty':'swing';A.vnStats.traps++;A.vnStats.kinds[kind]=(A.vnStats.kinds[kind]||0)+1;
  const x=c.x,z=c.z,y=A.H(x,z),g=goreOn(),fw={x:Math.sin(c.yaw),y:0,z:Math.cos(c.yaw)};
- if(kind==='punji'){A.killInf(c,null,'trap');c.deadT=-12;if(window.SFX&&SFX.thud){SFX.thud({x,y,z},1.2);SFX.clip&&SFX.clip('trap',{x,y,z},1.3,220)}pitMesh(c,x,z,y,g);
+ if(kind==='punji'){A.killInf(c,null,'trap');c.keep=6;if(window.SFX&&SFX.thud){SFX.thud({x,y,z},1.2);SFX.clip&&SFX.clip('trap',{x,y,z},1.3,220)}pitMesh(c,x,z,y,g);
   if(g){if(A.wound)A.wound(c,'rifle',{x,y:y+0.5,z},{x:0,y:1,z:0});c.lie=null;c.pit={t:0,y,yaw:c.yaw};screamFor(c,2)}}
  else if(kind==='wire'){if(window.SFX&&SFX.click)try{SFX.click()}catch(e){}VL.pend.push({t:A.time+rr(0.9,1.4),f:()=>blast(x+fw.x*0.6,z+fw.z*0.6,4.5,0.8,c)});c.hold=1.5}
  else if(kind==='betty'){if(window.SFX&&SFX.click)try{SFX.click()}catch(e){}c.hold=1;const rec=window.SFX&&SFX.sample&&SFX.sample('mine_bouncing');if(rec)VL.pend.push({t:A.time+0.23,f:()=>SFX.clip('mine_bouncing',{x,y,z},1.9,1600)});VL.pend.push({t:A.time+0.5,f:()=>{A.fx('dirt',x,y+0.3,z,0,6,0,0.5,0.25,0,16);if(window.SFX&&SFX.thud)SFX.thud({x,y,z},0.6)}});VL.pend.push({t:A.time+0.85,f:()=>blast(x,z,7,1.1,c,true,rec)})}
- else{A.killInf(c,null,'trap');c.deadT=-8;if(window.SFX&&SFX.thud){SFX.thud({x,y:y+1,z},1.3);SFX.clip&&SFX.clip('trap',{x,y:y+1,z},1.4,220)}swingMesh(x,z,y,c.yaw,g);if(g&&A.wound){A.wound(c,'rifle',{x,y:y+1.1,z},{x:-fw.x,y:0.1,z:-fw.z});A.wound(c,'rifle',{x,y:y+0.8,z},{x:-fw.x,y:0.1,z:-fw.z});if(c.lie){c.lie.vx=-fw.x*2.5;c.lie.vz=-fw.z*2.5;c.lie.vy=0.8}screamFor(c,1)}}
+ else{A.killInf(c,null,'trap');if(window.SFX&&SFX.thud){SFX.thud({x,y:y+1,z},1.3);SFX.clip&&SFX.clip('trap',{x,y:y+1,z},1.4,220)}swingMesh(x,z,y,c.yaw,g);if(g&&A.wound){A.wound(c,'rifle',{x,y:y+1.1,z},{x:-fw.x,y:0.1,z:-fw.z});A.wound(c,'rifle',{x,y:y+0.8,z},{x:-fw.x,y:0.1,z:-fw.z});if(c.lie){c.lie.vx=-fw.x*2.5;c.lie.vz=-fw.z*2.5;c.lie.vy=0.8}screamFor(c,1)}}
  VL.dng.push({x,z,t:A.time,big:true});VL.pend.push({t:A.time+(kind==='wire'||kind==='betty'?1.3:0.4),f:()=>react(x,z,kind)});
  if(A.press)A.press.ev('trap',x,y+0.5,z,{delay:kind==='wire'||kind==='betty'?1.6:0.9,keep:3,far:120});const pl=A.player;if(pl&&pl.alive&&pl.team==='US'&&A.callouts&&Math.hypot(pl.pos.x-x,pl.pos.z-z)<120)VL.pend.push({t:A.time+3,f:()=>{try{A.callouts.event('trap',{scared:true})}catch(e){}}});return true}
 function blast(x,z,R,sz,vic,legs,heard){const y=A.H(x,z),g=goreOn();A.burst('he',x,y+(legs?0.9:0.2),z,sz);if(window.SFX&&!heard&&!(SFX.clip&&SFX.clip('mine_blast',{x,y,z},1.8,1600)))SFX.heBurst({x,y,z},sz);A.crater(x,z,legs?1.1:0.9);
- for(const q of A.inf){if(!q.alive||q.ride)continue;const d=Math.hypot(q.x-x,q.z-z);if(q===vic||d<R*(q.team==='US'?0.55:0.45)&&Math.random()<(q===vic?1:0.6)){A.killInf(q,null,'trap');q.deadT=-6;if(g&&A.wound){if(legs&&q===vic&&A.goreLimbs)A.goreLimbs(q,['legL','legR'],{x:0,y:1,z:0},3);A.wound(q,'HE',{x,y,z},null,q===vic?(legs?0.8:0.6):Math.min(0.99,0.75+d/R*0.3))}}
+ for(const q of A.inf){if(!q.alive||q.ride)continue;const d=Math.hypot(q.x-x,q.z-z);if(q===vic||d<R*(q.team==='US'?0.55:0.45)&&Math.random()<(q===vic?1:0.6)){A.killInf(q,null,'trap');if(g&&A.wound){if(legs&&q===vic&&A.goreLimbs)A.goreLimbs(q,['legL','legR'],{x:0,y:1,z:0},3);A.wound(q,'HE',{x,y,z},null,q===vic?(legs?0.8:0.6):Math.min(0.99,0.75+d/R*0.3))}}
   else if(d<R*1.8&&q.team==='US'){q.hold=Math.max(q.hold||0,rr(2,4));q.stance=2}}}
 function screamFor(c,n){if(!window.SFX||!SFX.scream)return;let k=0;const go=()=>{if(k++>=n||A.era!=='vn')return;const o=SFX.scream({x:c.x,y:c.y+0.4,z:c.z},rr(0.92,1.12),(A.sel&&A.sel.vol?A.sel.vol.inf:1),null,'shot');if(o)VL.pend.push({t:A.time+o.len+rr(0.1,0.4),f:go})};go()}
 function pitMesh(c,x,z,y,g){if(A.HEADLESS||!A.scene)return;const grp=new T.Group();grp.position.set(x,y,z);const hole=new T.Mesh(new T.PlaneGeometry(1.5,1.5).rotateX(-Math.PI/2),A.mat(0x0a0806,{basic:1}));hole.position.y=0.04;grp.add(hole);
@@ -1194,7 +1194,7 @@ function react(x,z,kind){const near=A.inf.filter(s=>s.alive&&!s.ride&&s.team==='
 function vomit(s){if(!s.alive||s.ride||s.vm)return;A.vnStats.vomit++;s.hold=Math.max(s.hold||0,7);s.vm={t:0,len:rr(4.5,6.5),m:A.HEADLESS?null:poseMesh(s.team,'body'),rt:rr(0.3,0.8)};
  if(s.vm.m){A.scene.add(s.vm.m);if(s.mesh)s.mesh.visible=false}if(A.press)A.press.ev('vomit',s.x,s.y+0.9,s.z,{delay:1.2,keep:3,far:40});if(Math.random()<0.5)VL.pend.push({t:A.time+rr(0.2,1),f:()=>sayNow(s,'vomit')});VL.vom.push(s)}
 function vomStep(dt){for(let i=VL.vom.length-1;i>=0;i--){const s=VL.vom[i],V=s.vm;if(!V){VL.vom.splice(i,1);continue}V.t+=dt;
-  if(!s.alive||s.ride||V.t>V.len||!A.inf.includes(s)){if(V.m)freeMesh(V.m);if(s.mesh&&s.alive)s.mesh.visible=true;s.vm=null;VL.vom.splice(i,1);continue}
+  if(!s.alive||s.ride||V.t>V.len||!A.inf.includes(s)){if(V.m)freeMesh(V.m);if(s.mesh&&!s.gone)s.mesh.visible=true;s.vm=null;VL.vom.splice(i,1);continue}
   s.hold=Math.max(s.hold,0.3);const k=Math.min(1,V.t/0.5),heave=Math.max(0,Math.sin(V.t*5.5))*0.25;
   if(V.m){V.m.position.set(s.x,A.H(s.x,s.z),s.z);V.m.rotation.set(0,s.yaw,0);setPose(V.m,0.82-0.36*k,(0.55+heave)*k,-0.7*k,-0.5*k,-1.5*k,0.25*k)}
   V.rt-=dt;if(V.rt<=0){V.rt=rr(1.6,2.6);if(window.SFX&&SFX.retch&&A.camPos&&Math.hypot(s.x-A.camPos.x,s.z-A.camPos.z)<70)SFX.retch({x:s.x,y:s.y+0.8,z:s.z},A.sel&&A.sel.vol?A.sel.vol.inf:1);
@@ -1202,7 +1202,7 @@ function vomStep(dt){for(let i=VL.vom.length-1;i>=0;i--){const s=VL.vom[i],V=s.v
 function pitStep(dt){for(let i=VL.pits.length-1;i>=0;i--){const P=VL.pits[i];P.t+=dt;
   if(P.swing){const u=Math.min(1,P.t/0.35);P.grp.rotation.z=-1.3*(1-u*u)+(u>=1?Math.sin(P.t*6)*0.25*Math.exp(-(P.t-0.35)*1.5):0)}
   if(P.c){const c=P.c;if(c.mesh&&c.pit&&A.inf.includes(c)){const m=c.mesh,tw=Math.sin(P.t*14)*Math.max(0,1-P.t/5)*0.15;m.position.set(c.x,c.pit.y-0.95,c.z);m.rotation.set(0,c.pit.yaw,0);if(m.hips)setPose(m,0.82,0.35+tw,-2.5+tw*3,-1.9-tw*2,-0.4,0.3)}} // impaled in the pit, still moving at first
-  if(P.t>26){if(P.grp.parent)P.grp.parent.remove(P.grp);const j=VL.props.indexOf(P.grp);if(j>=0)VL.props.splice(j,1);VL.pits.splice(i,1)}}}
+  if(P.t>21){if(P.grp.parent)P.grp.parent.remove(P.grp);const j=VL.props.indexOf(P.grp);if(j>=0)VL.props.splice(j,1);VL.pits.splice(i,1)}}}
 // ---- the squad after a massacre: slower, hesitant, refusing to go forward, more panic lines; it lasts the match ----
 function moraleStep(dt){if(VL.civK<=0)return;VL.shT-=dt;if(VL.shT>0)return;VL.shT=rr(6,12);const pl=A.player;
  for(const s of A.inf)if(s.alive&&!s.ride&&s.team==='US'&&!(s.engT>0)&&Math.random()<0.25*VL.civK){s.hold=Math.max(s.hold||0,rr(3,7));s.shock=Math.max(s.shock||0,A.time+20);A.vnStats.refuse++}
@@ -1215,6 +1215,20 @@ function vnStep(dt){if(!VL.on)return;
  if((VL.trapT-=dt)<=0)VL.trapT=trap()?rr(95,150):rr(8,14)}
 {const u0=A.updateInf;A.updateInf=function(dt){u0(dt);try{vnStep(dt)}catch(e){console.warn('vnlife',e);VL.on=false}}}
 {const s0=A.startMatch;A.startMatch=function(){const r=s0.apply(this,arguments);try{vnInit()}catch(e){console.warn('vnlife init',e);VL.on=false}return r}}
+// ---- safety net: whatever goes wrong with a man above, no body stays and nobody hangs around half dead. Runs on its own clock ----
+A.BODY={max:28,ride:20,fixed:{}}; // s a dead man may stay at the very most, s a man may tumble off a tank; fixed counts what the net had to clear
+{const u0=A.updateInf,note=k=>{A.BODY.fixed[k]=(A.BODY.fixed[k]||0)+1};let n=0;
+ const lose=m=>{if(!m)return;if(m.userData.pool)freeMesh(m);else if(m.parent)m.parent.remove(m)};
+ const bury=s=>{const r=s.ride;if(r){if(r.t&&r.t.rider===s)r.t.rider=null;dropPass(r.t,s);lose(r.m);s.ride=null}lose(s.base);s.base=null;if(s.vm){lose(s.vm.m);s.vm=null}lose(s.mesh);s.mesh=null};
+ A.updateInf=function(dt){try{u0(dt)}catch(e){console.warn('infantry',e);note('error')}if((n+=dt)<0.5)return;const d=n;n=0;
+  for(let i=A.inf.length-1;i>=0;i--){const s=A.inf[i];
+   if(!s.alive||!isFinite(s.x+s.y+s.z)){s.net=(s.net||0)+d;if(s.net>A.BODY.max||s.alive){note('soldier');s.alive=false;bury(s);A.inf.splice(i,1)}continue}
+   const r=s.ride;if(r&&r.st!=='fall'&&r.st!=='getup'){if(A.tanks.indexOf(r.t)<0){note('rider');A.knockRider(s,null,0,true)}}
+   else if(r){r.net=(r.net||0)+d;if(r.net>A.BODY.ride){note('rider');endRide(s,true)}}
+   if(s.car&&(s.car.dead||A.jeeps&&A.jeeps.indexOf(s.car)<0)){note('jeep');s.car=null;if(A.footSeat)A.footSeat(s,false)}
+   if(s.mesh&&!s.mesh.parent&&!s.ride&&A.scene){note('unseen');A.scene.add(s.mesh)}}
+  for(let i=A.crew.length-1;i>=0;i--){const c=A.crew[i];if(c.t>100){note('crew');lose(c.mesh);A.crew.splice(i,1)}}
+  for(let i=A.civ.length-1;i>=0;i--){const c=A.civ[i];if(!c.alive&&(c.net=(c.net||0)+d)>A.BODY.max+4){note('villager');lose(c.mesh);A.civ.splice(i,1)}}}}
 A.vnLife=VL;A.vnTrap=trap;A.vnAmbush=ambush;
 })(window.AH);
 // ---------- infantry chatter: original lines, a little silly, shown as bubbles and spoken where the phone has a voice ----------
@@ -1300,11 +1314,11 @@ L.UK={
   "Right then lads, keep your heads down and your tea hot.","Is it just me, or is Holland mostly ditches?","Corporal says it's a short walk to Arnhem. Corporal said that about Caen.","I'd give my left boot for a proper fry-up.",
   "Chin up, Nobby. Could be raining. Oh. It is raining.","Don't mind me, just having a little sit-down in this ditch.","Bit nippy, isn't it?","If that windmill has a sniper in it, I'm writing to my MP.",
   "My feet have handed in their notice.","They told me the Dutch would have cheese. Where's the cheese?","Keep spread out, chaps. One grenade, one bloke.",
-  "Lieutenant's reading the map upside down again. Not my place to say.~Leftenant's reading the map upside down again. Not my place to say.","Fancy a game of cards? I owe Taffy six fags already.",
+  "Lieutenant's reading the map upside down again. Not my place to say.~Leftenant's reading the map upside down again. Not my place to say.",
   "When this is over I'm opening a tea shop. Scones. Just scones.","Who packed this compo ration? It's all oatmeal blocks and sorrow.","Stiff upper lip, lads. Stiff everything, really, it's freezing.",
   "Quiet, isn't it? I don't care for quiet.","Pass the char, there's a good chap.~Pass the char, there's a good chahp.","I could murder a pint of bitter.",
   "Steady on, Higgins, that's my mess tin.","Bloody polders. Flat as a pancake and twice as soggy.~Bluddy polders. Flat as a pancake and twice as soggy.",
-  "Cor blimey, me boots are full o' canal.~Cor blimey, my boots are full of canal.","Ere, Smudge, you nicked my fags again?~Here, Smudge, you nicked my fags again?","Och, this is nothing. You should see Glasgow in August.",
+  "Cor blimey, me boots are full o' canal.~Cor blimey, my boots are full of canal.","Och, this is nothing. You should see Glasgow in August.",
   "Ey up, Sarge. Any chance of a brew?~Eh up, Sarge. Any chance of a brew?","Duw, my socks are wetter than the Rhondda.~Dew, my socks are wetter than the Rhondda.","I say, has anyone seen my good pipe?",
   "Chip chip, cheerio, and all that. Which way is the front?","Bully beef again. Bob's your uncle, Fanny's your aunt, and I'm still hungry.","Sergeant says if I polish my boots once more he'll make me Prime Minister.",
   "Blimey, it's colder than a mother-in-law's welcome.","Crikey, my tea's gone cold. Again.","Keep calm and dig in, as my nan says. She doesn't, actually."],

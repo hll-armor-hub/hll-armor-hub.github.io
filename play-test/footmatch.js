@@ -36,7 +36,7 @@ function soldier(team,gun,at){const old=A.player&&A.player.foot?A.player:null,p=
 // at the start of a match: an AI crew takes your place in the tank line
 A.footStartWith=gun=>team=>{A.spawnTank(A.pickBot(team),team,false,0);return soldier(team,gun,place(team,-1))};
 A.toFoot=function(gun,i){const o=A.player,team=o.team;if(!o.foot){const k=A.tanks.indexOf(o);o.isPlayer=false;if(k>=0){A.respawn(o)}}return soldier(team,gun,place(team,i))};
-A.toTank=function(key){const o=A.player,team=o.team,k=A.tanks.findIndex(t=>t.team===team&&t.slot===0);o.dispose();overlay(0);const b=A.tanks[k];if(b){if(b.mesh)A.scene.remove(b.mesh);if(b.flyTur){A.scene.remove(b.flyTur);A.flying=A.flying.filter(f=>f.o!==b.flyTur)}if(b.rider)A.knockRider(b.rider,null,0.3)}
+A.toTank=function(key){const o=A.player,team=o.team,k=A.tanks.findIndex(t=>t.team===team&&t.slot===0);o.dispose();overlay(0);const b=A.tanks[k];if(b){if(b.mesh)A.scene.remove(b.mesh);if(b.flyTur){A.scene.remove(b.flyTur);A.flying=A.flying.filter(f=>f.o!==b.flyTur)}if(b.rider)A.knockRider(b.rider,null,0.3);for(const s of(b.pass||[]).slice())A.knockRider(s,null,0,true)}
  const n=A.spawnTank(key,team,true,0);if(k>=0){A.tanks.splice(A.tanks.indexOf(n),1);A.tanks[k]=n}A.player=n;return n};
 
 // ---------- how the enemy deals with you ----------

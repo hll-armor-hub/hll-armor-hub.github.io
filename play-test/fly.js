@@ -15,11 +15,11 @@ const F=A.FLY={
  stick:0.0125,stickBack:6.5, // mouse counts to stick, and how fast the stick springs back
  help:[0.3,0.1],         // flight help: how fast it rolls level and lifts the nose when you let go
  hard:5.2,crash:11.5,ceiling:210,back:28,idle:120,
- heli:{huey:{pitch:1.15,roll:1.45,yaw:0.95,resp:2.5,hp:115,rockets:14,mg:6000,gl:0,cool:0.17,lift:1},
-  cobra:{pitch:1.4,roll:1.85,yaw:1.1,resp:3.1,hp:100,rockets:52,mg:4000,gl:250,cool:0.13,lift:1}},
+ heli:{huey:{pitch:1.15,roll:1.45,yaw:0.95,resp:2.5,hp:155,rockets:14,mg:6000,gl:0,cool:0.17,lift:1},
+  cobra:{pitch:1.4,roll:1.85,yaw:1.1,resp:3.1,hp:135,rockets:52,mg:4000,gl:250,cool:0.13,lift:1}},
  rocket:{v0:75,vMax:430,burn:0.95,vn:15,cal:70}, // half a LAW against a tank: a guess, no video or hub number exists for helicopter rockets
  mgV:850,mgRate:18,glV:250,glRate:6.5,
- aa:{range:640,rate:9,dmg:5,back:100},rifle:0.9,rpg:55};
+ aa:{range:640,rate:9,dmg:5,back:100},rifle:0.9,rpg:74,tough:1.35};
 // what a shot can hit: built from the cross-sections the model itself is made of (heli-paint.js), see A.hitShape in helis.js
 const HIT={};{const HS=A.hitShape;for(const k in H.TYPES){const t=H.TYPES[k],h=k==='huey',w=h?1.16:.98,x0=h?.75:.35,y0=h?-1.25:-.95,S=HIT[k]=[...HS.loft('boom',t.hull.filter(r=>r[0]<=-2.4),.62),...HS.loft('cabin',t.hull.filter(r=>r[0]>=(h?-2.4:-2.9)),.62),...HS.loft('engine',t.top,.66),...(t.can?HS.loft('cabin',t.can,.8):[]),
   ...HS.loft('engine',[[h?-3.17:-3.37,h?.72:.62,.26,.26],[h?-2.54:-2.74,h?.72:.62,.26,.26]],1),...HS.box('mast',.18,1.05,.18,0,1.5,0),
@@ -199,7 +199,7 @@ P.shots=function(){const s=this.fs;
   r._fp={x:p.x,y:p.y,z:p.z}}};
 P.struck=function(r,k,at){r.alive=false;const o=r.owner,n=o.v&&o.v.name||'the enemy',tail=k==='tail';if(r.type==='MG'){A.burst('ping',at.x,at.y,at.z);ping(this.fs);this.hurt(r.dmg||3,o.pos||at,'a '+n,o.foe?null:o,tail?'tail':k==='engine'?'engine':'')}
  else if(r.type==='ROCKET'){A.burst('he',at.x,at.y,at.z,.8);if(window.SFX)SFX.heBurst(at,1);this.hurt(r.dmg||F.rpg,at,'an RPG',null,tail?'tail':'engine')}else{this.fs.hp=0;this.crash('a shell from a '+n,o)}};
-P.hurt=function(n,from,what,by,zone){if(!this.alive||this.down>0||A.inSpawn(this)&&A.time-this.firedT>4||A.time-this.bornT<4)return;const s=this.fs;s.hp-=n;this.hitT=A.time;if(from)this.warn(from);A.shake=Math.max(A.shake||0,Math.min(.6,n*.05));if(zone==='engine')s.eng=Math.max(1,s.eng-n*1.3);if(zone==='tail'&&s.tl>0){s.tl-=n;if(s.tl<=0){s.tr=0;this.say('TAIL ROTOR GONE','bad');this.down=7;this.dw=what;this.by=by}}if(s.hp<=0)this.goDown(what,by)};
+P.hurt=function(n,from,what,by,zone){if(!this.alive||this.down>0||A.inSpawn(this)&&A.time-this.firedT>4||A.time-this.bornT<4)return;const s=this.fs;s.hp-=n;this.hitT=A.time;if(from)this.warn(from);A.shake=Math.max(A.shake||0,Math.min(.6,n*.05));if(zone==='engine')s.eng=Math.max(1,s.eng-n*1.3/F.tough);if(zone==='tail'&&s.tl>0){s.tl-=n/F.tough;if(s.tl<=0){s.tr=0;this.say('TAIL ROTOR GONE','bad');this.down=7;this.dw=what;this.by=by}}if(s.hp<=0)this.goDown(what,by)};
 P.goDown=function(what,by){if(this.down>0)return;const s=this.fs;s.hp=0;s.tr=0;s.tl=0;this.down=6;this.dw=what;this.by=by;this.say('WE ARE GOING DOWN','bad');A.burst('he',s.x,s.y,s.z,.8);if(window.SFX)SFX.heBurst(this.pos,1.2);if(this.agl()<4)this.crash(what,by)};
 P.crash=function(what,by){if(!this.alive)return;const s=this.fs;what=this.dw||what||'a crash';by=by||this.by;this.alive=false;this.deadT=0;s.hp=0;s.rpm=0;s.thr=0;this.hp.hull=0;A.burst('kill',s.x,s.y,s.z);A.burst('he',s.x,s.y,s.z,2.2);if(this.agl()<4)A.crater(s.x,s.z,3);if(window.SFX)SFX.heBurst(this.pos,1.8);if(A.heliCrashSnd)A.heliCrashSnd(s.x,s.y,s.z);A.shake=1;this.h.dead=F.back;this.h.driver=null;s.vx=s.vy=s.vz=s.wx=s.wy=s.wz=0;const g=A.H(s.x,s.z)+1.2;this.fall=s.y-g;wreck(this.h);if(this.h.m)this.h.m.inside(false);
  for(const q of A.inf)if(q.alive&&hyp(q.x-s.x,q.z-s.z)<6&&this.agl()<5)A.killInf(q,this,'HE');A.feed.unshift({t:A.time,txt:by&&by.v?by.v.name+' shot you down':'You went down: '+what,team:'GER'});if(A.feed.length>5)A.feed.pop();this.say('SHOT DOWN · '+what,'bad');if(/crash|trees/.test(what))this.say('CRASHED','bad');if(A.footDeadUI)A.footDeadUI()};

@@ -95,7 +95,7 @@ function drive(j,p,dt){const I=p?p.inp:null,f=I?clamp(I.f,-1,1):0,s=I?clamp(I.s,
   if(j.dead)continue;
   if(!j.driver&&j.left){j.idle+=dt;if(j.idle>J.idle){j.idle=J.idle-5;if(!p||hyp(p.pos.x-j.pos.x,p.pos.z-j.pos.z)>120)park(j)}}
   if(j.mesh&&A.camPos)j.mesh.visible=hyp(A.camPos.x-j.pos.x,A.camPos.z-j.pos.z)<420}
- for(const s of A.inf){const j=s.car;if(!j)continue;if(!s.alive){s.car=null;s.y=A.H(s.x,s.z);if(s.mesh)s.mesh.position.y=s.y;continue}const q=SEAT[s.cs]||SEAT[4];_a.set(q[0],q[1],q[2]).applyEuler(_e.set(j.px-(j.dip||0),j.yaw,j.rz+(j.lean||0),'YXZ')).add(j.pos);s.x=_a.x;s.z=_a.z;s.y=_a.y;s.yaw=j.yaw+(s.cs===2?0.9:s.cs===3?-0.9:s.cs===4?Math.PI:0);if(s.mesh){s.mesh.position.copy(_a);s.mesh.rotation.set(j.px,s.yaw,s.cs===4?0:j.rz);s.mesh.scale.setScalar(1.05)}}}}
+ for(const s of A.inf){const j=s.car;if(!j)continue;if(!s.alive){s.car=null;s.y=A.H(s.x,s.z);if(s.mesh){s.mesh.position.y=s.y;s.mesh.rotation.set(0,s.yaw,0)}continue}const q=SEAT[s.cs]||SEAT[4];_a.set(q[0],q[1],q[2]).applyEuler(_e.set(j.px-(j.dip||0),j.yaw,j.rz+(j.lean||0),'YXZ')).add(j.pos);s.x=_a.x;s.z=_a.z;s.y=_a.y;s.yaw=j.yaw+(s.cs===2?0.9:s.cs===3?-0.9:s.cs===4?Math.PI:0);if(s.mesh){s.mesh.position.copy(_a);s.mesh.rotation.set(j.px,s.yaw,s.cs===4?0:j.rz);s.mesh.scale.setScalar(1.05)}}}}
 const _e=new T.Euler();
 // ---------- the picture from the car ----------
 {const c0=S.cam;let cd=J.cam;S.cam=function(c){const j=this.car;if(!j||!this.alive)return c0.call(this,c);const y=this.yaw,pt=this.pitch-0.1,cp=Math.cos(pt);_a.set(j.pos.x,j.pos.y+1.75,j.pos.z);_b.set(-Math.sin(y)*cp,-Math.sin(pt),-Math.cos(y)*cp);

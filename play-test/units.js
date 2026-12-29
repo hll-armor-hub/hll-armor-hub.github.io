@@ -1477,9 +1477,9 @@ function draw(team,kind,s){if(s)s.vMute=false;if(team==='US'&&CUR===LV&&A.allies
  if(team==='US'&&CUR===L&&(A.allies==='UK'||A.allies==='SOV'))team=A.allies; // British / Soviet infantry on allies:'UK' / 'SOV' maps
  if(team==='GER'&&CUR===L&&A.axis==='JPN'&&L.JPN)team='JPN'; // Japanese infantry (japan.js)
  let k=team+kind,src=CUR[team][kind]||CUR[team].idle,d;if(kind==='panic'&&team==='US'&&CUR===LV&&vnPanic().length)src=vnP; // American panic in Vietnam: the recorded WW2 takes that fit
- if(A.pacLines)src=A.pacLines(team,kind,src);
+ if(A.pacLines)src=A.pacLines(team,kind,src);src=A.clean.list(src);
  if(s&&A.manLines){const m=A.manLines(s,kind,src,CUR[team],L.US);if(!m)return null;src=m.l;k=team+m.k+m.v;s.vMute=!!m.mute} // one man, one voice (manvoice.js)
- d=decks[k];
+ k+=A.clean.tag();d=decks[k];
  if(!d||!d.length){d=decks[k]=src.slice();for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
   if(d.length>1&&d[d.length-1]===lastLine[k]){const j=Math.floor(Math.random()*(d.length-1));[d[d.length-1],d[j]]=[d[j],d[d.length-1]]}} // no repeat across a reshuffle
  const line=d.pop();lastLine[k]=line;return line}

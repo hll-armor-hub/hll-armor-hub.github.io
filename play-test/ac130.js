@@ -24,9 +24,9 @@ function play(k,vol,o){const c=window.SFX&&SFX.ctx,b=pack&&pack.buf[k];if(!c||!b
  const at=c.currentTime+(o&&o.delay||0);s.connect(g);out.connect(o&&o.own?SFX.ownOut:SFX.preOut);s.start(at,o&&o.loop?0.08:0);if(o&&o.dur)s.stop(at+o.dur);s.onended=()=>out.disconnect();
  return {g,lp,pn,stop(t){try{g.gain.setTargetAtTime(0,c.currentTime,t||0.05);s.stop(c.currentTime+(t||0.05)*6)}catch(e){}}}}
 const said={};let vq=[],speaking=null,sayT=0;
-function say(keys,pr,gap){if(!S)return;const L=Array.isArray(keys)?keys:[keys],k=L[Math.random()*L.length|0],id=L[0],t=S.t;if(gap&&said[id]!==undefined&&t-said[id]<gap)return;said[id]=t;if(pr>=3){vq=[];if(speaking&&speaking.pr<3){const s=speaking;speaking=null;if(s.stop)s.stop()}}else if(vq.length>1&&pr<2)return;vq.push({k,pr:pr||0,t});vq.sort((a,b)=>b.pr-a.pr)}
+function say(keys,pr,gap){if(!S)return;const K=Array.isArray(keys)?keys:[keys],L=pack?K.filter(k=>!pack.vo[k]||A.clean.ok(pack.vo[k][1])):K,k=L[Math.random()*L.length|0],id=K[0],t=S.t;if(!k)return;if(gap&&said[id]!==undefined&&t-said[id]<gap)return;said[id]=t;if(pr>=3){vq=[];if(speaking&&speaking.pr<3){const s=speaking;speaking=null;if(s.stop)s.stop()}}else if(vq.length>1&&pr<2)return;vq.push({k,pr:pr||0,t});vq.sort((a,b)=>b.pr-a.pr)}
 const WHO={P:'PILOT',F:'FIRE CONTROL',S:'SENSORS',I:'SCANNER'};
-function talk(dt){sayT-=dt;if(speaking||!vq.length||sayT>0)return;const v=vq.shift();if(S.t-v.t>5)return;const L=pack&&pack.vo[v.k];if(!L)return;const me=speaking={pr:v.pr};const done=()=>{if(speaking===me){speaking=null;sayT=0.25}};
+function talk(dt){sayT-=dt;if(speaking||!vq.length||sayT>0)return;const v=vq.shift();if(S.t-v.t>5)return;const L=pack&&pack.vo[v.k];if(!L||!A.clean.ok(L[1]))return;const me=speaking={pr:v.pr};const done=()=>{if(speaking===me){speaking=null;sayT=0.25}};
  S.cap=[WHO[L[0]],L[1]];S.capT=Math.max(2.4,L[1].length*0.075);if(A.voiceOn&&!A.voiceOn()){speaking=null;sayT=1.6;return}
  me.stop=window.SFX&&SFX.voice(L[2],A.voiceVol?A.voiceVol('crew'):0.9,done);if(!me.stop){speaking=null;sayT=1.6}}
 

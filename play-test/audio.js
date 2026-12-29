@@ -302,7 +302,11 @@ window.SFX=(function(){
   const sg=ctx.createGain();sg.gain.value=0.35;s.connect(bp);bp.connect(sg);sg.connect(out);s.start(t,Math.random());s.stop(t+dur+0.05);
   lfo.start(t);lfo.stop(t+dur+0.05)}
  // small-arms hit on armour: a tick and a short inharmonic ring
- function ping(p){if(!ctx||!enabled)return;const b=bus(p,0.5,500);if(!b)return;const rec=sample('ping');if(rec){buf(b.g,b.t,rec,0.95+Math.random()*0.15,0.8);return}const f=2400+Math.random()*2200;
+ // It is one real recording, so it is left as it is: only volume (4 dB), timing (25 ms) and speed (2%) vary, and bus() adds distance and echo.
+ // Hits that land almost together count as one, unless the new one is nearer
+ let steelT=0,steelD=0;
+ function ping(p){if(!ctx||!enabled)return;const st=sample('steel');if(st){const d=dist(p),n=ctx.currentTime;if(n-steelT<0.045&&d>=steelD-5)return;const b=bus(p,0.5,500);if(!b)return;steelT=n;steelD=d;buf(b.g,b.t+Math.random()*0.025,st,0.98+Math.random()*0.04,st.gn*Math.pow(10,(Math.random()*4-3)/20));return}
+  const b=bus(p,0.5,500);if(!b)return;const rec=sample('ping');if(rec){buf(b.g,b.t,rec,0.95+Math.random()*0.15,0.8);return}const f=2400+Math.random()*2200;
   noise(b.g,b.t,0.012,9000,4000,1,0.25,'highpass');plate(b.g,b.t,f,0.12,0.2,[[1,1,1],[1.47,0.4,0.6]])}
  function heBurst(p,size){if(!ctx||!enabled)return;const b=bus(p,1.3+size*0.6);if(!b)return; // blast pulse, dull whump, earth thrown up
   const rec=sample(b.d>450?'far':'blast');if(rec){buf(b.g,b.t,rec,Math.max(0.75,1.3-size*0.22)*(0.95+Math.random()*0.1),HEV);const dr=b.d<160&&sample('dirt');if(dr)buf(b.g,b.t+0.5,dr,1,1.2);if(size>1.2)noise(b.g,b.t+0.08,2.2,400,40,0.5,0.6,'lowpass');return}

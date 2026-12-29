@@ -29,8 +29,8 @@ const cache=new Map();
 A.manLines=function(s,kind,src,L,ww2){const p=pack(s.team),m=map[p],v=voice(s);if(!m)return{l:src,v:'',k:kind};
  const vn=p==='us'&&A.era==='vn',from=vn?ww2:L;
  const get=(k,list)=>{const key=p+(vn?'V':'')+v+k,c=cache.get(key);if(c&&c.of===list&&c.n===list.length)return c.l;const l=list.filter(x=>m.get(hash(spoken(x)))===v&&!(vn&&WW2.test(x)));cache.set(key,{of:list,n:list.length,l});return l};
- for(const k of[kind].concat(NEAR[kind]||[])){const list=k===kind&&!vn?src:from[k];if(!list)continue;const l=get(k,list);if(l.length)return{l,v,k}}
- return L[kind]&&vn&&!NEAR[kind]&&kind!=='idle'?{l:src,v:'m',k:kind,mute:true}:null};
+ for(const k of[kind].concat(NEAR[kind]||[])){const list=A.clean.list(k===kind&&!vn?src:from[k]);if(!list)continue;const l=get(k,list);if(l.length)return{l,v,k}}
+ return L[kind]&&vn&&(!NEAR[kind]||A.clean.on()&&src.length)&&kind!=='idle'?{l:src,v:'m',k:kind,mute:true}:null};
 const sm=A.startMatch;if(sm)A.startMatch=function(){turn={};return sm.apply(this,arguments)};
 A.manVoices={pack,hash,map,voiceOf:(p,t)=>map[p]&&map[p].get(hash(t))};
 })(window.AH);

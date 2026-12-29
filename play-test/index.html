@@ -360,6 +360,7 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
   <div><div class="row">Aim sensitivity <span id="sensv"></span></div><input id="sens" type="range" min="0.4" max="2.5" step="0.1" aria-label="Aim sensitivity"></div>
   <div><div class="row">Aim helper</div><div class="chips"><button class="chip" id="helper">Aim helper</button></div><div class="hint">Shows armour, zone and whether you can pen under the crosshair.</div></div>
   <div><div class="row">Blood and gore</div><div class="chips"><button class="chip" id="goreBtn">Gore</button><button class="chip" id="bloodBtn">Blood</button></div><div class="hint">Gore is wounds and lost limbs. Blood is spray, pools and splatter on walls.</div></div>
+  <div><div class="row">Cursing</div><div class="chips"><button class="chip" id="curseBtn">Cursing: on</button></div><div class="hint">Off takes the curse words out of all voices and text, in every language. Good for kids.</div></div>
   <div><div class="row">Helicopters</div><div class="chips"><button class="chip" id="flyInv">Mouse</button><button class="chip" id="flyHelp">Flight help</button></div><div class="hint">Flight help levels you out when you let go and holds your height in a turn. Off is closer to the real thing.</div></div>
   <div><div class="row">Full screen</div><div class="chips"><button class="chip" id="autoFs">Full screen</button></div><div class="hint">Enter switches it any time during a match.</div></div>
   <div><div class="row">Key guide</div><div class="chips"><button class="chip" id="guideBtn">Key guide</button></div><div class="hint">The small list of keys at the right edge while you play on a computer.</div></div>
@@ -387,6 +388,7 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
  <div class="dossier cred"><b>Screams</b><ul><li><b>Man Screaming (extended)</b> by iainmccurdy, <a href="https://freesound.org/s/644399/" target="_blank" rel="noopener">freesound.org/s/644399</a></li><li><b>male_Thijs_loud_scream</b> by thanvannispen, <a href="https://freesound.org/s/9432/" target="_blank" rel="noopener">freesound.org/s/9432</a></li><li><b>Long male scream 2</b> by jorickhoofd, <a href="https://freesound.org/s/180348/" target="_blank" rel="noopener">freesound.org/s/180348</a></li></ul>Used under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Shortened and level-matched for the game.</div>
  <div class="dossier cred"><b>Helicopters</b><ul><li><b>UH-1 Huey recording</b> by OroborosNZ, <a href="https://freesound.org/s/157722/" target="_blank" rel="noopener">freesound.org/s/157722</a>, used under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Shortened and reworked into the blade and going-down sounds.</li></ul></div>
  <div class="dossier cred"><b>Maps</b><p>The streets and buildings of Carentan are based on map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>.</p></div>
+ <div class="dossier cred"><b>Bullets on armour</b><ul><li><b>rifle_steel plate.mp3</b> by gezortenplotz, <a href="https://freesound.org/s/43379/" target="_blank" rel="noopener">freesound.org/s/43379</a>, used under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Shortened to the hit and level-matched.</li></ul></div>
  <div class="dossier cred"><b>Thanks</b><p>Many other battle sounds are public domain (CC0) recordings shared on freesound.org. The 3D graphics run on three.js (MIT license).</p></div>
 </div></div>
 <div id="custom" class="screen hide"><div class="grain"></div><div class="vign"></div><div id="custroot"></div></div>
@@ -434,19 +436,21 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
 <script src="data.js?v=c5f750c3"></script>
 <script src="sounds.js?v=6950293f"></script>
 <script src="sndpack.js?v=a8eb685a"></script>
-<script src="audio.js?v=3b4208ec"></script>
+<script src="clean.js?v=f7ab09d4"></script><!-- no-cursing switch: before every file with voice lines -->
+<script src="audio.js?v=2510e83d"></script>
 <script src="snd/shell.js?v=56c374d9"></script>
+<script src="snd/steel.js?v=9a781b1d"></script>
 <script src="snd/scream.js?v=64c82672"></script>
 <script src="world.js?v=3cd9e59b"></script>
 <script src="crumble.js?v=508c2739"></script>
 <script src="edge.js?v=e3c55fe0"></script>
 <script src="realtown.js?v=cf89fb3a"></script>
 <script src="nav.js?v=7b602f79"></script>
-<script src="retro.js?v=6628a635"></script>
+<script src="retro.js?v=dff16422"></script>
 <script src="models.js?v=4f3158a0"></script>
-<script src="units.js?v=bb0d739b"></script>
+<script src="units.js?v=abbe2289"></script>
 <script src="tickets.js?v=0483de99"></script>
-<script src="iwo.js?v=5cc9100c"></script>
+<script src="iwo.js?v=31be2933"></script>
 <script src="gore.js?v=fcc362d9"></script>
 <script src="tracers.js?v=07b0cc26"></script>
 <script src="commander.js?v=55b62a8b"></script>
@@ -455,21 +459,21 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
 <script src="snd/cook.js?v=16bd2a73"></script>
 <script src="cookoff.js?v=157aac3f"></script>
 <script src="wp.js?v=cd0d5a3b"></script>
-<script src="press.js?v=0156e624"></script>
+<script src="press.js?v=0a4037ca"></script>
 <script src="interior.js?v=1b8c3723"></script>
 <script src="phantom.js?v=da0695d5"></script>
 <script src="ambience.js?v=ea1d41bf"></script>
 <script src="music/heli/tracks.js?v=a6c1d888"></script>
-<script src="helis.js?v=43543fa3"></script>
+<script src="helis.js?v=a7417442"></script>
 <script src="weather.js?v=39befbdb"></script>
-<script src="callouts.js?v=693519b8"></script>
+<script src="callouts.js?v=2239a3ed"></script>
 <script src="lines.js?v=6f8d1d4d"></script>
 <script src="talk.js?v=0bb4cccf"></script>
 <script src="japan.js?v=8a343d36"></script><!-- Iwo Jima: Japanese lines, flamethrower tank -->
 <script src="voices.js?v=15b2e962"></script>
 <script src="vopack.js?v=0ba73414"></script>
-<script src="anzac.js?v=8ca86430"></script><!-- Australian side (allies:AUS): voice line hook AUS_LINES -->
-<script src="radio.js?v=a0b5a98e"></script>
+<script src="anzac.js?v=70eaed5c"></script><!-- Australian side (allies:AUS): voice line hook AUS_LINES -->
+<script src="radio.js?v=1df70594"></script>
 <script src="auslines.js?v=cf541ec9"></script>
 <script src="tune.js?v=f7a83c6f"></script>
 <script src="music.js?v=413d4424"></script>
@@ -477,10 +481,12 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
 <script src="camos.js?v=be4e4fa7"></script>
 <script src="heli-paint.js?v=530b30a7"></script>
 <script src="range.js?v=bda680d5"></script>
-<script src="ac130.js?v=4ba7e465"></script>
-<script src="ui.js?v=858a88dc"></script>
-<script src="manvoice.js?v=3eab14c4"></script>
+<script src="ac130.js?v=d06b18c8"></script>
+<script src="ui.js?v=877e75d3"></script>
+<script src="manvoice.js?v=43440972"></script>
 <script src="names.js?v=3e87b53e"></script>
+<script src="faces.js?v=c7228e4e"></script>
+<script src="portraits.js?v=787ac585"></script>
 <script src="resume.js?v=6b76bf6a"></script>
 <script>window.AH_INVITE_URL="https://armorhub-invites.tiny-breeze-5321.workers.dev"</script>
 <script src="net.js?v=3e453868"></script>

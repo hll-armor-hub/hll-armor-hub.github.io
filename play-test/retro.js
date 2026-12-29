@@ -8,7 +8,7 @@ window.AH=window.AH||{};
 (function(A){
 const T=window.THREE;if(!T)return;
 const M={light:{n:'Light',lines:540,near:[30,60],tex:0.6,warp:0,sky:0.5},ps1:{n:'PS1',lines:350,near:[45,95],tex:0.9,warp:0.6,sky:0.8},raw:{n:'Raw PS1',lines:250,near:[60,130],tex:1,warp:1,sky:1}};
-const P=A.ps={modes:M,m:M.raw};
+const P=A.ps={modes:M,m:M.ps1};
 const X={px:A.psx,page:A.psTex,man:A.psMan0,near:A.psNear};
 // ---------- texture pages: 16 greys that shade the game's own colours ----------
 function pages(){if(X.page.value)return;let s=77;const R=()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296},N=64;
@@ -184,7 +184,7 @@ function setup(){const VS='void main(){gl_Position=vec4(position.xy,0.,1.);}',tr
  const hr=new T.WebGLRenderTarget(8,8,O(true)),hand=new T.ShaderMaterial({vertexShader:VS,fragmentShader:HF,depthTest:false,depthWrite:false,transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{tC:{value:hr.texture},k:{value:1}}});
  const mk=m=>{const s=new T.Scene(),q=new T.Mesh(tri,m);q.frustumCulled=false;s.add(q);return s};R={rt,hr,bl,big,post,hand,ps:mk(post),bs:mk(big),hs:mk(hand),cam:new T.Camera()}}
 const lowQ=()=>A.sel&&A.sel.q==='low',block=h=>Math.max(1,Math.round(h/P.m.lines)); // dots per block: 2 x 2 on Low graphics (and no clouds), 3 x 3 on Medium, 4 x 4 on High
-P.set=function(key,on){P.m=M[key]||M.raw;P.on=on;pages();P.leaves(on);const f=on?T.NearestFilter:T.LinearFilter,t=X.man.value;if(t.magFilter!==f){t.magFilter=t.minFilter=f;t.needsUpdate=true}X.px.value.set(on?P.m.tex:0,on?P.m.warp:0)};
+P.set=function(key,on){P.m=M[key]||M.ps1;P.on=on;pages();P.leaves(on);const f=on?T.NearestFilter:T.LinearFilter,t=X.man.value;if(t.magFilter!==f){t.magFilter=t.minFilter=f;t.needsUpdate=true}X.px.value.set(on?P.m.tex:0,on?P.m.warp:0)};
 // The whole picture is drawn small, a few dots per block, whatever the distance and the zoom: open view, gun sight, binoculars and inside look the same.
 // The small picture covers whole blocks, a little more than the screen, so the camera is widened by just that much and every thing stays exactly where it was.
 function small(rn,cam,fn){rn.getDrawingBufferSize(sz);const w=sz.x,h=sz.y,k=P.k=block(h),S=Math.min(k,lowQ()?2:A.sel&&A.sel.q==='high'?4:3),bw=Math.ceil(w/k),bh=Math.ceil(h/k);if(R.rt.width!==bw*S||R.rt.height!==bh*S)R.rt.setSize(bw*S,bh*S);R.bw=bw;R.bh=bh;

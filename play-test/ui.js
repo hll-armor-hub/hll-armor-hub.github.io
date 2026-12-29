@@ -102,7 +102,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closes
 document.addEventListener('click',e=>{const b=e.target.closest('.kbtn');if(b){capture=[b.dataset.act,+b.dataset.slot];cfgUI()}});
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(!k)return;sel.vol[k]=+e.target.value;e.target.parentNode.querySelector('b').textContent=Math.round(sel.vol[k]*100)+'%';SFX.setMix(sel.vol);save()});
 // let go of a slider: hear that channel
-document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(!k)return;SFX.resume();if(k==='crew'||k==='inf'){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(k==='crew'?'Loaded! Give them hell!':'Hey, tankers!');u.volume=A.voiceVol(k);if(sel.voice!==false)speechSynthesis.speak(u)}catch(x){}}else if(k==='guns'||k==='master')SFX.cannon(null,75,620,true)});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(!k)return;SFX.resume();if(k==='crew'||k==='inf'){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(k==='crew'?(A.clean.on()?'Loaded! Fire!':'Loaded! Give them hell!'):'Hey, tankers!');u.volume=A.voiceVol(k);if(sel.voice!==false)speechSynthesis.speak(u)}catch(x){}}else if(k==='guns'||k==='master')SFX.cannon(null,75,620,true)});
 function save(){try{localStorage.setItem('ahtank',JSON.stringify(sel))}catch(e){}}
 const ROSTERS={US:['m4','j75','j76','m5','grey','m105'],GER:['pz4','panther','tiger','luchs','puma','brumm','pz3n']};
 const cost=k=>window.PH.cost[VEH[k].cls]||0;
@@ -161,7 +161,7 @@ function menu(){eraUI();
  if(!flyOk(sel.era,sel.team)&&isFly(sel.foot)||sel.foot!=='rifle'&&sel.foot!=='mg'&&!isFly(sel.foot))sel.foot=null;
  $('vehs').innerHTML=(RO.length?FOOTS.map(([g,n,t])=>`<button class="veh inf${sel.foot===g?' on':''}" data-footgun="${g}"><b>${n}</b><span>${footGun(sel.team,g)}</span><span>${t}</span><span class="cost">Free</span></button>`).join('')+flyCards('footgun',sel.foot):'')+RO.map(k=>{const v=VEH[k],c=cost(k);return `<button class="veh${sel.veh===k&&!sel.foot?' on':''}${c?' lock':''}" data-veh="${k}" ${c?'disabled':''}><b>${v.name}</b><span>${v.cls} · ${v.gun}</span><span>AP ${v.pct?Math.round(75*(v.dmgK||1)):v.ap}${v.apPH?'*':''} · reload ${v.reload}s · hull ${v.hp.hull}</span><span class="cost">${c?c+' tank points, earned in battle':'Free'}</span></button>`}).join('');
  $('quals').innerHTML=['low','med','high'].map(k=>`<button class="chip${sel.q===k?' on':''}" data-q="${k}">${k==='med'?'Medium':k[0].toUpperCase()+k.slice(1)}</button>`).join('');
- {const L=[['real','Realistic'],['retro','Retro']].map(([k,n])=>`<button class="chip${sel.look===k?' on':''}" data-look="${k}">${n}</button>`).join('');const K=A.ps.modes,PS=sel.look==='retro'?'<span style="flex-basis:100%;height:0"></span>'+Object.keys(K).map(k=>`<button class="chip${(K[sel.ps]?sel.ps:'raw')===k?' on':''}" data-ps="${k}">${K[k].n}</button>`).join(''):'';$('looks').innerHTML=L+PS;$('slooks').innerHTML=L+PS}
+ {const L=[['real','Realistic'],['retro','Retro']].map(([k,n])=>`<button class="chip${sel.look===k?' on':''}" data-look="${k}">${n}</button>`).join('');const K=A.ps.modes,PS=sel.look==='retro'?'<span style="flex-basis:100%;height:0"></span>'+Object.keys(K).map(k=>`<button class="chip${(K[sel.ps]?sel.ps:'ps1')===k?' on':''}" data-ps="${k}">${K[k].n}</button>`).join(''):'';$('looks').innerHTML=L+PS;$('slooks').innerHTML=L+PS}
  $('squals').innerHTML=$('quals').innerHTML;$('voice').textContent=sel.voice!==false?'Voices: on':'Voices: off';$('voice').classList.toggle('on',sel.voice!==false);
  $('sens').value=sel.sens;$('sensv').textContent=sel.sens.toFixed(1)+'x';$('helper').textContent=sel.helper?'Aim helper: on':'Aim helper: off';$('helper').classList.toggle('on',sel.helper)}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='wxsel'){sel.wx=Object.assign({},sel.wx||{});if(e.target.value)sel.wx[sel.map]=e.target.value;else delete sel.wx[sel.map];save()}});
@@ -200,6 +200,8 @@ function guide(){const on=sel.guide!==false,ft=A.player&&A.player.foot;$('guideB
 const keyOf=a=>keyName(binds[a][0]||binds[a][1]);
 function goreUI(){for(const k of['gore','blood']){const on=sel[k]!==false,b=$(k+'Btn');b.textContent=(k==='gore'?'Gore: ':'Blood: ')+(on?'on':'off');b.classList.toggle('on',on)}}
 for(const k of['gore','blood'])$(k+'Btn').addEventListener('click',()=>{sel[k]=sel[k]===false;goreUI();save()});goreUI();
+function curseUI(){const on=sel.curse!==false,b=$('curseBtn');b.textContent='Cursing: '+(on?'on':'off');b.classList.toggle('on',on)}
+$('curseBtn').addEventListener('click',()=>{sel.curse=sel.curse===false;curseUI();save();if(sel.curse===false){if(infStop)infStop();for(const k of['callouts','radio'])if(A[k]&&A[k].hush)A[k].hush()}});curseUI();
 $('guideBtn').addEventListener('click',()=>{sel.guide=sel.guide===false;guide();save()});
 const flyUI=()=>{const i=!!sel.flyInv,h=sel.flyHelp!==false;$('flyInv').textContent=i?'Mouse forward: nose down':'Mouse back: nose down';$('flyInv').classList.toggle('on',i);$('flyHelp').textContent='Flight help: '+(h?'on':'off');$('flyHelp').classList.toggle('on',h)};flyUI();
 $('flyInv').addEventListener('click',()=>{sel.flyInv=!sel.flyInv;flyUI();save()});$('flyHelp').addEventListener('click',()=>{sel.flyHelp=sel.flyHelp===false;flyUI();save()});
@@ -330,7 +332,7 @@ function smoke(){const p=A.player;if(!running||!p.alive)return;if(p.fireSmoke())
 // infantry chatter bubbles (and a voice where the phone has one)
 const bubLines={};function bubbleLines(text){if(bubLines[text])return bubLines[text];const lines=[];let cur='';for(const w of text.split(' ')){if((cur+' '+w).trim().length>26){lines.push(cur.trim());cur=w}else cur+=' '+w}if(cur.trim())lines.push(cur.trim());return bubLines[text]=lines}
 let voices=[],infStop=null;try{const ld=()=>{voices=speechSynthesis.getVoices()};ld();speechSynthesis.onvoiceschanged=ld}catch(e){}
-A.onChatter=(s,line,d)=>{if(!scene||!s.mesh)return;bubbles.push({s,team:s.team,lines:bubbleLines(line)});
+A.onChatter=(s,line,d)=>{if(!scene||!s.mesh||!A.clean.ok(line)||!A.clean.ok(s.sayTxt))return;bubbles.push({s,team:s.team,lines:bubbleLines(line)});
  while(bubbles.length>2)bubbles.shift();
  if(A.ausSpeak&&sel.voice!==false)try{if(A.ausSpeak(s,line,d))return}catch(e){} // Australian lines: recorded clip or en-AU phone voice (anzac.js)
  // a generated clip (vopack.js) in a native voice, quieter with distance; else the phone's own voice
@@ -338,7 +340,7 @@ A.onChatter=(s,line,d)=>{if(!scene||!s.mesh)return;bubbles.push({s,team:s.team,l
   if(vol>0&&A.vo.has(ip,(s.sayTxt||line).trim())){const st=A.vo.sayInf(ip,(s.sayTxt||line).trim(),vol,()=>{infStop=null;SFX.duck('inf',null)});if(st){infStop=st;SFX.duck('inf',0.65);return}}}}catch(e){}
  try{if(window.speechSynthesis&&sel.voice!==false&&!s.vMute){if(speechSynthesis.speaking||speechSynthesis.pending)return;const uk=s.team==='US'&&A.allies==='UK'&&curEra()!=='vn',u=new SpeechSynthesisUtterance(s.sayTxt||line);u.rate=/!$/.test(line)?A.rand(1.2,1.4):A.rand(1.0,1.2);u.pitch=A.manVoice?0.75+0.05*A.manVoice(s,6):A.rand(0.75,1.0);u.volume=Math.max(0.3,1-d/120)*A.voiceVol('inf');
   const sov=s.team==='US'&&A.allies==='SOV'&&curEra()!=='vn';let want=s.team==='GER'?(curEra()==='vn'?'vi':curAxis()==='JPN'?'ja':'de'):sov?'ru':'en';let vs=voices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(want));if(uk){const gb=vs.filter(v=>/gb/i.test(v.lang));if(gb.length)vs=gb} /* British infantry: an en-GB voice when there is one */if(vs.length)u.voice=vs[A.manVoice?A.manVoice(s,vs.length):Math.floor(Math.random()*vs.length)];else if(want!=='en'&&(voices.length||want!=='de'&&want!=='ru'))return; /* no foreign line in an English voice */u.lang=u.voice?u.voice.lang:(want==='de'?'de-DE':want==='ru'?'ru-RU':uk?'en-GB':'en-US');A.voiceDuck(u,'inf',0.65);speechSynthesis.speak(u)}}catch(e){}};
-function updBubbles(dt){bubDt=dt;for(let i=bubbles.length-1;i>=0;i--){const s=bubbles[i].s;if(!s.alive||!(s.sayT>0))bubbles.splice(i,1)}}
+function updBubbles(dt){bubDt=dt;for(let i=bubbles.length-1;i>=0;i--){const s=bubbles[i].s;if(!A.clean.ok(bubbles[i].lines.join(' '))||!s.alive||!(s.sayT>0))bubbles.splice(i,1)}}
 // drawn on the sharp layer with the sights: readable in every look, at every distance and zoom, through night vision and on small screens
 let bubDt=0;function drawBubbles(c,W,H){if(!bubbles.length||A.rangeOpen)return;camera.updateMatrixWorld();const fs=Math.round(A.clamp(H*0.0195,14,30)),pad=Math.round(fs*0.45),lh=Math.round(fs*1.2);c.save();c.font='bold '+fs+'px monospace';c.textBaseline='middle';c.textAlign='left';const put=[];
  for(const o of bubbles){_bb.set(o.s.x,o.s.y+2.9,o.s.z).project(camera);if(!(_bb.z<1))continue;

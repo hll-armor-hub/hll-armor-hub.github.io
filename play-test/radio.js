@@ -83,13 +83,15 @@ let q=[],cur=null,t=0,last={},bag={},seen=[],chatT=25,scanT=0,side='US',box=null
 const lk=()=>side==='US'&&A.era==='vn'&&A.allies==='AUS'&&L.AUS?'AUS':side==='US'&&A.era!=='vn'&&(A.allies==='UK'||A.allies==='SOV')?A.allies:side; // line set: 'UK' / 'SOV' for the British or Soviet side
 // has the generated voice of tank o a clip of this text? null when this side has no pack loaded
 const rpack=()=>A.vo&&A.vo.packs&&A.vo.packs[lk().toLowerCase()+'_radio']||null;
-const clipOf=(o,x)=>{const p=rpack();return p?!!p['R'+((o.slot||0)%2)+'|'+x]:null};
+// two recorded voices on the net. Each tank keeps its own; the crew that takes a lost tank's place has the other one
+const rvOf=new WeakMap(),rvAt={},rv=o=>{let v=rvOf.get(o);if(v===undefined){const k=(o.team||'')+(o.slot||0);v=rvAt[k]=k in rvAt?1-rvAt[k]:(o.slot||0)%2;rvOf.set(o,v)}return v};
+const clipOf=(o,x)=>{const p=rpack();return p?!!p['R'+rv(o)+'|'+x]:null};
 // ok(line): only lines this speaker has a clip for, as long as there is one
 const pick=(k,a,ok)=>{if(A.pacLines)a=A.pacLines(side,k,a);a=A.clean.list(a);if(!a.length)return null;const key=lk()+k+A.clean.tag();let b=bag[key];if(!b||!b.length)b=bag[key]=a.map((_,i)=>i).sort(()=>Math.random()-0.5);if(ok&&rpack()&&a.some(ok)){const f=()=>{for(let i=b.length;i--;)if(a[b[i]]!==undefined&&ok(a[b[i]]))return i;return -1};let i=f();if(i<0){b.unshift(...a.map((_,j)=>j).filter(j=>ok(a[j])).sort(()=>Math.random()-0.5));i=f()}return a[b.splice(i,1)[0]]}
  return a[b.pop()]};
 const mates=()=>A.tanks.filter(o=>o.team===side&&!o.isPlayer&&o.alive);
 const sign=o=>SIGN[lk()][o.slot||0]||SIGN[lk()][0];
-function push(o,kind,text,vo,hot){if(q.length>4){q.sort((a,b)=>b.p-a.p);q.pop()}q.push({slot:o.slot||0,kind,text,vo,p:PRIO[kind]||0,at:t,shout:!!SHOUT[kind],hot:!!hot});q.sort((a,b)=>b.p-a.p||a.at-b.at)}
+function push(o,kind,text,vo,hot){if(q.length>4){q.sort((a,b)=>b.p-a.p);q.pop()}q.push({slot:o.slot||0,rv:rv(o),kind,text,vo,p:PRIO[kind]||0,at:t,shout:!!SHOUT[kind],hot:!!hot});q.sort((a,b)=>b.p-a.p||a.at-b.at)}
 // kind, the tank it is about, and extras
 function event(kind,o,d){side=A.playerTeam||'US';if((A.era==='vn'||A.axis==='JPN')&&side==='GER')return false;// NVA tanks: no radio chatter yet (no Vietnamese radio lines)
  const S=L[lk()],m=mates();if(GAP[kind]&&t-(last[kind]||-99)<GAP[kind])return false;
@@ -101,7 +103,7 @@ function event(kind,o,d){side=A.playerTeam||'US';if((A.era==='vn'||A.axis==='JPN
 function say(m){if(!A.clean.ok(m.text))return;cur=m;const name=SIGN[lk()][m.slot],voice=Math.random()<0.65&&!/^(Eagle|Brumby|Adler|Sunray|Baker|Сокол)/.test(m.text);m.dur=Math.max(1.6,m.text.split(' ').length/2.6+(voice?0.9:0.3));m.end=t+m.dur;show(name,m);
  const stop=window.SFX&&SFX.radio?SFX.radio(m.dur):null;let spoke=false;
  // a generated clip in this tank's voice (two voices on the net, by slot); else the phone's own voice below
- try{if(A.vo&&A.voiceOn&&A.voiceOn()&&SFX.voice){const k='R'+((m.slot||0)%2)+'|',rp=lk().toLowerCase()+'_radio',tx=(m.vo||[m.text]).map(x=>k+x),c=(voice?A.vo.clips(rp,[k+name+(m.shout?'!':',')].concat(tx)):null)||A.vo.clips(rp,tx)||(m.vo&&A.vo.has(rp,tx[0])?A.vo.clips(rp,tx.filter(x=>A.vo.has(rp,x))):null); // a vehicle without a clip is left out of the spoken line
+ try{if(A.vo&&A.voiceOn&&A.voiceOn()&&SFX.voice){const k='R'+(m.rv===undefined?(m.slot||0)%2:m.rv)+'|',rp=lk().toLowerCase()+'_radio',tx=(m.vo||[m.text]).map(x=>k+x),c=(voice?A.vo.clips(rp,[k+name+(m.shout?'!':',')].concat(tx)):null)||A.vo.clips(rp,tx)||(m.vo&&A.vo.has(rp,tx[0])?A.vo.clips(rp,tx.filter(x=>A.vo.has(rp,x))):null); // a vehicle without a clip is left out of the spoken line
   const vol=A.voiceVol('radio');if(c&&vol>0){SFX.duck('radio',0.32);const st=A.vo.play(c,vol,()=>{SFX.duck('radio',null);if(cur===m)m.end=Math.min(m.end,t+0.05);if(stop)stop()},true,m.hot?1.12:1);if(st){m.end=t+m.dur*1.8;spoke=true}else SFX.duck('radio',null)}}}catch(e){}
  if(!spoke)try{const ss=window.speechSynthesis;if(ss&&A.voiceOn&&A.voiceOn()&&!ss.speaking&&!ss.pending&&typeof SpeechSynthesisUtterance==='function'){const u=new SpeechSynthesisUtterance((voice?name+(m.shout?'! ':', '):'')+m.text),all=ss.getVoices()||[],ger=side==='GER',ru=lk()==='SOV',v=all.filter(x=>(ger?/^de/i:ru?/^ru/i:/^en/i).test(x.lang)),uk=lk()==='UK',pref=v.filter(x=>ger?/DE/i.test(x.lang):ru?/RU/i.test(x.lang):uk?/GB/i.test(x.lang):/US/i.test(x.lang)),V=pref.length?pref:v;
   if(!V.length&&(ger||ru)&&all.length)throw 0; // never German or Russian in an English voice

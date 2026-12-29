@@ -19,14 +19,16 @@ sel.vol=Object.assign(Object.fromEntries(VOLS.map(v=>[v[0],v[2]])),sel.vol);SFX.
 A.voiceVol=k=>Math.max(0,Math.min(1,sel.vol[k]*sel.vol.master));
 {const dT={};A.voiceDuck=(u,who,level)=>{const off=()=>{clearTimeout(dT[who]);SFX.duck(who,null)};u.onstart=()=>{SFX.duck(who,u.volume>0?level:null);clearTimeout(dT[who]);dT[who]=setTimeout(off,6000)};u.onend=u.onerror=off}}
 // ---------- key mapping ---------- two slots per action, a key code or Mouse0/1/2...
-const ACTS=[['fwd','Drive forward',['KeyW','ArrowUp']],['back','Reverse',['KeyS','ArrowDown']],['left','Turn left',['KeyA','ArrowLeft']],['right','Turn right',['KeyD','ArrowRight']],['fire','Fire',['Mouse0','Space']],['mg','Machine gun (hold)',['KeyG','Mouse1']],
- ['sight','Gun sight on/off',['ShiftLeft','Mouse2']],['zoom','Zoom',['KeyZ','']],['look','Look around (hold)',['KeyC','']],['binos','Binoculars',['KeyB']],['ap','Load AP',['Digit1']],['he','Load HE',['Digit2']],['wp','Load WP',['Digit3']],['repair','Repair',['KeyH']],['ext','Extinguisher',['KeyE']],['smoke','Smoke',['KeyV']],
+const ACTS=[['fwd','Drive forward',['KeyW','ArrowUp']],['back','Reverse',['KeyS','ArrowDown']],['left','Turn left',['KeyA','ArrowLeft']],['right','Turn right',['KeyD','ArrowRight']],['fire','Fire',['Mouse0','Space']],['mg','Machine gun (hold)',['Mouse2','KeyG']],
+ ['sight','Gun sight on/off',['ShiftLeft','']],['zoom','Zoom',['KeyZ','']],['look','Look around (hold)',['KeyC','']],['binos','Binoculars',['KeyB']],['ap','Load AP',['Digit1']],['he','Load HE',['Digit2']],['wp','Load WP',['Digit3']],['repair','Repair',['KeyH']],['ext','Extinguisher',['KeyE']],['smoke','Smoke',['KeyV']],
  ['map','Map',['KeyM','Tab']],['inside','Inside view',['KeyI']],['hatch','Commander: out of the hatch / back in',['KeyQ']],['leave','Climb out of the tank (second key in an SPA)',['KeyF','KeyJ']],['light','Patton searchlight: off / white / infrared',['KeyL']],['nv','Night vision on/off (Vietnam)',['KeyN']],['mils','SPA mils on/off',['KeyX']],['up','SPA mils up',['KeyR','PageUp']],['down','SPA mils down',['KeyF','PageDown']],['replay','Kill replay',['KeyP']],['range','Range: change tanks',['KeyT']],['rangeReset','Range: new target',['KeyN']],['gunship','Vietnam: call the AC-130 / leave it',['KeyY']],['paint','Customize your tank',['KeyK','']],['full','Full screen on/off',['Enter','']],['cfg','Sound and controls',['KeyO']]];
 // on foot: a group of its own, so these keys may also do something else in a tank. No Ctrl by default: Ctrl+W closes the browser tab
 const FACTS=[['i_fire','Fire, set the satchel',['Mouse0','']],['i_aim','Aim (hold)',['Mouse2','']],['i_sprint','Sprint (hold)',['ShiftLeft','']],['i_crouch','Crouch, slide while sprinting',['KeyC','']],['i_jump','Jump',['Space','']],['i_reload','Reload',['KeyR','']],['i_gun','Rifle or machine gun',['Digit1','']],['i_rl','Rocket launcher',['Digit2','']],['i_sat','Satchel',['Digit3','']],['i_use','Drive a jeep, climb into a tank, get out, take the satchel back',['KeyF','KeyE']],['i_order','Squad: hold here or follow',['KeyG','']],['i_look','In a jeep: look around (hold)',['KeyC','']]];
 const HACTS=[['a_up','Throttle up',['KeyW','']],['a_dn','Throttle down',['KeyS','']],['a_yl','Turn the nose left',['KeyA','']],['a_yr','Turn the nose right',['KeyD','']],['a_pd','Nose down (or mouse)',['ArrowUp','']],['a_pu','Nose up (or mouse)',['ArrowDown','']],['a_rl','Lean left (or mouse)',['ArrowLeft','']],['a_rr','Lean right (or mouse)',['ArrowRight','']],['a_fire','Rockets',['Mouse0','']],['a_mg','Miniguns (hold)',['Mouse2','Space']],['a_gl','Cobra: 40 mm grenades (hold)',['KeyX','']],['a_look','Look around, aim the nose turret (hold)',['KeyC','']],['a_lvl','Level out and hover (hold)',['ShiftLeft','']],['a_view','Seat or outside view',['KeyV','']],['a_use','Get out, once landed',['KeyF','KeyE']]];
 const ALLACTS=ACTS.concat(FACTS,HACTS),SHARED={fwd:1,back:1,left:1,right:1,range:1,rangeReset:1,cfg:1,map:1,nv:1,paint:1,full:1},clash=(a,b)=>{const g=grpOf(a),h=grpOf(b);if(a==='leave'&&b==='down'||a==='down'&&b==='leave')return false;if(a==='i_look'&&b==='i_crouch'||a==='i_crouch'&&b==='i_look')return false;return g===h||(g===2?HSH.includes(b):h===2?HSH.includes(a):!!(SHARED[a]||SHARED[b]))},grpOf=a=>a.startsWith('i_')?1:a.startsWith('a_')?2:0,HSH=['map','nv','cfg','paint','full'];
 const binds={};function resetBinds(){for(const a of ALLACTS)binds[a[0]]=a[2].slice()}resetBinds();for(const a in sel.keys||{})if(binds[a]&&Array.isArray(sel.keys[a]))binds[a]=sel.keys[a].slice(0,2);
+// 12-29: right click went from the gun sight to the machine gun. Saved keys move along only where both actions still stand on their old defaults
+if(!sel.aimKeys){sel.aimKeys=1;const k=sel.keys;if(k&&String(k.mg)==='KeyG,Mouse1'&&String(k.sight)==='ShiftLeft,Mouse2'){k.mg=['Mouse2','KeyG'];k.sight=['ShiftLeft',''];binds.mg=k.mg.slice();binds.sight=k.sight.slice();try{localStorage.setItem('ahtank',JSON.stringify(sel))}catch(e){}}}
 // keys saved before "look around" existed: C was the second zoom key; anything else the player put on C stays there
 if(sel.keys&&!sel.keys.look){binds.zoom=binds.zoom.map(c=>c==='KeyC'?'':c);for(const k in binds)if(k!=='look'&&clash(k,'look')&&binds[k].includes('KeyC'))binds.look=['','']}
 if(sel.keys&&!sel.keys.i_look)for(const k in binds)if(k!=='i_look'&&clash(k,'i_look')&&binds[k].includes('KeyC'))binds.i_look=['',''];
@@ -346,7 +348,7 @@ let bubDt=0;function drawBubbles(c,W,H){if(!bubbles.length||A.rangeOpen)return;c
  for(const o of bubbles){_bb.set(o.s.x,o.s.y+2.9,o.s.z).project(camera);if(!(_bb.z<1))continue;
   let w=0;for(const l of o.lines)w=Math.max(w,c.measureText(l).width);w=Math.ceil(w+pad*2+4);const h=o.lines.length*lh+pad*2,hh=h/H,hw=w/W;let up=0;
   // one that would cover the crosshair or gun marker slides up clear of it
-  for(const g of sight||binos?[{x:0,y:0}]:[{x:0,y:0},gunM]){const gap=sight||binos?0.2:0.1;if(Math.abs(_bb.x-g.x)<hw+0.06&&Math.abs(_bb.y-g.y)<hh+gap+0.02)up=Math.max(up,g.y+gap+hh-_bb.y)}
+  for(const g of binos?[{x:0,y:0}]:[{x:0,y:0},gunM]){const gap=sight||binos?0.2:0.1;if(Math.abs(_bb.x-g.x)<hw+0.06&&Math.abs(_bb.y-g.y)<hh+gap+0.02)up=Math.max(up,g.y+gap+hh-_bb.y)}
   o.up=o.up===undefined?up:o.up+(up-o.up)*(1-Math.exp(-bubDt/0.08));
   const x=Math.round((_bb.x+1)/2*W-w/2);let y=Math.round((1-_bb.y-o.up)/2*H-h/2);for(const q of put)if(x<q[0]+q[2]&&q[0]<x+w&&y<q[1]+q[3]&&q[1]<y+h)y=q[1]-h-3;put.push([x,y,w,h]); // two men talking: one box above the other
   c.fillStyle='rgba(235,232,220,.94)';c.fillRect(x,y,w,h);c.fillStyle=o.team==='US'?'#6f7a3a':'#566a72';c.fillRect(x,y,4,h);c.fillStyle='#1b1b16';o.lines.forEach((l,i)=>c.fillText(l,x+pad+4,y+pad+lh*(i+0.5)))}c.restore()}
@@ -426,19 +428,19 @@ document.addEventListener('mouseup',e=>{keys['Mouse'+e.button]=false;mouseDown=f
 document.addEventListener('contextmenu',e=>{if(running)e.preventDefault()});
 document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===gl();if(locked)everLocked=true;freeMouse();if(was&&!locked&&!needPointer()){if(A.range)A.rangePanel(true);else if(A.player.alive&&performance.now()-askedOut>600)openPause()}}); // Esc in the range brings up its menu
 document.addEventListener('mousemove',e=>{if(!running||RP||cfgOpen||touch||bigMap)return;if(!locked&&!mouseDown)return;if(A.player.foot){if(!A.rangeOpen)A.player.look(e.movementX,e.movementY,0.0022*Math.tan(camera.fov*D2R/2)/Math.tan(32.5*D2R)*sel.sens);return}if(freeLook()){const k=sens();fl.yaw-=e.movementX*k;fl.pitch=A.clamp(look.pitch+fl.pitch-e.movementY*k,-35*D2R,40*D2R)-look.pitch;return}const k=binos?binoSens()*0.8:sens(),L=binos?bl:look;L.yaw-=e.movementX*k;L.pitch=A.clamp(L.pitch-e.movementY*k,-25*D2R,40*D2R)});
-document.addEventListener('wheel',e=>{if(!running||binos)return;const p=A.player;if(p.foot){if(!A.rangeOpen&&!cfgOpen)p.wheel(e.deltaY<0?-1:1);return}if(sight&&p.milsMode)adjMils(e.deltaY<0?1:-1);else cycleZoom(e.deltaY<0?1:-1,true)},{passive:true});
+document.addEventListener('wheel',e=>{if(!running||binos)return;const p=A.player;if(p.foot){if(!A.rangeOpen&&!cfgOpen)p.wheel(e.deltaY<0?-1:1);return}if(sight&&p.milsMode)adjMils(e.deltaY<0?1:-1);else{const d=e.deltaY*(e.deltaMode?33:1),t=performance.now();if(!d)return;if(t-whT>200||d*whA<0)whA=Math.sign(d)*100;else whA+=d;whT=t;if(Math.abs(whA)>=100){whA=0;cycleZoom(d<0?1:-1,true)}}},{passive:true});let whA=0,whT=0;
 function cycleZoom(d,clamp){zi=clamp?A.clamp(zi+d,0,2):(zi+d+3)%3;zoom=ZOOMS[zi];$('bZoom').textContent='ZOOM '+(zi+1);SFX.click()}
 // binoculars: drag 1:1 with what's on screen
 function binoSens(){return BFOV*D2R/Math.max(200,innerHeight)*1.3*sel.sens}
 // a mouse count moves the picture the same distance at every zoom (it used to jump further the more you zoomed in)
 function sens(){return 0.0028*Math.tan(camera.fov*D2R/2)/Math.tan(35*D2R)*sel.sens}
-// the view follows the raw input over ~25 ms, so single mouse counts and uneven event timing don't show as steps
+// the view follows the raw input over ~12 ms, so single mouse counts and uneven event timing don't show as steps
 // look around: only the camera turns, on top of where you aim; it swings back when the key is let go
 const fl={yaw:0,pitch:0},freeLook=()=>{const p=A.player;return !!(held('look')&&!sight&&!binos&&!inside&&p&&p.alive&&!p.foot)};A.keyHeld=held;
 function lookDir(dir,dt){if(!freeLook()){fl.yaw=Math.atan2(Math.sin(fl.yaw),Math.cos(fl.yaw));const k=sight||binos||inside?0:Math.exp(-dt/0.06);fl.yaw*=k;fl.pitch*=k;if(Math.abs(fl.yaw)+Math.abs(fl.pitch)<0.002)fl.yaw=fl.pitch=0}
  if(!fl.yaw&&!fl.pitch)return dir;const y=lv.yaw+fl.yaw,q=lv.pitch+fl.pitch;return new T.Vector3(Math.sin(y)*Math.cos(q),Math.sin(q),Math.cos(y)*Math.cos(q))}
 const blv={yaw:0,pitch:0};function snapLook(){lv.yaw=look.yaw;lv.pitch=look.pitch}
-function followLook(dt){const k=1-Math.exp(-dt/0.025);lv.yaw+=(look.yaw-lv.yaw)*k;lv.pitch+=(look.pitch-lv.pitch)*k;
+function followLook(dt){const k=1-Math.exp(-dt/0.012);lv.yaw+=(look.yaw-lv.yaw)*k;lv.pitch+=(look.pitch-lv.pitch)*k;
  if(binos){if(!blv.on){blv.on=true;blv.yaw=bl.yaw;blv.pitch=bl.pitch}blv.yaw+=(bl.yaw-blv.yaw)*k;blv.pitch+=(bl.pitch-blv.pitch)*k}else blv.on=false}
 // ---------- input: touch ----------
 const joy={id:null,x0:0,y0:0,x:0,y:0},aimT={id:null,x:0,y:0};
@@ -460,7 +462,7 @@ tz.addEventListener('touchmove',e=>{
  // aim finger lifted while another right-side finger is still down: hand aim to that finger from where it is now (no jump)
  if(aimT.id===null)for(const t of e.changedTouches){if(t.identifier!==joy.id&&taps[t.identifier]&&t.clientX>=innerWidth*0.42){aimT.id=t.identifier;aimT.x=t.clientX;aimT.y=t.clientY;break}}
  for(const t of e.changedTouches){if(t.identifier===joy.id){joy.x=t.clientX;joy.y=t.clientY;showJoy()}else if(t.identifier===aimT.id){aimBy(t.clientX-aimT.x,t.clientY-aimT.y);aimT.x=t.clientX;aimT.y=t.clientY}}e.preventDefault()},{passive:false});
-function aimBy(ddx,ddy){if(A.player&&A.player.foot){const v=0.0042*Math.tan(camera.fov*D2R/2)/Math.tan(32.5*D2R)*sel.sens,q=x=>x*Math.min(1.7,0.6+Math.abs(x)/16);A.player.look(q(ddx),q(ddy),v);return}if(binos){const k=binoSens();bl.yaw-=ddx*k;bl.pitch=A.clamp(bl.pitch-ddy*k,-25*D2R,40*D2R);return}const k=(sight?0.0011/zoom*(70/(fovFor()*zoom))*0.6:0.0030/Math.sqrt(zoom))*sel.sens;const cur=v=>v*Math.min(1.6,0.55+Math.abs(v)/18);look.yaw-=cur(ddx)*k;look.pitch=A.clamp(look.pitch-cur(ddy)*k,-25*D2R,40*D2R)}
+function aimBy(ddx,ddy){if(A.player&&A.player.foot){const v=0.0042*Math.tan(camera.fov*D2R/2)/Math.tan(32.5*D2R)*sel.sens,q=x=>x*Math.min(1.7,0.6+Math.abs(x)/16);A.player.look(q(ddx),q(ddy),v);return}if(binos){const k=binoSens();bl.yaw-=ddx*k;bl.pitch=A.clamp(bl.pitch-ddy*k,-25*D2R,40*D2R);return}const k=0.0030*Math.tan(camera.fov*D2R/2)/Math.tan(35*D2R)*(sight?1.25:1)*sel.sens;const cur=v=>v*Math.min(1.6,0.55+Math.abs(v)/18);look.yaw-=cur(ddx)*k;look.pitch=A.clamp(look.pitch-cur(ddy)*k,-25*D2R,40*D2R)}
 const tend=e=>{for(const t of e.changedTouches){const tp=taps[t.identifier];delete taps[t.identifier];
   // in binoculars a quick tap (not a drag) marks the tank under your finger
   if(binos&&tp&&e.type==='touchend'&&Math.hypot(t.clientX-tp.x,t.clientY-tp.y)<14&&performance.now()-tp.t<380){markAt(t.clientX,t.clientY)}if(t.identifier===joy.id){joy.id=null;$('joy').style.display='none'}if(t.identifier===aimT.id)aimT.id=null}};
@@ -485,7 +487,17 @@ function repair(){const p=A.player;if(!running||!p.alive)return;if(p.repairT>0)r
  if(p.startRepair()){flash(`Repairing · ${window.PH.repairTime} s`,'good');SFX.reload()}}
 A.onRepair=w=>{if(w==='done'){flash('Repaired','good');SFX.reload();co('repaired')}};
 function setAmmo(a){const p=A.player;if(p.ammo===a)return;p.ammo=a;p.reloadT=Math.max(p.reloadT,p.v.reload*0.5);SFX.reload();$('bAmmo').textContent=a}
-function toggleSight(){if(binos){binos=false;binoPrev=null;sight=true;binoUI();SFX.click();return}if(inside)toggleInside();sight=!sight;SFX.click()}
+function toggleSight(){const p=A.player;if(binos){binos=false;binoPrev=null;sight=true;binoUI();SFX.click();return}const same=!inside&&p.alive&&!p.foot&&!p.milsMode;if(inside)toggleInside();
+ if(same){const o=look.yaw,d=dirOf(look.yaw,look.pitch),at=new T.Vector3();if(sight){const e=sightEye(p);at.copy(e).addScaledVector(d,camHit(e,d,1400));for(let i=0;i<4;i++){const c=camBack(p,d);d.copy(at).sub(c).normalize()}}else{aimPoint(p,d,at);d.copy(at).sub(sightEye(p)).normalize()}
+  look.yaw=o+Math.atan2(Math.sin(Math.atan2(d.x,d.z)-o),Math.cos(Math.atan2(d.x,d.z)-o));look.pitch=A.clamp(Math.asin(d.y),-25*D2R,40*D2R);snapLook()}
+ sight=!sight;SFX.click()}
+const dirOf=(y,q)=>new T.Vector3(Math.sin(y)*Math.cos(q),Math.sin(q),Math.cos(y)*Math.cos(q));
+// the sight sits on the gun, a little above the bore; where it looks is up to the mouse
+function sightEye(p){const m=p.muzzleWorld(),e=m.p.clone().addScaledVector(m.d,-(p.v.gunL+0.4));e.y+=0.15;return e}
+// what the middle of the screen covers outside the sight, never nearer than 8 m in front of the tank. Returns the distance from the camera
+function aimPoint(p,dir,out,dt){const cp=camPos(p,dir),b=Math.max(0,(p.pos.x-cp.x)*dir.x+(p.pos.y+2.6-cp.y)*dir.y+(p.pos.z-cp.z)*dir.z);out.copy(cp).addScaledVector(dir,b);let t=b+Math.max(8,camHit(out,dir,1400));if(dt!==undefined)t=aimD=ease(aimD,t,dt);out.copy(cp).addScaledVector(dir,t);return t}
+// the pivot the bore turns about (see muzzleWorld in units.js): aiming from it is exact, aiming from the moving muzzle made the gun hunt for a near target
+function gunBase(p){const v=p.v,m=p.muzzleWorld();return m.p.addScaledVector(m.d,-((v.casemate?v.tur.l/2+0.1:v.tur.l/2)+v.gunL+0.2))}
 // ---------- binoculars and marking ----------
 function binoUI(){$('bBino').classList.toggle('on',binos);$('bFire').textContent=binos?'MARK':'FIRE';$('bFire').classList.toggle('mark',binos);document.body.classList.toggle('binos',binos)}
 function toggleBinos(){const p=A.player;if(!running||RP)return;
@@ -547,6 +559,11 @@ function toggleMap(){bigMap=!bigMap;if(!bigMap)grab();$('bigmap').classList.togg
 function toggleMils(){const p=A.player;if(!p.v.spaTable)return;p.milsMode=!p.milsMode;SFX.click();if(p.milsMode&&!sight)sight=true}
 function adjMils(n){const p=A.player;if(!p.v.spaTable||!p.milsMode)return;p.mils=A.clamp(p.mils+n,40,800);SFX.click()}
 let wasFire=false,flashT=0;function flash(t,cls){const el=$('msg');el.textContent=t;el.className='msg show '+(cls||'');flashT=2.6}
+// ---------- first-time aiming hints: one line each, shown once per player ----------
+let hintT=0,hintA=null;function aimHint(p){const el=$('aimhint'),k=sight?'h2':'h1';if(hintA){if(performance.now()>hintT||!p.alive||inside||binos||(hintA==='h1')===sight){hintA=null;el.classList.remove('show')}return}
+ if(!p.alive||inside||binos||A.rangeOpen||(sel.aimSeen||{})[k])return;const b=t=>`<b>${t}</b>`;if(!sight&&(touch||Math.abs(look.yaw-p.yaw)<0.03&&Math.abs(look.pitch)<0.03))return;
+ const zk=binds.zoom[0]||binds.zoom[1];el.innerHTML=sight?(touch?'':'The mouse moves the picture. ')+'Fire when the black marks reach the middle.':`${b(keyOf('fire'))} ${p.v.flame?'flame':'cannon'} · ${b(keyOf('mg'))} machine gun · ${b('Wheel')} zoom · ${b(keyOf('sight'))} gun sight`;
+ hintA=k;hintT=performance.now()+9000;el.classList.add('show');sel.aimSeen=Object.assign({},sel.aimSeen,{[k]:1});save()}
 // ---------- reports: hub terms on screen, so it trains you for HLL ----------
 A.onReport=r=>{if(r.shooter&&r.shooter.isPlayer&&r.target&&r.target.team!==A.player.team)r.target.barT=4.5;const F=r.face.toUpperCase(),Z=(r.zone||'').toUpperCase();
  if(r.shooter&&r.shooter.isPlayer){
@@ -569,7 +586,7 @@ let deadPts=-1;function showDead(){const d=$('dead'),was=!d.classList.contains('
 // ---------- sight range ticks from the real ballistics (drop below the bore line) ----------
 let ticks=[];
 function buildTicks(){const v=A.player.v;ticks=[];const mv=v.mv;for(let r=200;r<=1600;r+=200){let x=0,y=0,vx=mv,vy=0,t=0;while(x<r&&t<8){const h=0.005;vy-=9.81*h;vx*=1-0.02*h;vy*=1-0.02*h;x+=vx*h;y+=vy*h;t+=h}ticks.push({r,ang:Math.atan2(-y,r)})}}
-function fovFor(){const v=A.player.v;return (v.sight==='TZF'?28:v.sight==='TSH'?18:24)/zoom}
+let fovNow=0,fovMode=0;function fovFor(){const v=A.player.v;return (v.sight==='TZF'?28:v.sight==='TSH'?18:24)/zoom}
 // crisp reticle: everything in device pixels, snapped to whole pixels, the same thin line at every zoom; a faint halo under lines and numbers
 // so the black reticle still reads on dark grass, trees and smoke. Only main range marks: labelled every 400 m, short unlabelled ones between.
 function reticle(c,DW,DH,lw,halo){const G=[];const hw=Math.floor(lw/2);
@@ -594,22 +611,28 @@ function drawSight(c,W,H){const v=A.player.v,p=A.player;const u=DPR;
  c.strokeStyle='#111';c.lineWidth=6*u;c.beginPath();c.arc(cx,cy,R,0,Math.PI*2);c.stroke();
  c.beginPath();c.arc(cx,cy,R-1,0,7);c.clip();
  const k=(DH/2)/Math.tan(camera.fov*D2R/2);const px=a=>Math.tan(a)*k;const mil=px(2*Math.PI/6400);
+ camera.updateMatrixWorld();const ex=cx,ey=cy,gd=_mk.copy(p.muzzleWorld().d).transformDirection(camera.matrixWorldInverse),ahead=gd.z<-0.2;let ox=gd.x,oy=-gd.y;if(ahead){ox*=k/-gd.z;oy*=k/-gd.z}else{const n=Math.hypot(ox,oy)||1;ox*=R*9/n;oy*=R*9/n}
+ const off=Math.hypot(ox,oy);gunM.x=ahead?ox/(DW/2):9;gunM.y=ahead?-oy/(DH/2):9;drawMarksAt(Math.round(ex+ox),Math.round(ey+oy),ahead&&off<R*2.2);
+ // still swinging round: a small ring where you aim, and an arrow at the edge once the gun is out of the picture
+ const show=A.clamp((off/u-5)/12,0,1);if(show>0){for(const [w,s] of [[4,`rgba(0,0,0,${0.35*show})`],[1.8,`rgba(140,255,140,${0.95*show})`]]){c.strokeStyle=s;c.lineWidth=w*u;c.beginPath();c.arc(ex,ey,7*u,0,7);c.stroke()}}
+ if(off>R*0.85){const dx=ox/off,dy=oy/off,x=ex+dx*R*0.93,y=ey+dy*R*0.93,a=15*u,b=12*u;for(const [w,s] of [[7,'rgba(0,0,0,.6)'],[3.5,'#ffcc4d']]){c.strokeStyle=s;c.lineWidth=w*u;c.lineJoin='round';c.beginPath();c.moveTo(x-dx*a-dy*b,y-dy*a+dx*b);c.lineTo(x,y);c.lineTo(x-dx*a+dy*b,y-dy*a-dx*b);c.stroke()}}
+ function drawMarksAt(cx,cy,seen){if(!seen)return;
  const lw=Math.max(1,Math.round(1.5*u)),fs=Math.round(16*u),g=reticle(c,DW,DH,lw,SIGHT_HALO),U=n=>Math.round(n*u);
  // range marks from the ballistic drop: 400/800/1200/1600 m long and labelled, 200/600/1000/1400 m short; skip any that would crowd the one above
  const rangeMarks=(x0,long,short,mode,clear)=>{const drawn=[];let lastLab=-1e9;
-  for(const pass of[0,1])for(const t of ticks){const y=cy+px(t.ang),major=t.r%400===0;if(major!==(pass===0)||y>cy+R-fs||y-cy<clear)continue;
+  for(const pass of[0,1])for(const t of ticks){const y=cy+px(t.ang),major=t.r%400===0;if(major!==(pass===0)||y>ey+R-fs||y-cy<clear)continue;
    if(drawn.some(d=>Math.abs(d-y)<U(major?5:7)))continue;drawn.push(y);const L=major?long:short;const c0=mode==='center'?Math.round(x0-L/2):x0;g.hl(c0,c0+L,y);
    if(major&&y-lastLab>fs*1.15&&y-cy>U(6)){g.text(String(t.r/100),(mode==='center'?x0+long/2:x0+long)+U(5),y,'left');lastLab=y}}};
  if(v.sight==='TZF'){ // German-style: pointed triangles, lead triangles at 4 mil steps, range scale at left
   const tri=(x,y,s2)=>g.poly([[x,y],[x-s2,y+s2*2],[x+s2,y+s2*2]],true);
   tri(cx,cy,U(9));const st=4*mil>=U(14)?1:8*mil>=U(14)?2:12*mil>=U(18)?3:4;for(let i=st;i<=3;i+=st){tri(cx-i*4*mil,cy,U(5));tri(cx+i*4*mil,cy,U(5))}
-  const bar=Math.max(4*mil*3.6,U(30));g.hl(cx-R,cx-bar,cy+U(18));g.hl(cx+bar,cx+R,cy+U(18));g.vl(cx,cy+U(26),cy+R);
+  const bar=Math.max(4*mil*3.6,U(30));g.hl(ex-R,cx-bar,cy+U(18));g.hl(cx+bar,ex+R,cy+U(18));if(ey+R>cy+U(26))g.vl(cx,cy+U(26),ey+R);
   const sx=Math.round(cx-R*0.62);rangeMarks(sx,U(16),U(8),'left',U(3));g.text('m×100',sx,cy-U(14),'left')}
  else if(v.sight==='TSH'){ // Soviet TSh-style: centre chevron, lead chevrons on the horizontal, drop marks under it, a range scale up left and a stadia curve down left
   const chev=(x,y,s2,f)=>g.poly([[x-s2,y+s2*1.25],[x,y],[x+s2,y+s2*1.25]],f);
   chev(cx,cy,U(12),false);g.vl(cx,cy+U(17),cy+U(24));
   const st=4*mil>=U(16)?1:8*mil>=U(16)?2:0;if(st)for(let i=st;i<=4;i+=st){for(const sg of[-1,1]){const x=cx+sg*i*4*mil;if(Math.abs(x-cx)>R*0.8)continue;chev(x,cy,U(i%2?4:6),false)}}
-  const gap=Math.max(4*mil*4.6,U(64));g.hl(cx-R,cx-gap,cy);g.hl(cx+gap,cx+R,cy);g.vl(cx-gap,cy-U(5),cy+U(5));g.vl(cx+gap,cy-U(5),cy+U(5));
+  const gap=Math.max(4*mil*4.6,U(64));g.hl(ex-R,cx-gap,cy);g.hl(cx+gap,ex+R,cy);g.vl(cx-gap,cy-U(5),cy+U(5));g.vl(cx+gap,cy-U(5),cy+U(5));
   rangeMarks(cx,U(14),U(6),'center',U(28));
   // fixed range scale (hundreds of metres), two columns like the AP / HE scales on the real sight
   const sx=Math.round(cx-R*0.5),sy=Math.round(cy-R*0.62),sh=Math.round(R*0.42);g.vl(sx,sy,sy+sh);g.vl(sx+U(30),sy,sy+sh);
@@ -620,12 +643,12 @@ function drawSight(c,W,H){const v=A.player.v,p=A.player;const u=DPR;
   for(let r=400;r<=2000;r+=100){const x=bx0+(bx1-bx0)*(r-400)/1600,h=Math.min(R*0.4,px(2.7/r));curve.push([x,by-h]);if(r%400===0){g.vl(x,by,by+U(4));if(r%800===400)g.text(String(r/100),x,by+U(13),'center')}}
   g.poly(curve,false)}
  else{ // US-style: crosshair with range marks below centre and lead ticks every 4 mils
-  g.hl(cx-R,cx+R,cy);g.vl(cx,cy-R,cy-R*0.15);
+  g.hl(ex-R,ex+R,cy);if(cy-R*0.15>ey-R)g.vl(cx,ey-R,cy-R*0.15);
   g.poly([[cx-U(11),cy+U(14)],[cx,cy],[cx+U(11),cy+U(14)]],false);g.dot(cx,cy,Math.max(2,2.4*u));
   // lead ticks every 4 mils (every 8 when the low zoom would crowd them), long ones every 8
   const st=4*mil>=U(10)?1:8*mil>=U(10)?2:0;if(st)for(let i=-4;i<=4;i+=st){if(!i)continue;const x=cx+i*4*mil;if(Math.abs(x-cx)>R)continue;const big=i%2===0;g.vl(x,cy-U(big?7:4),cy+U(big?7:4))}
   rangeMarks(cx,U(22),U(10),'center',U(17))}
- g.draw(SIGHT_INK,`bold ${fs}px monospace`);
+ g.draw(SIGHT_INK,`bold ${fs}px monospace`)}
  c.restore();
  if(p.v.spaTable){const pm=Math.round(p.pitchH*6400/(2*Math.PI));const r=Math.round(milsToRange(p.v.spaTable,p.mils));
   $('milsread').innerHTML=p.milsMode?`<b>${p.mils}</b> mils → ${r} m<br><small>hull pitch ${pm>0?'+':''}${pm} mils</small>`:'Direct fire<br><small>tap MILS for indirect</small>'}}
@@ -702,7 +725,8 @@ let promptH='';function prompts(p){const L=[],k=(a,t)=>touch?`tap <kbd>${t}</kbd
   if(p.engineFire){const n=extCharges(p);L.push(['fire',n===0?'FIRE! No extinguisher left':p.extCd>0?`FIRE! Extinguisher ready in ${Math.ceil(p.extCd)} s`:`FIRE! ${k('ext','EXTINGUISH')} for the extinguisher`])}
   if(p.repairT<=0){const w=H.track<=0?'TRACKS BROKEN':H.engine<=0?'ENGINE KNOCKED OUT':p.immobile?'CAN\'T MOVE':p.turretOut?'TURRET KNOCKED OUT':'';const hurt=w||['engine','track','turret'].some(z=>H[z]<V[z]*0.5)&&'DAMAGED';
    if(hurt&&(w||p.repairCd<=0))L.push([w?'':'low',`${hurt}: ${p.repairCd>0?`repair ready in ${Math.ceil(p.repairCd)} s`:k('repair','REPAIR')+' to repair'}`])}
-  const mh=p.v.heShells||p.v.munitions||30;if(p.v.flame){if(p.restock)L.push(['ok','REFUELLING THE FLAMETHROWER']);else if(p.heLeft<=mh*0.2)L.push(['low','LOW ON FUEL: refill at a base you hold'])}
+  if(sight&&p.v.casemate&&Math.abs(Math.atan2(Math.sin(p.aimYaw-p.yaw),Math.cos(p.aimYaw-p.yaw)))>10.5*D2R)L.push(['low','GUN AT ITS STOP: turn the tank']);
+ const mh=p.v.heShells||p.v.munitions||30;if(p.v.flame){if(p.restock)L.push(['ok','REFUELLING THE FLAMETHROWER']);else if(p.heLeft<=mh*0.2)L.push(['low','LOW ON FUEL: refill at a base you hold'])}
   else if(p.restock)L.push(['ok',`RESTOCKING SHELLS · AP ${p.apLeft}/${p.v.apShells} · HE ${p.heLeft}/${mh}`]);
   else if(p.apLeft<=p.v.apShells*0.2||p.heLeft===0&&p.ammo==='HE')L.push(['low','LOW ON SHELLS: restock at a base you hold'])}
  if(A.ac130&&A.ac130.canCall()&&!RP)L.push(['ok',`AC-130 GUNSHIP READY: ${k('gunship','AC-130')} (${A.ac130.cost} points)`]);
@@ -759,10 +783,11 @@ function loop(now){if(!running){rafOn=false;return}requestAnimationFrame(loop);i
  if(joy.id!==null){th=A.clamp(-(joy.y-joy.y0)/45,-1,1);st=A.clamp(-(joy.x-joy.x0)/45,-1,1);if(Math.abs(th)<0.15)th=0;if(Math.abs(st)<0.15)st=0}
  p.throttle=th;p.steer=st;p.mg=!binos&&(!!keys.MG||held('mg'));if(p.v.flame&&!binos&&(keys.FT||held('fire'))&&p.canFireMain())fireMain(); // the flamethrower burns for as long as the trigger is held
  if(binos&&!p.alive){binos=false;binoPrev=null;binoUI()}
- // aim: third person converges the bore on what the crosshair covers (no drop help); the sight is the raw bore
- camera.fov=binos?BFOV:sight?fovFor():70/Math.sqrt(zoom);camera.updateProjectionMatrix();
+ // aim: third person converges the bore on what the crosshair covers (no drop help); in the sight the gun lines up with the view, and the marks show how far it has got
+ {const w=binos?BFOV:sight?fovFor():70/Math.sqrt(zoom),m=binos?2:sight?1:0;fovNow=m===fovMode&&fovNow?ease(fovNow,w,dt*1.5):w;if(Math.abs(fovNow-w)<0.02)fovNow=w;fovMode=m;camera.fov=fovNow;camera.updateProjectionMatrix()}
+ aimHint(p);
  hatchTick(dt);followLook(dt);const ly=lv.yaw,lp=lv.pitch;const dir=new T.Vector3(Math.sin(ly)*Math.cos(lp),Math.sin(lp),Math.cos(ly)*Math.cos(lp));
- if(p.alive&&!inside&&!binos){if(sight){p.aimYaw=ly;p.aimPitch=lp}else{const m=p.muzzleWorld();const cp=camPos(p,dir);const t=aimD=ease(aimD,camHit(cp,dir,1400),dt);ray.copy(cp).addScaledVector(dir,t);p.aimYaw=Math.atan2(ray.x-m.p.x,ray.z-m.p.z);p.aimPitch=Math.atan2(ray.y-m.p.y,Math.hypot(ray.x-m.p.x,ray.z-m.p.z))}}
+ if(p.alive&&!inside&&!binos){if(sight){p.aimYaw=ly;p.aimPitch=lp}else{aimPoint(p,dir,ray,dt);const m=gunBase(p);p.aimYaw=Math.atan2(ray.x-m.x,ray.z-m.z);p.aimPitch=Math.atan2(ray.y-m.y,Math.hypot(ray.x-m.x,ray.z-m.z))}}
  A.step(dt);safe('tick',()=>gameTick(dt));
  // camera
  const sh=(A.shake||0);A.shake=Math.max(0,sh-dt*1.8);
@@ -772,9 +797,8 @@ function loop(now){if(!running){rafOn=false;return}requestAnimationFrame(loop);i
  else if(binos){// commander's cupola, a little behind and above the gun
   const ty=p.yaw+p.tur,h=p.v.dim.H+((p.v.tur&&p.v.tur.h)||0)+0.55;camera.position.set(p.pos.x-Math.sin(ty)*0.4,p.pos.y+h,p.pos.z-Math.cos(ty)*0.4);
   _mk.set(Math.sin(blv.yaw)*Math.cos(blv.pitch),Math.sin(blv.pitch),Math.cos(blv.yaw)*Math.cos(blv.pitch));camera.lookAt(camera.position.clone().add(_mk))}
- else if(sight&&p.alive){const m=p.muzzleWorld();const ty=p.yaw+p.tur,pt=p.pitch+p.pitchH;const d=new T.Vector3(Math.sin(ty)*Math.cos(pt),Math.sin(pt),Math.cos(ty)*Math.cos(pt));
-  camera.position.copy(m.p).addScaledVector(d,-(p.v.gunL+0.4));camera.position.y+=0.15;camera.lookAt(camera.position.clone().add(d));
-  if(p.milsMode){look.pitch=lv.pitch=pt;const r=A.clamp(look.yaw-lv.yaw,-0.1,0.1);lv.yaw=A.clamp(lv.yaw,ty-0.1,ty+0.1);look.yaw=lv.yaw+r}}
+ else if(sight&&p.alive){if(p.milsMode)look.pitch=lv.pitch=p.pitch+p.pitchH; // indirect fire: the mils set the height, the mouse only turns
+  camera.position.copy(sightEye(p));camera.lookAt(camera.position.clone().add(dirOf(lv.yaw,lv.pitch)))}
  else{const vd=lookDir(dir,dt),cp=camPos(p,vd);camera.position.copy(cp);camera.lookAt(cp.clone().add(vd))}
  if(sight||binos||inside)fl.yaw=fl.pitch=0;
  if(A.climbCam)A.climbCam(camera);

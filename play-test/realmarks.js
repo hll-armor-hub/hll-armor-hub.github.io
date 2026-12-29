@@ -82,3 +82,83 @@ A.realExtras=function(R){init();for(const f of R.feats||[])if(FE[f[0]])FE[f[0]](
 A.realHedges=function(R,ok,T0,B0){for(const l of R.hedges||[])for(let i=0;i<l.length-1;i++){const a=l[i],b=l[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L,gate=L>45?A.rand(12,L-16):-99;
  for(let k=2;k<L;k+=4.4){if(k>gate&&k<gate+9)continue;const x=a[0]-H2()+dx*k,z=a[1]-H2()+dz*k;if(!ok(x,z))continue;B0.push([x,z,A.rand(.95,1.25)]);if(A.sr()<.1)T0.push([x,z,A.rand(.9,1.35)])}}};
 })(window.AH);
+
+// Kharkov, Dzerzhinsky Square: 'blk' = one big city block of concrete [w, d, h, kind (0 Gosprom, 1 burnt shell, 2 whole), bridge side], 'kobzar' = the Shevchenko monument
+(function(A){const T=THREE,W=A._w,H2=()=>A.HALF;let Q=null;
+const box=(b,c,x,y,z,w,h,d,ry,rx,rz)=>b.add(W.bgeo(),c,x,y,z,rx||0,ry||0,rz||0,w,h,d);
+A.realChurches.gosprom=()=>{}; // its blocks come from real.feats
+A.realFeats.blk=(x,z,y,o)=>{if(!Q)Q=new T.PlaneGeometry(1,1);const [w,h0,d0]=[o[0],o[2],o[1]],K=o[3],br=o[4],C=K===0?0xb9b6ac:K===1?0x7d776d:0xa39a88,G=K===1?0x1b1814:0x46505a;
+ const c=W.addChunk(A.scene,x,z,y,w,h0,d0,C,'landmark',99999,undefined,{plain:1,flat:1,extra:(b,w,h,d)=>{const n=Math.max(3,Math.round(h/4)),fh=(h-1.2)/n;
+  for(let f=0;f<n;f++){const yy=-h/2+1.7+f*fh;
+   if(K===0){for(const s of[-1,1]){b.add(Q,G,0,yy,s*(d/2+.05),0,s>0?0:Math.PI,0,w*.92,fh*.5,1);b.add(Q,G,s*(w/2+.05),yy,0,0,s*Math.PI/2,0,d*.92,fh*.5,1)}} // long bands of glass, split by pillars below
+   else{for(const s of[-1,1]){for(let k=0,m=Math.max(2,Math.round(w/4.6));k<m;k++)b.add(Q,G,-w/2+w*(k+.5)/m,yy,s*(d/2+.05),0,s>0?0:Math.PI,0,1.7,fh*.58,1);for(let k=0,m=Math.max(2,Math.round(d/4.6));k<m;k++)b.add(Q,G,s*(w/2+.05),yy,-d/2+d*(k+.5)/m,0,s*Math.PI/2,0,1.7,fh*.58,1)}}}
+  if(K===0)for(const s of[-1,1]){for(let k=1,m=Math.max(2,Math.round(w/6));k<m;k++)box(b,0xc6c3b9,-w/2+w*k/m,-.5,s*(d/2+.07),.55,h-1,.22);for(let k=1,m=Math.max(2,Math.round(d/6));k<m;k++)box(b,0xc6c3b9,s*(w/2+.07),-.5,-d/2+d*k/m,.22,h-1,.55)}
+  if(K===1)for(let k=0;k<7;k++)box(b,k%2?0x6d675e:0x857f74,-w/2+w*(k+.5)/7,h/2+.3+(k*37%5)*.4,(k%2?1:-1)*(d/2-.4),w/7,1+(k*53%4)*.6,.8);
+  else{box(b,0xe3e7ea,0,h/2+.1,0,w-.4,.25,d-.4);if(w>12&&d>12)box(b,C,w*.18,h/2+1.6,0,Math.min(9,w*.3),3,Math.min(8,d*.4))}
+  if(br)for(let k=0;k<3;k++){const L=17,yy=-h/2+13+k*7.5;box(b,0xb0ada3,br*(w/2+L/2-.3),yy,(k%2?-1:1)*4.5,L,3.2,3.4);for(const s of[-1,1])b.add(Q,G,br*(w/2+L/2),yy+.2,(k%2?-1:1)*4.5+s*1.75,0,s>0?0:Math.PI,0,L-1,1.4,1)} // glazed walkways over the street
+ }});if(c)c.chip=true;return c};
+A.realFeats.kobzar=(x,z,y)=>W.addChunk(A.scene,x,z,y,5,9,5,0x5f5a56,'landmark',99999,undefined,{bare:1,extra:(b,w,h,d)=>{const S=0x67615c,B=0x3a332c;box(b,S,0,-h/2+.5,0,9,1,9);box(b,S,0,-h/2+1.4,0,7.4,1,7.4);box(b,0x6f6964,0,0,0,4,h-2,4);box(b,S,0,h/2-.6,0,3,1,3);
+ box(b,B,0,h/2+1.9,0,1.5,4,1.2);box(b,B,0,h/2+3,-.15,2,1.6,1.1);box(b,B,0,h/2+4.6,.15,.75,1,.8);for(let k=0;k<9;k++){const a=k*.62+.3,r=3.1;box(b,B,Math.sin(a)*r,-h/2+2.7+k*.28,Math.cos(a)*r,.7,1.9,.7)}}});
+})(window.AH);
+
+// Ponyri: the round brick water tower by the station, and the wire and minefield signs round the settlement
+(function(A){const T=THREE,W=A._w;
+A.realChurches.ponyri=c=>{const x=c.x-A.HALF,z=c.y-A.HALF,B=0x8b4c3a,K=0x23211f;
+ const t=W.addChunk(A.scene,x,z,c.yaw||0,5.4,17,5.4,B,'landmark',99999,undefined,{plain:1,extra:(b,w,h,d)=>{b.cyl(4.1,.5,8,0xa09684,0,h/2+.1,0);b.cyl(4,5,8,0x5d4a38,0,h/2+2.7,0);for(let k=0;k<8;k++){const a=k*Math.PI/4;b.box(.3,5,.3,0x3f3226,Math.sin(a)*4,h/2+2.7,Math.cos(a)*4,0,a,0)}
+  b.add(new T.ConeGeometry(4.6,2.6,8),0x4a4540,0,h/2+6.5,0);for(const s of[-1,1])for(let k=0;k<4;k++){b.box(.8,1.5,.1,K,0,-h/2+3+k*3.6,s*(d/2+.04));b.box(.1,1.5,.8,K,s*(w/2+.04),-h/2+3+k*3.6,0)}b.box(1.3,2.3,.12,0x3b2e22,0,-h/2+1.2,d/2+.07);b.box(w+.5,.8,d+.5,0x857a68,0,-h/2+.4,0)}});
+ W.fallable(t,{stump:6,cuts:[11],axis:'z',kick:2.6})};
+A.realFeats.eastwire=()=>W.eastWire(A.M);
+})(window.AH);
+
+// Smolensk (land_smolensk.js): the Assumption Cathedral with its bell tower, the fortress wall of 1602, its towers and the blown Dnieper bridge
+(function(A){
+const T=THREE,W=A._w,H2=()=>A.HALF,CH=A.realChurches,FE=A.realFeats,GN=0x86ab98,WH=0xd9d8cc,DK=0x23272a,RF=0x4f5653,BR=0x8a4a38,BD=0x74402f;let Q=null,ON=null;
+const box=(b,c,x,y,z,w,h,d,ry,rx,rz)=>b.add(W.bgeo(),c,x,y,z,rx||0,ry||0,rz||0,w,h,d);
+function init(){if(Q)return;Q=new T.PlaneGeometry(1,1);ON=new T.LatheGeometry([[.62,0],[.98,.32],[1,.6],[.72,1],[.3,1.35],[.1,1.7],[.0,2.1]].map(p=>new T.Vector2(p[0],p[1])),10)}
+const fr=(b,x,y,z,s,w,h,c)=>b.add(Q,c||DK,x,y,z,0,s>0?0:Math.PI,0,w,h,1),sd=(b,x,y,z,s,w,h,c)=>b.add(Q,c||DK,x,y,z,0,s*Math.PI/2,0,w,h,1);
+function dome(b,x,y,z,r,h){b.cyl(r,h,10,GN,x,y+h/2,z);b.cyl(r+.25,.4,10,WH,x,y+h,z);for(let k=0;k<6;k++){const a=k*Math.PI/3+.3;box(b,DK,x+Math.sin(a)*r*.96,y+h*.55,z+Math.cos(a)*r*.96,r*.34,h*.6,.2,a)}b.add(ON,RF,x,y+h+.2,z,0,0,0,r*1.12,r*1.05,r*1.12);box(b,0xc9a94a,x,y+h+r*2.6,z,.2,2.6,.2);box(b,0xc9a94a,x,y+h+r*2.6+.5,z,1.1,.2,.2)}
+CH.uspensky=function(c){init();const x=c.x-H2(),z=c.y-H2(),yaw=c.yaw,cs=Math.cos(yaw),sn=Math.sin(yaw),at=(e,s)=>[x+e*cs+s*sn,z-e*sn+s*cs];
+ const wall=(b,w,h,d,n,m)=>{for(const s of[-1,1]){for(let k=0;k<n;k++){const u=-w/2+w*(k+.5)/n;for(const y of[-.28,.02,.29]){fr(b,u,h*y,s*(d/2+.05),s,2.5,h*.17,WH);fr(b,u,h*y,s*(d/2+.09),s,1.6,h*.14)}}for(let k=0;k<=n;k++)box(b,WH,-w/2+w*k/n,0,s*(d/2+.1),1,h,.7);
+   for(let k=0;k<m;k++){const u=-d/2+d*(k+.5)/m;for(const y of[-.28,.02,.29]){sd(b,s*(w/2+.05),h*y,u,s,2.5,h*.17,WH);sd(b,s*(w/2+.09),h*y,u,s,1.6,h*.14)}}for(let k=0;k<=m;k++)box(b,WH,s*(w/2+.1),0,-d/2+d*k/m,.7,h,1)}
+   box(b,WH,0,h/2,0,w+1.8,.8,d+1.8);box(b,WH,0,-h/2+.8,0,w+1.2,1.6,d+1.2)};
+ const part=(e,s,w,h,d,f,flat)=>{const p=at(e,s),o=W.addChunk(A.scene,p[0],p[1],yaw,w,h,d,GN,'landmark',99999,undefined,{plain:1,extra:f,flat});o.chip=true;return o};
+ part(0,0,40,27,30,(b,w,h,d)=>{wall(b,w,h,d,5,4);box(b,RF,0,h/2+.7,0,w-1,.9,d-1);dome(b,0,h/2+1,0,5.2,8.5);for(const i of[-1,1])for(const j of[-1,1])dome(b,i*13,h/2+1,j*9.5,2.7,5.5);
+  fr(b,0,-h/2+3,d/2+.5,1,3.4,5.4,0x3a2a1e)},1);
+ part(-23,0,8,11,22,(b,w,h,d)=>{box(b,WH,0,h/2,0,w+1,.5,d+1);sd(b,-w/2-.06,-h/2+2.8,0,-1,3.4,5,0x3a2a1e);for(const u of[-7,7])sd(b,-w/2-.06,0,u,-1,1.6,4)},1);
+ part(23,0,7,18,16,(b,w,h,d)=>{box(b,WH,0,h/2,0,w+1,.6,d+1);for(const u of[-4,0,4])sd(b,w/2+.06,1,u,1,1.6,7)},1);
+ const q=[556.7+200,-412+1250]; // the bell tower, on its own, west of the cathedral
+ const t=W.addChunk(A.scene,q[0]-H2(),q[1]-H2(),yaw,10,30,10,GN,'landmark',99999,undefined,{plain:1,extra:(b,w,h,d)=>{for(const y of[-h/2+9,-h/2+19,h/2])box(b,WH,0,y,0,w+1.2,.7,d+1.2);for(const i of[-1,1])for(const j of[-1,1])box(b,WH,i*w/2,0,j*d/2,1.2,h,1.2);for(const s of[-1,1])for(const y of[-h/2+4.5,-h/2+14,h/2-5]){fr(b,0,y,s*(d/2+.08),s,2.6,5.4);sd(b,s*(w/2+.08),y,0,s,2.6,5.4)}dome(b,0,h/2,0,3,4)}});W.fallable(t,{stump:9,cuts:[15,23],bell:1,axis:'z',kick:3})};
+// one piece of the fortress wall: white stone foot, red brick, a walk with swallow-tail battlements
+FE.fortwall=function(x,z,y,L){init();const h=9.5+((Math.abs(Math.round(x*3+z))%5)-2)*.35;const o=W.addChunk(A.scene,x,z,y,L+.2,h,4.6,BR,'landmark',99999,undefined,{plain:1,flat:1,extra:(b,w,h,d)=>{for(const s of[-1,1]){box(b,0xb9b3a2,0,-h/2+1,s*(d/2+.08),w,2,.3);box(b,BD,0,-h/2+4.3,s*(d/2+.06),w,.35,.25);for(let k=0;k<3;k++)fr(b,-w/2+w*(k+.5)/3,-h/2+6.2,s*(d/2+.04),s,.7,1.2)}
+  const n=Math.max(2,Math.round(w/2.9));for(let k=0;k<n;k++){if((k*7+Math.round(x))%6===0)continue;const u=-w/2+w*(k+.5)/n;for(const e of[-.5,.5])box(b,BR,u+e*.95,h/2+1+Math.abs(e)*.2,d/2-.5,.8,2.1,.8,0,0,-e*.22)}}});o.chip=true};
+FE.forttower=function(x,z,y,h){init();const o=W.addChunk(A.scene,x,z,y,12,h,12,BR,'landmark',99999,undefined,{plain:1,flat:1,extra:(b,w,h,d)=>{for(const s of[-1,1]){box(b,0xb9b3a2,0,-h/2+1.1,s*(d/2+.08),w,2.2,.3);box(b,0xb9b3a2,s*(w/2+.08),-h/2+1.1,0,.3,2.2,d);for(const y of[-.12,.14,.36])for(const u of[-3.2,3.2]){fr(b,u,h*y,s*(d/2+.05),s,1,1.7);sd(b,s*(w/2+.05),h*y,u,s,1,1.7)}}for(const y of[-.25,.02,.27])box(b,BD,0,h*y,0,w+.4,.4,d+.4);
+  for(let k=0;k<4;k++)for(const s of[-1,1]){box(b,BR,-w/2+w*(k+.5)/4,h/2+.9,s*(d/2-.4),1.7,1.8,.8);box(b,BR,s*(w/2-.4),h/2+.9,-d/2+d*(k+.5)/4,.8,1.8,1.7)}b.add(new T.ConeGeometry(.72,1,4),0x4a3a30,0,h/2+4,0,0,Math.PI/4,0,w,7,d)}});o.chip=true};
+// the Dnieper Gate with the small church on top: two solid piers and an archway high enough for a tank
+FE.fortgate=function(x,z,y){init();const c=Math.cos(y),s=Math.sin(y);for(const k of[-1,1]){const o=W.addChunk(A.scene,x+c*k*13.5,z-s*k*13.5,y,13,13,13,WH,'landmark',99999,undefined,{plain:1,flat:1,extra:(b,w,h,d)=>{for(const e of[-1,1]){for(const u of[-3,3])for(const q of[-3,2.6]){fr(b,u,q,e*(d/2+.05),e,1.5,2.8)}box(b,0xb8604a,0,0,e*(d/2+.1),w,.5,.3);box(b,0xb8604a,0,h/2,e*(d/2+.1),w,.5,.5)}
+   box(b,0x5a6660,0,h/2+.6,0,w-.5,.8,d-.5);if(k>0){box(b,WH,-13.5,2.6,0,14.2,7.6,12);for(const e of[-1,1])for(const u of[-4,0,4])fr(b,-13.5+u,2.8,e*6.06,e,1.6,3.2);box(b,0x5a6660,-13.5,7,0,14,1,12);b.cyl(2.7,4,8,WH,-13.5,9.4,0);b.add(ON,RF,-13.5,11.4,0,0,0,0,3,2.6,3);box(b,0xc9a94a,-13.5,18,0,.2,2.2,.2)}}});o.chip=true}};
+// the road bridge the Germans blew up on 24 September: piers and dropped spans beside the crossing the engineers laid
+FE.blownbridge=function(x,z,y){init();const c=Math.cos(y),s=Math.sin(y);for(let i=0;i<4;i++){const e=(i-1.5)*21,px=x+c*e,pz=z-s*e,o=W.addChunk(A.scene,px,pz,y,3,5.5,11,0x8f8a7e,'landmark',99999,undefined,{plain:1,extra:(b,w,h,d)=>{box(b,0x6d6a62,0,h/2,0,w+.6,.6,d+.6);const S=0x3f4441,r=(i%2?1:-1)*.3;box(b,0x77736a,10,h/2-2.6,0,17,.5,9,0,0,r);for(const q of[-1,1]){box(b,S,10,h/2-1.6,q*4.6,17,1.7,.25,0,0,r);box(b,S,10,h/2-2.2,q*4.4,17,.4,.4,0,0,r)}}});o.chip=true}};
+})(window.AH);
+
+// Tobruk: the harbour water, quay, jetties, sunken ships and the Italian church (called from world.js on maps with M.quay / M.pools in the desert)
+(function(A){const T=THREE,H2=()=>A.HALF,W=()=>A._w;
+A.tobruk={
+sea(scene,M){const S=10,H=A.HALF;for(const P of M.pools){const v=[],ix=[];const y=()=>-.95; // level sea: the ground under it is below -1.05
+  
+  for(let x=-H-4;x<H;x+=S)for(let z=-H-4;z<H;z+=S){let h=false;for(const i of[0,.5,1])for(const j of[0,.5,1])if(A.inPoly(x+i*S,z+j*S,P))h=true;if(!h)continue;const k=v.length/3;for(const [i,j] of[[0,0],[S,0],[0,S],[S,S]])v.push(Math.min(x+i,H),y(),Math.min(z+j,H));ix.push(k,k+2,k+1,k+1,k+2,k+3)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();scene.add(new T.Mesh(g,A.mat(0x335f6e)))}},
+quay(scene,M){const w=W(),q=M.quay.map(p=>[p[0]-H2(),p[1]-H2()]);let n=0;
+ for(let i=0;i<q.length-1;i++){const a=q[i],b=q[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L,yaw=Math.atan2(-uz,ux);
+  for(let s=2.6;s<L;s+=5.1){const x=a[0]+ux*s,z=a[1]+uz*s,k=n++;w.addChunk(null,x,z,yaw,5.1,1.3,2.6,0x9c968a,'wall',2500,undefined,{extra:(b,W1,h,d)=>{b.box(W1*1.01,.15,.4,0xb3ad9f,0,h/2,d/2-.2);if(k%3===0)b.cyl(.22,.6,8,0x2a2826,0,h/2+.3,.5)}});
+   const cx=x+uz*8,cz=z-ux*8;if(k%4===1&&w.nearestRoad(cx,cz,M.roads)[0]>5.2)[w.drums,w.jerrycans][k%8===1?0:1](cx,cz,yaw);else if(k%4===3&&w.nearestRoad(cx,cz,M.roads)[0]>5.2&&w.free(cx,cz,2))w.dcrates(scene,cx,cz,yaw)}}
+ for(const j of M.jetties||[]){const ax=j[0]-H2(),az=j[1]-H2(),bx=j[2]-H2(),bz=j[3]-H2(),L=Math.hypot(bx-ax,bz-az),yaw=Math.atan2(bx-ax,bz-az);
+  for(let s=8;s<L;s+=12){const x=ax+(bx-ax)*s/L,z=az+(bz-az)*s/L;w.tchunk(x,z,yaw,6,3.1,12.1,'bunker',6000,(b,W1,h,d,y0)=>{b.box(W1,.5,d,0x8f897c,0,y0+h-.25,0);for(const sx of[-1,1])for(const sz of[-1,1])b.box(.5,h,.5,0x5a5348,sx*2.4,y0+h/2,sz*4)},true)}}
+ // dockside crane
+ const c=q[Math.floor(q.length/2)],cx=c[0]+26,cz=c[1]-4;if(w.free(cx,cz,2.5))w.tchunk(cx,cz,.2,3.6,13,3.6,'landmark',99999,(b,W1,h,d,y0)=>{const K=0x4a4640;for(const sx of[-1,1])for(const sz of[-1,1])b.box(.28,11,.28,K,sx*1.5,y0+5.5,sz*1.5);for(let k=1;k<4;k++)b.box(3.2,.15,3.2,K,0,y0+k*2.8,0);b.box(3.4,2,3,0x6a5e4c,0,y0+12,0);b.box(.5,.5,15,K,0,y0+12.4,6,.25,0,0);b.cyl(.03,6,4,0x222222,0,y0+9.5,12.5)},true);
+ // freighters sunk in the harbour (about 28 could be counted from the road early in 1942)
+ for(const s of M.ships||[]){const x=s[0]-H2(),z=s[1]-H2(),L=s[4],R=0x51483f,K=0x2e2b28;if(!A.isWater(x,z))continue;
+  w.tchunk(x,z,s[2],8,7,L,'bunker',99999,(b,W1,h,d,y0)=>{const r=s[3];b.box(7,6.5,d*.8,R,0,y0+1.4,0,0,0,r);b.add(new T.CylinderGeometry(3.5,3.5,6.5,3),R,0,y0+1.4,d*.42,0,Math.PI,r*.8);b.box(6.6,.3,d*.78,0x3a3631,-Math.sin(r)*3.2,y0+4.7,0,0,0,r);b.box(5.4,3.6,d*.2,0x7d766a,-Math.sin(r)*5,y0+6.4,-d*.12,0,0,r);b.cyl(1,4.4,8,K,-Math.sin(r)*8,y0+9.6,-d*.12,0,0,r);for(const q of[.24,-.32])b.box(.3,11,.3,K,-Math.sin(r)*8,y0+9,d*q,0,0,r)},true)}},
+church(scene,x,z){const w=W(),C=0xe9e2d2,P=0xf2ede1,yaw=.3; // plain Italian parish church of the 1930s, one square tower: our own drawing
+ const hall=w.addChunk(scene,x,z,yaw,11,9,20,C,'landmark',99999,undefined,{extra:(b,W1,h,d)=>{b.add(new T.CylinderGeometry(6.6,6.6,d*1.02,3,1),0xb0664a,0,h/2+1.6,0,Math.PI/2,Math.PI,0,1,1,.6);b.box(2.2,3.8,.1,0x3a2f24,0,-h/2+1.9,d/2+.04);b.cyl(1.1,.12,12,0x2a2826,0,h*.22,d/2+.04,Math.PI/2,0,0);for(let i=-2;i<=2;i++)for(const s of[-1,1])b.box(.08,3,1,0x2a2826,s*(W1/2+.02),h*.08,i*3.6);for(const s of[-1,1])b.box(.7,h,.5,P,s*(W1/2-.3),0,d/2+.1)}});hall.chip=true;
+ const c=Math.cos(yaw),s=Math.sin(yaw),tx=x+c*8+s*6,tz=z-s*8+c*6,t=w.addChunk(scene,tx,tz,yaw,4.2,20,4.2,C,'landmark',99999,undefined,{extra:(b,W1,h,d)=>{for(const q of[-1,1]){b.box(1.3,2.6,.1,0x2a2622,0,h*.36,q*(d/2+.02));b.box(.1,2.6,1.3,0x2a2622,q*(W1/2+.02),h*.36,0)}b.box(W1*1.12,.4,d*1.12,P,0,h*.25,0);b.box(W1*1.12,.4,d*1.12,P,0,h/2,0);b.add(new T.ConeGeometry(3.1,2.4,4),0xb0664a,0,h/2+1.4,0,0,Math.PI/4,0);b.box(.12,1.6,.12,0x3a3631,0,h/2+3.2,0);b.box(.8,.12,.12,0x3a3631,0,h/2+3.4,0)}});t.chip=true;w.fallable(t,{stump:5,cuts:[10,15],col:C,avoid:[(x-t.x)/10,(z-t.z)/10]})}};
+})(window.AH);

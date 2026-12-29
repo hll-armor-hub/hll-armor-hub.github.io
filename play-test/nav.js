@@ -24,6 +24,6 @@ function toward(u,g){if(!G)return g;const px=u.pos?u.pos.x:u.x,pz=u.pos?u.pos.z:
  let bi=s.i,bd=1e9;for(let i=s.i;i<Math.min(P.length,s.i+14);i++){const d=Math.hypot(wx(P[i]%N)-px,wx((P[i]/N)|0)-pz);if(d<bd){bd=d;bi=i}}if(bd>26){s.re=0}s.i=bi;
  const me=freeCell(ix(pz)*N+ix(px),false);let k=Math.min(P.length-1,bi+1);for(let i=Math.min(P.length-1,bi+9);i>k;i--)if(straight(me,P[i])){k=i;break}
  return s.w=k>=P.length-1?g:[wx(P[k]%N),wx((P[k]/N)|0)]}
-const b0=A.buildMap;A.buildMap=function(){G=null;const M=b0.apply(this,arguments);if(M.real)build(M);return M};
+const b0=A.buildMap;A.buildMap=function(){G=null;const M=b0.apply(this,arguments);if(M.real||M.nav)build(M);return M};
 A.nav={toward:(u,g)=>G?toward(u,g):g,on:()=>!!G,grid:()=>[G,comp,N],route:(a,b)=>route(ix(a[1])*N+ix(a[0]),ix(b[1])*N+ix(b[0]))};
 })(window.AH);

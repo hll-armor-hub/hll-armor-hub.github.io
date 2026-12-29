@@ -212,6 +212,7 @@ window.PH={
  tickets:{start:{ww2:{tank:300,foot:500},vn:{tank:360,foot:550}},perMin:{1:6,2:12,3:30},cost:{man:1,apc:3,tank:5,heli:10,plane:15},warn:[0.25,0.1]},
  respawn:12,         // seconds
  repairTime:10,      // seconds to repair, standing still
+ botRepairWait:10,   // computer vehicles: seconds without being shot before they may repair (players are free)
  repairCd:40,        // seconds before you can repair again
  repairHullCap:0.6,cookoffChance:0.4,  // hull repairs back to 70% at most
  cost:{Heavy:3,SPA:2,Medium:0,Light:0,Recon:0}, // tank points to spawn; 1 point per kill, 1 per capture

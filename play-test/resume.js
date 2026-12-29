@@ -5,7 +5,7 @@
 // broken buildings; a tank that was knocked out comes back at its own base.
 (function(A){
 const KEY='ahmatch',MAXAGE=3*3600e3,$=id=>document.getElementById(id);let pend=null,fly=null; // fly: the saved AC-130 flight, until it is back in the air
-const TANK=['speed','tur','pitch','aimYaw','aimPitch','immobile','turretOut','reloadT','ammo','apLeft','heLeft','wpLeft','mag','repairT','repairCd','smokeLeft','engineFire','fireT','fireSpread','extCharges','extCd','cdrDead','sl','slDead','mils','milsMode','held'];
+const TANK=['speed','tur','pitch','aimYaw','aimPitch','immobile','turretOut','reloadT','ammo','apLeft','heLeft','wpLeft','mag','repairT','repairCd','fixWait','smokeLeft','engineFire','fireT','fireSpread','extCharges','extCd','cdrDead','sl','slDead','mils','milsMode','held'];
 const INF=['x','z','yaw','mg','prone','vc'];const r2=v=>typeof v==='number'?Math.round(v*1000)/1000:v;
 const pick=(o,ks)=>{const q={};for(const k of ks)if(o[k]!==undefined&&(typeof o[k]!=='number'||isFinite(o[k])))q[k]=r2(o[k]);return q};
 // the player on foot: place, health and what is left to shoot
@@ -16,7 +16,7 @@ function snap(){return {v:1,at:Date.now(),map:A.sel.map,team:A.sel.team,veh:A.se
  foot:A.player.foot?footSnap(A.player):null,
  ruins:A.ruins&&A.ruins(),
  inf:A.inf.filter(s=>s.alive&&!s.ride).map(s=>({team:s.team,s:pick(s,INF)}))}}
-A.saveMatch=()=>{if(!A.isRunning||!A.isRunning()||A.range||A.ended||!A.M||!A.player||!(A.timeLeft>0))return false;try{localStorage.setItem(KEY,JSON.stringify(snap()));return true}catch(e){return false}};
+A.saveMatch=()=>{if(A.NET&&(A.NET.mode==='guest'||A.NET.joined===A.M)||!A.isRunning||!A.isRunning()||A.range||A.ended||!A.M||!A.player||!(A.timeLeft>0))return false;try{localStorage.setItem(KEY,JSON.stringify(snap()));return true}catch(e){return false}};
 A.dropMatch=()=>{try{localStorage.removeItem(KEY)}catch(e){}};
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.v===1&&d.left>5&&Date.now()-d.at<MAXAGE&&window.VEH[d.veh]&&(window.MAP_LIST||[]).some(m=>m.key===d.map)&&Array.isArray(d.tanks)&&(d.foot||d.tanks.some(t=>t.me))&&d.tanks.every(t=>window.VEH[t.key]))return d}catch(e){}return null}
 // runs once the fresh match has been built: puts the saved one in its place

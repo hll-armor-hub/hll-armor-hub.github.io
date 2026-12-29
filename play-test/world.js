@@ -61,7 +61,10 @@ function polyDist(px,pz,pts){let d=1e9;for(let i=0;i<pts.length-1;i++){const v=s
 A.polyDist=polyDist;
 function inPoly(x,z,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if(((a[1]>z)!==(b[1]>z))&&(x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0]))c=!c}return c}
 A.inPoly=inPoly;
-function baseH(x,z,M){let h=0;for(const b of M.bumps){const dx=x-b[0],dz=z-b[1];h+=b[3]*Math.exp(-(dx*dx+dz*dz)/(b[2]*b[2])*2)}
+// real ground heights: M.dem={n,s,v}, n x n points s metres apart round the map centre, in decimetres; smooth curve through 3 x 3 points
+function demH(x,z,D){const o=(D.n-1)/2,a=A.clamp(x/D.s+o,1,D.n-2.001),b=A.clamp(z/D.s+o,1,D.n-2.001),i=Math.round(a),j=Math.round(b),u=a-i,w=b-j,X=[(.5-u)*(.5-u)/2,.75-u*u,(.5+u)*(.5+u)/2],Z=[(.5-w)*(.5-w)/2,.75-w*w,(.5+w)*(.5+w)/2];
+ let h=0;for(let q=0;q<3;q++)for(let p=0;p<3;p++)h+=D.v[(j+q-1)*D.n+i+p-1]*X[p]*Z[q];return h/10}
+function baseH(x,z,M){let h=M.dem?demH(x,z,M.dem):0;for(const b of M.bumps){const dx=x-b[0],dz=z-b[1];h+=b[3]*Math.exp(-(dx*dx+dz*dz)/(b[2]*b[2])*2)}
  h+=Math.sin(x*0.013)*Math.cos(z*0.011)*0.6+Math.sin(x*0.041+z*0.03)*0.25;return h}
 A.H=function(x,z){ // world coords
  const gx=(x+HALF)/GS,gz=(z+HALF)/GS;let ix=Math.floor(gx),iz=Math.floor(gz);
@@ -230,8 +233,8 @@ A.buildMap=function(key,scene){
  // bridges: keep a dry deck height over water
  for(const b of A.bridges){for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const x=-HALF+i*GS,z=-HALF+j*GS;const d=Math.hypot(x-b[0],z-b[1]);if(d<13){HG[j*GN+i]=Math.max(HG[j*GN+i],baseH(x,z,M)-0.3);WG[j*GN+i]=0}}}
  if(!A.HEADLESS)buildTerrainMesh(scene,M);
- if(A.iwo){A.iwoBuild(scene,M);buildVegetation(scene,M);A.buildTiles();if(!A.HEADLESS)A.iwoRibbons(scene,M);return M}
- buildTowns(scene,M);buildCompounds(scene,M);buildVegetation(scene,M);buildProps(scene,M);buildPoles(scene,M);A.buildTiles();
+ if(A.iwo){A.iwoBuild(scene,M);if(A.coverUp)A.coverUp(scene,M);buildVegetation(scene,M);A.buildTiles();if(!A.HEADLESS)A.iwoRibbons(scene,M);return M}
+ buildTowns(scene,M);buildCompounds(scene,M);if(A.coverUp)A.coverUp(scene,M);buildVegetation(scene,M);buildProps(scene,M);buildPoles(scene,M);A.buildTiles();
  if(!A.HEADLESS)buildRibbons(scene,M);
  return M};
 // field types: pasture greens, hay, ploughed earth, wheat stubble (muted, overcast Normandy)
@@ -477,7 +480,8 @@ function buildTowns(scene,M){
    fallable(tw,{cuts:[16,24],bell:1,avoid:[-tw.s,-tw.c],rig:tw.rig});
    // churchyard walls
    for(const sgn of[-1,1])wallLine(scene,x+sgn*14,z-16,x+sgn*14,z+12,'wall',5)}}
- for(const t of M.towns){const [cx,cz,R]=t;let placed=0;const cap=Math.round(R*0.32);
+ if(M.fixed){let n=0;for(const q of M.fixed)house(scene,q[0]-HALF,q[1]-HALF,q[2],q[3],n++)} // real street plan: houses at fixed places
+ for(const t of M.fixed?[]:M.towns){const [cx,cz,R]=t;let placed=0;const cap=Math.round(R*0.32);
   // rows of houses along each road through town, both sides, facing the street
   for(const r of roads)for(let i=0;i<r.length-1;i++){const ax=r[i][0],az=r[i][1],bx=r[i+1][0],bz=r[i+1][1];const L=Math.hypot(bx-ax,bz-az);if(L<1)continue;
    const dx=(bx-ax)/L,dz=(bz-az)/L,yaw=Math.atan2(dx,dz);
@@ -963,6 +967,8 @@ function desertCol(c,x,z,M){
  if(gv>0){c.r+=(0.53-c.r)*gv;c.g+=(0.47-c.g)*gv;c.b+=(0.38-c.b)*gv} // darker serir gravel
  let ro=0;for(const o of M.outcrops){const dd=Math.hypot(x-o[0],z-o[1]);if(dd<o[2]+12)ro=Math.max(ro,A.clamp(1-(dd-o[2]*0.5)/(o[2]*0.5+12),0,1))}
  if(ro>0){const k=ro*0.65;c.r+=(0.62-c.r)*k;c.g+=(0.57-c.g)*k;c.b+=(0.49-c.b)*k}
+ if(M.dem){const gx=baseH(x+7,z,M)-baseH(x-7,z,M),gz=baseH(x,z+7,M)-baseH(x,z-7,M),sl=Math.hypot(gx,gz)/14,k=A.clamp((sl-.035)*11,0,.72)*(.8+.2*n2),d=1+A.clamp((gx-gz)*.05,-.13,.1); // bare rock on real slopes, a little light and shade
+  c.r+=(.50-c.r)*k;c.g+=(.43-c.g)*k;c.b+=(.34-c.b)*k;c.r*=d;c.g*=d;c.b*=d}
  for(const w of M.wadis){const dd=polyDist(x,z,w.pts),hw=w.w/2;if(dd<hw+9){const k=A.clamp(1-(dd-hw*0.5)/(hw*0.5+9),0,1)*0.55;c.r+=(0.74-c.r)*k;c.g+=(0.62-c.g)*k;c.b+=(0.46-c.b)*k}} // silty wadi beds
  let ch=0;for(const p of M.points){const dd=Math.hypot(x-p.x,z-p.z);if(dd<55)ch=Math.max(ch,(1-dd/55)*0.4)}
  for(const k in M.hq){const h=M.hq[k],dd=Math.hypot(x-h[0],z-h[1]);if(dd<70)ch=Math.max(ch,(1-dd/70)*0.3)}
@@ -971,7 +977,7 @@ function desertCol(c,x,z,M){
  if(tw>0){c.r+=(0.82-c.r)*tw;c.g+=(0.76-c.g)*tw;c.b+=(0.64-c.b)*tw} // pale, packed dust in the streets
  for(const P of M.atditch){const dd=polyDist(x,z,P);if(dd<6&&!ditchOpen(x,z,M)){const k=(1-dd/6)*0.55;c.r+=(0.50-c.r)*k;c.g+=(0.43-c.g)*k;c.b+=(0.33-c.b)*k}}
  for(const r of M.rivers){const dd=polyDist(x,z,r.pts);if(dd<r.w/2+9){const k=A.clamp(1-(dd-r.w/2)/9,0,1)*0.5;c.r+=(0.60-c.r)*k;c.g+=(0.54-c.g)*k;c.b+=(0.43-c.b)*k}}} // damp sand at the waterline
-function buildDesertRibbons(scene,M){
+function buildDesertRibbons(scene,M){if(M.pools.length&&A.tobruk)A.tobruk.sea(scene,M);
  for(const r of M.roads)scene.add(ribbon(r,7.5,(x,z)=>A.H(x,z)+0.3,A.mat(0xb59f7b)));
  {const V=[],C=[],I=[];for(const r of M.roads){stripInto(V,C,I,r,0.9,1.75,0.38,0x8c7656,8);stripInto(V,C,I,r,0.9,-1.75,0.38,0x8c7656,8);stripInto(V,C,I,r,1.0,0,0.37,0xc8b38d,8);
    stripInto(V,C,I,r,1.3,3.9,0.34,0xa48d6a,8);stripInto(V,C,I,r,1.3,-3.9,0.34,0xa48d6a,8)} // tyre ruts, a pale crown, sand drifted onto the edges
@@ -1011,7 +1017,7 @@ function desertWall(scene,x,z,yaw,kind){
  if(kind==='foxhole'||kind==='pit')return addChunk(scene,x,z,yaw,2.6,0.7,1.1,0xa39478,'wall',300,undefined,{extra:(b,w,h,d)=>{b.add(ico(),0x938670,-w*0.25,h/2,0,0.3,0.2,0,0.7,0.45,0.6);b.add(ico(),0xae9f84,w*0.2,h/2,0.1,0,0.6,0,0.6,0.4,0.55)}});
  const wh=A.M.whitewash;return addChunk(scene,x,z,yaw,4,1.7,0.6,wh?0xddd5c3:0xb09572,'wall',320,undefined,{extra:(b,w,h,d)=>b.box(w*1.03,0.14,d*1.15,wh?0xeee8da:0x9e8564,0,h/2,0)})}
 let _dome=null;const dome=()=>_dome||(_dome=new T.SphereGeometry(1,10,5,0,Math.PI*2,0,Math.PI/2));
-function desertLandmark(scene,x,z,name){const yaw=0.08;if(!/mosque/i.test(name)){dhouse(scene,x,z,yaw,'town',2);return}
+function desertLandmark(scene,x,z,name){const yaw=0.08;if(A.tobruk&&/church/i.test(name))return A.tobruk.church(scene,x,z);if(!/mosque/i.test(name)){dhouse(scene,x,z,yaw,'town',2);return}
  const C=0xebe5d7,P=0xf3efe5;const hall=addChunk(scene,x,z,yaw,15,7,15,C,'landmark',99999,undefined,{extra:(b,w,h,d)=>{flatTop(b,w,h,d,P);b.add(dome(),0xe4ddcc,0,h/2+0.15,0,0,0,0,4.8,4.4,4.8);b.cyl(0.06,1.2,4,0x8a7a50,0,h/2+5,0);
    for(let i=-1;i<=1;i++)for(const s of[-1,1]){b.box(1.5,3.2,0.08,0x3a342c,i*4.4,-h/2+2.6,s*(d/2+0.02));b.add(dome(),0x3a342c,i*4.4,-h/2+4.2,s*(d/2+0.02),Math.PI/2*s,0,0,0.75,0.08,0.75)}
    b.box(2.2,3.8,0.1,0x2e5a4a,0,-h/2+1.9,d/2+0.04)}});hall.chip=true;
@@ -1074,7 +1080,7 @@ function desertFeature(scene,name,x,z,M,ci){const n=name.toLowerCase();const yaw
  if(/depot/.test(n)){for(let k=0;k<3;k++){const px=x+(k-1)*24,pz=z;revet(px,pz,0.1);wreckTruck(px,pz,0.1,false)}dhouse(scene,x,z+30,0.1,'barn',6);drums(x+30,z+26,0);jerrycans(x-28,z+26,0.4);return}
  if(/hamlet|ruins|village/.test(n)){ring(x,z,26,5,yaw,(px,pz,a)=>dhouse(scene,px,pz,a+Math.PI/2,'cottage',ci+Math.round(a*3)));for(let k=0;k<3;k++){const a=yaw+k*2.1+0.5;wallLine(scene,x+Math.cos(a)*40,z+Math.sin(a)*40,x+Math.cos(a+0.25)*40,z+Math.sin(a+0.25)*40,'fence',3)}return}
  if(/tower/.test(n)){tower(x,z,0.2);sangar(x+12,z+8,0.5);drums(x-8,z+6,0.2);return}
- if(/harbour|quay/.test(n))return harbour(scene,x,z,M);
+ if(/harbour|quay/.test(n))return M.quay&&A.tobruk?A.tobruk.quay(scene,M):harbour(scene,x,z,M);
  if(/fort/.test(n))return fort(scene,x,z,0.05);
  if(/post|bunker/.test(n)){dpost(x,z,Math.atan2(M.hq.GER[0]-x,M.hq.GER[1]-z));sangar(x+24,z-14,Math.PI);sangar(x-24,z-12,Math.PI);return}
  if(/graveyard/.test(n)){for(let k=0;k<7;k++){const a=A.sr()*6.283,r=A.rand(8,42);if(k%3===2)wreckTruck(x+Math.cos(a)*r,z+Math.sin(a)*r,A.sr()*6,true);else wreckTank(x+Math.cos(a)*r,z+Math.sin(a)*r,A.sr()*6)}return}
@@ -1266,7 +1272,10 @@ A.updateSolids=function(dt){for(let i=A.towerDown.length-1;i>=0;i--)if(updateTow
 // Eight fixed arrangements per map, the same eight as in the Unreal version. A.rand sets house sizes and spacing, so it runs from one of these seeds
 // while a map is built; adding or removing an A.rand call in the map building changes every arrangement. A new match never gets the one that map had last;
 // a resumed match gets its own back (A.resumeLay, resume.js). The shooting range always uses the first.
-A._w={featureFor,wreckTank,roofGeoW,gunPit,farm,cemetery,foxholes,bunker,windmill,checkpoint,ferry,railBridge,factory,dugoutBarn,addChunk,wallLine,fallable,buildSpawnCover,bgeo,geoVerts,vertsGeo,cutVerts,dirty,free,tchunk,ribbon,stripInto,mergedStrips,visMesh}; // for iwo.js
+A._w={tchunk,flatTop,dome,drums,jerrycans,dcrates:crates,free,nearestRoad,fallable,featureFor,wreckTank,roofGeoW,eastWire:M=>{DW.lines=[];DW.signs=[]; // wire and minefield signs on Eastern Front maps, same as in the desert
+  for(const P of M.minefields)for(const sd of[-1,1]){const O=P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[p[0]-(b[1]-a[1])/L*sd*9,p[1]+(b[0]-a[0])/L*sd*9]});DW.lines.push(O);
+   for(let i=0;i<O.length-1;i++){const a=O[i],b=O[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=18;t<L;t+=40)DW.signs.push([a[0]+(b[0]-a[0])*t/L,a[1]+(b[1]-a[1])*t/L,Math.atan2(-(b[1]-a[1])*sd,(b[0]-a[0])*sd)])}}
+  for(const P of M.wire)DW.lines.push(P);wireMesh(A.scene,M)},gunPit,farm,cemetery,foxholes,bunker,windmill,checkpoint,ferry,railBridge,factory,dugoutBarn,addChunk,wallLine,fallable,buildSpawnCover,bgeo,geoVerts,vertsGeo,cutVerts,dirty,free,tchunk,ribbon,stripInto,mergedStrips,visMesh}; // for iwo.js
 A.LAYOUTS=[2654435761,29,22,53,55,36,32,49];
 {const build=A.buildMap,KEY='ahlay';A.buildMap=function(key,scene){const keep=A.rand,N=A.LAYOUTS.length;let last={},i=A.resumeLay;A.resumeLay=null;
  try{last=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}

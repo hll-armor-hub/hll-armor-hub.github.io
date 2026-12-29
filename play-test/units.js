@@ -60,7 +60,7 @@ A.Tank=function(key,team,isPlayer,x,z,yaw){
  this.hp={...v.hp};this.alive=true;this.immobile=false;this.turretOut=false;this.reloadT=0;this.ammo='AP';
  this.apLeft=v.apShells;this.heLeft=v.heShells||v.munitions||30;this.mag=v.mag||0;this.burstT=0;this.mgT=0;this.mgHeat=0;
  this.Z=zonesFor(v);this.r=Math.max(v.dim.L,v.dim.W)*0.42;this.maxV=v.speed/3.6;this.throttle=0;this.steer=0;this.fire=false;this.mg=false;
- this.repairT=0;this.repairCd=0;this.smokeLeft=2;this.milsMode=false;this.mils=v.spaTable?150:0;this.deadT=0;this.lastHitBy=null;this.pitchH=0;this.rollH=0;this.bot=isPlayer?null:{};this.holes=0;this.marks=[];this.engineFire=false;this.fireT=0;this.fireSpread=false;this.extCharges=window.PH.extinguishers;this.extCd=0;
+ this.repairT=0;this.repairCd=0;this.fixWait=0;this.smokeLeft=2;this.milsMode=false;this.mils=v.spaTable?150:0;this.deadT=0;this.lastHitBy=null;this.pitchH=0;this.rollH=0;this.bot=isPlayer?null:{};this.holes=0;this.marks=[];this.engineFire=false;this.fireT=0;this.fireSpread=false;this.extCharges=window.PH.extinguishers;this.extCd=0;
  this.turnRate=({Recon:50,Light:44,Medium:34,Heavy:26,SPA:30})[v.cls]*D2R*(v.turnK||1);
  if(!A.HEADLESS){const m=A.buildTank(key,v);this.mesh=m.g;this.tu=m.tu;this.gp=m.gp;this.muzzle=m.muzzle;if(A.shadows)this.mesh.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});A.scene.add(this.mesh);
   // team marker so friend and foe read at a glance
@@ -80,7 +80,11 @@ TP.muzzleWorld=function(){ // position and direction of the bore, analytic (work
 TP.fireSmoke=function(){if(!this.alive||this.smokeLeft<=0)return false;this.smokeLeft--;const f=this.forward();const d=22;const x=this.pos.x+Math.sin(this.yaw+this.tur)*d,z=this.pos.z+Math.cos(this.yaw+this.tur)*d;
  A.addSmoke(x,z,11,30);for(let i=0;i<10;i++)A.fx('smoke',x+A.rand(-4,4),A.H(x,z)+1,z+A.rand(-4,4),A.rand(-1,1),A.rand(0.5,1.5),A.rand(-1,1),6,4,0.8);if(window.SFX)SFX.heBurst({x,y:this.pos.y,z},0.35);return true};
 TP.damaged=function(){const H=this.v.hp;return this.immobile||this.turretOut||this.hp.engine<H.engine||this.hp.track<H.track||this.hp.turret<H.turret||this.hp.hull<H.hull*window.PH.repairHullCap};
-TP.startRepair=function(){if(!this.alive||this.repairT>0||this.repairCd>0||!this.damaged())return false;this.repairT=window.PH.repairTime;this.speed=0;return true};
+// who repairs by the computer's rule: not you, not a friend's tank (t.net, net.js)
+const aiFix=t=>!t.isPlayer&&!t.net;
+// shot at: every shell, rocket or flame that strikes, bounces too; MG only where it really hurts. Stops a computer tank's repair (what is mended stays, no 40 s wait after it)
+A.shotAt=function(t){t.fixWait=window.PH.botRepairWait;if(t.repairT>0&&aiFix(t))t.repairT=0};
+TP.startRepair=function(){if(this.fixWait>0&&aiFix(this))return false;if(!this.alive||this.repairT>0||this.repairCd>0||!this.damaged())return false;this.repairT=window.PH.repairTime;this.speed=0;return true};
 TP.classLetter=function(){return CLS_LETTER[this.v.cls]||CLS_LETTER[window.PH.spaClass]};
 TP.canFireMain=function(){if(!this.alive||this.reloadT>0)return false;if(this.v.flame)return this.heLeft>0&&!this.turretOut;if(this.v.cls==='SPA'&&Math.abs(this.speed)>2.2)return false;
  if(this.ammo==='AP'&&this.apLeft<=0)return false;if(this.ammo==='HE'&&this.heLeft<=0)return false;return true};
@@ -127,12 +131,12 @@ TP.update=function(dt){
  if(!this.alive){this.deadT+=dt;if(this.brew&&!this.brew.done)return; // cookoff.js draws this one
   const wk=this.deadT<20?1:Math.max(0.25,1-(this.deadT-20)/40);if(Math.random()<dt*2.5*wk)A.fx('dark',this.pos.x+A.rand(-0.8,0.8),this.pos.y+2,this.pos.z+A.rand(-0.8,0.8),A.rand(-.3,.3),A.rand(2,3.2),A.rand(-.3,.3),4,0.6,0.85);
   if(this.deadT<6&&Math.random()<dt*8)A.fx('fire',this.pos.x,this.pos.y+1.6,this.pos.z,A.rand(-1,1),A.rand(1,3),A.rand(-1,1),0.6,1,1);return}
- const v=this.v;if(v.flame)this.flOver=this.reloadT>0?Math.max(0,dt-this.reloadT):0;this.reloadT=Math.max(0,this.reloadT-dt);if(this.recoil)this.recoil=Math.max(0,this.recoil-dt);this.repairCd=Math.max(0,this.repairCd-dt);
+ const v=this.v;if(v.flame)this.flOver=this.reloadT>0?Math.max(0,dt-this.reloadT):0;this.reloadT=Math.max(0,this.reloadT-dt);if(this.recoil)this.recoil=Math.max(0,this.recoil-dt);this.repairCd=Math.max(0,this.repairCd-dt);this.fixWait=Math.max(0,(this.fixWait||0)-dt);
  if(this.repairT>0){ // repairing: crew out with tools; the tank is held in place until it's done (one press always finishes)
   this.throttle=0;this.steer=0;this.speed*=Math.max(0,1-dt*4);
   {this.repairT-=dt;const H=v.hp,k=dt/window.PH.repairTime;for(const z of['engine','track','turret'])this.hp[z]=Math.min(H[z],this.hp[z]+H[z]*k*1.2);
    this.hp.hull=Math.min(Math.max(this.hp.hull,H.hull*window.PH.repairHullCap),this.hp.hull+H.hull*k*0.5);if(this.hp.hull>H.hull*window.PH.repairHullCap&&this.hp.hull<H.hull)this.hp.hull=Math.max(this.hp.hull,0);
-   if(this.hp.engine>0&&this.hp.track>0)this.immobile=false;if(this.hp.turret>0)this.turretOut=false;if(Math.random()<dt*3&&window.SFX&&this.isPlayer)SFX.click();
+   if(!aiFix(this)){if(this.hp.engine>0&&this.hp.track>0)this.immobile=false;if(this.hp.turret>0)this.turretOut=false}if(Math.random()<dt*3&&window.SFX&&this.isPlayer)SFX.click();
    if(this.repairT<=0){this.repairT=0;this.repairCd=window.PH.repairCd;if(this.hp.engine>0&&this.hp.track>0)this.immobile=false;if(this.hp.turret>0)this.turretOut=false;if(this.isPlayer&&A.onRepair)A.onRepair('done')}}}
  this.extCd=Math.max(0,this.extCd-(this.engineFire?0:dt));if(this.engineFire){this.updateFire(dt);if(!this.alive)return} // repairs don't put fires out
  // turret traverse toward aim (degrees/s placeholder by class), gun elevation
@@ -324,6 +328,7 @@ function hitTank(s,t,hit,hp){if(s.flame){s.alive=false;A.flameHit(s,hp,t);return
  if(t.isPlayer)A.engage(t); // MG riders stay on: only a penetration (below) or HE right beside them can kill them
  if(!t.alive){if(window.SFX&&own.isPlayer)SFX.own('miss',hp);s.alive=false;A.burst('spark',hp.x,hp.y,hp.z);return}
  if(A.inSpawn(t)){s.alive=false;A.burst('spark',hp.x,hp.y,hp.z);if(window.SFX)SFX.ping(hp);return} // spawn protection
+ A.shotAt(t);
  if(t.v.take){thinHit(s,t,hit,hp,own);return} // Vietnam light vehicles
  const face=faceOf(hit),v=t.v;const res=v.res[face]/100;
  const report={shooter:own,target:t,zone:hit.zone,face:FACES[face],res:v.res[face],dmg:0,pen:false,kind:''};
@@ -927,7 +932,7 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
   // if nothing to attack, or the point we hold is under threat, defend it
   let role=b.role;if(!att)role='hold';if(held&&role!=='support'){const theirs=t.team==='US'?held.ger:held.us,ours=t.team==='US'?held.us:held.ger;if(theirs>ours&&theirs>0)role='push_def'}
   const obj=role==='hold'?(held||att):role==='push_def'?held:att;
-  if(b.retreat&&((b.goal&&Math.hypot(b.goal[0]-t.pos.x,b.goal[1]-t.pos.z)<20)||t.hp.hull>=v.hp.hull*0.5)){b.retreat=false;b.goalKey=null;b.goal=null}
+  if(b.retreat&&((b.goal&&!(t.fixWait>0)&&Math.hypot(b.goal[0]-t.pos.x,b.goal[1]-t.pos.z)<20)||t.hp.hull>=v.hp.hull*0.5)){b.retreat=false;b.goalKey=null;b.goal=null}
   if(b.retreat&&!b.goal){const hq=A.M.hq[t.team];b.goal=[hq[0]+A.rand(-30,30),hq[1]+A.rand(-30,30)]}
   b.flankCd=Math.max(0,(b.flankCd||0)-0.6);
   const key=role+':'+(obj?obj.name:'');
@@ -1047,7 +1052,7 @@ A.updateAPC=function(t,dt){const b=t.bot,v=t.v,P=window.PH.apc;t.mg=false;if(!t.
   if(!best&&v.hmg){let o=null,od=P.mgRange;for(const e of A.tanks){if(!e.alive||e.team===t.team||!e.v.take||A.inSpawn(e))continue;const d=e.pos.distanceTo(t.pos);if(d<od&&los({x:t.pos.x,y:t.pos.y+t.Z.turY+0.8,z:t.pos.z},{x:e.pos.x,y:e.pos.y+1.4,z:e.pos.z})){od=d;o=e}}
    if(o)best={get x(){return o.pos.x},get y(){return o.pos.y+0.6},get z(){return o.pos.z},get alive(){return o.alive}}}
   b.mgT=best;
-  if((t.hp.track<=0||t.immobile)&&!(A.time-b.shotT<8))t.startRepair()}
+  if(t.hp.track<=0||t.immobile)t.startRepair()}
  if(b.st==='drive'){driveBot(t,dt,false);if(b.atGoal){b.st=b.squad?'support':'drop';b.dropT=0}}
  else if(b.st==='drop'){t.throttle=0;t.steer=0;b.dropT+=dt;const n=b.nDrop||(b.nDrop=v.troops[0]+Math.floor(Math.random()*(v.troops[1]-v.troops[0]+1)));
   if(b.dropT>0.8+b.squad*0.35&&b.squad<n){if(apcDropOne(t,b))b.squad++;else b.squad=n}
@@ -1077,10 +1082,10 @@ function thinHit(s,t,hit,hp,own){s.alive=false;s.struck=t;const v=t.v,he=s.type=
  else if(v.apc&&t.cooked)t.cookT=24;
  if(he)explode(s,hp);A.report(report)}
 // 12.7 and 14.5 mm rounds chew through light plate, slowly and mostly from the side or rear
-function hmgHit(s,t,hit,own){const f=faceOf(hit),d=t.v.take.hmg[f===0?0:f===3?2:1]*s.hmg;if(!d||hit.zone==='track')return;if(t.bot)t.bot.shotT=A.time;t.lastHitBy=own;t.hp.hull=Math.max(0,t.hp.hull-d);if(t.isPlayer)A.engage(t);if(t.hp.hull<=0)A.kill(t,own)}
+function hmgHit(s,t,hit,own){const f=faceOf(hit),d=t.v.take.hmg[f===0?0:f===3?2:1]*s.hmg;if(!d||hit.zone==='track')return;A.shotAt(t);if(t.bot)t.bot.shotT=A.time;t.lastHitBy=own;t.hp.hull=Math.max(0,t.hp.hull-d);if(t.isPlayer)A.engage(t);if(t.hp.hull<=0)A.kill(t,own)}
 // HE landing beside an APC: blast and fragments through the thin plate
 function apcSplash(hp,R,own,struck,k){for(const o of A.tanks){if(!o.alive||!o.v.apc||o===struck||A.inSpawn(o))continue;const d=Math.hypot(o.pos.x-hp.x,o.pos.z-hp.z);if(d>R*0.8+2)continue;
- o.hp.hull=Math.max(0,o.hp.hull-Math.round((45*(1-d/(R*0.8+2))+10)*(k||1)));o.lastHitBy=own;if(o.bot)o.bot.shotT=A.time;if(o.hp.hull<=0){o._forceCook=true;A.kill(o,own);if(o.cooked)o.cookT=24}}}
+ o.hp.hull=Math.max(0,o.hp.hull-Math.round((45*(1-d/(R*0.8+2))+10)*(k||1)));o.lastHitBy=own;A.shotAt(o);if(o.bot)o.bot.shotT=A.time;if(o.hp.hull<=0){o._forceCook=true;A.kill(o,own);if(o.cooked)o.cookT=24}}}
 // ---------- match ----------
 A.startMatch=function(mapKey,team,vehKey,scene){A.era=A.era==='vn'?'vn':'ww2';
  {const e=A.mapEntry&&A.mapEntry(mapKey),M=window.MAPS&&window.MAPS[mapKey];A.allies=(e&&e.allies)||(M&&M.allies)||'US';A.axis=A.era==='vn'?null:A.axisOf(mapKey);if(A.range){const V=window.VEH[vehKey];if(V&&(V.nat==='JPN'||V.pac))A.axis='JPN'}} // 'UK': the Allied ('US' team) side is British on this map

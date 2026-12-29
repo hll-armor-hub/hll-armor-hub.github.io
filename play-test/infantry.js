@@ -25,6 +25,7 @@ A.rocketAt=function(s,best,hp){const own=s.owner,k=own.kit;s.alive=false;s.p.cop
  const t=best.tank,hit=best.hit;pop(hp);t.rockT=A.time;own.firedT=A.time;if(t.cdr)t.cdr.scare=A.time;
  if(!t.alive){if(window.SFX)SFX.own('miss',hp);return}
  if(!A.range&&A.inSpawn(t)){A.burst('spark',hp.x,hp.y,hp.z);if(window.SFX)SFX.ping(hp);return} // spawn protection
+ A.shotAt(t);
  const c=A.rocketCheck(t,hit),P=window.PH,z=c.zone;
  const r={shooter:own,target:t,zone:z,face:D.FACES[c.face],res:c.res,dmg:0,pen:false,kind:'',type:'ROCKET',shell:s,hp0:{...t.hp},at:hp.clone(),dist:Math.round(own.pos.distanceTo(hp)),base:c.VN?k.vn:k.ap,ob:Math.round(c.ob),cls:'M',need:c.need,cheek:c.cheek,scale:k.vn/t.v.ap};
  const glance=c.can&&z!=='track'&&!c.soft&&(c.ob>=P.autoRicochetDeg||c.ob>P.autoRicochetDeg-P.ricoBandDeg&&Math.random()<(c.ob-(P.autoRicochetDeg-P.ricoBandDeg))/P.ricoBandDeg);

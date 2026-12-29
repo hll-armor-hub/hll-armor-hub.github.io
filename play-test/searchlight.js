@@ -30,7 +30,7 @@ function lens(t){if(!lensG)lensG=new T.CircleGeometry(0.27,20);let l=t.slLens;if
 const _p=new T.Vector3(),_v=new T.Vector3();let aiT=0,reach=170;
 // every frame, after the weather has set its lights. eye: 'sight', 'inside', 'out', or null while a replay runs
 A.lampTick=function(dt,cam,eye){if(!spot)return;const me=A.player,night=A.night();let n=0,src=null,sd=1e9;
- if((aiT-=dt)<=0){aiT=0.5;for(const t of A.tanks)if(!t.isPlayer&&has(t)){const o=t.bot&&t.bot.target;t.sl=night&&t.alive&&!t.slDead&&o&&o.alive?1:0}}
+ if((aiT-=dt)<=0){aiT=0.5;for(const t of A.tanks)if(!t.isPlayer&&has(t)&&!(A.NET&&(A.NET.mode==='guest'||t.net))){const o=t.bot&&t.bot.target;t.sl=night&&t.alive&&!t.slDead&&o&&o.alive?1:0}}
  for(const t of A.tanks){if(!has(t)||!t.gp)continue;if(!t.alive)t.sl=0;lens(t);if(t.sl!==1||!eye)continue;
   const d=t===me?-1:t.pos.distanceTo(cam.position);if(d<sd){sd=d;src=t}
   const b=beams[n];if(!b)continue;if(t===me&&eye!=='out')continue; // never across your own sight

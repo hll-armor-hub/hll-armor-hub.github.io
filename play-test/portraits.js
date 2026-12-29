@@ -5,18 +5,20 @@
 // A friend's username stands under their face.
 // The face gets bloodier as the tank is shot up and goes dead when it is knocked out; the little tank under it empties like a gauge.
 // Whoever is speaking lights up for as long as the line plays (tank radio, your own crew, your squad). Never shows anything about the enemy.
+// Cartoon gore (Kevin, 12-29): how a man died decides what is left of his head, see 'how he died'. Only with Blood on; its pictures are not even fetched without it.
+// A dead man stays dead (Kevin, 12-29): whoever takes his place has another face, see 'who is who'.
 // Self-installing, no hooks in other files: load faces.js and this after ui.js and names.js. It reads the game ten times a second and touches the page
 // only when something changes. Switch: Settings, "Team portraits" (A.sel.portraits). Blood follows the Blood switch.
 (function(A){'use strict';
 if(typeof document==='undefined'||window.__HEADLESS||!A.FACES)return;
-const FW=96,FH=112,CALM=0,LEFT=1,RIGHT=2,TALK=3,TEETH=4,SHOUT=5,DEAD=6;
+const FW=96,FH=112,CALM=0,LEFT=1,RIGHT=2,TALK=3,TEETH=4,SHOUT=5,DEAD=6,DERP=7,GA=8,GB=9,TORN=10,TORNS=11,ALL=20; // from GA on: gore. ALL+0..6 are the same for every man: 0 spine, 1 fountain, 2 burnt, 3 on fire, 4 duck, 5 cool, 6 flag
 const $=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(x,a,b)=>x<a?a:x>b?b:x;
 const css=`#pf,#pfme{position:fixed;left:10px;bottom:8px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;align-items:flex-end;width:max-content;--s:58px;pointer-events:none;z-index:4;padding:4px;background:linear-gradient(180deg,#59643c,#3c4529 45%,#2c331e);border:2px solid;border-color:#76824f #23291a #1b2014 #69744a;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 #pf.off,#pfme.off{display:none}#pfme{left:50%;transform:translateX(-50%);--s:90px;padding:5px}.pf{width:var(--s);position:relative;background:#12150d;border:2px solid;border-color:#1b2013 #5f6a42 #68744a #1b2013;border-radius:2px;transform-origin:50% 100%;transition:transform .12s,filter .15s}
 .pf canvas{display:block;width:100%}.pf canvas.px{image-rendering:pixelated}.pf.me{border-color:#d7c27b}#pf .pf.me{width:calc(var(--s)*1.24)}
 .pf b{display:block;font:400 14px/15px VT323,monospace;text-align:center;white-space:nowrap;overflow:hidden;color:#e4ddc3;height:15px}.pf.me b{color:#ffe49a}.pf.pal{border-color:#6fbf58}.pf.pal b{color:#a6f08a}
 .pf b.two{white-space:normal;word-break:break-all;line-height:11px;height:23px}#pfme b{line-height:18px;height:18px}#pfme .g{height:17px}#pfme .g canvas{height:15px}.pf .g{height:13px;padding:0 3px 2px}.pf .g canvas{height:11px;width:100%}
-.pf.dead>canvas{filter:grayscale(1) contrast(1.08) brightness(.8)}.pf.dead b{color:#c9675a}.pf.fire{border-color:#ff8a2c;animation:pffire .35s steps(2) infinite}@keyframes pffire{50%{border-color:#c93a12}}
+.pf.dead>canvas{filter:grayscale(1) contrast(1.08) brightness(.8)}.pf.dead.gore>canvas{filter:none}.pf.dead b{color:#c9675a}.pf.fire{border-color:#ff8a2c;animation:pffire .35s steps(2) infinite}@keyframes pffire{50%{border-color:#c93a12}}
 .pft .pf:not(.on){filter:brightness(.62) saturate(.8)}.pf.on{border-color:#ffe14a;box-shadow:0 0 0 2px #ffe14a,0 0 16px 3px rgba(255,214,64,.75);transform:scale(1.13);filter:brightness(1.22);z-index:2}#pfme .pf.on{transform:scale(1.06)}.pf.on b{background:#ffe14a;color:#17150d}
 body.pfon #bExt{bottom:calc(var(--pfm) + 12px)}body.pfon{--co-bottom:max(118px,21vh,calc(var(--pfm) + 14px))}
 #pfst{position:fixed;left:10px;bottom:8px;z-index:4;pointer-events:none;display:flex;flex-direction:column;gap:3px;width:max-content}#pfst.off,body.cfg #pfst,body.painting #pfst,body.range #pfst{display:none}#pfst #pf,#pfst #pfme{position:relative;left:auto;bottom:auto;transform:none}#pftop{display:flex;gap:4px;align-items:stretch}
@@ -32,7 +34,10 @@ const on=()=>A.sel&&A.sel.portraits!==false,blood=()=>A.sel&&A.sel.blood!==false
 const side=()=>{const vn=A.era==='vn',t=A.playerTeam||'US';return t==='GER'?(vn?'NVA':A.axis==='JPN'?'JPN':'GER'):vn?(A.allies==='AUS'?'AUS':'VUS'):A.allies==='UK'||A.allies==='SOV'?A.allies:'US'};
 // ---------- pictures ----------
 const sheets={};let done=new Map(),art='';
-function sheet(k){let s=sheets[k];if(!s){s=sheets[k]=new Image();s.src=A.FACES[k]}return s.complete&&s.naturalWidth?s:null}
+// one file a side, fetched when that side plays. The one-file download has them all built in
+function sheet(k){let s=sheets[k];if(!s){s=sheets[k]=new Image();if(A.FACES[k])s.src=A.FACES[k];else{const e=document.createElement('script');e.src='faces/'+k+'.js';e.async=true;e.onload=()=>{if(A.FACES[k])s.src=A.FACES[k]};e.onerror=()=>{e.remove();setTimeout(()=>{if(sheets[k]===s)delete sheets[k]},8000)};document.head.appendChild(e)}}return s.complete&&s.naturalWidth?s:null}
+// calm and dead are whole pictures; of the others only the part that differs is stored: [x,y,w,h in the picture, x,y in the packed row]
+const PART={0:[0,0,96,112,0,0],6:[0,0,96,112,96,0],4:[16,32,64,80,192,0],5:[16,32,64,80,256,0],3:[16,68,64,44,320,0],1:[16,44,64,16,320,48],2:[16,44,64,16,320,64],7:[16,32,64,80,384,0],8:[0,0,96,112,0,0],9:[0,0,96,112,96,0],10:[16,32,64,80,192,0],11:[16,32,64,80,256,0]};
 const hash=(a,b)=>{let h=Math.imul(a*374761393+b*668265263|0,1274126177);h^=h>>>13;h=Math.imul(h,1103515245);return ((h^h>>>16)>>>0)/4294967296};
 const soft=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v);return (hash(i,j)*(1-a)+hash(i+1,j)*a)*(1-b)+(hash(i,j+1)*(1-a)+hash(i+1,j+1)*a)*b};
 // blood: cuts on the brow, nose and cheek that run down the face, more of them at each stage. Soot takes its place when Blood is switched off
@@ -48,9 +53,10 @@ function hurt(g,man,stage,dead){const im=g.getImageData(0,0,FW,FH),d=im.data,mas
  g.putImageData(im,0,0)}
 // the Retro look: half the size, few colours and an ordered dither, like a picture of that time
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
-function picture(sd,foot,man,frame,stage){const re=retro(),k=[sd,foot,man,frame,stage,blood()?1:0,re?1:0].join();let c=done.get(k);if(c)return c;const s=sheet(sd);if(!s)return null;
- const n=s.naturalHeight/FH/2;c=document.createElement('canvas');c.width=FW;c.height=FH;let g=c.getContext('2d',{willReadFrequently:true});g.drawImage(s,frame*FW,(man%n+(foot?n:0))*FH,FW,FH,0,0,FW,FH);g.setTransform(1,0,0,1,0,0);
- if(stage>0||frame===DEAD)hurt(g,man,stage,frame===DEAD);
+function picture(sd,foot,man,frame,stage){const re=retro(),k=[sd,foot,man,frame,stage,blood()?1:0,re?1:0].join();let c=done.get(k);if(c)return c;const s=sheet(sd),gs=frame>=GA?sheet(sd+'-gore'):null;if(!s)return null;if(frame>=GA&&!gs)return picture(sd,foot,man,frame>=ALL||frame<TORN?DEAD:TEETH,stage);
+ const n=s.naturalHeight/FH/2;c=document.createElement('canvas');c.width=FW;c.height=FH;let g=c.getContext('2d',{willReadFrequently:true});{const y=(man%n+(foot?n:0))*FH,part=(im,f,y)=>{const[x0,y0,w,h,a,b]=PART[f];g.drawImage(im,a,y+b,w,h,x0,y0,w,h)};
+  if(frame>=ALL){const j=frame-ALL+(foot?7:0);g.drawImage(gs,j%3*FW,(gs.naturalHeight/FH-5+(j/3|0))*FH,FW,FH,0,0,FW,FH)}else{if(frame!==DEAD&&frame!==GA&&frame!==GB)part(s,CALM,y);if(frame!==CALM)part(frame>=GA?gs:s,frame,y)}}g.setTransform(1,0,0,1,0,0);
+ if(frame===TORN||frame===TORNS)stage=1;if(frame<GA&&stage>0||frame===DEAD||frame===TORN||frame===TORNS)hurt(g,man,stage,frame===DEAD);
  if(re){const w=FW/2,h=FH/2,b=document.createElement('canvas');b.width=w;b.height=h;g=b.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(c,0,0,w,h);const im=g.getImageData(0,0,w,h),d=im.data;for(let i=0;i<w*h;i++){const t=(BAY[(i%w&3)+((i/w|0)&3)*4]/16-.47)*17;for(let j=0;j<3;j++)d[i*4+j]=Math.round(clamp(d[i*4+j]*1.06+t,0,255)/17)*17}g.putImageData(im,0,0);c=b}
  done.set(k,c);return c}
 // the gauge: a small tank (or helicopter, or a plain bar for a man) that empties as the hull goes
@@ -82,33 +88,64 @@ function crewBox(p,sp){const v=p.v,V=v.hp,kind=v.casemate?'gun':v.wheels?'car':'
  // the line under it: name and points, or what is wrong with the tank right now (how to fix it stands in the big prompt at the top)
  const bad=($('status').textContent||'').split(' · ')[0],w=4*size[0]+9,n=v.name,P=A.myPoints||0,room=w/6.6-2,pts=n.length+13+String(P).length<=room?'Tank points '+P:P+' pts',lk=bad||n+pts;if(lk!==lineK){lineK=lk;line.className=bad?'bad':'';line.children[0].textContent=bad||n;line.children[1].textContent=bad?'':pts}}
 // ---------- the row ----------
-// ten men a side, dealt out anew every match, so nobody meets the same row of faces twice in a row. 0 is always you
-const MEN=10;let cast=[];const deal=()=>{cast=[...Array(MEN).keys()];for(let i=MEN;i--;){const j=Math.random()*(i+1)|0;[cast[i],cast[j]]=[cast[j],cast[i]]}};deal();
-let row=null,solo=null,cells=[],match=null,ids=new Map(),nextId=1,squad=[],lay='';
+// ---------- how he died ----------
+// 'boom' (shells, mines, satchels), 'burn', or 'shot'. Tanks: always a shell unless it was on fire. Now and then something silly is left
+const how=new WeakMap(),end=new WeakMap(),BOOM=/shell|explo|blast|satchel|grenade|artiller|mine|trap|bomb|mortar|rocket|RPG|track|run over|hit on|\bHE\b/i,BURN=/flame|burn|napalm|\bfire$/i;
+{const w=(o,k,f)=>{const f0=o&&o[k];if(f0&&!f0._pf){o[k]=function(){try{f.apply(this,arguments)}catch(e){}return f0.apply(this,arguments)};for(const x in f0)o[k][x]=f0[x];o[k]._pf=true}};
+ const word=x=>{x=String(x||'');return /small arms/.test(x)?'shot':BURN.test(x)?'burn':BOOM.test(x)?'boom':'shot'};
+ w(A,'killInf',(q,by,k)=>{if(q.alive){how.set(q,word(k));bury(q.team,face.get(q))}});w(A,'kill',t=>{if(t.alive){how.set(t,t.engineFire?'burn':'boom');bury(t.team,face.get(t))}});if(A.Soldier)w(A.Soldier.prototype,'die',function(x){if(this.alive)how.set(this,word(x))})}
+function deathOf(o,foot){let d=end.get(o);if(d!=null)return d;const k=how.get(o)||(foot?'shot':o.engineFire?'burn':'boom'),x=Math.random(),any=(...L)=>L[Math.random()*L.length|0];
+ d=x<.05?ALL+any(4,5,6):x<.11?DEAD:k==='burn'?any(ALL+2,ALL+3,ALL+3):k==='boom'?(x<.36?ALL+any(0,1):foot?GA:any(GA,GB)):foot?(x<.85?GB:GA):any(GA,GB);end.set(o,d);return d}
+// ---------- who is who ----------
+// Thirty men a side, shuffled every match. A man keeps his face for as long as he lives; whoever takes a dead man's place is the next one from the deck,
+// and nobody who died comes back until all thirty have been used. A new tank, a new soldier in your squad and you (or a friend) after dying are new men;
+// climbing out of a tank and back in is still the same man. With friends the host deals for tanks and players and sends the list ('Y' in net.js), so
+// everybody sees the same face on the same man. Squad soldiers are only ever seen by their own player.
+const MEN=30;let deck={},dealtTo={},face=new WeakMap(),me={},pal=new Map(),table=null,sentK='',sentT=0,dealt=null;
+const mp=()=>{const N=A.NET;return N&&N.mode&&N.phase==='play'?N.mode:''};
+function inUse(team){const u=new Set();const p=A.player;if(p&&p.team===team&&me.n!=null)u.add(me.n);for(const t of A.tanks)if(t.team===team&&face.has(t))u.add(face.get(t));for(const q of squad)if(q&&p&&p.team===team)u.add(face.get(q.s));for(const q of pal.values())if(q.team===team)u.add(q.n);if(table)for(const k in table)if(k!=='P'&&table[k][1]===(team==='US'?0:1))u.add(table[k][0]);return u}
+const bury=(team,n)=>{if(n!=null)(dealtTo[team]=(dealtTo[team]||[]).filter(x=>x!==n)).push(n)}; // dealt or died last: at the end of the list
+function next(team){let d=deck[team];const u=inUse(team);for(let go=0;go<2;go++){if(d)for(let i=d.length;i--;)if(!u.has(d[i])){const n=d.splice(i,1)[0];bury(team,n);return n}
+  d=deck[team]=[...Array(MEN).keys()].filter(x=>!u.has(x));for(let i=d.length;i--;){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
+  const late=(dealtTo[team]||[]).slice(-18);d.sort((a,b)=>late.includes(b)-late.includes(a))} // the latest dead come back last
+ return Math.random()*MEN|0}
+// a player lives through a change of body (tank, on foot, helicopter); only dying makes the next one a new man
+function life(q,o){if(q.n==null||q.team!==o.team||q.dead&&o.alive!==false){q.n=next(o.team);q.team=o.team;q.dead=false}if(o.alive===false&&!q.dead){q.dead=true;bury(o.team,q.n)}return q.n}
+function body(o){let n=face.get(o);if(n==null){face.set(o,n=next(o.team))}return n}
+const keyOf=o=>o.foot||o.fly?'P'+(o.gid==null?'':o.gid):'T'+o.gen;
+const seen={}; // guest: the last face known in a place, kept for the moment until the host's list has the new man
+function manOf(o,place){if(mp()==='guest'){const N=A.NET,k=o===A.player?'P'+N.id:keyOf(o),t=table&&table[k];if(t)return seen[place]=t[0];return seen[place]!=null?seen[place]:seen[place]=body(o)}
+ if(o===A.player)return life(me,o);if(o.net){let q=pal.get(o.net.id);if(!q)pal.set(o.net.id,q={});return life(q,o)}return body(o)}
+function host(){const N=A.NET,T={},put=(k,o)=>{T[k]=[manOf(o,k),o.team==='US'?0:1]};if(!A.player||!N.ev)return;put('P0',A.player);const ids=new Set();
+ for(const q of N.peers||[]){ids.add(q.id);const o=q.ready&&(q.man||A.tanks[q.idx]);if(o&&o.net===q){put('P'+q.id,o)}}for(const id of pal.keys())if(!ids.has(id))pal.delete(id);
+ for(const t of A.tanks)if(t.gen!=null&&!(t.v&&t.v.apc))put('T'+t.gen,t);
+ const k=JSON.stringify(T);if(k!==sentK||performance.now()-sentT>4000){sentK=k;sentT=performance.now();if((N.peers||[]).length)N.ev.push(['Y',Object.keys(T).map(k=>[k,T[k][0],T[k][1]])])}}
+// guest: the host's list. Everything in it is checked, a friend's computer sent it
+function told(L){if(mp()!=='guest'||!Array.isArray(L)||L.length>60)return;const T={};for(const q of L){if(!Array.isArray(q)||!/^[PT]\d{1,3}$/.test(q[0])||!Number.isInteger(q[1])||q[1]<0||q[1]>=MEN)return;T[q[0]]=[q[1],q[2]?1:0]}table=T}
+function deal(){deck={};dealtTo={};face=new WeakMap();me={};pal=new Map();sentK='';for(const k in seen)delete seen[k];if(mp()!=='guest')table=null}
+let row=null,solo=null,cells=[],match=null,squad=[],lay='';
 function cell(){const e=document.createElement('div'),c=document.createElement('canvas'),b=document.createElement('b'),g=document.createElement('div'),q=document.createElement('canvas');e.className='pf';g.className='g';g.appendChild(q);e.append(c,b,g);return {e,c,b,q,look:CALM,lookT:rnd(1,4),hitT:0,hull:null,key:'',cls:'',lab:'',ga:''}}
 function build(){const bar=id=>{const d=document.createElement('div');d.id=id;d.className='off';d.setAttribute('aria-hidden','true');$('hudwrap').appendChild(d);return d};stack=bar('pfst');const top=document.createElement('div');top.id='pftop';crew=document.createElement('div');crew.id='pfcrew';crew.appendChild(document.createElement('div'));line=document.createElement('div');line.id='pfline';line.append(document.createElement('span'),document.createElement('span'));top.appendChild(crew);stack.append(top,line);row=bar('pf');solo=bar('pfme');for(let i=0;i<5;i++){cells.push(cell());(i?row:solo).appendChild(cells[i].e)}}
 const signOf=(sd,o)=>{const n=o.slot||0,S=A.radio&&A.radio.signs,l=S&&(S[sd]||(sd==='VUS'?S.US:null));return sd==='NVA'?'XE '+n:sd==='JPN'?n+'号車':((l&&l[1]?l[1].split(/[ -]/)[0]:'TANK')+' '+n).toUpperCase()}; // no radio call signs yet for the last two: vehicle 1, 2 ...
 const frac=o=>o.foot?clamp(o.hp.hull/100,0,1):clamp(o.hp.hull/((o.v&&o.v.hp&&o.v.hp.hull)||o.hp.hull||1),0,1);
 const kindOf=o=>o.fly?'heli':o.foot?'man':o.v&&o.v.casemate?'gun':'tank';
 function people(){const p=A.player,sd=side(),out=[],N=A.NET,pals=new Map();if(N&&N.mode&&N.players)try{for(const[n,t,mine]of N.players())if(mine)pals.set(t,n)}catch(e){}
- const add=(o,x)=>out.push(Object.assign({o,sd,f:frac(o),alive:o.alive!==false,kind:kindOf(o),foot:!!o.foot,fire:!!o.engineFire},x)),me=()=>add(p,{me:1,man:0,lab:'YOU',slot:p.foot?-2:p.slot||0});
- if(p.foot){const rest=[];for(const[t,n]of pals)rest.push(()=>add(t,{pal:1,man:5+rest.length,lab:n,slot:t.foot?-2:t.slot||0}));
-  const L=A.squadOf?A.squadOf(p):[];for(const s of L){if(!ids.has(s)){const d=squad[s.slot];ids.set(s,{n:nextId++,face:(1+s.slot%4)+(d&&d.s!==s&&d.face<5?5:0)})}squad[s.slot]={s,face:ids.get(s).face}}
+ const add=(o,x)=>out.push(Object.assign({o,sd,f:frac(o),alive:o.alive!==false,kind:kindOf(o),foot:!!o.foot,fire:!!o.engineFire},x)),own=()=>add(p,{me:1,man:manOf(p,'me'),lab:'YOU',slot:p.foot?-2:p.slot||0});
+ if(p.foot){const rest=[];for(const[t,n]of pals)rest.push(()=>add(t,{pal:1,man:manOf(t,'pal'+n),lab:n,slot:t.foot?-2:t.slot||0}));
+  const L=A.squadOf?A.squadOf(p):[];for(const s of L){const n=body(s);squad[s.slot]={s,face:n}}
   for(let k=0;k<4;k++){const q=squad[k];if(!q)continue;const s=q.s;let nm='';try{nm=A.names?A.names.of(s):''}catch(e){}if(s.sq!==p&&s.alive){squad[k]=null;continue}
    rest.push(()=>out.push({s,sd,man:q.face,lab:String(nm||'').toUpperCase(),f:s.alive?1:0,alive:s.alive,kind:'man',foot:true,busy:s.engT>0}))}
-  me();rest.slice(0,4).forEach(f=>f());return faces(out)}
+  own();rest.slice(0,4).forEach(f=>f());return out}
  const by=[];for(const t of A.tanks){if(t===p||t.team!==p.team||t.v&&t.v.apc||t.foot)continue;const k=t.slot||0;if(!by[k]||!by[k].alive&&t.alive)by[k]=t}
  const T=by.filter((t,k)=>t&&k<9).slice(0,4);for(const[t,n]of pals)if(!T.includes(t)){if(T.length<4)T.push(t);else{let i=T.findIndex(x=>!pals.has(x)&&!x.alive);if(i<0)for(let k=3;k>=0&&i<0;k--)if(!pals.has(T[k]))i=k;if(i>=0)T[i]=t}}
- const put=t=>add(t,{pal:pals.has(t)?1:0,man:1+(+t.slot||0)%9,lab:pals.has(t)?pals.get(t):signOf(sd,t),slot:t.slot||0});me();T.forEach(put);return faces(out)}
-// no two men in the row with one face
-function faces(L){const u=new Set();for(const q of L){let i=(q.man|0)%MEN;while(u.has(i)&&u.size<MEN)i=(i+1)%MEN;u.add(i);q.man=cast[i]}return L}
+ const put=t=>add(t,{pal:pals.has(t)?1:0,man:manOf(t,'t'+(pals.has(t)?pals.get(t):t.slot||0)),lab:pals.has(t)?pals.get(t):signOf(sd,t),slot:t.slot||0});own();T.forEach(put);return out}
 function show(c,q,now,sp){c.e.style.display='';const talk=q.me?sp.crew&&(seat==='C'||q.foot)||sp.slot===q.slot&&!sp.crew||!!sp.s&&sp.s===q.o:q.s?sp.s===q.s:sp.slot===q.slot&&!q.o.foot;
  if(c.who!==(q.s||q.slot+'|'+q.me)){c.who=q.s||q.slot+'|'+q.me;c.hull=null}if(c.hull!=null&&q.f<c.hull-.004)c.hitT=now+850;c.hull=q.f;
- if((c.lookT-=.1)<=0){if(c.look===CALM){c.look=Math.random()<.5?LEFT:RIGHT;c.lookT=rnd(.5,1.1)}else{c.look=CALM;c.lookT=rnd(2.5,7)}}
+ if((c.lookT-=.1)<=0){if(c.look===CALM){c.look=Math.random()<.006?DERP:Math.random()<.5?LEFT:RIGHT;c.lookT=rnd(.5,1.1)+(c.look===DERP?.8:0)}else{c.look=CALM;c.lookT=rnd(2.5,7)}}
  const stage=q.f>.7?0:q.f>.4?1:q.f>.18?2:3,bad=stage>1||now<c.hitT||q.busy;
- const fr=!q.alive?DEAD:talk&&(now/130|0)%2?(bad||sp.shout||q.me&&sp.scared?SHOUT:TALK):now<c.hitT||stage===3||q.busy&&c.look===CALM?TEETH:talk?(bad?TEETH:CALM):c.look;
+ const wet=blood(),fr=!q.alive?(wet?deathOf(q.o||q.s,q.foot):DEAD):wet&&stage===3?(talk&&(now/130|0)%2?TORNS:TORN):talk&&(now/130|0)%2?(bad||sp.shout||q.me&&sp.scared?SHOUT:TALK):now<c.hitT||stage===3||q.busy&&c.look===CALM?TEETH:talk?(bad?TEETH:CALM):c.look;
  const k=[q.sd,q.foot?1:0,q.man,fr,q.alive?stage:3,blood(),retro()].join();if(k!==c.key){const im=picture(q.sd,q.foot,q.man,fr,q.alive?stage:3);if(im){c.key=k;if(c.c.width!==im.width){c.c.width=im.width;c.c.height=im.height}c.c.getContext('2d').drawImage(im,0,0);c.c.className=im.width<FW?'px':''}}
- const cl='pf'+(q.me?' me':'')+(q.pal?' pal':'')+(q.alive?'':' dead')+(q.fire&&q.alive?' fire':'')+(talk&&q.alive?' on':'');if(cl!==c.cls)c.e.className=c.cls=cl;
+ const cl='pf'+(q.me?' me':'')+(q.pal?' pal':'')+(q.alive?'':fr>=GA?' dead gore':' dead')+(q.fire&&q.alive?' fire':'')+(talk&&q.alive?' on':'');if(cl!==c.cls)c.e.className=c.cls=cl;
  // your own crew: the name plate says which of them is talking
  let lab=q.lab;if(q.me&&talk&&sp.crew&&q.foot)lab=crewT||lab;const ls=lab+size;if(ls!==c.ls){c.ls=ls;tall=true;c.b.textContent=c.lab=lab;const w=(q.me?(joined?1.24:size[1]/size[0]):1)*size[0]-6;let u=0;for(const ch of lab)u+=ch<'\u0250'||ch>='\u1e00'&&ch<'\u2000'?.41:ch<'\u2e80'?.61:1;const fs=w/Math.max(u,.1),two=(fs<8.6||lab.length>10)&&!q.me;c.b.className=two?'two':'';c.b.style.fontSize=(two?clamp(w/(u*.5+.45),7.5,13):clamp(fs,8,q.me&&!joined?20:16)).toFixed(1)+'px'}
  const f=q.alive?Math.max(.04,Math.round(q.f*40)/40):0,ga=q.kind+f;if(ga!==c.ga){c.ga=ga;gauge(c.q,q.kind,f)}return talk&&q.alive}
@@ -133,8 +170,10 @@ function place(){const b=document.body.classList,W=innerWidth,H=innerHeight,touc
  row.style.setProperty('--s',s+'px');solo.style.setProperty('--s',big+'px');set(row,g);set(solo,m);size=[s,big];
  const ph=side?0:Math.round((left&&!foot&&4*s+37<(touch?215:245)?big:s*(joined?1.24:1))*FH/FW+44),pm=joined||left||tank?0:Math.round(big*FH/FW+56),R=document.documentElement.style;R.setProperty('--pfh',(tank?stack.offsetHeight:ph)+'px');R.setProperty('--pfr',Math.max(140,free)+'px');R.setProperty('--pfm',Math.max(pm,70)+'px')}
 let shown=false;function vis(v){if(v===shown)return;shown=v;row.classList.toggle('off',!v);solo.classList.toggle('off',!v);if(!v)stack.classList.add('off');document.body.classList.toggle('pfon',v);lay=''}
-function tick(){listen();const p=A.player;if(!on()||!A.isRunning||!A.isRunning()||!p||!p.hp||A.range||A.ac130&&A.ac130.on||!A.tanks){if(row)vis(false);return}
- if(!row)build();if(match!==A.M||art!==side()){match=A.M;art=side();deal();done=new Map();ids=new Map();squad=[];nextId=1;man=null;for(const k in sheets)if(k!==art)delete sheets[k];sheet(art);for(const c of cells)c.key=c.ga=''}
+function tick(){listen();const p=A.player;if(mp()==='host'&&A.isRunning&&A.isRunning()&&A.tanks&&p){if(dealt!==A.M){dealt=A.M;deal()}if(!on()||A.range||A.ac130&&A.ac130.on)host()}
+ if(!on()||!A.isRunning||!A.isRunning()||!p||!p.hp||A.range||A.ac130&&A.ac130.on||!A.tanks){if(row)vis(false);return}
+ if(!row)build();if(match!==A.M||art!==side()){match=A.M;art=side();if(dealt!==A.M){dealt=A.M;deal()}done=new Map();squad=[];man=null;for(const k in sheets)if(k.split('-')[0]!==art)delete sheets[k];sheet(art);if(blood())sheet(art+'-gore');for(const c of cells)c.key=c.ga=''}
+ if(mp()==='host')host();else if(!mp())table=null;
  vis(true);place();const now=performance.now(),sp=speaker(),L=people();
  if(sp.crew)readCrew();if(!p.foot)crewBox(p,sp);
  let any=false;cells.forEach((c,i)=>{if(L[i])any=show(c,L[i],now,sp)||any;else{c.e.style.display='none';c.who=null}});row.classList.toggle('pft',any);solo.classList.toggle('pft',any);
@@ -143,5 +182,5 @@ setInterval(()=>{if(document.hidden)return;try{tick()}catch(e){if(!tick.err){tic
 // ---------- the switch in Settings ----------
 {const g=$('goreBtn'),box=g&&g.closest('.sgrid');if(box){const d=document.createElement('div');d.innerHTML='<div class="row">Team portraits</div><div class="chips"><button class="chip" id="pfBtn"></button></div><div class="hint">The faces of your team, or your squad on foot. Whoever is talking lights up.</div>';g.closest('.sgrid > div').after(d);const b=d.querySelector('button'),up=()=>{b.classList.toggle('on',on());b.textContent=on()?'On':'Off'};up();
  b.onclick=()=>{A.sel.portraits=!on();try{const s=JSON.parse(localStorage.getItem('ahtank')||'{}');s.portraits=A.sel.portraits;localStorage.setItem('ahtank',JSON.stringify(s))}catch(e){}up()}}}
-A.portraits={tick,people,picture,speaker,_man:()=>man};
+A.portraits={tick,people,picture,speaker,told,manOf,deathOf,how,end,cells,get table(){return table},_man:()=>man};
 })(window.AH=window.AH||{});

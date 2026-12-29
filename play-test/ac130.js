@@ -34,7 +34,7 @@ function talk(dt){sayT-=dt;if(speaking||!vq.length||sayT>0)return;const v=vq.shi
 function why(){const p=A.player;if(!p||p.foot||A.range||A.era!=='vn'||p.team!=='US')return 'no';if(!p.alive)return 'dead';if(A.timeLeft<20)return 'no';const w=coolAt-now();if(callMatch===A.M&&w>0)return (lost===A.M?'AC-130 lost. The next one is here in ':'AC-130 back on station in ')+Math.ceil(w)+' s';
  if(A.myPoints<COST)return 'AC-130 costs '+COST+' tank points, you have '+A.myPoints;return ''}
 const canCall=()=>!S&&!!hk&&!why();
-function call(){if(S||!hk)return false;const w=why();if(w){if(w!=='no'&&w!=='dead')hk.flash(w,'bad');return false}A.myPoints-=COST;callMatch=A.M;start();return true}
+function call(){if(S||!hk)return false;const w=why();if(w){if(w!=='no'&&w!=='dead')hk.flash(w,'bad');return false}if(api.ask&&api.ask())return true;A.myPoints-=COST;callMatch=A.M;start();return true} // api.ask: a friend asks the host first, who takes the points
 
 function start(){loadPack();boomGPU();hk.prep();if(A.nv){A.nv.off();A.nv.restore()}lost=null;aboard();const p=A.player,sc=A.scene;
  S={t:0,left:STAY,intro:3.2,gun:1,sen:nightK()>0.5?1:0,fld:0,ammo:GUNS.map(g=>g.ammo),cd:[0,0,0],rel:[0,0,0],aim:new T.Vector3(p.pos.x,0,p.pos.z),eye:new T.Vector3(p.pos.x,0,p.pos.z),a:rnd(0,6.28),C:{x:p.pos.x*0.6,z:p.pos.z*0.6},
@@ -106,20 +106,28 @@ function rounds(dt){for(let i=S.rounds.length-1;i>=0;i--){const r=S.rounds[i];r.
 const _d=new T.Vector3();
 function impact(r){const p=S.p,P=r.to,i=r.i,cal=GUNS[i].cal;_d.copy(P).sub(r.a).normalize();S.fl.push({p:P.clone().add(new T.Vector3(0,1,0)),t:i===2?0.28:0.12,m:i===2?0.28:0.12,s:i===2?6:i?3.4:1.3});if(i===2){boom({x:P.x,y:P.y+0.3,z:P.z},1,false,_d.x,_d.z);S.thump=Math.max(S.thump||0,0.75);S.kick=Math.max(S.kick||0,0.9);play('flak',2.3,{rate:0.45,own:1});play('how',2.1,{rate:0.45,own:1,delay:0.03});play('flak',1.2,{rate:0.28,own:1,delay:0.3});SFX.punch(0.2,0.32,1,0.7)}
  for(const s of sites){const d=Math.hypot(s.x-P.x,s.z-P.z);if(i===2?d<9:i===1?d<4.5:d<3.5)siteHit(s,i===2?100:i===1?36:4)}
+ if(api.remote){api.remote(i,P.x,P.z,_d.x,_d.y,_d.z);show(p,P,i,_d);S.chk={t:0.6,n0:S.chk?S.chk.n0:count('GER'),ff0:S.chk?S.chk.ff0:count('US'),ffTank:false};return}
  let men=0;const n0=A.inf.reduce((n,s)=>n+(s.alive&&s.team==='GER'?1:0),0),ff0=A.inf.reduce((n,s)=>n+(s.alive&&s.team==='US'?1:0),0);let ffTank=false;
- for(const t of A.tanks){if(!t.alive||A.inSpawn(t)||t===A.player&&i<2)continue;const d=Math.hypot(t.pos.x-P.x,t.pos.z-P.z);if(d>(i===2?8.5:3))continue;if(t.team==='US')ffTank=true;const near=d<3.2,V=t.v.hp,H=t.hp;t.lastHitBy=p;t.barT=3;
-  if(i===2){if(near){H.hull=Math.max(0,H.hull-V.hull*0.52);H.turret=Math.max(0,H.turret-V.turret*0.6);H.track=Math.max(0,H.track-V.track*0.6);H.engine=Math.max(0,H.engine-V.engine*0.45);A.burst('pen',t.pos.x,t.pos.y+2,t.pos.z);SFX.own('pen',t.pos);if(Math.random()<0.35&&t.startFire&&!t.engineFire)t.startFire(p)}else{H.track=Math.max(0,H.track-V.track*0.45);H.hull=Math.max(0,H.hull-V.hull*0.1)}}
-  else if(i===1&&near){H.hull=Math.max(0,H.hull-V.hull*0.045);H.track=Math.max(0,H.track-V.track*0.08);H.engine=Math.max(0,H.engine-V.engine*0.05);A.burst('spark',t.pos.x,t.pos.y+2,t.pos.z)}else if(i===0){if(Math.random()<0.4)A.burst('ping',t.pos.x+rnd(-1,1),t.pos.y+2.2,t.pos.z+rnd(-1,1));if(Math.random()<0.2)SFX.ping(t.pos)}
-  if(H.engine<=0)t.immobile=true;if(H.turret<=0)t.turretOut=true;if(H.hull<=0){A.kill(t,p);if(t.team!=='US'){S.kills++;say(['tank1','tank2'],2)}}}
- if(i===0){const y=P.y;A.burst('puff',P.x,y,P.z);if(Math.random()<0.5)A.fx('flash',P.x,y+0.4,P.z,0,0,0,0.07,1.1);if(Math.random()<0.55)SFX.divot(P);for(const s of A.inf)if(s.alive&&Math.hypot(s.x-P.x,s.z-P.z)<2.3){A.killInf(s,p,'HE');if(A.wound)A.wound(s,'MG',P,_d,0)}
-  for(const c of A.civ)if(c.alive&&Math.hypot(c.x-P.x,c.z-P.z)<2.3)A.civKill(c,'MG',P,_d,p);for(const c of A.crew)if(c.alive&&Math.hypot(c.x-P.x,c.z-P.z)<2.3){A.killCrew(c);if(A.wound)A.wound(c,'MG',P,_d,0)}}
- else{const s=A.spawnShell(p,P.clone().addScaledVector(_d,-9).add(new T.Vector3(0,0.3,0)),_d.clone().multiplyScalar(420),'HE',cal);s._w=1;s.flew=true;s.ac=1}
+ ffTank=strike(p,P,i,_d);if(api.hostTell)api.hostTell(p,P,i,_d);
  S.chk={t:0.12,n0,ff0,ffTank,any:S.chk?S.chk.any:false}}
+const count=tm=>A.inf.reduce((n,s)=>n+(s.alive&&s.team===tm?1:0),0);
+// what everyone sees of an impact
+function show(p,P,i,_d){if(i===0){const y=P.y;A.burst('puff',P.x,y,P.z);if(Math.random()<0.5)A.fx('flash',P.x,y+0.4,P.z,0,0,0,0.07,1.1);if(Math.random()<0.55)SFX.divot(P)}
+ else{const s=(api.spawn||A.spawnShell)(p,P.clone().addScaledVector(_d,-9).add(new T.Vector3(0,0.3,0)),_d.clone().multiplyScalar(420),'HE',GUNS[i].cal);s._w=1;s.flew=true;s.ac=1}}
+// what it does, on the computer that decides
+function strike(p,P,i,_d){let ffTank=false;const mine=S&&S.p===p;
+ for(const t of A.tanks){if(!t.alive||A.inSpawn(t)||t===p&&i<2)continue;const d=Math.hypot(t.pos.x-P.x,t.pos.z-P.z);if(d>(i===2?8.5:3))continue;if(t.team==='US')ffTank=true;const near=d<3.2,V=t.v.hp,H=t.hp;t.lastHitBy=p;t.barT=3;if(i===2||i===1&&near)A.shotAt(t);
+  if(i===2){if(near){H.hull=Math.max(0,H.hull-V.hull*0.52);H.turret=Math.max(0,H.turret-V.turret*0.6);H.track=Math.max(0,H.track-V.track*0.6);H.engine=Math.max(0,H.engine-V.engine*0.45);A.burst('pen',t.pos.x,t.pos.y+2,t.pos.z);if(mine)SFX.own('pen',t.pos);if(Math.random()<0.35&&t.startFire&&!t.engineFire)t.startFire(p)}else{H.track=Math.max(0,H.track-V.track*0.45);H.hull=Math.max(0,H.hull-V.hull*0.1)}}
+  else if(i===1&&near){H.hull=Math.max(0,H.hull-V.hull*0.045);H.track=Math.max(0,H.track-V.track*0.08);H.engine=Math.max(0,H.engine-V.engine*0.05);A.burst('spark',t.pos.x,t.pos.y+2,t.pos.z)}else if(i===0){if(Math.random()<0.4)A.burst('ping',t.pos.x+rnd(-1,1),t.pos.y+2.2,t.pos.z+rnd(-1,1));if(Math.random()<0.2)SFX.ping(t.pos)}
+  if(H.engine<=0)t.immobile=true;if(H.turret<=0)t.turretOut=true;if(H.hull<=0){A.kill(t,p);if(mine&&t.team!=='US'){S.kills++;say(['tank1','tank2'],2)}}}
+ show(p,P,i,_d);if(i===0){for(const s of A.inf)if(s.alive&&Math.hypot(s.x-P.x,s.z-P.z)<2.3){A.killInf(s,p,'HE');if(A.wound)A.wound(s,'MG',P,_d,0)}
+  for(const c of A.civ)if(c.alive&&Math.hypot(c.x-P.x,c.z-P.z)<2.3)A.civKill(c,'MG',P,_d,p);for(const c of A.crew)if(c.alive&&Math.hypot(c.x-P.x,c.z-P.z)<2.3){A.killCrew(c);if(A.wound)A.wound(c,'MG',P,_d,0)}}
+ return ffTank}
 {const r0=A.report;if(r0)A.report=function(r){if(r&&r.shell===undefined&&S&&r.shooter===S.p&&/^HE/.test(r.kind||''))return;return r0.apply(this,arguments)}}
 function results(dt){const c=S.chk;if(!c||(c.t-=dt)>0)return;S.chk=null;const n=A.inf.reduce((n,s)=>n+(s.alive&&s.team==='GER'?1:0),0),f=A.inf.reduce((n,s)=>n+(s.alive&&s.team==='US'?1:0),0);if(c.ffTank||f<c.ff0)say('ff',3,7);else if(n<c.n0){S.men+=c.n0-n;say(['inf1','inf2'],1,7)}}
 
 // your tank holds where it stands: the crew keeps shooting, pops smoke under fire, repairs and puts out fires
-function tank(dt){const p=A.player;S.p=p;if(!p.alive)return;if(!p.bot)p.bot={};try{A.updateBot(p,dt)}catch(e){}p.throttle=0;p.steer=0;const h=p.hp.hull/p.v.hp.hull;if(S.h0===undefined)S.h0=h;if(p.engineFire)p.extinguish();if(h<S.h0-0.04){S.h0=h;p.fireSmoke()}if(p.damaged&&p.damaged()&&!(p.repairT>0))p.startRepair()}
+function tank(dt){const p=A.player;S.p=p;if(!p.alive)return;if(api.remote){p.throttle=p.steer=0;p.mg=false;return}if(!p.bot)p.bot={};try{A.updateBot(p,dt)}catch(e){}p.throttle=0;p.steer=0;const h=p.hp.hull/p.v.hp.hull;if(S.h0===undefined)S.h0=h;if(p.engineFire)p.extinguish();if(h<S.h0-0.04){S.h0=h;p.fireSmoke()}if(p.damaged&&p.damaged()&&!(p.repairT>0))p.startRepair()}
 
 // ---------- the aircraft, for the few seconds you see it from outside ----------
 let PM=null;function planeMesh(){if(PM){return PM}const b=new A.GB(),K=0x1b1c1c,G=0x3d4a30,N=0x6a5a3e,F=0x2e3828,H=Math.PI/2;
@@ -392,5 +400,5 @@ function booms(dt){if(!B)return;if(B.sc!==A.scene){boomEnd();return}const P=B.P;
  for(const f of P){if(f.t<=0)continue;const u=f.t/f.m,k=f.k,a=f.a*(k===0?Math.min(1,f.t*14)*Math.min(1,(1-u)*1.7):k===3?1-u:k===4?Math.min(1,(1-u)*4):(1-u)*(1-u)*(k===1||k===5?rnd(0.8,1.1):1)),s=k===4?f.s:f.s+(f.s1-f.s)*(k===3?Math.sqrt(u):k===0?1-Math.exp(-f.t*1.5):u);
   B.ip.setXYZW(n,f.x,f.y,f.z,s);B.ic.setXYZW(n,f.r,f.g,f.b,a);B.ik.setXYZ(n,k,f.q,f.ex);n++}
  B.m.uniforms.amb.value=(B.amb===undefined?1:B.amb)+hot*0.9;B.g.instanceCount=n;if(n||B.n)for(const a of[B.ip,B.ic,B.ik]){a.updateRange.count=n*a.itemSize;a.needsUpdate=true}B.n=n}
-const api=A.ac130={get booms(){return B},boom,on:false,ambient,get far(){return L},save,load,hook:h=>{hk=h},frame,call,canCall:()=>{const c=canCall();button(c);return c},reset:()=>{stop(true);clearFar();boomEnd()},label:'AC-130',cost:COST,get state(){return S},get sites(){return sites},cmd:doCmd,aim:moveAim,say};
+const api=A.ac130={ask:null,remote:null,spawn:null,hostTell:null,strike,show,boom2:(P,d)=>boom({x:P.x,y:P.y+0.3,z:P.z},1,false,d.x,d.z),begin(){if(S||!hk||!A.player)return false;callMatch=A.M;start();return true},credit(){if(S){S.kills++;say(['tank1','tank2'],2)}},get booms(){return B},boom,on:false,ambient,get far(){return L},save,load,hook:h=>{hk=h},frame,call,canCall:()=>{const c=canCall();button(c);return c},reset:()=>{stop(true);clearFar();boomEnd()},label:'AC-130',cost:COST,get state(){return S},get sites(){return sites},cmd:doCmd,aim:moveAim,say};
 })(window.AH);

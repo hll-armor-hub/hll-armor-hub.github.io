@@ -23,14 +23,18 @@ A.initNight=function(scene){S=null;if(A.HEADLESS)return;if(A.initShellLights)A.i
  for(const f of S.fl){f.L=new T.PointLight(0xffeccb,0,400,1.7);scene.add(f.L)}}; // each flare lights its own pool of ground
 // Flares come in volleys. Three rounds go up over one stretch of ground, burst, sink on their parachutes and burn out; then it is dark until the next volley.
 const DARK=[24,34]; // seconds of real darkness between two volleys, long enough to need night vision
-function volley(){const me=A.player?A.player.pos:{x:0,z:0},c=A._cam,H=A.HALF*0.9,P0=A.M&&A.M.points;let P=P0,x,z;S.n=(S.n||0)+1;
+function volley(){const W=A.nightNet&&A.nightNet.who&&A.nightNet.who(),me=W||(A.player?A.player.pos:{x:0,z:0}),c=W?null:A._cam,H=A.HALF*0.9,P0=A.M&&A.M.points;let P=P0,x,z;S.n=(S.n||0)+1;
  if(S.n%3===0&&P&&(P=P.filter(p=>Math.hypot(p.x-me.x,p.z-me.z)<300)).length){const p=P[Math.random()*P.length|0];x=p.x;z=p.z} // every third volley hangs over a point nearby
  else{const a=c?Math.atan2(-c.matrixWorld.elements[8],-c.matrixWorld.elements[10])+r(-0.6,0.6):r(0,6.283),d=r(110,230);x=me.x+Math.sin(a)*d;z=me.z+Math.cos(a)*d}
  S.cx=cl(x,-H,H);S.cz=cl(z,-H,H);S.a=r(0,6.283);S.left=PER;S.next=0}
 // a round goes up from the ground, bursts high up and comes down slowly on its parachute, swinging and trailing smoke
 function launch(f,i){const H=A.HALF*0.95,a=S.a+i*2.094+r(-0.4,0.4),d=r(70,140),x=cl(S.cx+Math.cos(a)*d,-H,H),z=cl(S.cz+Math.sin(a)*d,-H,H);
  f.on=true;f.up=2.6;f.x=x;f.z=z;f.gy=A.H(x,z);f.top=f.gy+r(95,135);f.life=f.max=r(24,29);f.vy=r(2.2,3);f.wx=r(-1.6,1.6);f.wz=r(-1.6,1.6);f.ph=r(0,6);f.sw=r(5,10);f.k=0;f.age=0;f.p.set(x,f.gy,z);for(const q of f.tr){q.a=9;q.s.visible=false}
+ if(A.nightNet&&A.nightNet.tell)A.nightNet.tell([x,z,f.top-f.gy,f.max,f.vy,f.wx,f.wz,f.ph,f.sw]);
  if(window.SFX)SFX.clip('mortar',f.p,0.22,900)}
+A.nightFlares=()=>S&&S.night?S.fl.filter(f=>f.on).map(f=>[f.x,f.z]):null;
+// a flare the host sent up
+A.nightFlare=a=>{const f=S&&S.night&&S.fl.find(q=>!q.on);if(!f)return;launch(f,0);[f.x,f.z]=a;f.gy=A.H(f.x,f.z);f.top=f.gy+a[2];f.life=f.max=a[3];[f.vy,f.wx,f.wz,f.ph,f.sw]=a.slice(4);f.p.set(f.x,f.gy,f.z)};
 function flares(dt,cam){let sx=0,sy=0,sz=0,sum=0,burn=0;
  for(const f of S.fl){f.L.intensity=0;for(const q of f.tr)if(q.a<8){q.a+=dt;const u=q.a/8;q.s.visible=u<1;q.s.scale.setScalar(3+u*13);q.s.position.x+=1.2*dt;q.s.material.opacity=0.32*(1-u)*(1-u)*(0.25+0.75*f.k)}
   if(!f.on)continue;f.age+=dt;let size,bright;
@@ -42,7 +46,7 @@ function flares(dt,cam){let sx=0,sy=0,sz=0,sum=0,burn=0;
   f.g.visible=true;f.g.position.copy(f.p);f.g.scale.setScalar(size);f.g.material.opacity=Math.min(1,bright);
   if((f.tt-=dt)<=0){f.tt=f.up>0?0.22:0.8;const q=f.tr[f.ti=(f.ti+1)%TRAIL];q.a=0;q.s.position.copy(f.p);q.s.position.y+=2}
   if(f.k>0){f.L.position.copy(f.p);f.L.intensity=f.k*0.85;const me=A.player.pos,dx=f.p.x-me.x,dy=f.p.y-me.y,dz=f.p.z-me.z,d=Math.hypot(dx,dy,dz)||1,w=f.k*Math.pow(cl(1-d/430,0,1),1.25)*1.7;sx+=dx/d*w;sy+=dy/d*w;sz+=dz/d*w;sum+=w}}
- S.burn=burn;if((S.next-=dt)<=0){if(S.left>0){const f=S.fl.find(q=>!q.on);if(f){launch(f,PER-S.left);S.left--}S.next=S.left?r(0.7,1.5):1e9}else volley()}
+ S.burn=burn;if(A.nightNet&&A.nightNet.guest)S.next=5;else if((S.next-=dt)<=0){if(S.left>0){const f=S.fl.find(q=>!q.on);if(f){launch(f,PER-S.left);S.left--}S.next=S.left?r(0.7,1.5):1e9}else volley()}
  else if(S.next>1e8&&!S.fl.some(q=>q.on))S.next=r(DARK[0],DARK[1])
  const l=Math.hypot(sx,sy,sz);if(l>0.01){const u=1-Math.exp(-dt*4);S.dir.x+=(sx/l-S.dir.x)*u;S.dir.y+=(Math.max(0.28,sy/l)-S.dir.y)*u;S.dir.z+=(sz/l-S.dir.z)*u;S.dir.normalize()}
  S.k+=(Math.min(0.8,sum*0.62)-S.k)*(1-Math.exp(-dt*6))}

@@ -29,7 +29,7 @@ const build0=A.buildMap;A.buildMap=function(){const low=A.sel&&A.sel.q==='low';i
  try{return sameMath(()=>build0.apply(this,arguments))}finally{if(low)A.sel.q='low';A.rand=r0;A.solids.forEach((o,i)=>{o.nid=i;o.hp0=o.hp});N.solids=A.solids.slice();N.mh=hash(N.solids.map(o=>[o.x,o.z,o.hy].map(v=>Math.round(v*20)).join()).join(';'))}};
 const hash=str=>{let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return h>>>0};
 const mapHash=()=>N.mh;if(A.CROWD)A.CROWD.friends=100; // men a side with friends
-const rules=()=>hash(JSON.stringify([window.VEH,window.PH,8])); // both must run the same version of the game
+const rules=()=>hash(JSON.stringify([window.VEH,window.PH,10])); // both must run the same version of the game
 
 // ---- connection ----
 // limiter: n messages a second with a burst of b; false when over it
@@ -81,7 +81,7 @@ const emptier=p=>{const n=tm=>N.peers.filter(q=>q!==p&&q.hi&&q.side===tm).length
 function hostLobby(){if(N.mode!=='host'||N.phase!=='play')return;N.phase='lobby';limits(false);for(const p of N.peers){const t=p.idx!=null&&A.tanks[p.idx];if(t&&t.net===p){t.net=null;delete t.update}dropMan(p);p.ready=p.wait=false;p.idx=null;p.q=[];clearTimeout(p.to)}for(const m of N.old||[])m.dispose();N.old=[];if(A.FLY&&A.FLY.hushAll)A.FLY.hushAll();tellAll(lobbyMsg());lobbySoon()}
 N.start=async()=>{if(N.mode!=='host'||N.phase!=='lobby'||N.starting)return;N.starting=true;tellAll(lobbyMsg());lobbyHide();if(A.ended)lobby0.call(A);setEra(A.sel.map);if(GUNK.indexOf(A.sel.foot)<0&&!heliOk(A.sel.foot,A.sel.team))A.sel.foot=null;let good=false;try{await needFoot();good=await A.deploy()}catch(e){}N.starting=false;if(N.mode!=='host')return;
  if(!good){tellAll(lobbyMsg());lobbyShow();return note('The map did not load. Try again or pick another.','bad')}begin();if(A.ticketReset&&N.peers.some(p=>GUNK.includes(p.pick)||heliOk(p.pick,p.side)))A.ticketReset(true);ui();for(const p of N.peers)if(p.hi)welcome(p)};
-function welcome(p){p.wait=false;p.team=p.side;p.ready=false;p.idx=null;p.q=[];p.seq=0;p.pts=0;p.credit=0;p.pev=[];dropMan(p);clearTimeout(p.to);p.to=setTimeout(()=>{if(!p.ready&&N.phase==='play')dropPeer(p)},90000);
+function welcome(p){p.wait=false;p.team=p.side;p.ready=false;p.idx=null;p.q=[];p.seq=0;p.pts=0;p.acAt=p.acN=null;p.credit=0;p.pev=[];dropMan(p);clearTimeout(p.to);p.to=setTimeout(()=>{if(!p.ready&&N.phase==='play')dropPeer(p)},90000);
  reply(p,{t:'welcome',map:A.sel.map,seed:A.mapSeed,lay:Number.isInteger(A.layout)?A.layout:null,team:p.team,wx:A.weather&&A.weather.name||null,id:p.id})}
 function hostSig(m){if(N.mode!=='host')return;if(m.t==='stale'){N.code=null;ui();return}if(m.t==='closed'){N.code=null;N.ws=null;ui();lobbyFill();return} // friends already in the match stay
  const p=N.peers.find(q=>q.wid===m.id&&!q.old);
@@ -90,7 +90,7 @@ function hostSig(m){if(N.mode!=='host')return;if(m.t==='stale'){N.code=null;ui()
  else if(m.t==='relay'&&p&&!p.via)goRound(p);
  else if(m.t==='sig'&&p&&m.s)p.pc.sig(m.s)}
 function goRound(p){const u=p.u,r=p.r;p.via=N.ws;p.hi=false;p.pipe=pipe(N.ws,45,p.wid);p.u=p.pipe.u;p.r=p.pipe.r;p.u.onmessage=u.onmessage;p.r.onmessage=r.onmessage;u.onmessage=r.onmessage=r.onclose=p.pc.onconnectionstatechange=null;try{p.pc.close()}catch(e){}ui()}
-function addPeer(wid){const id=N.nextId=(N.nextId||0)%200+1,p={id,wid,name:'Player',q:[],seq:0,credit:0,starve:0,lag:0.15,seen:now(),pts:0,pev:[],bad:0,ready:false,uOk:bucket(60,30),rOk:bucket(4,10),t0:now(),inBytes:0};N.peers.push(p);
+function addPeer(wid){const id=N.nextId=(N.nextId||0)%200+1,p={id,wid,name:'Player',q:[],seq:0,credit:0,starve:0,lag:0.15,seen:now(),pts:0,pev:[],bad:0,ready:false,uOk:bucket(60,30),rOk:bucket(9,20),t0:now(),inBytes:0};N.peers.push(p);
  p.pc=peerConn(N.ice,s=>say(N.ws,{t:'sig',id:wid,s}));p.u=p.pc.createDataChannel('u',UNREL);p.r=p.pc.createDataChannel('r',REL);p.u.binaryType='arraybuffer';
  const guard=(ok,f)=>e=>{awake();if(!ok()||p.dead){if(p.dead||now()-stood>1.5)strike(p);return}p.inBytes+=e.data.byteLength||e.data.length||0;try{f(p,e.data)}catch(x){strike(p)}};
  const iu=lagged(guard(p.uOk,onInput)),ir=lagged(guard(p.rOk,onAsk),true);p.u.onmessage=iu;p.r.onmessage=ir;
@@ -124,6 +124,9 @@ function onAsk(p,d){if(typeof d!=='string'||d.length>300)return strike(p);const 
  else if(m.t==='spawn'&&p.hi){if(!p.ready||N.phase!=='play'||!keyOk(m.key,p.team,p.pts)||!isDown(p))return;if(p.man){const i=aiTank(p);if(i<0)return;const s=p.man;p.man=null;retire(s);p.idx=i}p.pts-=window.PH.cost[window.VEH[m.key].cls]||0;give(p,m.key)}
  else if(m.t==='foot'&&p.hi){if(!p.ready||N.phase!=='play'||!isDown(p))return;const i=[0,1,2].includes(m.at)&&A.footHold(p.team,m.at)?m.at:-1;giveFoot(p,m.gun===1?1:0,i)}
  else if(m.t==='fly'&&p.hi){if(p.ready&&N.phase==='play'&&isDown(p)&&heliOk(m.k,p.team)&&A.flyers.length)giveHeli(p,m.k)}
+ else if(m.t==='sl'&&p.hi){const t=p.idx!=null&&A.tanks[p.idx];if(p.ready&&t&&t.net===p&&t.alive&&!p.man&&!t.slDead&&A.hasLamp&&A.hasLamp(t)&&[0,1,2].includes(m.v))t.sl=m.v}
+ else if(m.t==='ac'&&p.hi)acAsk(p);
+ else if(m.t==='aci'&&p.hi)acHits(p,m.q);
  else if(m.t==='out'&&p.hi){if(p.ready&&N.phase==='play'&&p.idx!=null)climbOut(p,m.gun===1?1:0)}
  else strike(p)}
 // down for a moment: only then may a player pick a new tank or come back on foot
@@ -211,7 +214,7 @@ function hostStep(dt){if(A.M===N.M)menStep(dt);step0.call(A,dt);if(A.M!==N.M)ret
  const tick=N.tickT+dt>=1/HZ;for(const t of A.tanks){if(!t.hist)fresh(t);const H=t.hist;if(t.net&&!tick&&H.length)continue;H.push({t:A.time,x:t.pos.x,y:t.pos.y,z:t.pos.z,yaw:t.yaw,tur:t.tur});while(H.length>2&&H[1].t<A.time-HIST)H.shift()}
  for(const p of N.peers)if(p.idx!=null){const t=A.tanks[p.idx];if(t&&t.net===p&&t.mesh&&t.alive){const e=t._e;if(e.x===undefined||Math.hypot(e.x-t.pos.x,e.z-t.pos.z)>4){e.x=t.pos.x;e.z=t.pos.z}const k=1-Math.exp(-dt/0.06);e.x+=(t.pos.x-e.x)*k;e.z+=(t.pos.z-e.z)*k;t.mesh.position.x=e.x;t.mesh.position.z=e.z}} // controls arrive in bursts: only the picture is smoothed
  if(A.ended){N.ev.push(['E',['US','GER','draw'].indexOf(A.ended.win),Math.max(0,WHY.indexOf(A.ended.why))])}
- N.tickT+=dt;const send=N.tickT>=1/HZ||A.ended;if(!send)return;N.tickT=Math.min(N.tickT-1/HZ,1/HZ);N.tickN++;
+ lampsOut(dt);N.tickT+=dt;const send=N.tickT>=1/HZ||A.ended;if(!send)return;N.tickT=Math.min(N.tickT-1/HZ,1/HZ);N.tickN++;
  const live=N.peers.filter(p=>p.ready);if(live.length){const tell1=L=>JSON.stringify({t:'ev',at:Math.round(A.time*1000),ev:L}),ev=N.ev.length?tell1(N.ev):null;
   const near=N.tickN%INFEVERY===0,c=common(near);menAll();for(const p of live){if(p.pev.length)put(p.r,tell1(N.ev.concat(p.pev.splice(0))));else if(ev)put(p.r,ev);put(p.u,withMen(p,stateFor(p,c),near))}}
  N.ev=[];if(A.ended)hostLobby()}
@@ -261,7 +264,7 @@ function onTell(d,ok,stop){if(typeof d!=='string'||d.length>65536)return;const m
   if(was==='play'){N.who=new Map();if(A.isRunning())lobby0.call(A);lobbySoon()}else if(first){lobbyShow();ok(true)}else lobbyFill();ui();return}
  if(m.t==='welcome'&&(!N.hi||N.phase==='lobby')){lobbyHide();if(A.ended)lobby0.call(A);N.phase='play';N.up=false;N.sky={};N.civ=new Map();N.heard=now();N.snaps=[];N.evq=[];N.seq=0;N.pend=[];N.hist=[];N.ms=0;N.sendT=0;N.view=null;N.men=new Map();N.trk=new Map();N.who=new Map();clearFoot();if(!(window.MAP_LIST||[]).some(x=>x.key===m.map)||!OWN.includes(m.team)||!m.team||!Number.isInteger(m.seed))return stop(new Error('bad welcome'));N.hi=true;N.id=m.id;N.seed=m.seed>>>0;N.lay=Number.isInteger(m.lay)&&m.lay>=0&&m.lay<64?m.lay:null;if(!N.keep)N.keep={...A.sel};
   const T0=freeTanks(m.map,m.team),key=T0.includes(A.sel.veh)?A.sel.veh:T0[0]||null;Object.assign(A.sel,{map:m.map,team:m.team,foot:null});if(key)A.sel.veh=key;setEra(m.map);limits(true);N.inMap=true;N.stat='Loading the map...';const pc0=N.pc;A.resumeWx=typeof m.wx==='string'&&/^[a-z0-9_]{1,20}$/i.test(m.wx)?m.wx:null;
-  needFoot().then(()=>N.pc===pc0&&A.deploy()).then(good=>{N.seed=N.lay=null;A.resumeWx=null;if(N.mode!=='guest'||N.pc!==pc0){if(good&&!N.mode&&A.isRunning())A.toLobby();return}if(!good)return stop(new Error('The map did not load.'));N.M=A.M;for(const s of A.inf)if(s.mesh)A.scene.remove(s.mesh);A.inf=[];for(const c of A.civ||[])if(c.mesh)A.freeMesh(c.mesh);A.civ=[];N.civ=new Map();N.sky={};N.off=null;N.ht=null;N.side=m.team;if(A.vnLife)A.vnLife.on=false;A.shells=[];put(N.r,JSON.stringify({t:'ready',map:mapHash(),key:N.foot||key||A.sel.veh}));N.stat='Taking your place in the match...';setTimeout(()=>{if(N.pc===pc0&&!N.up)stop(new Error('The host did not answer.'))},30000)}).catch(e=>{if(N.pc===pc0)stop(e)})}
+  needFoot().then(()=>N.pc===pc0&&A.deploy()).then(good=>{N.seed=N.lay=null;A.resumeWx=null;if(N.mode!=='guest'||N.pc!==pc0){if(good&&!N.mode&&A.isRunning())A.toLobby();return}if(!good)return stop(new Error('The map did not load.'));N.M=N.joined=A.M;for(const s of A.inf)if(s.mesh)A.scene.remove(s.mesh);A.inf=[];for(const c of A.civ||[])if(c.mesh)A.freeMesh(c.mesh);A.civ=[];N.civ=new Map();N.sky={};N.off=null;N.ht=null;N.side=m.team;if(A.vnLife)A.vnLife.on=false;A.shells=[];put(N.r,JSON.stringify({t:'ready',map:mapHash(),key:N.foot||key||A.sel.veh}));N.stat='Taking your place in the match...';setTimeout(()=>{if(N.pc===pc0&&!N.up)stop(new Error('The host did not answer.'))},30000)}).catch(e=>{if(N.pc===pc0)stop(e)})}
  else if(m.t==='state'&&N.phase==='play'&&!N.up){if(!Array.isArray(m.roster)||m.roster.length<A.tanks.length||m.roster.length>MAXT||!Array.isArray(m.solids))return stop(new Error('bad state'));
   apply=true;try{for(const s of m.solids){const o=N.solids[s[0]];if(!o||!fin(s[1]))continue;const w=o.tower;if(!w&&fin(s[2]))o.hitX=clamp(s[2],-99,99);if(s[1]>0&&w&&w.t===undefined&&fin(s[2],s[3],s[4])){if(s[2]>0)w.left=Math.min(w.left,s[2]);else solid0(o,w.left+0.1,w.x+clamp(s[3],-1,1)*3,w.base+1,w.z+clamp(s[4],-1,1)*3)}if(s[1]>0)o.hp=s[1];else if(o.alive)solid0(o,1e7,o.x,o.y,o.z)}}finally{apply=false}
   N.you=-1;N.you0=m.you;for(const q of(Array.isArray(m.pl)?m.pl:[]).slice(0,8))if(Array.isArray(q)&&Number.isInteger(q[0])&&q[0]!==N.id)N.who.set(q[0],{i:null,name:cleanName(q[1])});for(const r of m.roster)setTank(r);for(const q of(Array.isArray(m.ch)?m.ch:[]).slice(0,20))if(Array.isArray(q))N.chq.push([now(),q]);if(Array.isArray(m.tun)&&A.vnLife){const P=A.vnLife.props||[];P.forEach((g,i)=>{const t=m.tun[i];if(Array.isArray(t)&&fin(t[0],t[1]))g.position.set(t[0],A.H(t[0],t[1]),t[1]);else g.visible=false})}
@@ -307,7 +310,7 @@ function hp(t,s){['hull','turret','engine','track'].forEach((z,i)=>{t.hp[z]=s.hp
 // the moment everyone else is shown at: the newest state, minus a little more than the line's own unevenness
 function clock(dt){const S=N.snaps;if(!S.length)return false;const L=S.slice(-20).map(s=>s.at-s.t),mn=Math.min(...L),late=L.map(x=>x-mn).sort((a,b)=>a-b)[Math.floor(L.length*0.95)];N.delay=(N.delay||0.1)+((0.075+late)-(N.delay||0.1))*0.05;
  const want=now()-mn-N.delay;if(N.view==null||Math.abs(want-N.view)>0.5)N.view=want;else N.view+=dt*(1+clamp((want-N.view)*2,-0.12,0.12));return true}
-function guestStep(dt){A.time+=dt;if(N.phase!=='play')return;if(!N.up||A.M!==N.M)return;if(!clock(dt))return;if(hooked)footMap();const S=N.snaps;let p=A.player;
+function guestStep(dt){A.time+=dt;if(N.phase!=='play')return;if(!N.up||A.M!==N.M)return;lampAsk();if(!clock(dt))return;if(hooked)footMap();const S=N.snaps;let p=A.player;
  if(p.foot){if(now()-(N.ftAt||0)>0.15&&(p._mine||p.fly)){p.inp={f:0,s:0,sprint:false,ads:false};if(p.fly){Object.assign(p.i,{t:0,y:0,lvl:true});p.kp=p.kr=0;p.fR=p.fM=p.fG=false}p.tick(dt);N.ftAt=0}} // a hidden page: he stands still, but the host still hears from him
  else{N.ms+=dt*1000;while(N.ms>=1){const ms=Math.min(50,Math.floor(N.ms));N.ms-=ms;if(p.alive)ownFrame(p,ms);else upd.call(p,ms/1000)}}
  if((N.sendT+=dt)>=SEND){N.sendT=Math.min(N.sendT-SEND,SEND);sendInput()}
@@ -366,19 +369,42 @@ if(A.ambience&&A.ambience.update){const u0=A.ambience.update,rnd0=Math.random;le
  const hook=S=>{S0=S;for(const k of SKY){if(!(k in S.tm2))continue;let v=S.tm2[k];Object.defineProperty(S.tm2,k,{configurable:true,enumerable:true,get:()=>N.mode==='guest'&&N.phase==='play'?(N.sky[k]!=null?0:1e9):v,
   set:x=>{if(armed===k){done();if(N.mode!=='guest')v=x;return}const g=N.mode==='guest'&&N.phase==='play';if(g){if(x<=0&&N.sky[k]!=null){const q=N.sky[k];N.sky[k]=null;arm(k,q)}return}v=x;if(x<=0&&N.mode==='host'&&N.phase==='play'){const q=rnd0()*4294967296>>>0;if(N.peers.length)N.ev.push(['A',SKY.indexOf(k),q]);arm(k,q);N.stats.sky=(N.stats.sky||0)+1}}})}};
  A.ambience.update=function(){const S=A.ambience.state;if(N.mode&&S&&S!==S0&&S.tm2)hook(S);try{return u0.apply(this,arguments)}finally{if(armed)done()}}}
-// ---- what is not in multiplayer yet ----
-let limited=false;function limits(on){limited=on}
-{const g=A.ac130;if(g)for(const k of['canCall','call'])if(g[k]){const f=g[k];g[k]=function(){return limited?false:f.apply(this,arguments)}}}
+// ---- searchlights and commanders ----
+let lampT=0;function lampsOut(dt){const all=(lampT-=dt)<=0;if(all)lampT=5;A.tanks.forEach((t,i)=>{const s=(t.sl||0)|(t.slDead?4:0)|(t.cdrDead?8:0);if(s!==(t._lm||0)||all&&s){t._lm=s;N.ev.push(['l',i,t.gen,s])}})}
+function lampIn(n){const t=A.tanks[n[0]],s=n[2];if(!t||t.gen!==n[1]||!Number.isInteger(s)||s<0||s>15)return;const own=t===A.player;if(s&4&&!t.slDead&&A.lampHit){const a=apply;apply=true;try{const p=A.lampAt&&A.lampAt(t,new V3());if(p)A.lampHit(t,p,null);t.slDead=true;t.sl=0}finally{apply=a}}
+ if(!own){t.sl=t.slDead?0:Math.min(2,s&3);t.cdrDead=!!(s&8)}} // your own commander is yours: the host can't see whether you look out of the hatch
+// a friend's own switch goes to the host
+function lampAsk(){const p=A.player,v=p&&!p.foot&&p.alive&&A.hasLamp&&A.hasLamp(p)?p.sl||0:0;if(p!==N.lmP){N.lmP=p;N.lmV=0}if(v!==N.lmV&&now()-(N.lmT||-9)>0.3){N.lmV=v;N.lmT=now();put(N.r,JSON.stringify({t:'sl',v}))}}
+// ---- flares at night: the host sends them up, over one of the players each time ----
+function nightNet(on){A.nightNet=!on?null:N.mode==='guest'?{guest:true}:{who(){const L=[A.player,...N.peers.map(p=>p.man||p.idx!=null&&A.tanks[p.idx])].filter(b=>b&&b.pos);const b=L[Math.random()*L.length|0];return b?b.pos:null},tell(a){if(N.mode==='host'&&N.phase==='play')N.ev.push(['L',...a.map(r2)])}}}
+// ---- the AC-130 ----
+const G8=A.ac130,G8N=[480,120,18],okG8=()=>!!(G8&&G8.strike);function limits(on){nightNet(on);if(!G8)return;if(!okG8()){G8.lim=on;return}
+ const g=N.mode==='guest';G8.spawn=on?spawn0:null;G8.ask=on&&g?()=>{if(!(now()-(N.acAsk||-9)<3)){N.acAsk=now();put(N.r,JSON.stringify({t:'ac'}))}return true}:null;
+ G8.remote=on&&g?(i,x,z,dx,dy,dz)=>{(N.acQ=N.acQ||[]).push([i,r2(x),r2(z),r2(dx),r2(dy),r2(dz)]);if(!N.acW)N.acW=setTimeout(()=>{N.acW=0;while(N.acQ.length){const q=N.acQ.splice(0,6);if(N.mode==='guest'&&N.up)put(N.r,JSON.stringify({t:'aci',q}))}},200)}:null;if(!on)N.acQ=[]}
+if(G8&&!okG8())for(const k of['canCall','call'])if(G8[k]){const f=G8[k];G8[k]=function(){return G8.lim?false:f.apply(this,arguments)}} // an older game file: no gunship with friends
+// host: a friend asks for it
+function acAsk(p){const t=p.idx!=null&&A.tanks[p.idx],w=A.time-(p.acAt==null?-1e9:p.acAt);if(!okG8()||!p.ready||N.phase!=='play'||A.ended||A.era!=='vn'||p.team!=='US'||p.man||!t||t.net!==p||!t.alive||p.pts<G8.cost||A.timeLeft<20||w<240)return;p.pts-=G8.cost;p.acAt=A.time;p.acN=[0,0,0];p.pev.push(['V',-1])}
+// host: where its rounds came down. Only while it can be up there, and never more than it carries
+function acHits(p,q){const t=A.tanks[p.idx];if(!okG8()||!Array.isArray(q)||q.length>6||p.acAt==null||!p.acN)return strike(p);if(A.time-p.acAt>125||N.phase!=='play'||A.ended||!t||t.net!==p)return;
+ for(const e of q){if(!Array.isArray(e)||e.length!==6||!fin(...e)||![0,1,2].includes(e[0])||Math.abs(e[1])>620||Math.abs(e[2])>620)return strike(p);const i=e[0];if(++p.acN[i]>G8N[i])return;
+  const el=A.time-p.acAt;if(p.acN[i]>[12*el+24,2*el+4,el/5+2][i])return; // faster than the gun can fire
+  const P=new V3(e[1],A.H(e[1],e[2]),e[2]),d=new V3(e[3],Math.min(-0.2,e[4]),e[5]);if(d.length()<0.3||d.length()>2)d.set(0,-1,0);d.normalize();G8.strike(t,P,i,d);acTell(t,P,i,d);if(i===2)G8.boom2(P,d)}}
+const acTell=(o,P,i,d)=>N.ev.push(['V',code(o),i,r2(P.x),r2(P.z),r2(d.x),r2(d.y),r2(d.z)]);
+if(okG8()){G8.hostTell=(o,P,i,d)=>{if(N.mode==='host'&&N.phase==='play')acTell(o,P,i,d)}}
 function event(e){if(!Array.isArray(e))return;const n=e.slice(1),t=actor(n[0]);
  if(e[0]==='T')return setTank(n);
  if(e[0]==='X')return gone(n[0]);
+ if(e[0]==='Y'&&Array.isArray(n[0])){if(A.portraits&&A.portraits.told)A.portraits.told(n[0]);return}
+ if(e[0]==='l')return lampIn(n);
+ if(e[0]==='L'){if(A.nightFlare&&n.length===9&&fin(...n)&&Math.abs(n[0])<=A.HALF&&Math.abs(n[1])<=A.HALF&&n[2]>50&&n[2]<200&&n[3]>5&&n[3]<40&&n[4]>0.5&&n[4]<10)A.nightFlare(n);return}
+ if(e[0]==='V'){if(!okG8())return;if(n[0]===-1){if(N.acAsk)G8.begin();return}if(!t||t===A.player||!fin(...n)||![0,1,2].includes(n[1])||Math.abs(n[2])>620||Math.abs(n[3])>620)return;const P=new V3(n[2],A.H(n[2],n[3]),n[3]),d=new V3(n[4],Math.min(-0.1,n[5]),n[6]);if(d.length()>2)return;d.normalize();G8.show(t,P,n[1],d);if(n[1]===2)G8.boom2(P,d);N.stats.ac=(N.stats.ac||0)+1;return}
  if(e[0]==='P'){if(Number.isInteger(n[0])&&n[0]!==N.id&&N.who.size<8){const nm=cleanName(n[1]),q=N.who.get(n[0]);if(q)q.name=nm;else N.who.set(n[0],{i:null,name:nm});note(nm+' joined')}return}
  if(e[0]==='Q'){const q=N.who.get(n[0]);if(q){N.who.delete(n[0]);note(q.name+' left','bad')}return}
  if(hooked&&(flyEvent(e[0],n)||footEvent(e[0],n)))return;
  if(e[0]==='B'){if(fin(...n)){A.burst('he',n[0],n[1],n[2],clamp(n[3],0.1,3));if(window.SFX)SFX.heBurst({x:n[0],y:n[1],z:n[2]},clamp(n[3],0.1,3))}return}
  if(e[0]==='A'){if(SKY[n[0]]&&Number.isInteger(n[1]))N.sky[SKY[n[0]]]=n[1]>>>0;return}
- if(e[0]==='S'){if(!t||t===A.player||t===N.man||!fin(...n)||!TYPES[n[1]])return;const p=new T.Vector3(n[2],n[3],n[4]),v=new T.Vector3(n[5],n[6],n[7]);if(v.length()>2000||n[8]>400)return;if(t.fly)return flyShot(t,p,v,n);const w=n[9]&&A.wp&&A.wp._W;if(w)w.firing=t;try{const o=A.spawnShell(t,p,v,TYPES[n[1]],n[8]);if(t.foot){rocketBody(o,t);const K=t.kit;if(window.SFX&&K)SFX.clip(K.snd,p,K.vol,1600,K.rate)||SFX.cannon(p,K.cal,K.mv,false);A.fx('flash',p.x,p.y,p.z,0,0,0,0.05,0.28);if(A.onMuzzle)A.onMuzzle(p,22);N.stats.shots=(N.stats.shots||0)+1;return}}finally{if(w)w.firing=null}A.burst('muzzle',p.x,p.y,p.z,Math.min(n[8],150)/60);if(A.onMuzzle)A.onMuzzle(p,Math.min(n[8],150));if(window.SFX)SFX.cannon(p,Math.min(n[8],150),Math.max(t.v.mv,240),false);t.recoil=0.3;N.stats.shots=(N.stats.shots||0)+1}
- else if(e[0]==='K'){if(t)kill0Guest(t,actor(n[1]))}
+ if(e[0]==='S'){if(!t||t===A.player||t===N.man||!fin(...n)||!TYPES[n[1]])return;const p=new T.Vector3(n[2],n[3],n[4]),v=new T.Vector3(n[5],n[6],n[7]);if(v.length()>2000||n[8]>400)return;if(t.fly)return flyShot(t,p,v,n);const w=n[9]&&A.wp&&A.wp._W;if(w)w.firing=t;try{const o=A.spawnShell(t,p,v,TYPES[n[1]],n[8]);if(t.foot){rocketBody(o,t);const K=t.kit;if(window.SFX&&K)SFX.clip(K.snd,p,K.vol,1600,K.rate)||SFX.cannon(p,K.cal,K.mv,false);A.fx('flash',p.x,p.y,p.z,0,0,0,0.05,0.28);if(A.onMuzzle)A.onMuzzle(p,22);N.stats.shots=(N.stats.shots||0)+1;return}}finally{if(w)w.firing=null}if(t.v&&t.v.flame){N.stats.shots=(N.stats.shots||0)+1;return}A.burst('muzzle',p.x,p.y,p.z,Math.min(n[8],150)/60);if(A.onMuzzle)A.onMuzzle(p,Math.min(n[8],150));if(window.SFX)SFX.cannon(p,Math.min(n[8],150),Math.max(t.v.mv,240),false);t.recoil=0.3;N.stats.shots=(N.stats.shots||0)+1}
+ else if(e[0]==='K'){if(t){kill0Guest(t,actor(n[1]));if(okG8()&&G8.on&&n[1]===code(A.player)&&t.team!==A.player.team)G8.credit()}}
  else if(e[0]==='R'){const g=A.tanks[n[1]];if(!t||!g||!fin(...n))return;if(t===A.player)N.stats.realHit=(N.stats.realHit||0)+1;report0({shooter:t,target:g,zone:ZONES[n[2]]||'hull',face:FACES[n[3]]||'front',res:n[4],dmg:n[5],kind:KINDS[n[6]]||'no pen',pen:!!n[7],ob:n[8],spill:!!n[9],fire:!!n[10],...(n[11]?{pct:true,split:{turret:n[12],track:n[13],hull:n[14]}}:{})})}
  else if(e[0]==='D'){const o=N.solids[n[0]];if(o&&fin(...n))solid0(o,n[1],n[2],n[3],n[4],!!n[5])}
  else if(e[0]==='F'){if(t&&t!==A.player){t.smokeLeft=Math.max(1,t.smokeLeft);smoke0.call(t)}}

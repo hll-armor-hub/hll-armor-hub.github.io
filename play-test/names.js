@@ -10,14 +10,14 @@ window.AH=window.AH||{};
 const cfg={odds:0.3,oddsVoiced:0.5,crewOdds:0.25,near:25,far:300,gap:60,max:4};
 const VOICED=['Eddie','Murph','Kowalski','Tex','Sully','Rocco'];
 const N={
- US:VOICED.concat(['Red','Mac','Lefty','Hank','Smitty','Frankie','Walt','Duke','Vince','Shorty']),
- VUS:VOICED.concat(['Motown','Hollywood','Stretch','Preacher','Gator','Cal','Ricky','Boston','Lucky','Deke']),
- UK:['Alfie','Bert','Stan','Wilf','Sid','Arthur','Nobby','Smudge','Dusty','Tug','Harry','Len','Reg','George'],
- AUS:['Davo','Baz','Macca','Robbo','Thommo','Johnno','Kev','Stretch','Shane','Wozza','Gaz','Bluey'],
- GER:['Karl','Heinz','Willi','Otto','Jupp','Emil','Rudi','Hannes','Kurt','Paule','Ernst','Max','Franz','Günther'],
- SOV:['Ваня','Лёха','Саня','Мишка','Гриша','Федя','Серёга','Степан','Коля','Петя','Егор','Витя','Паша'],
- NVA:['Hùng','Dũng','Tuấn','Minh','Sơn','Bình','Nam','Long','Cường','Hải','Phúc'],
- JPN:['田中','佐藤','鈴木','山本','中村','高橋','小林','伊藤','渡辺','加藤']};
+ US:VOICED.concat(['Red','Mac','Lefty','Hank','Smitty','Frankie','Walt','Duke','Vince','Shorty','Eddie','Sal','Buck','Gus','Norm','Leo','Roy','Earl','Chuck','Benny','Hal','Artie','Dutch','Clem','Louie','Irv']),
+ VUS:VOICED.concat(['Motown','Hollywood','Stretch','Preacher','Gator','Cal','Ricky','Boston','Lucky','Deke','Tito','Rusty','Doc','Marvin','Luther','Wes','Curtis','Dale','Hector','Skip','Leon','Travis','Ozzie','Clay','Nate','Vic']),
+ UK:['Alfie','Bert','Stan','Wilf','Sid','Arthur','Nobby','Smudge','Dusty','Tug','Harry','Len','Reg','George','Ernie','Ted','Ron','Percy','Cyril','Fred','Wally','Jock','Taff','Ginger','Norman','Frank','Albert','Dennis','Ken','Syd'],
+ AUS:['Davo','Baz','Macca','Robbo','Thommo','Johnno','Kev','Stretch','Shane','Wozza','Gaz','Bluey','Snow','Trev','Darryl','Col','Merv','Barry','Nev','Ross','Wal','Lindsay','Clive','Des','Mick','Jacko','Simmo','Kelvin','Graeme','Doug'],
+ GER:['Karl','Heinz','Willi','Otto','Jupp','Emil','Rudi','Hannes','Kurt','Paule','Ernst','Max','Franz','Günther','Fritz','Horst','Werner','Helmut','Walter','Gerd','Erwin','Bruno','Alfred','Josef','Hermann','Dieter','Ludwig','Anton','Georg','Theo'],
+ SOV:['Ваня','Лёха','Саня','Мишка','Гриша','Федя','Серёга','Степан','Коля','Петя','Егор','Витя','Паша','Борис','Андрей','Юра','Никита','Толя','Семён','Захар','Костя','Игнат','Слава','Гена','Тимоха','Аркаша','Игорь','Матвей','Родион','Денис'],
+ NVA:['Hùng','Dũng','Tuấn','Minh','Sơn','Bình','Nam','Long','Cường','Hải','Phúc','Thắng','Quang','Đức','Khánh','Toàn','Vinh','Tâm','Lâm','Thành','Hiếu','Trung','Kiên','Bảo','Tiến','Đạt','Hòa','Lộc','Thịnh','Nghĩa'],
+ JPN:['田中','佐藤','鈴木','山本','中村','高橋','小林','伊藤','渡辺','加藤','吉田','山田','佐々木','山口','松本','井上','木村','林','清水','斎藤','山崎','森','池田','橋本','阿部','石川','前田','藤田','小川','岡田']};
 // the correspondent, and what they yell. v = the voices with a clip
 const PR={US:{n:'Chester',t:['Chester, clip that!'],v:[1,2]},VUS:{n:'Marvin',t:['Marvin, clip that!'],v:[1,2],k:'US'},UK:{n:'Cuthbert',t:['Cuthbert, clip that!','Oi, Cuthbert! Clip that!'],v:[0]},
  AUS:{n:'Nigel',t:['Nigel, clip that!','Oi, Nigel! Clip that!'],v:[0]},GER:{n:'Egon',t:['Egon, nimm das auf!','Egon! Hast du das drauf?'],v:[0]},SOV:{n:'Аркаша',t:['Аркаша, снимай!','Аркаша! Ты это снял?'],v:[0]},
@@ -28,7 +28,7 @@ const pick=a=>a[Math.random()*a.length|0],shuf=a=>{a=a.slice();for(let i=a.lengt
 let who=new WeakMap(),decks={},crew={},crewSide='',pend=null,solo=null,stop=null,q=[],last=-1e9,lastKill=-1e9,n=0,take='',spk=null;
 const stats={called:0,voiced:0,crew:0,clip:0};
 function side(team){const vn=A.era==='vn';if(team==='GER')return vn?'NVA':A.axis==='JPN'?'JPN':'GER';return vn?(A.allies==='AUS'?'AUS':'VUS'):A.allies==='UK'?'UK':A.allies==='SOV'?'SOV':'US'}
-function deal(k){let d=decks[k];if(!d||!d.length)d=decks[k]=shuf(k==='US'||k==='VUS'?VOICED.concat(shuf(N[k].slice(VOICED.length)).slice(0,2)):N[k]);return d.pop()} // Americans: the six recorded names and two others each match
+const used={};function deal(k){let d=decks[k];if(!d||!d.length){let u=d&&used[k];if(!u||u.size>=N[k].length)u=used[k]=new Set();const L=N[k].filter(x=>!u.has(x));d=decks[k]=shuf(!u.size&&(k==='US'||k==='VUS')?VOICED.concat(shuf(N[k].slice(VOICED.length)).slice(0,2)):L)}const x=d.pop();used[k].add(x);return x} // Americans: the six recorded names and two others each match
 function of(s){let x=who.get(s);if(!x)who.set(s,x=deal(side(s.team)));return x}
 const call=(k,x,bang)=>k==='NVA'?x+' ơi'+(bang?'! ':', '):k==='JPN'?x+(bang?'！':'、'):x+(bang?'! ':'. ');
 const join=(pre,t)=>/, $/.test(pre)?pre+t.charAt(0).toLowerCase()+t.slice(1):pre+t;
@@ -52,7 +52,8 @@ function wrapChatter(){if(!A.onChatter||A.onChatter._nm)return;const f0=A.onChat
   return a0.call(this,s,s&&s._nmL===line&&s._nmO?s._nmO:line,d)}}
  if(A.vo){const v0=A.vo.sayInf;A.vo.sayInf=function(pack,text,vol,done){const p=pend;pend=null;if(p&&p.text===text){const a=A.vo.clips('names',[p.key]),b=A.vo.clips(pack,[text]);if(a&&b){stats.voiced++;return A.vo.play(a.concat(b),vol,done)}}return v0.apply(this,arguments)}}}
 // ---- tank crew (callouts.js): the name after the role, and now and then one crewman calls another by name. The clip itself has no name in it
-function crewSet(k){if(crewSide!==k||!crew.C){crewSide=k;const d=shuf(N[k]);crew.C=d[0];crew.G=d[1];crew.L=d[2];crew.D=d[3]}}
+let lost=false;const wake=()=>{const p=A.player;if(p&&!p.foot&&p.alive===false)lost=true};
+function crewSet(k){wake();if(crewSide!==k||!crew.C||lost&&A.player&&A.player.alive){const old=lost&&crewSide===k?Object.values(crew):[];lost=false;crewSide=k;const d=shuf(N[k].filter(x=>!old.includes(x)));crew.C=d[0];crew.G=d[1];crew.L=d[2];crew.D=d[3]}}
 const mine=()=>side(A.player?A.player.team:'US');
 A.crewWho=role=>{try{crewSet(mine());return crew[role]?' '+crew[role].toUpperCase():''}catch(e){return ''}};
 A.crewLine=(line)=>{try{const k=mine();crewSet(k);const t=line.sub;if(!t||t.length>56||hasName(k,t)||Math.random()>=cfg.crewOdds)return line;
@@ -73,5 +74,6 @@ function wrapGame(){
  if(A.press&&A.press.debrief){const d0=A.press.debrief;A.press.debrief=function(){const r=d0.apply(this,arguments);try{const el=document.querySelector('#press .dtag');if(el&&A.press.on)el.textContent=el.textContent.replace(' · ',' · '+pressName().toUpperCase()+', ')}catch(e){}return r}}}
 const pressName=()=>PR[mine()].n;
 wrapGame();wrapChatter();
+setInterval(wake,200);
 A.names={of,get crew(){crewSet(mine());return crew},pressName,clipThat,stats,cfg,lists:N};
 })(window.AH);

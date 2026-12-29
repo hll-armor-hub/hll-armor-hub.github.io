@@ -5,6 +5,7 @@
 // A friend's username stands under their face.
 // The face gets bloodier as the tank is shot up and goes dead when it is knocked out; the little tank under it empties like a gauge.
 // Whoever is speaking lights up for as long as the line plays (tank radio, your own crew, your squad). Never shows anything about the enemy.
+// A new man also has a new name (Kevin, 12-29): two living men never share a face or a name, and one face with one name never comes twice in a match.
 // Cartoon gore (Kevin, 12-29): how a man died decides what is left of his head, see 'how he died'. Only with Blood on; its pictures are not even fetched without it.
 // A dead man stays dead (Kevin, 12-29): whoever takes his place has another face, see 'who is who'.
 // Self-installing, no hooks in other files: load faces.js and this after ui.js and names.js. It reads the game ten times a second and touches the page
@@ -18,7 +19,7 @@ const css=`#pf,#pfme{position:fixed;left:10px;bottom:8px;display:flex;flex-wrap:
 .pf canvas{display:block;width:100%}.pf canvas.px{image-rendering:pixelated}.pf.me{border-color:#d7c27b}#pf .pf.me{width:calc(var(--s)*1.24)}
 .pf b{display:block;font:400 14px/15px VT323,monospace;text-align:center;white-space:nowrap;overflow:hidden;color:#e4ddc3;height:15px}.pf.me b{color:#ffe49a}.pf.pal{border-color:#6fbf58}.pf.pal b{color:#a6f08a}
 .pf b.two{white-space:normal;word-break:break-all;line-height:11px;height:23px}#pfme b{line-height:18px;height:18px}#pfme .g{height:17px}#pfme .g canvas{height:15px}.pf .g{height:13px;padding:0 3px 2px}.pf .g canvas{height:11px;width:100%}
-.pf.dead>canvas{filter:grayscale(1) contrast(1.08) brightness(.8)}.pf.dead.gore>canvas{filter:none}.pf.dead b{color:#c9675a}.pf.fire{border-color:#ff8a2c;animation:pffire .35s steps(2) infinite}@keyframes pffire{50%{border-color:#c93a12}}
+.pf[data-n]:before{content:attr(data-n);position:absolute;left:0;top:0;z-index:1;font:400 13px/12px VT323,monospace;padding:0 3px;background:rgba(18,21,13,.78);color:#e8c24a}.pf.dead>canvas{filter:grayscale(1) contrast(1.08) brightness(.8)}.pf.dead.gore>canvas{filter:none}.pf.dead b{color:#c9675a}.pf.fire{border-color:#ff8a2c;animation:pffire .35s steps(2) infinite}@keyframes pffire{50%{border-color:#c93a12}}
 .pft .pf:not(.on){filter:brightness(.62) saturate(.8)}.pf.on{border-color:#ffe14a;box-shadow:0 0 0 2px #ffe14a,0 0 16px 3px rgba(255,214,64,.75);transform:scale(1.13);filter:brightness(1.22);z-index:2}#pfme .pf.on{transform:scale(1.06)}.pf.on b{background:#ffe14a;color:#17150d}
 body.pfon #bExt{bottom:calc(var(--pfm) + 12px)}body.pfon{--co-bottom:max(118px,21vh,calc(var(--pfm) + 14px))}
 #pfst{position:fixed;left:10px;bottom:8px;z-index:4;pointer-events:none;display:flex;flex-direction:column;gap:3px;width:max-content}#pfst.off,body.cfg #pfst,body.painting #pfst,body.range #pfst{display:none}#pfst #pf,#pfst #pfme{position:relative;left:auto;bottom:auto;transform:none}#pftop{display:flex;gap:4px;align-items:stretch}
@@ -103,26 +104,32 @@ function deathOf(o,foot){let d=end.get(o);if(d!=null)return d;const k=how.get(o)
 // everybody sees the same face on the same man. Squad soldiers are only ever seen by their own player.
 const MEN=30;let deck={},dealtTo={},face=new WeakMap(),me={},pal=new Map(),table=null,sentK='',sentT=0,dealt=null;
 const mp=()=>{const N=A.NET;return N&&N.mode&&N.phase==='play'?N.mode:''};
-function inUse(team){const u=new Set();const p=A.player;if(p&&p.team===team&&me.n!=null)u.add(me.n);for(const t of A.tanks)if(t.team===team&&face.has(t))u.add(face.get(t));for(const q of squad)if(q&&p&&p.team===team)u.add(face.get(q.s));for(const q of pal.values())if(q.team===team)u.add(q.n);if(table)for(const k in table)if(k!=='P'&&table[k][1]===(team==='US'?0:1))u.add(table[k][0]);return u}
+function inUse(team){const u=new Set();for(const s of A.inf||[])if(s.team===team&&s.alive&&face.has(s))u.add(face.get(s));const p=A.player;if(p&&p.team===team&&me.n!=null)u.add(me.n);for(const t of A.tanks)if(t.team===team&&face.has(t))u.add(face.get(t));for(const q of squad)if(q&&p&&p.team===team)u.add(face.get(q.s));for(const q of pal.values())if(q.team===team)u.add(q.n);if(table&&mp()==='guest')for(const k in table)if(table[k][1]===(team==='US'?0:1))u.add(table[k][0]);return u}
 const bury=(team,n)=>{if(n!=null)(dealtTo[team]=(dealtTo[team]||[]).filter(x=>x!==n)).push(n)}; // dealt or died last: at the end of the list
-function next(team){let d=deck[team];const u=inUse(team);for(let go=0;go<2;go++){if(d)for(let i=d.length;i--;)if(!u.has(d[i])){const n=d.splice(i,1)[0];bury(team,n);return n}
-  d=deck[team]=[...Array(MEN).keys()].filter(x=>!u.has(x));for(let i=d.length;i--;){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
+const nameOf=o=>{try{return A.names?A.names.of(o):''}catch(e){return ''}},pairs=new Set(); // face|name, everything there has been in this match
+function next(team,name){let d=deck[team];const u=inUse(team),tag=n=>team+n+'|'+name;for(let go=0;go<3;go++){if(d)for(let i=d.length;i--;)if(!u.has(d[i])&&(go>1||!pairs.has(tag(d[i])))){pairs.add(tag(d[i]));const n=d.splice(i,1)[0];bury(team,n);return n}
+  if(go>1)break;d=deck[team]=[...Array(MEN).keys()].filter(x=>!u.has(x));for(let i=d.length;i--;){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
   const late=(dealtTo[team]||[]).slice(-18);d.sort((a,b)=>late.includes(b)-late.includes(a))} // the latest dead come back last
  return Math.random()*MEN|0}
 // a player lives through a change of body (tank, on foot, helicopter); only dying makes the next one a new man
-function life(q,o){if(q.n==null||q.team!==o.team||q.dead&&o.alive!==false){q.n=next(o.team);q.team=o.team;q.dead=false}if(o.alive===false&&!q.dead){q.dead=true;bury(o.team,q.n)}return q.n}
-function body(o){let n=face.get(o);if(n==null){face.set(o,n=next(o.team))}return n}
-const keyOf=o=>o.foot||o.fly?'P'+(o.gid==null?'':o.gid):'T'+o.gen;
+function life(q,o,name){if(q.n==null||q.team!==o.team||q.dead&&o.alive!==false){q.n=next(o.team,name);q.team=o.team;q.dead=false}if(o.alive===false&&!q.dead){q.dead=true;bury(o.team,q.n)}return q.n}
+function body(o){let n=face.get(o);if(n==null){face.set(o,n=next(o.team,nameOf(o)))}return n}
+const keyOf=o=>o.nid!=null&&!o.foot&&!o.v?'S'+o.nid:o.foot||o.fly?'P'+(o.gid==null?'':o.gid):'T'+o.gen;
 const seen={}; // guest: the last face known in a place, kept for the moment until the host's list has the new man
 function manOf(o,place){if(mp()==='guest'){const N=A.NET,k=o===A.player?'P'+N.id:keyOf(o),t=table&&table[k];if(t)return seen[place]=t[0];return seen[place]!=null?seen[place]:seen[place]=body(o)}
- if(o===A.player)return life(me,o);if(o.net){let q=pal.get(o.net.id);if(!q)pal.set(o.net.id,q={});return life(q,o)}return body(o)}
-function host(){const N=A.NET,T={},put=(k,o)=>{T[k]=[manOf(o,k),o.team==='US'?0:1]};if(!A.player||!N.ev)return;put('P0',A.player);const ids=new Set();
+ if(o===A.player){let c='';try{A.crewWho('C');c=A.names.crew.C}catch(e){}return life(me,o,c)}if(o.net){let q=pal.get(o.net.id);if(!q)pal.set(o.net.id,q={});return life(q,o,o.net.name)}return body(o)}
+function host(){const N=A.NET,T={},put=(k,o,named)=>{T[k]=[manOf(o,k),o.team==='US'?0:1];if(named)T[k].push(nameOf(o))};if(!A.player||!N.ev)return;put('P0',A.player);const ids=new Set();
  for(const q of N.peers||[]){ids.add(q.id);const o=q.ready&&(q.man||A.tanks[q.idx]);if(o&&o.net===q){put('P'+q.id,o)}}for(const id of pal.keys())if(!ids.has(id))pal.delete(id);
- for(const t of A.tanks)if(t.gen!=null&&!(t.v&&t.v.apc))put('T'+t.gen,t);
- const k=JSON.stringify(T);if(k!==sentK||performance.now()-sentT>4000){sentK=k;sentT=performance.now();if((N.peers||[]).length)N.ev.push(['Y',Object.keys(T).map(k=>[k,T[k][0],T[k][1]])])}}
+ for(const t of A.tanks)if(t.gen!=null&&!(t.v&&t.v.apc))put('T'+t.gen,t,!t.net&&t!==A.player);
+ // the squads of all players, and other soldiers who have been called by name
+ let room=55;for(const s of A.inf||[]){if(!s.nid||s.team!=='US'&&s.team!=='GER')continue;if(s.sq&&s.sq!=='other'){put('S'+s.nid,s,1);room--}}
+ for(const s of A.inf||[])if(room>0&&s.nid&&s.alive&&!T['S'+s.nid]&&A.names&&A.names.has&&A.names.has(s)){T['S'+s.nid]=[0,s.team==='US'?0:1,nameOf(s)];room--}
+ const k=JSON.stringify(T);if(k!==sentK&&performance.now()-sentT>300||performance.now()-sentT>4000){sentK=k;sentT=performance.now();if((N.peers||[]).length)N.ev.push(['Y',Object.keys(T).map(k=>[k,...T[k]])])}}
 // guest: the host's list. Everything in it is checked, a friend's computer sent it
-function told(L){if(mp()!=='guest'||!Array.isArray(L)||L.length>60)return;const T={};for(const q of L){if(!Array.isArray(q)||!/^[PT]\d{1,3}$/.test(q[0])||!Number.isInteger(q[1])||q[1]<0||q[1]>=MEN)return;T[q[0]]=[q[1],q[2]?1:0]}table=T}
-function deal(){deck={};dealtTo={};face=new WeakMap();me={};pal=new Map();sentK='';for(const k in seen)delete seen[k];if(mp()!=='guest')table=null}
+function told(L){if(mp()!=='guest'||!Array.isArray(L)||L.length>140)return;const T={};for(const q of L){if(!Array.isArray(q)||!/^(?:[PT]\d{1,3}|S\d{1,5})$/.test(q[0])||!Number.isInteger(q[1])||q[1]<0||q[1]>=MEN)return;T[q[0]]=[q[1],q[2]?1:0,typeof q[3]==='string'&&/^[\p{L} .'-]{1,16}$/u.test(q[3])?q[3]:'']}table=T}
+// guest: the host's name for this man, when it has sent one (names.js asks)
+if(A.names)A.names.from=o=>{if(!table||mp()!=='guest')return '';const t=table[keyOf(o)];return t&&t[2]||''};
+function deal(){pairs.clear();deck={};dealtTo={};face=new WeakMap();me={};pal=new Map();sentK='';for(const k in seen)delete seen[k];if(mp()!=='guest')table=null}
 let row=null,solo=null,cells=[],match=null,squad=[],lay='';
 function cell(){const e=document.createElement('div'),c=document.createElement('canvas'),b=document.createElement('b'),g=document.createElement('div'),q=document.createElement('canvas');e.className='pf';g.className='g';g.appendChild(q);e.append(c,b,g);return {e,c,b,q,look:CALM,lookT:rnd(1,4),hitT:0,hull:null,key:'',cls:'',lab:'',ga:''}}
 function build(){const bar=id=>{const d=document.createElement('div');d.id=id;d.className='off';d.setAttribute('aria-hidden','true');$('hudwrap').appendChild(d);return d};stack=bar('pfst');const top=document.createElement('div');top.id='pftop';crew=document.createElement('div');crew.id='pfcrew';crew.appendChild(document.createElement('div'));line=document.createElement('div');line.id='pfline';line.append(document.createElement('span'),document.createElement('span'));top.appendChild(crew);stack.append(top,line);row=bar('pf');solo=bar('pfme');for(let i=0;i<5;i++){cells.push(cell());(i?row:solo).appendChild(cells[i].e)}}
@@ -132,13 +139,13 @@ const kindOf=o=>o.fly?'heli':o.foot?'man':o.v&&o.v.casemate?'gun':'tank';
 function people(){const p=A.player,sd=side(),out=[],N=A.NET,pals=new Map();if(N&&N.mode&&N.players)try{for(const[n,t,mine]of N.players())if(mine)pals.set(t,n)}catch(e){}
  const add=(o,x)=>out.push(Object.assign({o,sd,f:frac(o),alive:o.alive!==false,kind:kindOf(o),foot:!!o.foot,fire:!!o.engineFire},x)),own=()=>add(p,{me:1,man:manOf(p,'me'),lab:'YOU',slot:p.foot?-2:p.slot||0});
  if(p.foot){const rest=[];for(const[t,n]of pals)rest.push(()=>add(t,{pal:1,man:manOf(t,'pal'+n),lab:n,slot:t.foot?-2:t.slot||0}));
-  const L=A.squadOf?A.squadOf(p):[];for(const s of L){const n=body(s);squad[s.slot]={s,face:n}}
+  const L=A.squadOf?A.squadOf(p):[];for(const s of L){const n=manOf(s,'s'+s.nid);squad[s.slot]={s,face:n}}
   for(let k=0;k<4;k++){const q=squad[k];if(!q)continue;const s=q.s;let nm='';try{nm=A.names?A.names.of(s):''}catch(e){}if(s.sq!==p&&s.alive){squad[k]=null;continue}
    rest.push(()=>out.push({s,sd,man:q.face,lab:String(nm||'').toUpperCase(),f:s.alive?1:0,alive:s.alive,kind:'man',foot:true,busy:s.engT>0}))}
   own();rest.slice(0,4).forEach(f=>f());return out}
  const by=[];for(const t of A.tanks){if(t===p||t.team!==p.team||t.v&&t.v.apc||t.foot)continue;const k=t.slot||0;if(!by[k]||!by[k].alive&&t.alive)by[k]=t}
  const T=by.filter((t,k)=>t&&k<9).slice(0,4);for(const[t,n]of pals)if(!T.includes(t)){if(T.length<4)T.push(t);else{let i=T.findIndex(x=>!pals.has(x)&&!x.alive);if(i<0)for(let k=3;k>=0&&i<0;k--)if(!pals.has(T[k]))i=k;if(i>=0)T[i]=t}}
- const put=t=>add(t,{pal:pals.has(t)?1:0,man:manOf(t,'t'+(pals.has(t)?pals.get(t):t.slot||0)),lab:pals.has(t)?pals.get(t):signOf(sd,t),slot:t.slot||0});own();T.forEach(put);return out}
+ const put=t=>add(t,{pal:pals.has(t)?1:0,man:manOf(t,'t'+(pals.has(t)?pals.get(t):t.slot||0)),lab:pals.has(t)?pals.get(t):String(nameOf(t)||signOf(sd,t)).toUpperCase(),tag:t.foot||t.fly||!(t.slot>0)?'':String(t.slot),slot:t.slot||0});own();T.forEach(put);return out}
 function show(c,q,now,sp){c.e.style.display='';const talk=q.me?sp.crew&&(seat==='C'||q.foot)||sp.slot===q.slot&&!sp.crew||!!sp.s&&sp.s===q.o:q.s?sp.s===q.s:sp.slot===q.slot&&!q.o.foot;
  if(c.who!==(q.s||q.slot+'|'+q.me)){c.who=q.s||q.slot+'|'+q.me;c.hull=null}if(c.hull!=null&&q.f<c.hull-.004)c.hitT=now+850;c.hull=q.f;
  if((c.lookT-=.1)<=0){if(c.look===CALM){c.look=Math.random()<.006?DERP:Math.random()<.5?LEFT:RIGHT;c.lookT=rnd(.5,1.1)+(c.look===DERP?.8:0)}else{c.look=CALM;c.lookT=rnd(2.5,7)}}
@@ -148,6 +155,7 @@ function show(c,q,now,sp){c.e.style.display='';const talk=q.me?sp.crew&&(seat===
  const cl='pf'+(q.me?' me':'')+(q.pal?' pal':'')+(q.alive?'':fr>=GA?' dead gore':' dead')+(q.fire&&q.alive?' fire':'')+(talk&&q.alive?' on':'');if(cl!==c.cls)c.e.className=c.cls=cl;
  // your own crew: the name plate says which of them is talking
  let lab=q.lab;if(q.me&&talk&&sp.crew&&q.foot)lab=crewT||lab;const ls=lab+size;if(ls!==c.ls){c.ls=ls;tall=true;c.b.textContent=c.lab=lab;const w=(q.me?(joined?1.24:size[1]/size[0]):1)*size[0]-6;let u=0;for(const ch of lab)u+=ch<'\u0250'||ch>='\u1e00'&&ch<'\u2000'?.41:ch<'\u2e80'?.61:1;const fs=w/Math.max(u,.1),two=(fs<8.6||lab.length>10)&&!q.me;c.b.className=two?'two':'';c.b.style.fontSize=(two?clamp(w/(u*.5+.45),7.5,13):clamp(fs,8,q.me&&!joined?20:16)).toFixed(1)+'px'}
+ if((q.tag||'')!==c.tag){c.tag=q.tag||'';if(c.tag)c.e.dataset.n=c.tag;else delete c.e.dataset.n}
  const f=q.alive?Math.max(.04,Math.round(q.f*40)/40):0,ga=q.kind+f;if(ga!==c.ga){c.ga=ga;gauge(c.q,q.kind,f)}return talk&&q.alive}
 // where they sit: the group at the bottom left with the tank panel moved up above it. In a tank you are on top of it, a third larger, so your own tank
 // stays in full view: the crew box beside you, both on top of the group. On foot you are big at the bottom centre. In a sight all of it stays left of the round picture

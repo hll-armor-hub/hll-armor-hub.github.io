@@ -13,6 +13,7 @@ function panel(b,c,x,y,w,h,z,s){b.add(QUAD,c,x,y,s*z,0,s>0?0:Math.PI,0,w,h,1)}
 function front(b,w,h,d,q){const {fl,st,far,h1,h2,h3}=q,fh=h/fl,z=d/2,y0=-h/2,n=Math.max(2,Math.round(w/(st==='market'?4.2:3.1))),sh=pick(SHUT,h2),DK=0x25272a,FR=st==='townhall'||st==='hospital'?0xcfc6b2:0xbfb6a2;
  if(st!=='barn')for(let f=0;f<fl;f++){const y=y0+fh*(f+.52);
   if(!far)panel(b,FR,0,y0+fh*(f+1)-.12,w,.2,z+.03,1);
+  if(q.open&&f<2){if(f===0&&st==='shop'){const m=w>9?2:1,sw=w/m;for(let k=0;k<m;k++){const x=-w/2+sw*(k+.5);panel(b,0xc9bd98,x,y0+2.82,sw*.7,.34,z+.06,1);if(hash(h1*90,k,5)<.45)b.add(QUAD,pick(AWN,h3),x,y0+2.75,z+.62,-1.05,0,0,sw*.84,1.4,1)}}else{const door=f===0?Math.floor(h1*n):-1;for(let k=0;k<n;k++){const x=-w/2+w*(k+.5)/n,ww=Math.min(1.15,w/n*.42),wh=fh*.52;if(k!==door&&hash(h2*40,k+f*7,1)<.8)for(const s of[-1,1])panel(b,sh,x+s*(ww*.78+.14),y,ww*.5,wh+.1,z+.05,1)}}continue}
   if(f===0&&st==='shop'){const m=w>9?2:1,sw=w/m;for(let k=0;k<m;k++){const x=-w/2+sw*(k+.5),c=pick(SHOP,hash(h1*50,k,3));panel(b,c,x,y0+1.55,sw*.88,3.1,z+.04,1);panel(b,DK,x-sw*.14,y0+1.45,sw*.5,1.9,z+.06,1);panel(b,DK,x+sw*.27,y0+1.2,sw*.17,2.3,z+.06,1);panel(b,0xc9bd98,x,y0+2.82,sw*.7,.34,z+.06,1);
     if(hash(h1*90,k,5)<.45)b.add(QUAD,pick(AWN,h3),x,y0+2.75,z+.62,-1.05,0,0,sw*.84,1.4,1)}continue}
   if(f===0&&st==='arcade'){const m=q.arches||2,aw=w/m;panel(b,0x9b917e,0,y0+fh/2,w,fh,z+.03,1);for(let k=0;k<m;k++){const x=-w/2+aw*(k+.5),r=aw*.36;panel(b,0x1d1b19,x,y0+1.15,r*2,2.3,z+.05,1);b.add(TRI,0x1d1b19,x,y0+2.3,z+.05,0,0,0,r,r*1.25,1);b.add(W.bgeo(),0xb0a58d,x-aw/2,y0+1.6,z+.14,0,0,0,.62,3.2,.4)}b.add(W.bgeo(),0xb0a58d,w/2,y0+1.6,z+.14,0,0,0,.62,3.2,.4);continue}
@@ -24,16 +25,17 @@ function front(b,w,h,d,q){const {fl,st,far,h1,h2,h3}=q,fh=h/fl,z=d/2,y0=-h/2,n=M
    panel(b,FR,x,y,ww+.3,wh+.3,z+.03,1);panel(b,DK,x,y,ww,wh,z+.05,1);
    if(st!=='townhall'&&st!=='hospital'&&hash(h2*40,k+f*7,1)<.8)for(const s of[-1,1])panel(b,sh,x+s*(ww*.78+.08),y,ww*.5,wh+.1,z+.05,1)}}
  if(st==='barn'){panel(b,0x3b2e22,0,y0+1.7,Math.min(3.6,w*.4),3.4,z+.06,1);panel(b,0x3b2e22,w*.3,y0+h*.72,1.1,1.3,z+.06,1);return}
- const bn=Math.max(1,n-1);for(let f=0;f<fl;f++)for(let k=0;k<bn;k++)if(hash(h3*60,k+f*5,2)<.75)panel(b,DK,-w/2+w*(k+.5)/bn,y0+fh*(f+.5),.95,fh*.42,z+.03,-1)}
+ const bn=Math.max(1,n-1);for(let f=q.open?2:0;f<fl;f++)for(let k=0;k<bn;k++)if(hash(h3*60,k+f*5,2)<.75)panel(b,DK,-w/2+w*(k+.5)/bn,y0+fh*(f+.5),.95,fh*.42,z+.03,-1)}
 function houseAt(u){const [mx,mz,yaw,w,d,fl,si,dmg,arches]=u,x=mx-H2(),z=mz-H2(),st=ST[si],h1=hash(mx,mz,1),h2=hash(mx,mz,2),h3=hash(mx,mz,3),far=Math.hypot(x-A.M.centre[0],z-A.M.centre[1])>260;
  const h=st==='market'?6.5:st==='station'?6.8:st==='barn'?4.6+h1:st==='hospital'||st==='townhall'?fl*3.4+.6:fl*(fl>2?3.05:3.2)+.5+h1*.8,brick=st==='townhall'?h1<.5:st==='station'||h2<LK.b;
  const col=st==='hospital'?0xb9ad94:brick?pick(LK.B,h3):st==='arcade'?pick(STONE,h3):h1<LK.s||st==='barn'?pick(LK.S,h3):pick(LK.R,h2*.99),roof=st==='townhall'||st==='hospital'?0x43454a:pick(LK.F,h3);
- const o=W.addChunk(A.scene,x,z,yaw,w,h,d,col,'house',900,roof,{ridgeX:1,noWin:1,plain:1,extra:(b,w,h,d)=>{front(b,w,h,d,{fl,st,far,h1,h2,h3,arches});
+ const o=W.addChunk(A.scene,x,z,yaw,w,h,d,col,'house',900,roof,{ridgeX:1,noWin:1,plain:1,extra:(b,w,h,d,open)=>{front(b,w,h,d,{fl,st,far:open?false:far,h1,h2,h3,arches,open});
    const rh=h*.45*Math.min(1,d/9);if(h1<.8)b.add(W.bgeo(),0x7a5648,(h2<.5?-1:1)*(w/2-.45),h/2+rh*.95,0,0,0,0,.6,2.1,1.1);
    if(fl>2&&!far&&st!=='arcade')for(let k=-1;k<=1;k+=2){b.add(W.bgeo(),col,k*w*.24,h/2+1,d/2-1.1,0,0,0,1.3,1.5,1.4);panel(b,0x25272a,k*w*.24,h/2+1.05,.85,1,d/2-.38,1)}}});
  {const n=Math.max(2,Math.round(w/3.1)),k=Math.floor(h1*n),z=d/2; // the doors front() paints
   if(st==='barn')o.door=[[0,z,1.5,2.4,0x3b2e22]];else if(st==='shop'){const m=w>9?2:1,sw=w/m;o.door=[];for(let i=0;i<m;i++)o.door.push([-w/2+sw*(i+.5)+sw*.27,z,Math.max(1,sw*.17),2.3,pick(SHOP,hash(h1*50,i,3))])}
   else if(st==='arcade'){const m=arches||2;o.door=[[-w/2+w/m*.5,z,1.2,2.3,0]]}else if(st==='market')o.door=[[-w/2+w*.5/Math.max(2,Math.round(w/4.2)),z,1.4,2.4,0]];else o.door=[[-w/2+w*(k+.5)/n,z,1.2,2.3,pick(SHOP,h3)]]}
+ if(st==='house'||st==='shop')o.hb={w,h,d,fl,st,h1,h2,h3,col,roof,frame:0xbfb6a2,shop:st==='shop'?pick(SHOP,hash(h1*50,0,3)):0,extra:o.hbx};delete o.hbx; // for rooms.js
  if(dmg===1)A.crumble.open(o);else if(dmg===2)A.crumble.flat(o);return o}
 // Notre-Dame de Carentan: an aisled nave as high as the choir, a short transept and, over the crossing, the Gothic tower with its railing and stone spire
 function church(c){const x=c.x-H2(),z=c.y-H2(),yaw=.045,S=0xada28c,R=0x4a4c50,at=(e,s)=>[x+e*Math.cos(yaw)+s*Math.sin(yaw),z-e*Math.sin(yaw)+s*Math.cos(yaw)];

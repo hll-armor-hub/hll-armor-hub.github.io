@@ -41,7 +41,7 @@ function view(c,from){const t=c.t,v=t.v.dim,out=Math.atan2(c.side.x-t.pos.x,c.si
 // ---------- start, step, end ----------
 const noise=(s,v)=>{if(window.SFX&&SFX.clip)SFX.clip('inf_step',s.eyePos(),v,30)};
 const clank=t=>{if(window.SFX&&SFX.thud)SFX.thud(world(t,hatch(t),_a),0.35)};
-function begin(s,t,dir,g,P){const c={s,t,dir,k:0,P,D:times(P,dir==='out'),m:A.poseMesh(s.team,'body'),pos:new V3(),yaw:s.yaw,ph:0,vy:0,ty:t.yaw+t.tur,tp:t.pitch,side:world(t,g),M:A.M,from:null,fromQ:new T.Quaternion(),was:null};
+function begin(s,t,dir,g,P){const c={s,t,dir,k:0,P,D:times(P,dir==='out'),m:A.poseMesh(s.team,'body',s),pos:new V3(),yaw:s.yaw,ph:0,vy:0,ty:t.yaw+t.tur,tp:t.pitch,side:world(t,g),M:A.M,from:null,fromQ:new T.Quaternion(),was:null};
  c.dur=c.D[c.D.length-1]+(dir==='in'?C.drop:C.rise);if(A._cam){c.from=A._cam.position.clone();c.fromQ.copy(A._cam.quaternion);c.fov=A._cam.fov}c.cam=view(c,c.from);act=c;s.climb=c;if(t.marker)t.marker.scale.setScalar(0.001);document.body.classList.add('climb');if(c.m)A.scene.add(c.m);
  if(t.cdr){t.cdr.out=false;t.cdr.wait=C.wait} // the hatch is needed: the commander goes inside
  // a save in the middle of it puts you on the ground beside the tank

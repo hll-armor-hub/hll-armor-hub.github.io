@@ -118,7 +118,7 @@ function ball(o,x,y,z,r,px,py,pz){const dx=x-o.x,dz=z-o.z,lx=dx*o.c-dz*o.s,lz=dx
   if(wy>=hy-.02||tp<Math.min(sx,sz)*1.2&&tp<.5){ay=1;e=tp+r}else if(Math.abs(wx)>o.hx-.01||sx<sz&&!(Math.abs(wz)>o.hz-.01)){ax=Math.sign(lx)||1;e=sx+r}else{az=Math.sign(lz)||1;e=sz+r}}
  out[0]=ax*o.c+az*o.s;out[1]=ay;out[2]=-ax*o.s+az*o.c;out[3]=e;return true}
 function hull(t){const v=t.v.dim,h=v.H*.62;return {x:t.pos.x,y:t.pos.y+(h+.5)/2,z:t.pos.z,hx:v.W/2,hz:v.L/2,hy:(h-.5)/2,c:Math.cos(t.yaw),s:Math.sin(t.yaw)}}
-function around(d){const x=d.X[W*3],z=d.X[W*3+2];A.solidsNear(x,z,2.4,near);const S=d.S;S.length=0;for(const o of near){const e=Math.hypot(o.x-x,o.z-z);if(e<o.r+2.4)S.push(o)}for(const t of A.tanks)if(t.v&&t.v.dim&&!t.foot&&!t.fly&&Math.hypot(t.pos.x-x,t.pos.z-z)<t.v.dim.L/2+3)S.push(hull(t));d.sT=10}
+function around(d){const x=d.X[W*3],z=d.X[W*3+2];A.solidsNear(x,z,2.4,near);const S=d.S;S.length=0;for(const o of near){const e=Math.hypot(o.x-x,o.z-z);if(e<o.r+2.4){if(o.room)A.rooms.solids(o,x,d.X[W*3+1],z,2,S);else S.push(o)}}for(const t of A.tanks)if(t.v&&t.v.dim&&!t.foot&&!t.fly&&Math.hypot(t.pos.x-x,t.pos.z-z)<t.v.dim.L/2+3)S.push(hull(t));d.sT=10}
 function hit(d,solids){const X=d.X,P=d.P;for(let i=0;i<N;i++){const o=i*3,r=RAD[i],g=A.H(X[o],X[o+2]);if(X[o+1]<g+r){const nx=d.nx,ny=d.ny,nz=d.nz;touch(d,i,nx,ny,nz,(g+r-X[o+1])*ny)}}
  if(!solids||!d.S.length)return;for(const s of d.S){for(let i=0;i<N;i++){const o=i*3;if(ball(s,X[o],X[o+1],X[o+2],RAD[i],P[o],P[o+1],P[o+2]))touch(d,i,out[0],out[1],out[2],out[3])}
   for(const [a,b] of MID){const i=a*3,j=b*3;if(ball(s,(X[i]+X[j])/2,(X[i+1]+X[j+1])/2,(X[i+2]+X[j+2])/2,.06,(P[i]+P[j])/2,(P[i+1]+P[j+1])/2,(P[i+2]+P[j+2])/2)){const e=out[3],x=out[0],y=out[1],z=out[2];touch(d,a,x,y,z,e*.8);touch(d,b,x,y,z,e*.8)}}}}
@@ -151,10 +151,10 @@ A.dollTick=function(d,dt){const q=d.q,m=d.m,L=q.lie;if(q.gone||q.mesh!==m||!m.pa
   skin(m,d.X);if(!d.pin&&!d.keep&&(d.still>.35||d.t>R.awake&&d.v<1.2||d.t>R.awake*2))d.sleep=true}
  else if(!m.rag||m.tor.geometry===m.geo.hole)skin(m,d.X);
  else if(!m.rag.bake&&baked!==A.time&&!d.keep){baked=A.time;bake(d)}
- q.x=d.X[W*3];q.z=d.X[W*3+2];q.y=A.H(q.x,q.z);if(L){L.y=Math.max(0,d.X[W*3+1]-q.y-.3);L.dir=0}};
+ q.x=d.X[W*3];q.z=d.X[W*3+2];q.y=A.floorAt?A.floorAt(q.x,q.z,d.X[W*3+1]):A.H(q.x,q.z);if(L){L.y=Math.max(0,d.X[W*3+1]-q.y-.3);L.dir=0}};
 // ---------- hooks ----------
 // the jointed body in the pose the walking man had, so that nothing jumps
-const posed=(s)=>{const o=s.mesh,n=A.poseMesh(s.team,'body');if(!n)return null;const st=s.engT>0&&!s.cov?s.stance:0,a=s.lph!==undefined?Math.sin(s.lph)*.6:(Math.random()-.5);n.position.set(s.x,(o?o.position.y:s.y),s.z);n.rotation.set(st===2?1.5:0,s.yaw||0,0);
+const posed=(s)=>{const o=s.mesh,n=A.poseMesh(s.team,'body',s);if(!n)return null;const st=s.engT>0&&!s.cov?s.stance:0,a=s.lph!==undefined?Math.sin(s.lph)*.6:(Math.random()-.5);n.position.set(s.x,(o?o.position.y:s.y),s.z);n.rotation.set(st===2?1.5:0,s.yaw||0,0);
  if(st===1){n.position.y=s.y-.06;A.setPose(n,.5,.15,-1.2,-1.35,-1.3,.5)}else if(st===2)A.setPose(n,.82,0,-2.6,-2.4,0,.1);else A.setPose(n,.82,.1,-.9,-1.1,a,-a);if(o)A.scene.remove(o);A.scene.add(n);s.mesh=n;return n};
 A.dollPose=posed;
 const close=q=>A.camPos&&Math.hypot(q.x-A.camPos.x,q.z-A.camPos.z)<R.far;

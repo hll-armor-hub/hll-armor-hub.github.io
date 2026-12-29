@@ -11,7 +11,7 @@ A.ticketLoss=function(team,kind,k){const K=A.tickets,c=P().cost[kind]*(k||1);if(
 // tickets per second each side loses to the points right now (at most one side does)
 A.ticketBleed=function(){const o={US:0,GER:0};if(!A.M||!A.M.points||A.range)return o;let u=0,g=0;for(const p of A.M.points)if(p.owner==='US')u++;else if(p.owner==='GER')g++;if(u!==g)o[u>g?'GER':'US']=(P().perMin[Math.max(u,g)]||0)/60;return o};
 {const m0=A.startMatch;A.startMatch=function(){A.tickets=null;const r=m0.apply(this,arguments);A.ticketReset(!!(A.player&&A.player.foot));return r}}
-{const k0=A.kill;A.kill=function(t){const was=t&&t.alive,r=k0.apply(this,arguments);if(was&&!t.alive)A.ticketLoss(t.team,t.v&&t.v.apc?'apc':'tank');return r}}
+{const k0=A.kill;A.kill=function(t){const was=t&&t.alive,r=k0.apply(this,arguments);if(was&&!t.alive)A.ticketLoss(t.team,t.v&&t.v.apc?'apc':'tank',t.v&&t.v.apc||!A.tankTicket?1:A.tankTicket());return r}}
 {const k0=A.killInf;A.killInf=function(s){const was=s&&s.alive,r=k0.apply(this,arguments);if(was&&!s.alive)A.ticketLoss(s.team,'man',A.crowd?A.crowd.ticket():1);return r}}
 const seen=new WeakSet();let plane=null;
 A.ticketStep=function(dt){if(!mine())return;const K=A.tickets,b=A.ticketBleed();for(const t of['US','GER'])K[t]=Math.max(0,K[t]-b[t]*K.burn*dt);

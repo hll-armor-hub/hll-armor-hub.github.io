@@ -34,7 +34,7 @@ function weigh(r){const p=r.attributes.position.array,n=p.length/3,b=new Float32
 // which boxes (and which outfit) a standing man was made from
 const src=new WeakMap(),far=new Map(),full=new Map();let making=0;
 G.hook=function(){if(G.hooked||!A.ps||!A.ps.stand||!A.ps.kitOf)return;G.hooked=1;const s0=A.ps.stand;A.ps.stand=function(g){if(making)return figure(g,making===2);const r=s0.apply(this,arguments);if(!src.has(r))src.set(r,{g});return r}};
-G.hook();
+G.weigh=g=>weigh(g);G.hook();
 function hookSkins(){const S=A.SKINS;if(!S||S._gait||!S.dress)return;S._gait=1;const d0=S.dress;S.dress=function(g,kind,look){const r=d0.apply(this,arguments);if(kind==='stand'&&!making)src.set(r,{g,look});return r}}
 hookSkins();
 function shape(r,plain){const M=plain?far:full;let q=M.get(r);if(q!==undefined)return q;const s=src.get(r);q=null;if(s){making=plain&&!s.look?2:1;try{q=weigh(s.look?A.SKINS.dress(s.g,'stand',Object.assign({},s.look,{_g:1})):figure(s.g,plain))}finally{making=0}}M.set(r,q);return q}
@@ -144,8 +144,8 @@ function pose(s,m,now,near){let p=blend(P,m,m.v);if(s.gp&&s.alive&&A.gunPose)A.g
  const j=m.j||(m.j=new Float32Array(NB*3+6));for(let b=0;b<NB;b++){j[b*3]=J[b][0];j[b*3+1]=J[b][1];j[b*3+2]=J[b][2]}for(let i=0;i<3;i++){j[NB*3+i]=hR[i];j[NB*3+3+i]=hL[i]}}
 // ---------- drawing: called by crowd.js instead of its own three draws ----------
 const sets=new Map();let home=null;
-function setFor(g,mat){let q=sets.get(g);if(!q){const c=new T.BufferGeometry();for(const k in g.attributes)c.setAttribute(k,g.attributes[k]);sets.set(g,q={g:c,mat,n:0,cap:0});grow(q,64)}return q}
-function grow(q,cap){const o=q.im,oa=q.row;if(o){home.remove(o);o.dispose()}const c=new T.BufferGeometry();for(const k in q.g.attributes)if(k!=='aRow')c.setAttribute(k,q.g.attributes[k]);q.g=c;q.row=new T.InstancedBufferAttribute(new Float32Array(cap),1);q.row.setUsage(T.DynamicDrawUsage);c.setAttribute('aRow',q.row);
+function setFor(g,mat){let q=sets.get(g);if(!q){const c=new T.BufferGeometry();for(const k in g.attributes)c.setAttribute(k,g.attributes[k]);c.setIndex(g.index);sets.set(g,q={g:c,mat,n:0,cap:0});grow(q,64)}return q}
+function grow(q,cap){const o=q.im,oa=q.row;if(o){home.remove(o);o.dispose()}const c=new T.BufferGeometry();for(const k in q.g.attributes)if(k!=='aRow')c.setAttribute(k,q.g.attributes[k]);c.setIndex(q.g.index);q.g=c;q.row=new T.InstancedBufferAttribute(new Float32Array(cap),1);q.row.setUsage(T.DynamicDrawUsage);c.setAttribute('aRow',q.row);
  const im=q.im=new T.InstancedMesh(c,skinMat(q.mat,'crowd'),cap);im.instanceMatrix.setUsage(T.DynamicDrawUsage);im.frustumCulled=false;im.count=0;home.add(im);if(o){im.instanceMatrix.array.set(o.instanceMatrix.array);q.row.array.set(oa.array)}q.cap=cap}
 let able=null;G.ready=rn=>{if(able===null){const c=rn&&rn.capabilities;if(!c)return false;able=!!c.isWebGL2&&c.maxVertexTextures>0;if(able){G.hook();hookSkins()}}return able&&G.on&&!!G.hooked};
 // roads, rails and pavements are laid 0.3 m above the ground height: men on them stand on top (looks only)
@@ -154,16 +154,16 @@ function roads(M){RM=M;RD=null;if(!M)return;RD=new Uint8Array(RN*RN);const H=RN/
   for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const X=x+.5-H,Z=z+.5-H,t=cl(((X-a[0])*dx+(Z-a[1])*dz)/L2,0,1);if(hypot(X-a[0]-dx*t,Z-a[1]-dz*t)<R){const k=z*RN+x;if(RD[k]<h)RD[k]=h}}}};
  if(M.real&&M.real.streets)for(const q of M.real.streets){line(q.pts,q.w+(q.town?2.3:0),q.town?32:27)}else for(const r of M.roads||[])line(r,8,32);for(const r of M.rails||[])line(r,5,36);for(const q of M.airstrips||[])line([[q[0],q[1]],[q[2],q[3]]],q[4],22)}
 G.road=(x,z)=>{const i=floor(x+RN/2),j=floor(z+RN/2);return RD&&i>=0&&j>=0&&i<RN&&j<RN?RD[j*RN+i]/100:0};
-let frame=0;G.draw=function(far,o){if(home!==A.scene){home=A.scene;sets.clear()}tick();const t0=performance.now(),now=A.time||0,{fr,sp,zoomK,cx,cz,plain}=o;frame++;G.posed=0;let men=0;for(const q of sets.values())q.n=0;if(A.M!==RM)roads(A.M);need(max(64,A.inf.length));
- for(let i=0;i<A.inf.length;i++){const s=A.inf[i],r=s.mesh;if(!r||!r.isMesh)continue;if(s.legs||!r.visible||r.parent!==home){r.layers.set(0);continue}const pos=r.position,D=hypot(pos.x-cx,pos.z-cz),Z=D*zoomK,g=shape(r.geometry,Z>plain);if(!g){r.layers.set(0);continue}r.layers.mask=0;
+let frame=0;G.draw=function(far,o){if(home!==A.scene){home=A.scene;sets.clear()}tick();const t0=performance.now(),now=A.time||0,{fr,sp,zoomK,cx,cz,plain}=o;frame++;G.posed=0;let men=0;const stp=A.sel&&A.sel.stopmo&&A.CLAY?A.CLAY.fps:0;if(A.CLAY)A.CLAY.begin();for(const q of sets.values())q.n=0;if(A.M!==RM)roads(A.M);need(max(64,A.inf.length));
+ for(let i=0;i<A.inf.length;i++){const s=A.inf[i],r=s.mesh;if(!r||!r.isMesh)continue;if(s.legs||!r.visible||r.parent!==home){r.layers.set(0);continue}const pos=r.position,D=hypot(pos.x-cx,pos.z-cz),Z=D*zoomK,cy=A.CLAY&&A.CLAY.on?A.CLAY.shape(r.geometry,Z>A.CLAY.limit(),s):null,g=cy?cy[0]:shape(r.geometry,Z>plain);if(!g){r.layers.set(0);continue}r.layers.mask=0;
   if(D>far)continue;sp.center.set(pos.x,pos.y+.9,pos.z);sp.radius=2.2;const vis=fr.intersectsSphere(sp);sp.radius=1.5;if(!vis)continue;
   const m=s.mv||fresh(s);if(!m.out){m.out=new Float32Array(NB*8);m.t=-9}
-  const ev=Z>C.quarter?4:Z>C.half?2:1;if(m.t<-1||now<m.t||now!==m.t&&((frame+i)%ev===0||now-m.t>.12)&&!(!s.alive&&s.deadT>1&&m.done)){pose(s,m,now,Z<C.near);m.t=now;m.done=!s.alive&&s.deadT>1;G.posed++}
+  const ev=Z>C.quarter?4:Z>C.half?2:1;const sf=stp?floor(now*stp+m.id):0;if(m.t<-1||now<m.t||now!==m.t&&(stp?sf!==m.sf:(frame+i)%ev===0||now-m.t>.12)&&!(!s.alive&&s.deadT>1&&m.done)){m.sf=sf;pose(s,m,now,Z<C.near);m.t=now;m.done=!s.alive&&s.deadT>1;G.posed++}
   const q=setFor(g,r.material);if(q.n>=q.cap)grow(q,q.cap*2);
   // the figure stands on the ground: the hop and the squeeze other files give the old stiff man don't count
   const rd=s.lift?0:G.road(s.x,s.z);m.rd=m.rd===undefined||Z>C.half?rd:m.rd+(rd-m.rd)*.22;const y=m.rd+(abs(pos.y-s.y)<.3||s.alive&&!s.entry?abs(pos.y-s.y)<.9?s.y:pos.y:pos.y),e=q.im.instanceMatrix.array,k=q.n*16,c=cos(m.yaw)*K,d=sin(m.yaw)*K,a=cos(m.tilt||0),b=sin(m.tilt||0);
   e[k]=c;e[k+1]=0;e[k+2]=-d;e[k+3]=0;e[k+4]=d*b;e[k+5]=K*a;e[k+6]=c*b;e[k+7]=0;e[k+8]=d*a;e[k+9]=-K*b;e[k+10]=c*a;e[k+11]=0;e[k+12]=pos.x;e[k+13]=y;e[k+14]=pos.z;e[k+15]=1;m.y=y;
-  bones.set(m.out,men*W*4);q.row.array[q.n]=men;q.n++;men++}
+  bones.set(m.out,men*W*4);q.row.array[q.n]=men;q.n++;if(cy&&cy[1]){const u=setFor(cy[1],r.material);if(u.n>=u.cap)grow(u,u.cap*2);const w=u.im.instanceMatrix.array,j=u.n*16;for(let a=0;a<16;a++)w[j+a]=e[k+a];u.row.array[u.n++]=men}men++}
  for(const q of sets.values()){q.im.count=q.n;q.im.visible=q.n>0;if(q.n){q.im.instanceMatrix.needsUpdate=true;q.row.needsUpdate=true}}if(men)BT.value.needsUpdate=true;G.ms+=(performance.now()-t0-G.ms)*.05;return men};
 // ---------- handing over to the jointed bodies (gore.js, ragdoll.js) ----------
 const world=(m,x,y,z,o,i)=>{const a=cos(m.tilt||0),b=sin(m.tilt||0),Y=y*a-z*b,Z=y*b+z*a,c=cos(m.yaw),d=sin(m.yaw);o[i]=m.x+K*(x*c+Z*d);o[i+1]=(m.y||0)+K*Y;o[i+2]=m.z+K*(-x*d+Z*c)};

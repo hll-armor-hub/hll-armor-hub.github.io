@@ -15,11 +15,12 @@ function wallCol(o){if(o.wc!==undefined)return o.wc;const c=o.geo&&o.geo.attribu
 function hole(o,x,y,z,s){if(!o.geo||A.HEADLESS||(o.holes=(o.holes||0)+1)>6)return;const h0=o.h0||o.hy,p=local(o,x,y,z),dx=o.hx-Math.abs(p[0]),dz=o.hz-Math.abs(p[2]),r=rnd({x:x*3,z:z*5}),b=new A.GB(),side=dx<dz;
  const py=A.clamp(p[1],-h0+0.8,h0*0.9);if(p[1]>h0+0.4){return}
  const at=(u,v,out,w,h,d,c,a)=>side?box(b,d,h,w,c,Math.sign(p[0])*(o.hx+out),py+v,p[2]+u,a||0,0,0):box(b,w,h,d,c,p[0]+u,py+v,Math.sign(p[2])*(o.hz+out),0,0,a||0);
- at(0,0,0.02,1.5*s,1.35*s,0.1,DARK,r(-0.5,0.5));at(r(-.3,.3)*s,r(-.3,.3)*s,0.03,1.9*s,0.7*s,0.1,DARK,r(-0.9,0.9));
+ const solid=!o.room; // a dark patch would look like a way through where there is wall, or cover a window
+ if(solid)at(0,0,0.02,1.5*s,1.35*s,0.1,DARK,r(-0.5,0.5));if(solid)at(r(-.3,.3)*s,r(-.3,.3)*s,0.03,1.9*s,0.7*s,0.1,DARK,r(-0.9,0.9));
  for(let i=0;i<5;i++){const a=i*1.256+r(-.3,.3),q=0.95*s;at(Math.cos(a)*q,Math.sin(a)*q*0.85,0.06,r(.3,.7)*s,r(.25,.5)*s,0.16,i%2?CORE:wallCol(o),r(-1,1))}
  o.geo=W.vertsGeo(W.geoVerts(o.geo).concat(W.geoVerts(b.mesh().geometry)));o.wv=null;W.dirty(o)}
 // ---- broken open: the house's own mesh cut down in uneven steps, lowest where it was hit, with floors, rafters and torn wall tops showing
-function openUp(o,hx){o.stage=1;const h0=o.h0=o.h0||o.hy;const r=rnd(o);o.roof=null; // size stays: net.js compares it when a friend joins late
+function openUp(o,hx){if(o.room){A.rooms.tear(o,hx);return}o.stage=1;const h0=o.h0=o.h0||o.hy;const r=rnd(o);o.roof=null; // size stays: net.js compares it when a friend joins late
  {const n=o.hx*2>8?4:3,k0=A.clamp(Math.floor((hx/(o.hx*2)+0.5)*n),0,n-1),q=rnd({x:o.x+7,z:o.z});o.tops=[];for(let i=0;i<n;i++){const far=Math.abs(i-k0);o.tops.push(far<2||h0<2?-h0+2*h0*(far===0?q(0.42,0.55):far===1?q(0.66,0.8):q(0.82,1)):h0)}}
  if(!o.geo||A.HEADLESS)return;
  const V=W.geoVerts(o.geo),n=o.hx*2>8?4:3,w=o.hx*2,b=new A.GB(),wc=wallCol(o),k0=A.clamp(Math.floor((hx/w+0.5)*n),0,n-1);let out=[];
@@ -45,7 +46,7 @@ function heap(o,h0){const r=rnd({x:o.x+3,z:o.z}),b=new A.GB(),wc=wallCol(o),hx=o
  return b.mesh().geometry}
 function flat(o){o.collapsing=0;if(o.mesh){A.scene.remove(o.mesh);o.mesh=null}if(o.geo&&!A.HEADLESS){o.geo=heap(o,o.h0);o.wv=null}o.rubble=true;W.dirty(o)}
 let busy=0;
-function crumple(o,quiet){const h0=o.h0=o.h0||o.hy,base=o.y-o.hy;o.stage=2;o.hp=0;o.alive=false;
+function crumple(o,quiet){const h0=o.h0=o.h0||o.hy,base=o.y-o.hy;o.stage=2;o.hp=0;o.alive=false;if(o.room)A.rooms.fell(o);
  {const r=A.addSolid({x:o.x,y:base+0.65,z:o.z,hx:o.hx*0.96,hy:0.65,hz:o.hz*0.96,yaw:o.yaw,kind:'rubble',hp:1,max:1});r.rubble=true;if(A.tropical||h0<=1.2||o.hx*o.hz<=3)r.soft=true;r.src=o;o.heap=r} // low enough to shoot and climb over, too high to drive over
  if(quiet||A.HEADLESS||!o.geo){flat(o);return}
  A.burst('collapse',o.x,base,o.z);for(let i=0;i<10;i++)A.fx('dust',o.x+A.rand(-1,1)*o.hx*1.3,base+A.rand(0,2),o.z+A.rand(-1,1)*o.hz*1.3,A.rand(-4,4),A.rand(.5,2.5),A.rand(-4,4),6,2.2,1.6);

@@ -30,7 +30,7 @@ S.order=function(){if(!this.alive||this.rng||!list(this).length)return;if(this.s
  const o=this.sqHold||{x:this.pos.x,z:this.pos.z,yaw:this.yaw};
  // the formation turns with your walk, not with every look around
  const dy=Math.atan2(Math.sin(o.yaw-(this.sqYaw??o.yaw)),Math.cos(o.yaw-(this.sqYaw??o.yaw)));this.sqYaw=(this.sqYaw??o.yaw)+dy*Math.min(1,dt*(this.speed>1.5||this.sqHold?2.5:0.25));const c=Math.cos(this.sqYaw),n=Math.sin(this.sqYaw);
- for(const s of L){if(s.entry||s.tun||s.car||this.car&&hyp(s.x-o.x,s.z-o.z)<45)continue;if((s.sqT=(s.sqT??Math.random()*0.3)-dt)>0)continue;s.sqT=0.25+Math.random()*0.1;const q=SLOT[s.slot],D=hyp(s.x-o.x,s.z-o.z);
+ for(const s of L){if(s.entry||s.tun||s.hs||s.car||this.car&&hyp(s.x-o.x,s.z-o.z)<45)continue;if((s.sqT=(s.sqT??Math.random()*0.3)-dt)>0)continue;s.sqT=0.25+Math.random()*0.1;const q=SLOT[s.slot],D=hyp(s.x-o.x,s.z-o.z);
   let gx=o.x-q[0]*c-q[1]*n,gz=o.z+q[0]*n-q[1]*c;if(!free(gx,gz)){gx=o.x-n*2.5;gz=o.z-c*2.5}
   const d=hyp(s.x-gx,s.z-gz),far=D>(this.speed>3&&!this.sqHold?11:20);
   // left behind: stop shooting and run; hopelessly behind and out of sight: catch up

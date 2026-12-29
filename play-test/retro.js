@@ -38,7 +38,7 @@ function pages(){if(X.page.value)return;let s=77;const R=()=>{s^=s<<13;s^=s>>>17
    if(k===0){f-=near(a,.11,.045)*.24;const x=Math.round(a*64),t=Math.round(y*64);if(t===101&&(x===3||x===2))f=.12;if(t===101&&x===4)f=.78;if(t===103&&x>=2&&x<=4)f=.2;if(x===0&&t>=98&&t<=101)f+=.14;if(x<=1&&t===97)f-=.24;if(t===95&&x<=2)f=.24;if(t===94&&x<=1)f+=.08;if(t<=93)f-=.16}
    else if(k===1)f=y>1.5?.24:.42;else{f-=near(u,.12,.04)*.1;if(u<-.035)f=.26;if(Math.abs(u+.005)<.02&&Math.abs(y-1.56)<.03)f=.4;if(y<1.47)f-=.18}return f}
   return .46+c01((y-1.66)/.16)*.2+(n16(px+64,py)-.5)*.18-near(y,1.675,.02)*.2};
- X.man.value=tex(256,128,(x,y)=>x>=192?.5:body(((x&63)+.5)/64-.5,(y+.5)/64,x>>6))}
+ X.man.value=A.CLAY&&A.CLAY.on?A.CLAY.sheet():tex(256,128,(x,y)=>x>=192?.5:body(((x&63)+.5)/64-.5,(y+.5)/64,x>>6))}
 // ---------- soldiers: every man is turned on a lathe, not built of boxes ----------
 // Works on the finished box men, so each nation keeps its own helmet and kit: every box becomes a round part of the same size. Used in both looks.
 // aT = where a point sits on the painted sheet

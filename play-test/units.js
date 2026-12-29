@@ -153,7 +153,7 @@ TP.update=function(dt){
  const target=this.throttle>0?maxV*this.throttle:this.throttle<0?-maxV*0.4*(-this.throttle):0;
  const acc=(this.throttle===0?3.5:2.2)*(v.cls==='Heavy'?0.7:1);this.speed+=A.clamp(target-this.speed,-acc*dt*1.6,acc*dt);
  // slope: uphill slows
- const f=this.forward();const ahead=A.H(this.pos.x+f.x*2,this.pos.z+f.z*2)-A.H(this.pos.x-f.x*2,this.pos.z-f.z*2);this.speed-=ahead*0.35*dt*Math.sign(this.speed||1);
+ const f=this.forward();const ahead=A.HV(this.pos.x+f.x*2,this.pos.z+f.z*2)-A.HV(this.pos.x-f.x*2,this.pos.z-f.z*2);this.speed-=ahead*0.35*dt*Math.sign(this.speed||1);
  const turnK=1-Math.min(0.5,Math.abs(this.speed)/(this.maxV*2.2));this.yaw+=this.steer*this.turnRate*dt*turnK*(this.speed<-0.3?-1:1);
  let nx=this.pos.x+f.x*this.speed*dt,nz=this.pos.z+f.z*this.speed*dt;
  // structures
@@ -169,14 +169,15 @@ TP.update=function(dt){
  // other tanks
  for(const o of A.tanks){if(o===this)continue;const dx=nx-o.pos.x,dz=nz-o.pos.z,d=Math.hypot(dx,dz),m=this.r+o.r;if(d<m&&d>0.01){const k=(m-d)/d*0.5;nx+=dx*k;nz+=dz*k;this.speed*=0.9}}
  // infantry under the tracks
- for(const s of A.inf){if(!s.alive||s.ride)continue;const dx=s.x-nx,dz=s.z-nz;if(dx*dx+dz*dz<(this.r*0.9)**2&&Math.abs(this.speed)>1){A.killInf(s,this,'run over');if(A.wound)A.wound(s,'crush',s,null)}}
+ for(const s of A.inf){if(!s.alive||s.ride)continue;const dx=s.x-nx,dz=s.z-nz;if(!this.isPlayer&&!this.net&&s.team===this.team){const e=Math.hypot(dx,dz)||0.1,w=this.r*0.9+0.6;if(e<w&&Math.abs(this.speed)>0.5){const c=dx*f.z-dz*f.x>=0?1:-1;A.walk(s,s.x+f.z*c*5*dt,s.z-f.x*c*5*dt)}continue} // our own men jump clear of a computer tank
+  if(dx*dx+dz*dz<(this.r*0.9)**2&&Math.abs(this.speed)>1){A.killInf(s,this,'run over');if(A.wound)A.wound(s,'crush',s,null)}}
  if(this.isPlayer&&Math.abs(this.speed)>1)for(const c of A.civ){if(!c.alive)continue;const dx=c.x-nx,dz=c.z-nz;if(dx*dx+dz*dz<(this.r*0.9)**2)A.civKill(c,'crush',c,null,this)}
  if(Math.abs(this.speed)>1)for(const c of A.crew){if(!c.alive||c.st==='out'||c.st==='jump')continue;const dx=c.x-nx,dz=c.z-nz;if(dx*dx+dz*dz<(this.r*0.9)**2){A.killCrew(c);if(A.wound)A.wound(c,'crush',c,null)}}
  const lim=A.HALF-6+(this.ride&&this.ride.ent?900:0);nx=A.clamp(nx,-lim,lim);nz=A.clamp(nz,-lim,lim);
  this.pos.x=nx;this.pos.z=nz;
  const L=v.dim.L*0.45,Wd=v.dim.W*0.45,cy=Math.cos(this.yaw),sy=Math.sin(this.yaw);
- const hf=A.H(nx+sy*L,nz+cy*L),hb=A.H(nx-sy*L,nz-cy*L),hl=A.H(nx-cy*Wd,nz+sy*Wd),hr=A.H(nx+cy*Wd,nz-sy*Wd);
- this.pos.y=(hf+hb+hl+hr)/4;this.pitchH+=(Math.atan2(hf-hb,2*L)-this.pitchH)*Math.min(1,dt*6);this.rollH+=(Math.atan2(hl-hr,2*Wd)-this.rollH)*Math.min(1,dt*6);
+ const hf=A.HV(nx+sy*L,nz+cy*L),hb=A.HV(nx-sy*L,nz-cy*L),hl=A.HV(nx-cy*Wd,nz+sy*Wd),hr=A.HV(nx+cy*Wd,nz-sy*Wd);
+ this.pos.y=(hf+hb+hl+hr)/4;const h0=this.pitchH;this.pitchH+=(Math.atan2(hf-hb,2*L)-this.pitchH)*Math.min(1,dt*6);if(A.nearHole&&A.nearHole(nx,nz)){this.pitch=A.clamp(this.pitch-(this.pitchH-h0),EL[0]*D2R,maxP);this._hp=this.pitchH} /* the gun keeps its aim over a shell hole */this.rollH+=(Math.atan2(hl-hr,2*Wd)-this.rollH)*Math.min(1,dt*6);
  trackStep(this);
  {const as=Math.abs(this.speed);if(as>1&&!A.HEADLESS){const dry=!wade&&!A.winter&&!marsh&&!(A.weather&&A.weather.wet);const rate=dry?(as>3?as*0.6:as*0.4):as*0.3;
   if(wade){if(Math.random()<dt*(6+as*2.5)){const sd=Math.random()<0.5?-1:1,k=A.rand(-0.5,0.5)*v.dim.L,o=sd*v.dim.W*0.55;A.fx('splash',this.pos.x+f.x*k+o*cy,this.pos.y+0.85,this.pos.z+f.z*k-o*sy,sd*cy*A.rand(0.5,1.8)+f.x*as*0.3,A.rand(0.8,1.8+as*0.25),-sd*sy*A.rand(0.5,1.8)+f.z*as*0.3,0.7,A.rand(0.12,0.3),0.7,5)}}
@@ -194,6 +195,7 @@ function trkInit(){const cap=A.trackCap||(A.craterCap<=30?300:A.craterCap<=45?60
  if(!A.HEADLESS&&A.scene){const g=TRK.geo||(TRK.geo=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2));
   const mt=TRK.mat||(TRK.mat=new T.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:0.6,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));
   const im=new T.InstancedMesh(g,mt,cap);im.frustumCulled=false;im.renderOrder=1;for(let i=0;i<cap;i++)im.setMatrixAt(i,_tz);im.setColorAt(0,_tc.set(0x333333));im.instanceColor.needsUpdate=true;A.scene.add(im);TRK.mesh=im}}
+A.tracksOff=(x,z,r)=>{if(!TRK.mesh||!TRK.born)return;const a=TRK.mesh.instanceMatrix.array;for(let i=0;i<TRK.cap;i++){const o=i*16;if(Math.hypot(a[o+12]-x,a[o+14]-z)<r+0.6){for(let q=0;q<16;q++)a[o+q]=0;TRK.born[i]=-1e9}}TRK.mesh.instanceMatrix.needsUpdate=true};
 A.resetTracks=function(){TRK.scene=undefined;TRK.born=null;for(const t of A.tanks)t._tk=null};
 A.trackCount=()=>{if(!TRK.born)return 0;let n=0;for(let i=0;i<TRK.cap;i++)if(A.time-TRK.born[i]<A.trackLife)n++;return n};
 A.trackInfo=()=>({cap:TRK.cap,mesh:!!TRK.mesh});
@@ -275,6 +277,7 @@ function stepShell(s,h){
  // terrain: sample along the segment
  const n=Math.max(1,Math.ceil(len/3));for(let k=1;k<=n;k++){const tt=len*k/n;const x=p0.x+_d.x*tt,y=p0.y+_d.y*tt,z=p0.z+_d.z*tt;
   const gh=A.isWater(x,z)&&!A.onBridge(x,z)?A.H(x,z)+0.8:A.H(x,z);if(y<gh){if(!best||tt<best.t)best={kind:'ground',t:tt,water:A.isWater(x,z)};break}}
+ {const q=A.holeRay?A.holeRay(p0.x,p0.y,p0.z,_d.x,_d.y,_d.z,len):-1;if(q>=0&&(!best||q<best.t))best={kind:'ground',t:q,water:false}}
  if(A.bodyHit&&s.type!=='HE'){const b=A.bodyHit(p0,_d,len);if(b&&(!best||b.t<best.t)&&b.q!==s.through){A.wound(b.q,s.type,p0.clone().addScaledVector(_d,b.t),_d);if(s.type==='MG'){s.alive=false;return}s.through=b.q}}
  if(!best){s.p.copy(p1);return}
  const hp=p0.clone().addScaledVector(_d,best.t);if(s.type==='ROCKET')return A.rocketAt(s,best,hp);if(A.trace)A.trace(s,hp);
@@ -306,7 +309,8 @@ function reflect(s,n,keep,spread){const d=s.v.dot(n);s.v.addScaledVector(n,-2*d)
 function explode(s,hp){if(s.flame){s.alive=false;A.flameHit(s,hp);return}const vx=s.v?s.v.x:0,vz=s.v?s.v.z:0,reach=q=>A.blastOpen(hp,q.x,q.y,q.z,vx,vz); // HE burst: infantry, structures, recon vehicles only
  const own=s.owner,big=s.cal>=100;const R=s.demo?9:window.PH.heRadius(s.cal);s.alive=false;s._boom=1;const RK=s.wpShell?0.5:1.6; // RK: how far out it kills; a phosphorus round has a small burster and burns the rest (wp.js). demo: the Petard's charge, a 9 m blast (PH)
  A.burst('he',hp.x,hp.y,hp.z,big?2.2:s.cal>=70?1.2:0.7);if(window.SFX)SFX.heBurst(hp,big?2:s.cal/80);if(s.type==='HE')if(window.SFX&&own.isPlayer)SFX.own('he',hp);
- A.crater(hp.x,hp.z,big?4.2:s.cal>=70?2.4:1.4);if(big)A.shake=Math.max(A.shake||0,0.5*Math.max(0,1-hp.distanceTo(A.camPos||hp)/120));
+ A.crater(hp.x,hp.z,big?4.2:s.cal>=70?2.4:1.4);if(A.dig&&(s.demo||big&&s.type==='HE'&&!s.wpShell)&&Math.abs(hp.y-A.H(hp.x,hp.z))<1.3)A.dig(hp.x,hp.z,s.demo?3.7:Math.min(3.7,2.7+(s.cal-105)*0.02)); // big ones dig a real hole (holes.js)
+if(big)A.shake=Math.max(A.shake||0,0.5*Math.max(0,1-hp.distanceTo(A.camPos||hp)/120));
  for(const q of A.inf){if(!q.alive)continue;const dq=Math.hypot(q.x-hp.x,q.z-hp.z);if(q.ride&&!q.ride.pas&&q.ride.st!=='approach'){if(dq<R*window.PH.riderHeKillFrac){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,0.7)}}else if(dq<R*RK&&reach(q)){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,dq/(R*RK))}else A.crowd.duck(q,dq,R*RK*2.4+3)}
  if(own&&own.isPlayer)for(const c of A.civ)if(c.alive&&Math.hypot(c.x-hp.x,c.z-hp.z)<R*RK&&A.blastOpen(hp,c.x,A.H(c.x,c.z),c.z,vx,vz))A.civKill(c,'HE',hp,null,own);
  for(const c of A.crew)if(c.alive&&Math.hypot(c.x-hp.x,c.z-hp.z)<R*RK&&A.blastOpen(hp,c.x,A.H(c.x,c.z),c.z,vx,vz)){A.killCrew(c);if(A.wound)A.wound(c,'HE',hp,null,Math.hypot(c.x-hp.x,c.z-hp.z)/(R*1.6))}
@@ -516,7 +520,7 @@ function infMesh(team){if(A.HEADLESS)return null;const uk=isUK(team),sv=isSOV(te
   else{add(0.34,0.15,0.36,0,1.74,0,0x4c5550);add(0.46,0.05,0.48,0,1.64,0.02,0x4c5550);add(0.06,0.12,0.4,-0.22,1.62,0,0x4c5550);add(0.06,0.12,0.4,0.22,1.62,0,0x4c5550);add(0.14,0.38,0.1,0.18,1.0,-0.2,0x3a3a30)}
   if(!vn&&!sv)add(0.06,0.07,1.1,0.26,1.12,0.3,0x3a2c20);
   const merged=mergeGeos(parts);infGeo[ek]=merged}
- const ps=!!A.ps,m=new T.Mesh(ps?A.ps.stand(infGeo[ek]):infGeo[ek],A.mat(0xffffff,ps?{vc:1,man:1}:{vc:1}));m.scale.setScalar(1.1);A.scene.add(m);return m}
+ const ps=!!A.ps,m=new T.Mesh(ps?A.ps.stand(infGeo[ek],ek):infGeo[ek],A.mat(0xffffff,ps?{vc:1,man:1}:{vc:1}));m.scale.setScalar(1.1);A.scene.add(m);return m}
 function mergeGeos(gs){let n=0;gs.forEach(g=>{g=g.toNonIndexed?g:g;n+=g.toNonIndexed().attributes.position.count});const pos=new Float32Array(n*3),col=new Float32Array(n*3),nor=new Float32Array(n*3);let o=0;
  gs.forEach(g0=>{const g=g0.toNonIndexed();g.computeVertexNormals();pos.set(g.attributes.position.array,o*3);col.set(g.attributes.color.array,o*3);nor.set(g.attributes.normal.array,o*3);o+=g.attributes.position.count});
  const r=new T.BufferGeometry();r.setAttribute('position',new T.BufferAttribute(pos,3));r.setAttribute('color',new T.BufferAttribute(col,3));r.setAttribute('normal',new T.BufferAttribute(nor,3));return r}
@@ -566,9 +570,10 @@ A.updateInf=function(dt){
   if(s.pc&&A.pcMan&&A.pcMan(s,dt))continue; // under a parachute (chute.js)
   if(s.dd&&A.ddMan(s,dt))continue; // coming off a landing craft (dday.js)
   if((s.car||s.med)&&s.alive)continue; // helping a wounded man: medic.js; in a jeep: jeep.js moves him
+  if(s.hs&&s.alive&&A.houseMan(s,dt))continue; // on his way through a house (houses-ai.js)
   if(s.entry&&s.alive){A.ENTRY.move(s,dt);continue} // on his way out of a door, a trench or a truck (spawns.js)
   if(s.ride&&updRider(s,dt))continue;
-  if(s.alive&&!s.ride){s.rideT=(s.rideT??A.rand(0,2))-dt;if(s.rideT<=0){s.rideT=2;riderTry(s)}}
+  if(s.alive&&!s.ride&&!s.hs){s.rideT=(s.rideT??A.rand(0,2))-dt;if(s.rideT<=0){s.rideT=2;riderTry(s)}}
   if(!s.alive){s.deadT+=dt;if(s.lie)A.lieDown(s,dt);else if(s.mesh){if(s.stance){s.pr=s.stance===2&&s.engT>0;s.stance=0;s.mesh.scale.setScalar(1.1)}s.mesh.rotation.x=s.pr?1.55:Math.min(Math.PI/2,s.deadT*4);s.mesh.position.y=s.y+0.1}
    if(s.deadT>14+(s.keep||0)){if(s.mesh){if(s.mesh.userData&&s.mesh.userData.pool)freeMesh(s.mesh);else A.scene.remove(s.mesh)}A.inf.splice(i,1)}continue}
   if(s.tac?!A.tac.goal(s):!s.goal||!s.sq&&Math.random()<dt*0.05){const pts=A.M.points.filter(p=>p.owner!==s.team);let p=pts.length?pts[Math.floor(Math.random()*pts.length)]:A.M.points[1];
@@ -651,14 +656,14 @@ else if(crew&&sv){cbox(hd,0.3,0.15,0.33,0,0.89,0,0x2b2720);for(const x of[-0.08,
  for(const x of[-0.092,0.092])cbox(hole,0.02,0.21,0.31,x,0.37,0,0x4a0d09);for(const y of[0.275,0.465])cbox(hole,0.19,0.02,0.31,0,y,0,0x4a0d09);
  const hg=mergeGeos(hd);hg.translate(0,-0.76,0);
  PGEO[k]={hd:hg,hole:mergeGeos(hole),tor:mergeGeos(tor),arm:mergeGeos(arm),leg:mergeGeos(lg),mg:mg.length?mergeGeos(mg):null};return PGEO[k]}
-function poseMesh(team,kind){if(A.HEADLESS)return null;const pk=(isVN()?'vn':'')+natKey(team)+(!isVN()&&isDesert()?'D':'')+kind+(A.ps?'R':'');const pl=POOL[pk]||(POOL[pk]=[]);let m=pl.pop();
- if(!m){const ps=!!A.ps,G=ps?A.ps.pose(poseGeo(team,kind)):poseGeo(team,kind),mat=A.mat(0xffffff,ps?{vc:1,man:1}:{vc:1});m=new T.Group();m.rotation.order='YXZ';m.userData.pool=pk;
+function poseMesh(team,kind,who){if(A.HEADLESS)return null;const pk=(isVN()?'vn':'')+natKey(team)+(!isVN()&&isDesert()?'D':'')+kind+(A.ps?'R':'');const pl=POOL[pk]||(POOL[pk]=[]);let m=pl.pop();
+ if(!m){const ps=!!A.ps,G=ps?A.ps.pose(poseGeo(team,kind),(isVN()?'vn':'')+natKey(team)+(!isVN()&&isDesert()?'D':''),kind):poseGeo(team,kind),mat=A.mat(0xffffff,ps?{vc:1,man:1}:{vc:1});m=new T.Group();m.rotation.order='YXZ';m.userData.pool=pk;
   const hips=new T.Group();hips.position.y=0.82;m.add(hips);m.tor=new T.Mesh(G.tor,mat);hips.add(m.tor);m.head=new T.Mesh(G.hd,mat);m.head.position.y=0.76;hips.add(m.head);m.geo=G;
   const arms=[-0.33,0.33].map(x=>{const a=new T.Group();a.position.set(x,0.56,0.04);a.add(new T.Mesh(G.arm,mat));hips.add(a);return a});
   const legs=[-0.12,0.12].map(x=>{const l=new T.Group();l.position.set(x,0.82,0);l.add(new T.Mesh(G.leg,mat));m.add(l);return l});
   m.hips=hips;m.arms=arms;m.legs=legs;if(G.mg){const g=new T.Mesh(G.mg,ps?A.mat(0xffffff,{vc:1}):mat);g.position.set(0.05,0.8,0.6);g.visible=false;m.add(g);m.gun=g}m.scale.setScalar(1.1);
   if(A.shadows)m.traverse(o=>{if(o.isMesh)o.castShadow=true})}
- if(A.mendBody)A.mendBody(m);m.visible=true;m.scale.setScalar(1.1);m.rotation.set(0,0,0);m.position.set(0,0,0);setPose(m,0.82,0,0,0,0,0);if(m.gun)m.gun.visible=false;return m}
+ if(A.mendBody)A.mendBody(m);if(A.CLAY)A.CLAY.face(m,who);m.visible=true;m.scale.setScalar(1.1);m.rotation.set(0,0,0);m.position.set(0,0,0);setPose(m,0.82,0,0,0,0,0);if(m.gun)m.gun.visible=false;return m}
 A.poseMesh=poseMesh;A.freeMesh=m=>freeMesh(m);A.setPose=(...a)=>setPose(...a);
 function freeMesh(m){if(!m)return;if(m.parent)m.parent.remove(m);m.visible=false;const pl=POOL[m.userData.pool];if(pl&&pl.length<30&&pl.indexOf(m)<0)pl.push(m)}
 function setPose(m,hy,lean,aL,aR,lL,lR){if(!m)return;m.hips.position.y=hy;m.hips.rotation.x=lean;m.arms[0].rotation.x=aL;m.arms[1].rotation.x=aR;m.legs[0].rotation.x=lL;m.legs[1].rotation.x=lR;
@@ -766,7 +771,7 @@ function passMgr(dt){const t=A.player;if(!t||t.foot)return;if(!t.pass)t.pass=[];
  if(t.enemySeen&&t.pass.length)A.engage(t);
  if(t.enemySeen||t.v.casemate||t.stopT<1.5||(t.passCd||0)>A.time||A.time-(t.engT??-99)<10||t.pass.length>=A.passCap)return;
  const used=t.pass.map(s=>s.ride.seat);const free=[0,1,2].filter(i=>used.indexOf(i)<0);if(!free.length)return;
- let best=null,bd=35;for(const s of A.inf){if(!s.alive||s.ride||s.team!==t.team||s.hold>0.6||s.nest||s.entry||s.pc||s.dd||s.gh)continue;const d=Math.hypot(s.x-t.pos.x,s.z-t.pos.z);if(d<bd){bd=d;best=s}}
+ let best=null,bd=35;for(const s of A.inf){if(!s.alive||s.ride||s.team!==t.team||s.hold>0.6||s.nest||s.hs||s.entry||s.pc||s.dd||s.gh)continue;const d=Math.hypot(s.x-t.pos.x,s.z-t.pos.z);if(d<bd){bd=d;best=s}}
  if(!best)return;let seat=free[0],sd=1e9;for(const i of free){const q=passSeats(t)[i];const g=toWorld(t.pos.x,t.pos.z,t.yaw,q.x+q.ox*(q.e+0.45),q.z+q.oz*(q.e+0.45));const d=Math.hypot(g[0]-best.x,g[1]-best.z);if(d<sd){sd=d;seat=i}}
  best.ride={t,st:'approach',k:0,pas:true,seat,quiet:t.pass.length>0};best.goal=null;best.hold=0;t.pass.push(best)}
 function rearPt(t){const L=t.v.dim.L;return toWorld(t.pos.x,t.pos.z,t.yaw,0.3,-L*0.47-0.5)}
@@ -955,7 +960,7 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
   b.curRole=role;
   // target: nearest visible enemy tank
   let best=null,bd=(v.lob||v.flame?v.range||250:v.cls==='SPA'?420:360)*(A.sightK?A.sightK(t):1);
-  for(const o of A.tanks){if(!o.alive||o.team===t.team||A.inSpawn(o))continue;const d=t.pos.distanceTo(o.pos)*(o.isPlayer?0.5:1)*(o.v.apc?1.8:1)*(A.litK?A.litK(o):1);if(d<bd){const a=t.pos.clone();a.y+=2.4;const c=o.pos.clone();c.y+=1.4;if(los(a,c)){bd=d;best=o}}}
+  for(const o of A.tanks){if(!o.alive||o.team===t.team||A.inSpawn(o))continue;let d=t.pos.distanceTo(o.pos)*(o.isPlayer?0.5:1)*(o.v.apc?1.8:1)*(A.litK?A.litK(o):1);if(d<bd&&A.brain)d*=A.brain.weigh(t,o);if(d<bd){const a=t.pos.clone();a.y+=2.4;const c=o.pos.clone();c.y+=1.4;if(los(a,c)){bd=d;best=o}}}
   if(A.era!=='vn'&&best&&b.target&&best!==b.target&&b.target.alive&&!A.inSpawn(b.target)&&!best.isPlayer){const o=b.target,d=t.pos.distanceTo(o.pos);if(d<bd*1.5&&d<360){const a=t.pos.clone();a.y+=2.4;const c=o.pos.clone();c.y+=1.4;if(los(a,c))best=o}} // stay on the tank we are already aiming at unless another is much closer
   if(best)b.lastSeen=[best.pos.x,best.pos.z,A.time];
   if(best!==b.target){b.target=best;b.lock=0;b.ex=null}
@@ -1105,8 +1110,8 @@ A.startMatch=function(mapKey,team,vehKey,scene){A.era=A.era==='vn'?'vn':'ww2';
  const enemy=team==='US'?'GER':'US';
  A.player=A.footStart&&!A.range?A.footStart(team):A.spawnTank(vehKey,team,true,0); // footStart: set by ui.js when the player starts on foot
  if(A.range){A.rangeSetup();A.timeLeft=1e9;return}
- for(let i=1;i<5;i++)A.spawnTank(A.pickBot(team),team,false,i);
- for(let i=0;i<5;i++)A.spawnTank(A.pickBot(enemy),enemy,false,i);
+ const nT=A.tanksASide?A.tanksASide():5;for(let i=1;i<nT;i++)A.spawnTank(A.pickBot(team),team,false,i);
+ for(let i=0;i<nT;i++)A.spawnTank(A.pickBot(enemy),enemy,false,i);
  A.crowd.open(team,A.era==='vn'?muster:null); // Vietnam: most of your platoon starts around your tank
  A.apcInit();
  A.timeLeft=window.PH.matchMin*60};
@@ -1251,7 +1256,7 @@ function swingMesh(x,z,y,yaw,g){if(A.HEADLESS||!A.scene)return;const pv=new T.Gr
 function react(x,z,kind){const near=A.inf.filter(s=>s.alive&&!s.ride&&s.team==='US'&&Math.hypot(s.x-x,s.z-z)<40).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z));if(!near.length)return;
  A.vnStats.panic++;let nv=0;for(const s of near){s.hold=Math.max(s.hold||0,rr(4,8));s.shock=A.time+rr(30,60);s.yaw=Math.atan2(x-s.x,z-s.z);if(nv<2&&!s.vm&&Math.random()<0.45){nv++;VL.pend.push({t:A.time+rr(1.5,4),f:()=>vomit(s)})}}
  sayNow(near[0],'trap');if(near[1])VL.pend.push({t:A.time+rr(2.2,3.2),f:()=>sayNow(near[1],goreOn()?'medic':'trap')});if(near[2])VL.pend.push({t:A.time+rr(5,7),f:()=>sayNow(near[2],'panic')})}
-function vomit(s){if(!s.alive||s.ride||s.vm)return;A.vnStats.vomit++;s.hold=Math.max(s.hold||0,7);s.vm={t:0,len:rr(4.5,6.5),m:A.HEADLESS?null:poseMesh(s.team,'body'),rt:rr(0.3,0.8)};
+function vomit(s){if(!s.alive||s.ride||s.vm)return;A.vnStats.vomit++;s.hold=Math.max(s.hold||0,7);s.vm={t:0,len:rr(4.5,6.5),m:A.HEADLESS?null:poseMesh(s.team,'body',s),rt:rr(0.3,0.8)};
  if(s.vm.m){A.scene.add(s.vm.m);if(s.mesh)s.mesh.visible=false}if(A.press)A.press.ev('vomit',s.x,s.y+0.9,s.z,{delay:1.2,keep:3,far:40});if(Math.random()<0.5)VL.pend.push({t:A.time+rr(0.2,1),f:()=>sayNow(s,'vomit')});VL.vom.push(s)}
 function vomStep(dt){for(let i=VL.vom.length-1;i>=0;i--){const s=VL.vom[i],V=s.vm;if(!V){VL.vom.splice(i,1);continue}V.t+=dt;
   if(!s.alive||s.ride||V.t>V.len||!A.inf.includes(s)){if(V.m)freeMesh(V.m);if(s.mesh&&!s.gone)s.mesh.visible=true;s.vm=null;VL.vom.splice(i,1);continue}

@@ -58,7 +58,7 @@ for(const k of['trigger','reload','crouch','jump','swap','wheel','order']){const
 {const d0=S.die;S.die=function(){const c=this.car,was=this.alive;const r=d0.apply(this,arguments);if(c&&was&&!this.alive&&this.car)leave(this,true);return r}}
 {const d0=S.dispose;S.dispose=function(){if(this.car)leave(this,true);return d0.apply(this,arguments)}}
 // ---------- driving ----------
-function settle(j,k){const c=Math.cos(j.yaw),n=Math.sin(j.yaw),h=(x,z)=>A.H(j.pos.x+c*x+n*z,j.pos.z-n*x+c*z),fl=h(0.68,1.02),fr=h(-0.68,1.02),bl=h(0.68,-1.02),br=h(-0.68,-1.02),px=-Math.atan2((fl+fr-bl-br)/2,2.04),rz=Math.atan2((fl+bl-fr-br)/2,1.36);j.px+=(clamp(px,-0.7,0.7)-j.px)*k;j.rz+=(clamp(rz,-0.6,0.6)-j.rz)*k;j.g=(fl+fr+bl+br)/4;
+function settle(j,k){const c=Math.cos(j.yaw),n=Math.sin(j.yaw),h=(x,z)=>A.HV(j.pos.x+c*x+n*z,j.pos.z-n*x+c*z),fl=h(0.68,1.02),fr=h(-0.68,1.02),bl=h(0.68,-1.02),br=h(-0.68,-1.02),px=-Math.atan2((fl+fr-bl-br)/2,2.04),rz=Math.atan2((fl+bl-fr-br)/2,1.36);j.px+=(clamp(px,-0.7,0.7)-j.px)*k;j.rz+=(clamp(rz,-0.6,0.6)-j.rz)*k;j.g=(fl+fr+bl+br)/4;
  if(j.mesh){j.mesh.position.copy(j.pos);j.mesh.rotation.set(j.px-(j.dip||0),j.yaw,j.rz+(j.lean||0));for(let i=0;i<4;i++){j.mesh.w[i].rotation.x=j.spin;j.mesh.w[i].parent.rotation.y=i<2?-(j.st||0)*0.5:0}}}
 const near=[];
 function drive(j,p,dt){const I=p?p.inp:null,f=I?clamp(I.f,-1,1):0,s=I?clamp(I.s,-1,1):0,wet=A.wading&&A.wading(j.pos.x,j.pos.z),top=J.max*(wet?0.32:1);
@@ -71,7 +71,7 @@ function drive(j,p,dt){const I=p?p.inp:null,f=I?clamp(I.f,-1,1):0,s=I?clamp(I.s,
   if(j.snap>0){j.snap-=dt;const e=j.yaw+j.back[0]-p.yaw,k=1-Math.exp(-dt/0.06);p.yaw+=Math.atan2(Math.sin(e),Math.cos(e))*k;p.pitch+=(j.back[1]-p.pitch)*k}
   if(A.time-j.lookT>1.4&&Math.abs(j.v)>3){const e=Math.atan2(Math.sin(j.yaw-p.yaw),Math.cos(j.yaw-p.yaw));p.yaw+=e*Math.min(1,dt*2.2);p.pitch+=(-0.12-p.pitch)*Math.min(1,dt*2)}}
  const sn=Math.sin(j.yaw),cs=Math.cos(j.yaw),g=1-Math.exp(-(j.vy?0.2:5.5)*dt);j.vx+=(sn*j.v-j.vx)*g;j.vz+=(cs*j.v-j.vz)*g;
- let x=j.pos.x+j.vx*dt,z=j.pos.z+j.vz*dt,hx=0,hz=0;const gy=A.H(x,z);
+ let x=j.pos.x+j.vx*dt,z=j.pos.z+j.vz*dt,hx=0,hz=0;const gy=A.HV(x,z);
  for(const o of[1.05,-1.05]){const X=x+sn*o,Z=z+cs*o;A.solidsNear(X,Z,1.6,near);for(const w of near){if(w.alive===false||w.y+w.hy-gy<0.55)continue;const q=A.circleBox(X,Z,0.85,gy,w);if(q){x+=q[0];z+=q[1];hx+=q[0];hz+=q[1]}}
   for(const i of A.vegNear(A.tb,X,Z)){const t=A.trees[i];if(t.down)continue;const ex=X-t.x,ez=Z-t.z,d=hyp(ex,ez);if(d<1.1&&d>0.01){if(Math.abs(j.v)>10){A.knockTree(i,sn*Math.sign(j.v),cs*Math.sign(j.v));j.v*=0.45;j.vx*=0.45;j.vz*=0.45;A.shake=Math.max(A.shake||0,0.5);A.jeepHurt(j,10,null);if(j.dead)return}else{const k=(1.1-d)/d;x+=ex*k;z+=ez*k;hx+=ex*k;hz+=ez*k}}}}
  for(const t of A.tanks){const v=t.v.dim,c=Math.cos(t.yaw),n=Math.sin(t.yaw),ex=x-t.pos.x,ez=z-t.pos.z;if(Math.abs(ex)+Math.abs(ez)>14)continue;let lx=ex*c-ez*n,lz=ex*n+ez*c;const wx=v.W/2+1,wz=v.L/2+1.1;if(Math.abs(lx)<wx&&Math.abs(lz)<wz){const ox=x,oz=z;if(wx-Math.abs(lx)<wz-Math.abs(lz))lx=Math.sign(lx||1)*wx;else lz=Math.sign(lz||1)*wz;x=t.pos.x+lx*c+lz*n;z=t.pos.z-lx*n+lz*c;hx+=x-ox;hz+=z-oz}}

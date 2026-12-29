@@ -40,7 +40,7 @@ function rayVox(V,px,py,pz,dx,dy,dz,maxT,nOut,deep){const X1=V.x0+V.nx*V.cell,Z1
    if(best>=0){filled=true;if(!inside){if(nOut){nOut.set(0,0,0);if(best>t)nOut.y=dy>0?-1:1;else if(ax===0)nOut.x=-si;else if(ax===2)nOut.z=-sj;else nOut.y=dy>0?-1:1}return best}
     if(e>=deep&&y+dy*(e-t)>=s[0]){if(nOut){if(ax===0)nOut.set(-si,0,0);else nOut.set(0,0,-sj)}return Math.min(deep,maxT)}}} // started in the skin of a wall (cells are 0.3 m): out again is free, through it is not
   if(!filled)inside=false;if(e>=t1)return -1;t=e;if(nx<nz){i+=si;nx+=tx;ax=0;if(i<0||i>=V.nx)return -1}else{j+=sj;nz+=tz;ax=2;if(j<0||j>=V.nz)return -1}}}
-A.rayBox=function(px,py,pz,dx,dy,dz,o,maxT,nOut){if(!o.geo&&!o.src)return box0(px,py,pz,dx,dy,dz,o,maxT,nOut);
+A.rayBox=function(px,py,pz,dx,dy,dz,o,maxT,nOut){if(o.room||!o.geo&&!o.src)return box0(px,py,pz,dx,dy,dz,o,maxT,nOut);
  const V=shapeOf(o);if(!V)return box0(px,py,pz,dx,dy,dz,o,maxT,nOut);const t=V.own?-1:box0(px,py,pz,dx,dy,dz,o,maxT,nOut),rx=px-o.x,rz=pz-o.z;
  const r=rayVox(V,rx*o.c-rz*o.s,py-o.y-V.dy,rx*o.s+rz*o.c,dx*o.c-dz*o.s,dy,dx*o.s+dz*o.c,t>=0?t:maxT,nOut,V.own&&!o.soft?.45:1e9);return r>=0?r:t};
 // soft: stops shots, never men or tanks (heaps of bamboo huts, boats)

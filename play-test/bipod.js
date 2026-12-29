@@ -19,9 +19,9 @@ function place(p,b,out){const g=of(p)||C.guns.m1919,e=eyeAt(p.gun,ease(p.ads)),f
 const near=[],w={x:0,z:0,lift:0};
 const floorAt=(x,z)=>{w.x=x;w.z=z;A.walk(w,x,z);return hyp(w.x-x,w.z-z)>.06?null:A.H(x,z)+(w.lift||0)};
 // the top of whatever stands at x,z, looked at from h above the ground g; 99 = a wall goes up past that
-function topAt(x,z,g,h){let t=A.H(x,z),o1=null;A.solidsNear(x,z,.4,near);for(const o of near){if(o.alive===false)continue;const rx=x-o.x,rz=z-o.z,lx=rx*o.c-rz*o.s,lz=rx*o.s+rz*o.c;if(Math.abs(lx)>o.hx||Math.abs(lz)>o.hz)continue;const q=A.rayBox(x,g+h,z,0,-1,0,o,h+1,null);if(q<0){if(!o.tops&&!o.gap&&o.y+o.hy>=g+h&&o.y-o.hy<g+h)return {t:99};continue}if(g+h-q>t){t=g+h-q;o1=o}}return {t,o:o1}}
+function topAt(x,z,g,h){let t=A.H(x,z),o1=null;A.solidsNear(x,z,.4,near);for(const o of near){if(o.alive===false)continue;const rx=x-o.x,rz=z-o.z,lx=rx*o.c-rz*o.s,lz=rx*o.s+rz*o.c;if(Math.abs(lx)>o.hx||Math.abs(lz)>o.hz)continue;const q=A.rayBox(x,g+h,z,0,-1,0,o,h+1,null);if(q<0){if(!o.tops&&!o.gap&&!o.room&&o.y+o.hy>=g+h&&o.y-o.hy<g+h)return {t:99};continue}if(g+h-q>t){t=g+h-q;o1=o}}return {t,o:o1}}
 const open=(ax,ay,az,bx,by,bz)=>{if(A.wallHit(ax,ay,az,bx,by,bz)>=0)return false;for(let i=1;i<=4;i++){const k=i/4;if(A.H(ax+(bx-ax)*k,az+(bz-az)*k)>ay+(by-ay)*k-.1)return false}return true};
-function spot(p,only){const g=of(p);if(!g)return null;const s=(F.GUN[p.gun.key]||{}).sight||[0,.05,0,.2],r=s[2]+(s[3]||.13)-g.z,up=g.l*DROP,sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),X=p.pos.x,Z=p.pos.z,eY=p.pos.y+p.eye;let best=null;
+function spot(p,only){const g=of(p);if(!g)return null;const s=(F.GUN[p.gun.key]||{}).sight||[0,.05,0,.2],r=s[2]+(s[3]||.13)-g.z,up=(w.y=p.pos.y,g.l*DROP),sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),X=p.pos.x,Z=p.pos.z,eY=p.pos.y+p.eye;let best=null;
  const test=(d,lie)=>{const qx=X+sy*d,qz=Z+cy*d,bx=qx-sy*r,bz=qz-cy*r,gB=floorAt(bx,bz);if(gB===null||A.isWater(qx,qz)&&!(A.onBridge&&A.onBridge(qx,qz))||A.isWater(bx,bz)&&!(A.onBridge&&A.onBridge(bx,bz)))return;const a=topAt(qx,qz,gB,1.6),h=a.t-gB;if(lie?Math.abs(h)>.36:h<C.low||h>C.high)return;
   for(const e of[-.14,.14]){const t=topAt(qx+cy*e,qz-sy*e,gB,1.6).t;if(Math.abs(t-a.t)>.13)return}
   const ey=a.t+up+s[1]-g.y,cost=Math.abs(d-r);if(best&&best.cost<=cost)return;if(!open(bx,ey,bz,qx+sy*.9,ey,qz+cy*.9)||A.wallHit(X,Math.max(eY,ey),Z,bx,Math.max(eY,ey),bz)>=0)return;
@@ -37,7 +37,7 @@ S.bipod=function(){if(!this.alive||this.roof||this.ride||this.entry||this.car||t
  if(F.snd)F.snd('rattle:.85:.6',this)};
 const hold=p=>{const b=p.bp,d=wrap(p.yaw-b.yaw),q=p.pitch-b.mid,e=Math.abs(d)>b.arc+1e-4||q>b.up+1e-4||q<-b.down-1e-4;p.yaw=b.yaw+clamp(d,-b.arc,b.arc);p.pitch=b.mid+clamp(q,-b.down,b.up);if(e)b.e=.8};
 const run=p=>A.tanks.some(t=>{if(t===p||!t.pos||t.foot||t.fly)return false;const v=t.v.dim,c=Math.cos(t.yaw),s=Math.sin(t.yaw),dx=p.pos.x-t.pos.x,dz=p.pos.z-t.pos.z;return Math.abs(dx*c-dz*s)<v.W/2+.4&&Math.abs(dx*s+dz*c)<v.L/2+.4&&Math.abs(p.pos.y-t.pos.y)<3});
-const E=new V3(),stand=(p,b)=>{place(p,b,E);if(b.k<1)E.lerpVectors(b.from,E,ease(b.k));p.pos.x=E.x;p.pos.z=E.z;w.lift=0;A.walk(w,E.x,E.z);const g=A.H(E.x,E.z)+(w.lift||0);p.floor=p.pos.y=Math.min(g,E.y-.12);p.eye=E.y-p.pos.y;p.crouched=p.eye<1.3};
+const E=new V3(),stand=(p,b)=>{place(p,b,E);if(b.k<1)E.lerpVectors(b.from,E,ease(b.k));p.pos.x=E.x;p.pos.z=E.z;w.lift=0;w.x=E.x;w.z=E.z;w.y=p.pos.y;A.walk(w,E.x,E.z);const g=A.H(E.x,E.z)+(w.lift||0);p.floor=p.pos.y=Math.min(g,E.y-.12);p.eye=E.y-p.pos.y;p.crouched=p.eye<1.3};
 {const t0=S.tick;S.tick=function(dt){let b=this.bp;
  if(b){const I=this.inp;if(!this.alive||this.car||this.climb||this.inTank||this.cur!=='gun'||this.next||b.gun!==this.gun)this.unmount();
   else{b.mv=hyp(I.f,I.s)>.5?b.mv+dt:0;b.e=Math.max(0,b.e-dt);if(b.mv>.14)this.unmount(!!I.sprint);else if((b.c-=dt)<=0){b.c=.2;if(b.ok&&!b.ok()||run(this)){this.unmount();this.say('The gun lost its rest','bad')}}}b=this.bp}

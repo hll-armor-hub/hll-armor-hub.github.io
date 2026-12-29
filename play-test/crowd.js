@@ -3,8 +3,8 @@
 // Hooks in units.js: open, refill, goal, cover, fire. All numbers in C.
 (function(A){
 const T=window.THREE,hyp=Math.hypot,R=(a,b)=>a+Math.random()*(b-a);
-const C=A.CROWD={min:4,max:200,phoneMax:80,step:2,base:8,baseFoot:13, // base: soldiers a side the tickets and the rifles were balanced for
- phone:8,low:12,med:40,high:60,weak:20, // where the slider starts: phone, then PC by quality; weak = PC with 4 cores or fewer
+const C=A.CROWD={min:4,max:300,phoneMax:80,step:2,base:8,baseFoot:13, // base: soldiers a side the tickets and the rifles were balanced for
+ phone:8,low:12,med:60,high:100,weak:20, // where the slider starts: phone, then PC by quality; weak = PC with 4 cores or fewer
  friends:30, // most a side with friends: net.js sends at most 76 men in one packet
  squad:6,bodies:36,bodiesLow:12,far:110,plain:90}; // plain: past this a man is drawn as his simple box shape, a seventh of the triangles. bodies: jointed bodies (8 draw calls each) lying about at once; far: past this a rifle kill just drops
 const X=A.crowd={live:null};
@@ -23,7 +23,7 @@ X.ticket=()=>A.range?1:Math.min(1,Math.pow(base()*2/Math.max(1,A.infCap),0.86));
 X.set=function(n,now){if(n)A.sel.men=n;else delete A.sel.men;X.live=null;if(A.isRunning&&A.isRunning()&&!A.range)X.apply(now)};
 X.apply=function(now){if(A.NET&&A.NET.mode==='guest')return;const o=A.infCap;A.infCap=X.cap();if(A.infCap<o)trim();else if(now)fill()};
 const alive=t=>{let n=0;for(const s of A.inf)if(s.alive&&s.team===t&&!s.sq)n++;return n};
-function trim(){for(const t of['US','GER']){let n=alive(t)-(t==='US'&&A.ddCap?A.ddCap():A.infCap/2);if(n<=0)continue;const L=A.inf.filter(s=>s.alive&&s.team===t&&!s.sq&&!s.ride&&!s.car&&!s.amb&&!s.wpFire&&!s.nest&&!s.entry&&!s.pc&&!s.dd&&!s.gh).map(s=>[seen(s.x,s.z,1e9)?1:0,A.camPos?-hyp(s.x-A.camPos.x,s.z-A.camPos.z):0,s]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+function trim(){for(const t of['US','GER']){let n=alive(t)-(t==='US'&&A.ddCap?A.ddCap():A.infCap/2);if(n<=0)continue;const L=A.inf.filter(s=>s.alive&&s.team===t&&!s.sq&&!s.ride&&!s.car&&!s.amb&&!s.wpFire&&!s.hs&&!s.nest&&!s.entry&&!s.pc&&!s.dd&&!s.gh).map(s=>[seen(s.x,s.z,1e9)?1:0,A.camPos?-hyp(s.x-A.camPos.x,s.z-A.camPos.z):0,s]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  for(const q of L){if(n--<=0)break;q[2].alive=false;q[2].deadT=99}}} // out of sight first, then the farthest; updateInf clears them away
 function fill(){for(const t of['US','GER']){let n=A.infCap/2-alive(t)-A.ENTRY.pend[t];if(A.time>1){if(n>0)A.ENTRY.bring(t,Math.ceil(n));continue}while(n>0){squad(t,Math.min(n,C.squad),A.player&&A.player.foot?0:R(0.15,0.42));n-=C.squad}}}
 // frames a second, about twice a second from ui.js. Resolution goes down first (ui.js), then men; they come back slowly
@@ -58,8 +58,11 @@ X.taken=function(x,z,s){for(const o of around(x,z))if(o!==s&&o.alive&&(o.cov?hyp
 // ---------- elbow room: nobody stands inside anybody else ----------
 const G=new Map(),CELL=3,key=(x,z)=>Math.floor(x/CELL)*8192+Math.floor(z/CELL),out=[];let turn=0,gt=0;
 function around(x,z){out.length=0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const a=G.get(key(x+i*CELL,z+j*CELL));if(a)for(const s of a)out.push(s)}return out}
+X.around=around;
+// men on the move under squad orders keep a few metres between them (tactics.js)
+const marching=s=>{const o=s.tac&&s.or;return !!o&&o.k==='go'&&hyp(o.x-s.x,o.z-s.z)>4};
 function space(dt){if((gt-=dt)<=0){gt=0.12;G.clear();for(const s of A.inf){if(!s.alive||s.ride||s.car)continue;const k=key(s.x,s.z),a=G.get(k);if(a)a.push(s);else G.set(k,[s])}}
- turn=(turn+1)%4;const L=A.inf;for(let i=turn;i<L.length;i+=4){const s=L[i];if(!s.alive||s.ride||s.car||s.gh||s.entry||s.tun)continue;let x=0,z=0;for(const o of around(s.x,s.z)){if(o===s||!o.alive)continue;const dx=s.x-o.x,dz=s.z-o.z,d=hyp(dx,dz);if(d>1.25)continue;if(d<0.02){const a=i;x+=Math.sin(a);z+=Math.cos(a)}else{const k=(1.25-d)/d;x+=dx*k;z+=dz*k}}
+ turn=(turn+1)%4;const L=A.inf;for(let i=turn;i<L.length;i+=4){const s=L[i];if(!s.alive||s.ride||s.car||s.gh||s.entry||s.tun||s.hs&&s.hs.st!=='come')continue;let x=0,z=0;const wide=marching(s);for(const o of around(s.x,s.z)){if(o===s||!o.alive||Math.abs((o.y||0)-(s.y||0))>1.8)continue;const dx=s.x-o.x,dz=s.z-o.z,d=hyp(dx,dz);if(d>1.25&&wide&&o.team===s.team&&d<3.6){const k=(3.6-d)/d*0.35;x+=dx*k;z+=dz*k;continue}if(d>1.25)continue;if(d<0.02){const a=i;x+=Math.sin(a);z+=Math.cos(a)}else{const k=(1.25-d)/d;x+=dx*k;z+=dz*k}}
   if(x||z){const l=hyp(x,z),m=Math.min(l,1.6*dt*4)/l;A.walk(s,s.x+x*m,s.z+z*m);s.y=A.H(s.x,s.z)+(s.lift||0);if(s.mesh&&s.mesh.isMesh){s.mesh.position.x=s.x;s.mesh.position.z=s.z}}}}
 // ---------- limits on noise and smoke: what is near you goes first ----------
 const used={},lim={shotFar:7,dust:45,ping:7};let sec=-1;

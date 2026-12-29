@@ -23,7 +23,7 @@ const enemies=(o,r)=>{let n=0;for(const s of A.inf)if(s.alive&&s.team!==o.team&&
 // ---------- going down ----------
 const whole=m=>m.visible&&m.head.visible&&m.legs[0].visible&&m.legs[1].visible&&(m.arms[0].visible||m.arms[1].visible);
 const RISK={MG:1,rifle:1,HE:.8,shell:.5};
-function goDown(s,by,how){if(!live()||!RISK[how]||s.ride||s.car||s.vm||s.climb||!s.mesh||seen(s.x,s.z)>M.far||s.savedT&&A.time-s.savedT<M.again||A.inSpawn&&s.foot||Math.random()>M.chance*RISK[how])return false;let n=0;for(const q of DOWN)if(q.team===s.team&&!q.me)n++;if(n>=M.cap)return false;
+function goDown(s,by,how){if(!live()||!RISK[how]||s.hs||A.inHouse&&A.inHouse(s.x,s.y+.5,s.z)||s.ride||s.car||s.vm||s.climb||!s.mesh||seen(s.x,s.z)>M.far||s.savedT&&A.time-s.savedT<M.again||A.inSpawn&&s.foot||Math.random()>M.chance*RISK[how])return false;let n=0;for(const q of DOWN)if(q.team===s.team&&!q.me)n++;if(n>=M.cap)return false;
  const walk=s.mesh;s.alive=false;s.deadT=0;const d=A.dollFor(s,true);if(!d){s.alive=true;return false}s.walk=walk.hips?null:walk;d.keep=1;s.down={t:M.time*rnd(.85,1.15),age:0,tw:1,call:rnd(.8,2),h:null};DOWN.push(s);if(by&&by.isPlayer&&A.onInfKill)A.onInfKill(s,how);return true}
 function off(s){const i=DOWN.indexOf(s);if(i>=0)DOWN.splice(i,1);const h=s.down&&s.down.h;s.down=null;if(s.doll){s.doll.pin=null;s.doll.keep=0}if(h){if(h.foot)h.medJ=null;else if(h.med)done(h)}}
 // he really dies: the ticket, the portrait and the rest of the game hear of it now
@@ -62,7 +62,7 @@ function dispatch(dt){if((lookT-=dt)>0)return;lookT=.5;for(const v of DOWN){cons
   if(!b||!v.me&&Math.random()>.4||deadly(v)&&Math.random()>(v.me?.35:.04))continue;D.h=b;enlist(b,{v,st:'run',t:0,ph:0})}}
 function enlist(b,J){b.med=J;b.engT=0;b.stance=0;b.cov=null;b.inCov=false;b.burst=0;b.wp=null;b.trail=[];WORK.push(b)}
 function done(s){const J=s.med;if(!J)return;s.med=null;const i=WORK.indexOf(s);if(i>=0)WORK.splice(i,1);if(J.m)A.freeMesh(J.m);if(J.arm)drop(J,true);if(s.mesh)s.mesh.visible=true;if(J.pup)return;if(J.sent)tell(1,s,J.v,0);if(J.v.medCome===s)J.v.medCome=null;const D=J.v.down;if(D&&D.h===s){D.h=null;if(J.v.doll)J.v.doll.pin=null}s.goal=null;s.hold=0;s.engT=0;s.stance=0;s.shootT=rnd(.4,1.2);s.wp=null;s.trail=[];s.ck=null}
-function body(s,J){J.m=A.poseMesh(s.team,'body');J.X=new Float64Array(45);J.Y=new Float64Array(45);A.scene.add(J.m);man(stand(s,s.x,s.z,s.yaw),J.X);s.mesh.visible=false}
+function body(s,J){J.m=A.poseMesh(s.team,'body',s);J.X=new Float64Array(45);J.Y=new Float64Array(45);A.scene.add(J.m);man(stand(s,s.x,s.z,s.yaw),J.X);s.mesh.visible=false}
 function show(J,o,dt,k){man(o,J.Y);const q=1-Math.exp(-(k||11)*dt);for(let i=0;i<45;i++)J.X[i]+=(J.Y[i]-J.X[i])*q;A.dollSkin(J.m,J.X)}
 const turn=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
 // hold him by both shoulders at p, facing away from f
@@ -195,7 +195,7 @@ function install(){if(ready||!A.Soldier||!A.CLIMB)return;ready=true;const S=A.So
   const b=p.body;if(b&&b.doll){b.deadT+=dt;b.team=p.team;A.dollTick(b.doll,dt)}if(own){const h=p.down&&p.down.h;if(h&&h.med&&h.med.st!=='run'&&b&&b.doll){const X=b.doll.X,x=h.x-X[0],z=h.z-X[2],y=h.y+1.05-X[1],l=hyp(x,z)||1,k=Math.min(1,dt*2.2);let a=Math.atan2(-x,-z)-p.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));p.yaw+=a*k;p.pitch+=(Math.min(1,Math.atan2(y,l))-p.pitch)*k}} // you look up at the man who came for you
   if(own&&p.down&&A.footOverlay)A.footOverlay(.62+.2*Math.sin(A.time*3))};
  // your own arms, reaching for him
- const X=new Float64Array(45);function hands(p,d,J){if(!p.medArms){const m=p.medArms=A.poseMesh(p.team,'body');A.scene.add(m);A.dollRig(m);m.frustumCulled=false}const m=p.medArms,e=p.eyePos(),sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),r=[cy,-sy],S0=pt(d,SL),S1=pt(d,SR),w=pt(d,W);
+ const X=new Float64Array(45);function hands(p,d,J){if(!p.medArms){const m=p.medArms=A.poseMesh(p.team,'body',p);A.scene.add(m);A.dollRig(m);m.frustumCulled=false}const m=p.medArms,e=p.eyePos(),sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),r=[cy,-sy],S0=pt(d,SL),S1=pt(d,SR),w=pt(d,W);
   const side=(S0[0]-e.x)*-cy+(S0[2]-e.z)*sy>(S1[0]-e.x)*-cy+(S1[2]-e.z)*sy;let a=side?S0:S1,b=side?S1:S0; // a: the one further to your left
   if(J.st==='patch'){const q=Math.sin(J.t*8),c=[(S0[0]+S1[0]+w[0])/3,(S0[1]+S1[1]+w[1])/3+.16,(S0[2]+S1[2]+w[2])/3];a=[c[0]-cy*.09,c[1]+q*.05,c[2]+sy*.09];b=[c[0]+cy*.09,c[1]-q*.05,c[2]-sy*.09]}
   const o={x:e.x-sy*.02,z:e.z-cy*.02,y:e.y-1.35,yaw:p.yaw,h:.5,l1:.05,l2:.25,l3:0,b:-.05,feet:[[-.1,0,0],[.1,0,0]],hands:[b,a]};man({...o,hands:[a,b]},X);

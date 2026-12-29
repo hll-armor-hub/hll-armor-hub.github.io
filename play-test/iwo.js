@@ -234,7 +234,7 @@ A.iwoInit=function(scene,cam,quality){rides=[];CR.length=0;G=null;ships=[];smoke
   if(L!==undefined)board(n,62,L)}else if(!A.M.points.some(p=>p.owner==='US'))board(n,62,0)}return n}}
 A.iwoSkipRide=function(){for(const r of rides)if(r.st<2){r.p.ride=null;r.st=3;r.ot=0}A.iwoRide=null};
 function aim(g,s){const dx=s.x-g.x,dz=s.z-g.z;let a=Math.atan2(dx,dz)-g.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));return a}
-function impact(q){const [x,y,z]=[q.b.x,q.b.y,q.b.z];if(q.water){plume(x,z,q.big?R(30,48):R(16,26));heard(x,y,z,p=>SFX.heBurst(p,0.5));return}
+function impact(q){const [x,y,z]=[q.b.x,q.b.y,q.b.z];if(q.water){plume(x,z,q.big?R(30,48):R(16,26));heard(x,y,z,p=>SFX.heBurst(p,0.5));return}if(q.big&&A.dig&&!(A.NET&&A.NET.mode))A.dig(x,z,3.4);
  flash(x,y+2,z,q.big?9:6,0.2);for(let i=0;i<(q.big?6:4);i++)puff(x+R(-4,4),y+R(1,4),z+R(-4,4),R(-1.5,1.5),R(3,9),R(-1.5,1.5),R(7,13),R(3,6),R(14,24),i<2?0x4a4038:0x6d6458);
  heard(x,y,z,p=>SFX.heBurst(p,q.big?0.9:0.6));const c=A.camPos;if(c&&hyp(x-c.x,z-c.z)<120)A.shake=Math.max(A.shake||0,0.7);if(q.ship)for(let i=0;i<3;i++)puff(x,y,z,R(-1,1),R(3,6),R(-1,1),9,3,14,0x2a2826)}
 function shell(a,b,T0,big,water,ship){if(shots.length<24)shots.push({a:a.clone(),b:b.clone(),t:0,T:T0,h:a.distanceTo(b)*0.11,big,water,ship})}

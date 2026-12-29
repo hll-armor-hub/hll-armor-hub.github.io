@@ -154,10 +154,13 @@ const PX=['uH','px','h'],MG=1.14; // a little more than the lens shows, so that 
 // The ground is one big mesh, far the largest thing in the lens although hardly any of it shows. For the lens it is cut into tiles that share its corners,
 // so craters show too, and only the tiles in sight are drawn. Hidden outside the lens' picture
 let GR=null;function ground(sc){if(GR&&GR.sc===sc)return GR;GR={sc,big:null,t:[]};let b=null,bn=6e4;for(const o of sc.children){if(!o.isMesh||o.isInstancedMesh||Array.isArray(o.material)||o.geometry.groups.length)continue;const g=o.geometry,n=(g.index?g.index.count:g.attributes.position.count)/3;if(n>bn){bn=n;b=o}}if(!b)return GR;
- const g=b.geometry,P=g.attributes.position,I=g.index&&g.index.array,n=bn*3;g.computeBoundingBox();const B=g.boundingBox,K=12,w=(B.max.x-B.min.x)/K,d=(B.max.z-B.min.z)/K,L=Array.from({length:K*K},()=>[]);if(!(w>10&&d>10))return GR;
- for(let i=0;i<n;i+=3){const a=I?I[i]:i,q=I?I[i+1]:i+1,c=I?I[i+2]:i+2,u=clamp(Math.floor(((P.getX(a)+P.getX(q)+P.getX(c))/3-B.min.x)/w),0,K-1),v=clamp(Math.floor(((P.getZ(a)+P.getZ(q)+P.getZ(c))/3-B.min.z)/d),0,K-1);L[v*K+u].push(a,q,c)}
+ const g=b.geometry,P=g.attributes.position,I=g.index&&(b.userData.full||g.index.array),n=bn*3,TI=new Int16Array(bn),PO=new Int32Array(bn);g.computeBoundingBox();const B=g.boundingBox,K=12,w=(B.max.x-B.min.x)/K,d=(B.max.z-B.min.z)/K,L=Array.from({length:K*K},()=>[]);if(!(w>10&&d>10))return GR;
+ for(let i=0;i<n;i+=3){const a=I?I[i]:i,q=I?I[i+1]:i+1,c=I?I[i+2]:i+2,u=clamp(Math.floor(((P.getX(a)+P.getX(q)+P.getX(c))/3-B.min.x)/w),0,K-1),v=clamp(Math.floor(((P.getZ(a)+P.getZ(q)+P.getZ(c))/3-B.min.z)/d),0,K-1);TI[i/3]=v*K+u;PO[i/3]=L[v*K+u].length;L[v*K+u].push(a,q,c)}
+ const by=[];GR.cut=(k,to)=>{const m=by[TI[k]];if(!m)return;const J=m.geometry.index,p=PO[k];for(let i=0;i<3;i++)J.array[p+i]=to===null?I[k*3+i]:to;J.needsUpdate=true}; // shell holes (holes.js)
+
  L.forEach((l,i)=>{if(!l.length)return;const t=new T.BufferGeometry();for(const k in g.attributes)t.setAttribute(k,g.attributes[k]);t.setIndex(new T.BufferAttribute(P.count>65535?new Uint32Array(l):new Uint16Array(l),1));const x=B.min.x+(i%K+.5)*w,z=B.min.z+(Math.floor(i/K)+.5)*d;let y0=1e9,y1=-1e9;for(const a of l){const y=P.getY(a);if(y<y0)y0=y;if(y>y1)y1=y}t.boundingSphere=new T.Sphere(new V3(x,(y0+y1)/2,z),Math.hypot(w,d)/2+(y1-y0)/2+8);
-  const m=new T.Mesh(t,b.material);m.name='lens ground';m.visible=false;m.receiveShadow=b.receiveShadow;m.renderOrder=b.renderOrder;m.matrixAutoUpdate=false;m.matrix.copy(b.matrixWorld);sc.add(m);GR.t.push(m)});GR.big=b;return GR}
+  const m=new T.Mesh(t,b.material);m.name='lens ground';m.visible=false;m.receiveShadow=b.receiveShadow;m.renderOrder=b.renderOrder;m.matrixAutoUpdate=false;m.matrix.copy(b.matrixWorld);sc.add(m);GR.t.push(m);by[i]=m});GR.big=b;if(b===A.terrain&&A.lensAll)A.lensAll(GR.cut);return GR}
+A.lensCut=(k,to)=>{if(GR&&GR.sc===A.scene&&GR.big===A.terrain&&GR.cut)GR.cut(k,to)};
 // the enlarged picture. half: tangent of half the lens' field
 function picture(rn,half,want){const c=A._cam,sc=A.scene;if(!c||!sc)return;const N=want;if(RT.width!==N)RT.setSize(N,N);
  cam.position.copy(c.position);cam.quaternion.copy(c.quaternion);cam.fov=2*Math.atan(half*MG)/D2R;cam.near=.6;cam.far=c.far;cam.aspect=1;cam.updateProjectionMatrix();cam.updateMatrixWorld();lastQ.copy(c.quaternion);

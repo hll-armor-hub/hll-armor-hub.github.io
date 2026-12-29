@@ -99,8 +99,9 @@ const clipOf=(o,x)=>rpack()?!!parts(o,x):null;
 const pick=(k,a,ok)=>{if(A.pacLines)a=A.pacLines(side,k,a);a=A.clean.list(a);if(!a.length)return null;const key=lk()+k+A.clean.tag();let b=bag[key];if(!b||!b.length)b=bag[key]=a.map((_,i)=>i).sort(()=>Math.random()-0.5);if(ok&&a.some(ok)){const f=()=>{for(let i=b.length;i--;)if(a[b[i]]!==undefined&&ok(a[b[i]]))return i;return -1};let i=f();if(i<0){b.unshift(...a.map((_,j)=>j).filter(j=>ok(a[j])).sort(()=>Math.random()-0.5));i=f()}return a[b.splice(i,1)[0]]}
  return a[b.pop()]};
 const mates=()=>A.tanks.filter(o=>o.team===side&&!o.isPlayer&&o.alive);
-const sign=o=>SIGN[lk()][o.slot||0]||SIGN[lk()][0];
-function push(o,kind,text,vo,hot){if(q.length>4){q.sort((a,b)=>b.p-a.p);q.pop()}q.push({slot:o.slot||0,rv:rv(o),kind,text,vo,p:PRIO[kind]||0,at:t,shout:!!SHOUT[kind],hot:!!hot,sc:!!(A.underFire&&A.underFire(o))});q.sort((a,b)=>b.p-a.p||a.at-b.at)}
+const rs=o=>{const n=o.slot||0;return n>4?1+(n-1)%4:n};
+const sign=o=>SIGN[lk()][rs(o)]||SIGN[lk()][0];
+function push(o,kind,text,vo,hot){if(q.length>4){q.sort((a,b)=>b.p-a.p);q.pop()}q.push({slot:rs(o),rv:rv(o),kind,text,vo,p:PRIO[kind]||0,at:t,shout:!!SHOUT[kind],hot:!!hot,sc:!!(A.underFire&&A.underFire(o))});q.sort((a,b)=>b.p-a.p||a.at-b.at)}
 // kind, the tank it is about, and extras
 function event(kind,o,d){side=A.playerTeam||'US';if((A.era==='vn'||A.axis==='JPN')&&side==='GER')return false;// NVA tanks: no radio chatter yet (no Vietnamese radio lines)
  const S=L[lk()],m=mates(),g=KIND(kind),tm=times[g]=(times[g]||[]).filter(x=>t-x<90);if(tm.length&&t-tm[tm.length-1]<(GAP[kind]||0)*Math.max(1,tm.length))return kind==='contact'&&tm.length>1?null:false; // null: heard enough of these, let it go

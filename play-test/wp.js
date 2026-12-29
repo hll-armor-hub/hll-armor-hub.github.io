@@ -46,7 +46,7 @@ const B=A.WPBURN={reach:{75:12,90:14,105:17},sure:0.6,edge:0.5, // m from the bu
  glow:[30,45],glowR:1.35,light:3.2};           // s the ground stays lit, times the throw radius, strength of the light
 function lightInf(q,own,civ){if(!q||!q.alive||q.wpFire||q.car)return;q.wpFire={t:0,life:R(B.life[0],B.life[1]),own,civ:!!civ,head:Math.random()*6.283,bt:0,ph:Math.random()*6};W.burning.push(q);W.stats.infLit++;
  // the walking soldier is one solid mesh: swap in the jointed body, so he can flail and run like the burning tank crews
- const m=q.mesh;if(!civ&&m&&!m.hips&&A.poseMesh){const n=A.poseMesh(q.team,'body');if(n){n.position.copy(m.position);n.rotation.set(0,q.yaw||0,0);A.scene.remove(m);A.scene.add(n);q.mesh=n;q.legs=null}}}
+ const m=q.mesh;if(!civ&&m&&!m.hips&&A.poseMesh){const n=A.poseMesh(q.team,'body',q);if(n){n.position.copy(m.position);n.rotation.set(0,q.yaw||0,0);A.scene.remove(m);A.scene.add(n);q.mesh=n;q.legs=null}}}
 // you on foot
 function lightMe(own){const p=A.footMe&&A.footMe();if(!p||A.inSpawn(p))return;if(!W.me){W.me={t:0,ht:0,own};if(p.say)p.say('YOU ARE ON FIRE','bad')}else W.me.t=Math.min(W.me.t,1)}
 let edge=null;function burnMe(dt){const p=A.footMe&&A.footMe(),f=W.me;if(!p)W.me=null;let k=0;if(p&&f){f.t+=dt;if(f.t>B.me.life||A.isWater&&A.isWater(p.pos.x,p.pos.z))W.me=null;else{k=Math.min(1,(B.me.life-f.t)/1.2)*R(0.8,1);

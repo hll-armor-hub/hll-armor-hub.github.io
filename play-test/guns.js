@@ -11,13 +11,13 @@ const mgun={auto:1,mg:1,dmg:HEAVY,rise:0.36,hip:3.4,cone:0.16,fov:48,adsIn:0.26,
 const GUNS=A.GUNS={
  garand:{name:'M1 Garand',mag:8,gap:0.135,reload:2.1,dmg:RIFLE,ping:1,shape:'garand'},
  carbine:{name:'M1 Carbine',mag:15,gap:0.115,reload:2.2,dmg:[210,78,42],rise:0.6,kick:1.6,cone:0.03,res:120,adsIn:0.14,mob:1.04,shape:'garand'},
- bar:{...mgun,name:'BAR',mag:20,gap:0.11,reload:2.6,rise:0.5,cone:0.09,mob:0.92,res:200,shape:'garand'},
+ bar:{...mgun,name:'BAR',sk:'bar',mag:20,gap:0.11,reload:2.6,rise:0.5,cone:0.09,mob:0.92,res:200,shape:'garand'},
  kar98:{name:'Karabiner 98k',mag:5,gap:1.05,bolt:1,reload:2.9,dmg:RIFLE,rise:1.5,kick:3,res:60,shape:'kar98'},
  enfield:{name:'Lee-Enfield',mag:10,gap:0.82,bolt:1,clip:5,reload:3.1,dmg:RIFLE,rise:1.4,kick:2.9,res:60,shape:'enfield'},
  mosin:{name:'Mosin-Nagant',mag:5,gap:1.05,bolt:1,reload:2.9,dmg:RIFLE,rise:1.5,kick:3,res:60,shape:'mosin'},
  m16:{name:'M16A1',mag:20,gap:0.08,auto:1,reload:2.1,dmg:AUTO,rise:0.42,cone:0.07,kick:1.3,res:180,trace:0,shape:'m16'},
  ak:{name:'Type 56',mag:30,gap:0.1,auto:1,reload:2.4,dmg:AUTO,rise:0.55,cone:0.1,kick:1.7,res:180,trace:0,shape:'ak'},
- m1919:{...mgun,name:'M1919A6',mag:100,gap:0.12,reload:4.6,res:300,shape:'m1919'},
+ m1919:{...mgun,name:'M1919A6',sk:'m1919',mag:100,gap:0.12,reload:4.6,res:300,shape:'m1919'},
  mg42:{...mgun,name:'MG 42',mag:50,gap:0.05,reload:3.8,rise:0.27,cone:0.3,dmg:[220,55,36],res:300,snd:'mg42',shape:'mg42'},
  bren:{...mgun,name:'Bren',mag:30,gap:0.12,reload:3,cone:0.1,res:240,shape:'bren'},
  dp:{...mgun,name:'DP-27',mag:47,gap:0.11,reload:3.6,res:235,shape:'dp'},
@@ -59,7 +59,7 @@ S.shoot=function(){const G=this.gun,d=this.dir(new V3()),sp=this.gunSpread();thi
  const k=(this.crouched?0.68:1)*(1-0.22*ease(this.ads)),cap=(G.mg?3.4:4.5)*D2R;this.rcT=Math.min(cap,this.rcT+G.rise*D2R*k*A.rand(0.85,1.15));this.rcS=clamp(this.rcS+A.rand(-1,1)*G.rise*D2R*0.42*k,-1.2*D2R,1.2*D2R);
  this.kickV+=G.kick*(G.auto?0.8:1);this.punch+=G.rise*D2R*0.16;this.gHeat=Math.min(1,this.gHeat+(G.mg?0.1:G.auto?0.12:0.35));this.fl=0.035;if(G.bolt)this.gBolt=G.gap*0.8;A.shake=Math.max(A.shake||0,G.bolt?0.07:0.045);
  A.engageFoot&&A.engageFoot(this);if(A.onMuzzle)A.onMuzzle(mz,G.mg?16:13);if(this.gN%(G.auto?4:1)===0)A.fx('smoke',mz.x+d.x*0.4,mz.y,mz.z+d.z*0.4,d.x*2,0.5,d.z*2,0.5,0.06,0.5);
- if(window.SFX){if(G.snd)SFX.handMg(e,G.snd);else if(G.mg)SFX.mg(e,true,'foot');else{if(G.ping)this.man.clip=this.gMag===0?7:0;SFX.rifle(e,this.man)}if(!G.bolt)SFX.casing(e)}
+ if(window.SFX){if(G.snd)SFX.handMg(e,G.snd);else if(G.mg)SFX.mg(e,true,'foot',G.sk);else{if(G.ping)this.man.clip=this.gMag===0?7:0;SFX.rifle(e,this.man)}if(!G.bolt)SFX.casing(e)}
  if(A.onPlayerFire)A.onPlayerFire()};
 // ---------- where a bullet meets a man ----------
 // q stands, kneels or lies; returns {t,z}: distance along the segment and 0 head, 1 body, 2 legs. Slightly generous, so what looks like a hit is one

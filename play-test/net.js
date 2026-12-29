@@ -104,7 +104,7 @@ function dropPeer(p){if(p.dead)return;p.dead=true;clearTimeout(p.to);if(p.via)sa
  if(p.ready&&N.mode==='host'&&N.phase==='play'){const m=p.man||p.man0;if(p.climb){p.climb.t.climbBy=null;p.climb=null}if(m&&m.charges.length){retire(m);p.man=p.man0=null}N.ev.push(['Q',p.id])}dropMan(p);
  if(N.mode==='host'){if(N.phase==='lobby'&&p.hi&&!p.why)note(p.name+' left','bad');else if(p.ready)note(p.name+(p.idx==null?' left.':' left. The AI has their tank.'),'bad');else if(!p.why)note(p.hi?p.name+' could not get in. Ask them to try again.':'A friend could not get in. '+reason(p.pc,'Your','Their'),'bad');if(N.phase==='lobby')tellAll(lobbyMsg())}ui();lobbyFill()}
 N.kick=id=>{const p=N.peers.find(q=>q.id===id);if(p)dropPeer(p)};
-const turnAway=(p,why)=>{p.why=why;reply(p,{t:'no',why});note(p.name+' could not get in: '+WHYNO[why],'bad');setTimeout(()=>dropPeer(p),1000)};
+const turnAway=(p,why)=>{p.why=why;reply(p,{t:'no',why});note(p.name+' could not get in: '+WHYNO[why],'bad');if(why===1||why===2)hostDiffers(p.name);setTimeout(()=>dropPeer(p),1000)};
 const fresh=t=>{do N.gen=(N.gen%250)+1;while(A.tanks.some(o=>o!==t&&o.gen===N.gen));t.gen=N.gen;t.hist=[];t._e={}};
 const row=i=>{const t=A.tanks[i];return[i,t.key,t.team,t.slot,t.gen,t.net?t.net.id:t.isPlayer?0:-1,t.net?t.net.name:t.isPlayer?cleanName(N.name):'',r2(t.pos.x),r2(t.pos.z),r3(t.yaw),A.nameId?A.nameId(t):-1,Number.isInteger(t.ls)?t.ls:t.slot]};
 {const ap=A.aiPaint;if(ap)A.aiPaint=function(t){t.ls=t.slot;return ap.apply(this,arguments)}} // the place its camo and kit were dealt for, which later swaps don't change
@@ -261,9 +261,9 @@ N.join=async function(code){N.leave();noOffer();code=String(code||'').toUpperCas
   setTimeout(()=>{if(N.pc===pc&&!N.hi)stop(noWay(pc))},35000)}catch(e){stop(e)}})};
 const noWay=pc=>Object.assign(new Error('Your browser and the host\'s could not connect. '+reason(pc,'Your','The host\'s')),{again:true});
 function lost(why){if(N.mode!=='guest'||!N.phase)return;N.leave();A.toLobby();N.lastNote=why;tell('You are out of the match',why)}
-const WHYNO=['','You and the host have different versions of the game. Both reload the page.','The map came out differently. Both reload the page.','That side has no free tank.'];
+const WHYNO=['','You and the host have different versions of the game.','You and the host have different versions of the map.','That side has no free tank.'];
 function onTell(d,ok,stop){if(typeof d!=='string'||d.length>65536)return;const m=JSON.parse(d);
- if(m.t==='no')return stop(new Error(WHYNO[m.why]||'The host said no.'));
+ if(m.t==='no')return stop(Object.assign(new Error(WHYNO[m.why]||'The host said no.'),{differ:m.why===1||m.why===2}));
  if(m.t==='lobby'){if(!(window.MAP_LIST||[]).some(x=>x.key===m.map)||!Array.isArray(m.L))return;if(m.end&&N.up){setTimeout(()=>{if(N.mode==='guest')onTell(JSON.stringify({...m,end:false}),ok,stop)},1500);return} // the round's last moments are still being shown
   const first=!N.phase,was=N.phase;N.hi=true;N.heard=now();N.phase='lobby';N.up=false;N.myId=m.id;N.room={map:m.map,go:m.go===true,on:m.on===true,wx:wxList(m.map).some(o=>o[0]===m.wx)?m.wx:'',men:Number.isInteger(m.men)&&m.men>0&&m.men<=200?m.men:0,tix:Number.isInteger(m.tix)&&m.tix>0&&m.tix<65536?m.tix:0,len:A.matchset&&A.matchset.mins.includes(m.len)?m.len:0};
   if(first){N.keep={...A.sel};if(N.ws){const w=N.ws;N.ws=null;w.close()}}
@@ -648,7 +648,7 @@ function ghosts(dt,a,b,k){const seen=new Set();for(const q of a.men){if(q.id===N
   const s=g.s,y=b&&b.men.find(o=>o.id===q.id&&o.gen===q.gen)||q,x=q.x+(y.x-q.x)*k,z=q.z+(y.z-q.z)*k;s.pname=w?w.name:'Player';s.pos.set(x,A.H(x,z)+q.yo+(y.yo-q.yo)*k,z);const en=A.TOG&&A.TOG.ghost(q.id,g.g);if(en)s.pos.set(en[0],en[1],en[2]);s.yaw=s.tur=q.yaw+wrap(y.yaw-q.yaw)*k;s.pitch=q.pit;s.crouched=!!(q.f&2);s.scopeUp=(q.f&200)===200;s.lying=q.pr;s.eye=q.pr?.45:s.crouched?1.08:1.68;s.alive=!!(q.f&1);s.car=null;s._car=!!(q.f&4);figure(g.g,{team,lying:s.lying,crouched:s.crouched,yaw:s.yaw,alive:s.alive,car:s._car},s.pos.x,s.pos.y,s.pos.z,dt);
   const d=(q.n-g.n)&255;g.n=q.n;if(d&&d<30&&s.alive)shots(s,Math.min(d,3));s.tickRockets()}
  for(const id of N.gh.keys())if(!seen.has(id))dropGhost(id)}
-function shots(s,n){const G=s.gun,d=s.dir(new V3()),p=s.eyePos(new V3()).addScaledVector(d,0.9);p.y-=0.1;A.fx('flash',p.x,p.y,p.z,0,0,0,0.05,G.mg?0.5:0.38);if(A.bolt&&(G.mg||!G.auto||Math.random()<0.5)){let L=400;for(let r=4;r<400;r+=6)if(A.H(p.x+d.x*r,p.z+d.z*r)>p.y+d.y*r){L=r;break}if(A.wallHit){const w=A.wallHit(p.x,p.y,p.z,p.x+d.x*L,p.y+d.y*L,p.z+d.z*L);if(w>=0)L=w}A.bolt(p.x+d.x,p.y+d.y,p.z+d.z,d,L,s.team,!!G.mg)}if(!window.SFX)return;for(let i=0;i<(G.snd?1:n);i++)if(G.snd)theirMg(p,G.snd);else if(G.mg)SFX.mg(p,true,false);else SFX.rifle(p,{team:s.team,clip:0})}
+function shots(s,n){const G=s.gun,d=s.dir(new V3()),p=s.eyePos(new V3()).addScaledVector(d,0.9);p.y-=0.1;A.fx('flash',p.x,p.y,p.z,0,0,0,0.05,G.mg?0.5:0.38);if(A.bolt&&(G.mg||!G.auto||Math.random()<0.5)){let L=400;for(let r=4;r<400;r+=6)if(A.H(p.x+d.x*r,p.z+d.z*r)>p.y+d.y*r){L=r;break}if(A.wallHit){const w=A.wallHit(p.x,p.y,p.z,p.x+d.x*L,p.y+d.y*L,p.z+d.z*L);if(w>=0)L=w}A.bolt(p.x+d.x,p.y+d.y,p.z+d.z,d,L,s.team,!!G.mg)}if(!window.SFX)return;for(let i=0;i<(G.snd?1:n);i++)if(G.snd)theirMg(p,G.snd);else if(G.mg)SFX.mg(p,true,false,G.sk);else SFX.rifle(p,{team:s.team,clip:0})}
 // the body and motor of someone else's rocket; its smoke trail is the game's own
 let rktG=null;function rocketBody(s,o){if(!rktG)rktG=new T.CylinderGeometry(0.05,0.05,0.6,8).rotateX(Math.PI/2);const g=new T.Group();g.add(new T.Mesh(rktG,A.mat(0x4b5a34)));const f=new T.Mesh(new T.SphereGeometry(0.09,8,6),A.mat(0xffd27a,{basic:1}));f.position.z=-0.4;g.add(f);A.scene.add(g);g.position.y=-99;o.rockets.push({s,o:g,off:new V3(),tr:0})}
 const jeepOf=hi=>{let j=A.jeeps.find(q=>q.hi===hi);if(j||!N.homes||!N.homes[hi])return j||null;const src=A.jeeps.find(q=>q.mesh);if(!src)return null;const m=src.mesh.clone();m.w=m.children.slice(1,5).map(o=>o.children[0]);while(m.children.length>5)m.remove(m.children[5]);A.scene.add(m);j={hi,home:{x:N.homes[hi][0],z:N.homes[hi][1],r0:12,r1:26},pos:new V3(),yaw:0,name:src.name,spin:0,mesh:m,driver:null,v:0,vx:0,vz:0,vy:0,st:0,px:0,rz:0,hp:100,dead:0,idle:0,left:0};A.jeeps.push(j);return j};
@@ -823,20 +823,28 @@ const warnIn=(p,t)=>{el('div',t,p,'margin:10px 0;padding:6px 10px;border-left:3p
 try{N.name=cleanName(localStorage.getItem('ahname'))}catch(e){}
 function nameIn(p){el('div','Your name, shown to your friends',p,'margin-top:10px;font-size:14px');const i=el('input','',p,FIELD);i.maxLength=16;i.placeholder='Your name';i.className='netname';i.value=N.name==='Player'?'':N.name;i.addEventListener('input',()=>{N.name=cleanName(i.value);try{localStorage.setItem('ahname',N.name)}catch(e){}})}
 // nothing connects, not even to the invite service, before this is answered. Asked every time
-function agree(title,go,no,noText){const c=open(title);nameIn(c);warnIn(c,WARN);btn(c,'OK',()=>{shut();current(go)},GO);btn(c,noText||'Cancel',()=>{shut();if(no)no();ui()})}
+function agree(title,go,no,noText,again){const c=open(title);nameIn(c);warnIn(c,WARN);btn(c,'OK',()=>{shut();current(go,again)},GO);btn(c,noText||'Cancel',()=>{shut();if(no)no();ui()})}
 // joining fills the screen until you are really in, or says plainly that you are not
 function enter(code){if(N.mode)N.leave();const c=open('Joining your friend'),line=el('div','Reaching your friend...',c);btn(c,'Cancel',()=>{N.gaveUp=true;const m=N.inMap;N.leave();if(m&&A.isRunning())A.toLobby();shut();ui()});N.gaveUp=false;const tm=setInterval(()=>{line.textContent=N.stat||''},200);
- N.join(code).catch(e=>{if(!e.again||N.gaveUp)throw e;N.stat='That did not connect. Trying once more...';return new Promise(f=>setTimeout(f,1500)).then(()=>{if(N.gaveUp)throw e;return N.join(code)})}).then(()=>{shut();note(N.phase==='lobby'?'You are in the lobby':'You are in '+hostName()+'\'s match')},e=>{if(!N.gaveUp)tell('You are not in the match',e.message,()=>enter(code))}).finally(()=>{clearInterval(tm);ui()})}
+ N.join(code).catch(e=>{if(!e.again||N.gaveUp)throw e;N.stat='That did not connect. Trying once more...';return new Promise(f=>setTimeout(f,1500)).then(()=>{if(N.gaveUp)throw e;return N.join(code)})}).then(()=>{shut();note(N.phase==='lobby'?'You are in the lobby':'You are in '+hostName()+'\'s match')},e=>{if(!N.gaveUp){if(e.differ)friendDiffers(code);else tell('You are not in the match',e.message,()=>enter(code))}}).finally(()=>{clearInterval(tm);ui()})}
 const hostName=()=>{const h=N.who&&N.who.get(0);return h&&h.name!=='Player'?h.name:'your friend'};
 const linked=()=>{const m=/#join=([A-Za-z0-9]{8})(?![A-Za-z0-9])/.exec(location.hash);return m?m[1].toUpperCase():null};
 // a copy of the page from before an update can't play with a new one: say so before anyone connects
-const VER=((document.querySelector('script[src*="net.js?v="]')||{}).src||'').split('v=')[1]||'';let verAt=-1e9,verNew=false;
-async function stale(){if(!VER)return false;if(now()-verAt>20){try{const r=await fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'}),m=r.ok&&/net\.js\?v=([0-9a-f]+)/.exec(await r.text());if(m){verNew=m[1]!==VER;verAt=now()}}catch(e){}}return verNew}
-const reload=()=>{const u=new URL(location.href);u.searchParams.set('v',Date.now().toString(36));location.replace(u.href)};
-const current=f=>stale().then(old=>{if(!old)return f();const c=open('There is a newer version');el('div','This page is an old copy, and old copies cannot play with new ones. Reload to get the new one. Your friends should reload too.',c);btn(c,'Reload now',reload,GO);btn(c,'Later',()=>{shut();ui()})});
+// The page itself (build-trial.py) knows its version and reloads at most once by itself. AH_FRESH is missing in local tests: then nothing is checked
+const FR=()=>window.AH_FRESH||{check:async()=>null,auto:()=>false,again:()=>null,reload:()=>location.reload()},codeOf=c=>String(c||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+function update(title,why,again,no){const c=open(title);el('div',why,c);btn(c,'Update now',()=>FR().reload(again),GO);btn(c,no||'Not now',()=>{shut();ui()})}
+const current=(f,again)=>FR().check().then(old=>{if(!old)return f();if(FR().auto(again)){open('Getting the newest version...');return}
+ const run=A.isRunning(),kept=run&&A.saveMatch&&A.saveMatch();update('There is a newer version','You have an old version of the game, and old and new ones can\'t play together.'+(kept?' Your match is saved: you can pick it up again after the update.':''),run?null:again,run?'Keep playing':'Not now')});
+// the friend's side of a mismatch: say who has the old game
+function friendDiffers(code){FR().check().then(old=>{if(old===null)update('You are not in the match','One of you has an older version of the game. Update, and ask your friend to update too.',code);
+ else if(old)update('You have an older version','Your friend has a newer version of the game. Update, then you go straight back to their invite.',code);
+ else tell('Your friend has an older version','You have the newest one. Ask your friend to reload the page and send you a new code.')})}
+// the host's side. In a running match only the note at the side of the screen, never a window
+function hostDiffers(name){FR().check().then(old=>{if(!old)return;if(A.isRunning()||N.phase==='play')return note('You have an older version of the game than '+name+'. Reload the page after this match.','bad');
+ update('You have an older version',name+' has a newer version of the game. Update, then host again and send a new code. The lobby closes.','host')})}
 // opened from a friend's link: joining is the only big choice, so nobody starts a solo match by mistake
 function invited(){const code=linked();if(!code||N.mode||A.isRunning()||!N.url)return;noOffer();const drop=()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}};agree('A friend invited you to a match',()=>enter(code),drop,'No thanks, open the game instead')}
-addEventListener('hashchange',invited);setTimeout(invited,0);
+addEventListener('hashchange',invited);setTimeout(()=>{if(linked())return invited();if(FR().again()==='host'&&N.url&&!N.mode&&!A.isRunning())hostAsk()},0);
 // ---- sound: a computer that is busy (hosting, or another heavy program) gets a longer audio buffer, so short stalls are not heard. 60 ms is too short to notice ----
 for(const k of['AudioContext','webkitAudioContext']){const C=window[k];if(C&&!C._net){const W=class extends C{constructor(o){super({latencyHint:0.06,...o})}};W._net=true;try{window[k]=W}catch(e){}}}
 // what the player hears as a cut: the audio clock falls behind the real one (gap), the game rebuilds its sound (restart), or the page itself stands still (stall)
@@ -849,6 +857,7 @@ N.sound=()=>{const h=window.SFX&&SFX.health;return h?'Sound: '+(h.state==='runni
 let box=null,list=null,listKey='';const SPOT={menu:'left:12px;bottom:12px;max-width:260px',match:'right:12px;top:50%;transform:translateY(-50%);max-width:260px'};
 const PKEY='KeyU';let shownBox=false;
 const place=k=>{box.style.cssText='position:fixed;z-index:23;background:rgba(24,24,18,.95);color:#e8e2cc;font:15px/1.4 '+FONT+';padding:10px 12px;border:1px solid #6b6545;'+SPOT[k]};
+const hostAsk=()=>agree('Host a match',()=>{ui('Getting a code...');N.host().catch(e=>{tell('That did not work',e.message);ui()})},null,null,'host');
 function ui(msg){if(!box){box=el('div');box.id='netbox';document.body.appendChild(box)}place(A.isRunning()?'match':'menu');box.textContent='';list=null;listKey='';if(!N.url||(A.isRunning()?!shownBox:N.phase==='lobby')){box.style.display='none';return}
  const err=e=>{tell('That did not work',e.message);ui()};
  if(N.mode==='host'){el('div',N.code?'Your friends type this code:':'The old code has expired. Friends in the match stay.',box);
@@ -858,8 +867,8 @@ function ui(msg){if(!box){box=el('div');box.id='netbox';document.body.appendChil
  else if(N.mode==='guest'){if(N.up){list=el('div','',box);fill()}else el('div','Joining...',box)}
  else{el('b','Want to play with a friend?',box);if(A.isRunning())el('div','You are playing alone.',box);
   if(A.isRunning())btn(box,'Invite friends to this match',()=>agree('Invite friends',()=>{ui('Getting a code...');N.host().catch(err)}));
-  else{btn(box,'Host a match',()=>agree('Host a match',()=>{ui('Getting a code...');N.host().catch(err)}));
-   const i=el('input','',box,FIELD);i.maxLength=9;i.placeholder='Code from a friend';i.className='netcode';i.value=linked()||'';btn(box,'Join',()=>{const c=i.value;agree('Join a friend',()=>enter(c))})}}
+  else{btn(box,'Host a match',hostAsk);
+   const i=el('input','',box,FIELD);i.maxLength=9;i.placeholder='Code from a friend';i.className='netcode';i.value=linked()||'';btn(box,'Join',()=>{const c=i.value;agree('Join a friend',()=>enter(c),null,null,codeOf(c))})}}
  if(A.isRunning())el('div','U hides this. Friends can join while you play.',box,'margin-top:8px;font-size:13px;color:#b5ad8f');if(msg)el('div',msg,box)}
 addEventListener('keydown',e=>{if(e.code!==PKEY||e.repeat||e.ctrlKey||e.metaKey||!A.isRunning()||/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))return;shownBox=!shownBox;if(shownBox&&document.pointerLockElement)document.exitPointerLock();ui()});
 // the key list on screen gets a line for it

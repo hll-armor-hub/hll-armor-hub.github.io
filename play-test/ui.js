@@ -552,7 +552,7 @@ function lightUI(){const p=A.player,b=$('bLight');b.classList.toggle('hide',!A.h
 A.onLamp=(t,by)=>{if(t.isPlayer){lightUI();flash('Searchlight shot out!','bad')}else if(by&&by.isPlayer)flash('You shot out their searchlight','good')};
 function toggleHatch(quiet){const p=A.player;if(!running||RP||!p)return;if(hatchOn){hatchOn=false;$('bHatch').classList.remove('on');if(!quiet)SFX.ui(1);return}
  if(!p.alive||!p.tu)return;if(p.cdrDead){flash('The commander is dead. Nobody can turn out in this tank','bad');return}
- if(binos)toggleBinos();if(inside)toggleInside();sight=false;hatchOn=true;if(p.rider&&A.RG.has(p))A.RG.free(p);$('bHatch').classList.add('on');SFX.ui(1)}
+ if(binos)toggleBinos();if(inside)toggleInside();sight=false;hatchOn=true;if(p.rider&&A.RG.has(p))A.RG.free(p);$('bHatch').classList.add('on');SFX.ui(1);if(!quiet&&!touch&&A.RG.useable(p)&&keyOf('roof')!=='–')flash(keyOf('roof')+': '+A.RG.has(p).name,'good')}
 // climbing in and out: climb.js does the work
 function leaveTank(){const p=A.player;if(!running||RP||A.range||!p||p.foot||!p.alive||A.ac130&&A.ac130.on)return;if(A.leaveTank)safe('leaveTank',()=>A.leaveTank());else{flash('Loading…');A.loadFoot().then(ok=>{if(ok)leaveTank();else flash('Did not load, try again','bad')})}}
 A.uiLeave=()=>{if(A.callouts)safe('callouts.reset',()=>A.callouts.reset(A.player.team));if(binos)toggleBinos();if(inside)toggleInside();sight=false;hatchOn=false;hatch=0};

@@ -7,12 +7,12 @@ const mine=()=>!A.range&&!!A.tickets&&!A.ended&&!(A.NET&&A.NET.mode==='guest'); 
 A.tickets=null; // {US, GER, max, foot, low:{US,GER}, lost:{US:{...},GER:{...}}}
 A.ticketReset=function(foot){if(A.range){A.tickets=null;return}const S=P().start[A.era==='vn'?'vn':'ww2'],n=S[foot?'foot':'tank'];A.tickets={US:n,GER:n,max:n,low:{US:0,GER:0},lost:{US:{},GER:{}}}};
 // a side loses what a death costs. kind: a key of PH.tickets.cost
-A.ticketLoss=function(team,kind){const K=A.tickets,c=P().cost[kind];if(!mine()||!c||!(team==='US'||team==='GER'))return;K[team]=Math.max(0,K[team]-c);K.lost[team][kind]=(K.lost[team][kind]||0)+1};
+A.ticketLoss=function(team,kind,k){const K=A.tickets,c=P().cost[kind]*(k||1);if(!mine()||!c||!(team==='US'||team==='GER'))return;K[team]=Math.max(0,K[team]-c);K.lost[team][kind]=(K.lost[team][kind]||0)+1};
 // tickets per second each side loses to the points right now (at most one side does)
 A.ticketBleed=function(){const o={US:0,GER:0};if(!A.M||!A.M.points||A.range)return o;let u=0,g=0;for(const p of A.M.points)if(p.owner==='US')u++;else if(p.owner==='GER')g++;if(u!==g)o[u>g?'GER':'US']=(P().perMin[Math.max(u,g)]||0)/60;return o};
 {const m0=A.startMatch;A.startMatch=function(){A.tickets=null;const r=m0.apply(this,arguments);A.ticketReset(!!(A.player&&A.player.foot));return r}}
 {const k0=A.kill;A.kill=function(t){const was=t&&t.alive,r=k0.apply(this,arguments);if(was&&!t.alive)A.ticketLoss(t.team,t.v&&t.v.apc?'apc':'tank');return r}}
-{const k0=A.killInf;A.killInf=function(s){const was=s&&s.alive,r=k0.apply(this,arguments);if(was&&!s.alive)A.ticketLoss(s.team,'man');return r}}
+{const k0=A.killInf;A.killInf=function(s){const was=s&&s.alive,r=k0.apply(this,arguments);if(was&&!s.alive)A.ticketLoss(s.team,'man',A.crowd?A.crowd.ticket():1);return r}}
 const seen=new WeakSet();let plane=null;
 A.ticketStep=function(dt){if(!mine())return;const K=A.tickets,b=A.ticketBleed();for(const t of['US','GER'])K[t]=Math.max(0,K[t]-b[t]*dt);
  // deaths no single function reports: you on foot or in a helicopter, the Hueys, the AC-130

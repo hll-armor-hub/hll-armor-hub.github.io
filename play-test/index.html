@@ -293,6 +293,55 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
 .vnlog .ldbar{border-top-color:#4d5a40}
 @media(prefers-reduced-motion:reduce){.ldtype:after{animation:none}}
 
+/* ---------- main menu over battle footage (menu.js) ---------- */
+#mbg{position:fixed;inset:0;z-index:19;overflow:hidden;background:#15170f}
+#mbg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;opacity:0;transition:opacity .6s}
+#mbg video.on{opacity:1;z-index:1}
+#mbg:after{content:'';position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,rgba(12,13,8,.9) 0,rgba(12,13,8,.72) 26%,rgba(12,13,8,.12) 56%,rgba(12,13,8,0) 75%),linear-gradient(0deg,rgba(12,13,8,.5),transparent 24%);transition:background .3s}
+#mbg.dim:after{background:linear-gradient(90deg,rgba(12,13,8,.35),rgba(12,13,8,.05) 60%)}
+#title{background:none}
+#title .tl{justify-content:flex-start;align-items:stretch;padding:max(16px,5vh) max(20px,5vw)}
+.mcol{display:flex;flex-direction:column;justify-content:center;width:min(400px,100%);min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px}
+.mcol h1{margin:0;font-size:clamp(38px,min(13vh,8vw),92px);line-height:.88;color:#f3ead0;text-shadow:0 3px 0 rgba(0,0,0,.45)}
+.mcol h1 span{color:#e0a13c}body.vn .mcol h1 span{color:#a9c26a}
+.mcol .era{margin:clamp(10px,3.4vh,30px) 0 clamp(8px,2vh,16px);gap:0;height:clamp(42px,9vh,52px);border:2px solid rgba(243,234,208,.45);border-radius:3px;overflow:hidden}
+.mcol .erab{border:0;border-radius:0;background:rgba(12,13,8,.55);color:#d8d0b2;min-height:0}.mcol .erab:hover{background:rgba(60,62,40,.7)}
+.mcol .erab.on,.mcol .erab[data-era=vn].on{background:#f3ead0;color:#17170f;box-shadow:none}
+.mcol .erab:focus-visible{outline-offset:-4px}.mcol .erab.on:focus-visible{outline-color:#8e3b2b}
+.mcol .tnav{flex:0 1 auto;gap:0;max-height:none}
+.mcol .tbtn{height:auto;min-height:clamp(40px,8vh,50px);flex:0 0 auto;padding:4px 14px;background:none;border:0;border-radius:3px;box-shadow:none;color:#f0e8cc;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.mcol .tbtn:before{display:none}.mcol .tbtn b{font-size:clamp(17px,3.6vh,22px);letter-spacing:.08em}
+.mcol .tbtn:hover,.mcol .tbtn:focus-visible{background:rgba(243,234,208,.16);filter:none}
+.mcol .tbtn small{display:none}
+.mcol .tbtn.main{background:#e0a13c;color:#17120a;min-height:clamp(50px,11vh,68px);margin-bottom:clamp(6px,1.6vh,12px);text-shadow:none}.mcol .tbtn.main:hover,.mcol .tbtn.main:focus-visible{background:#f0b654}
+body.vn .mcol .tbtn.main{background:#a9c26a}body.vn .mcol .tbtn.main:hover,body.vn .mcol .tbtn.main:focus-visible{background:#bfd880}
+.mcol .tbtn.main b{font-size:clamp(24px,5.6vh,34px);letter-spacing:.14em}
+.mcol .tver{text-align:left;color:#cfc7a8;padding:6px 14px 0}.mcol .tcred{color:#cfc7a8}
+#menu{background:none;padding:0;display:flex;align-items:stretch}
+.dp{width:min(430px,100%);display:flex;flex-direction:column;background:rgba(14,15,9,.88);padding:clamp(12px,3vh,26px) clamp(16px,2.2vw,28px) 0;max-height:100%}
+#menu .dp h1{font-size:clamp(20px,3.4vh,26px);margin:0 0 12px;display:flex;align-items:center;gap:14px}#menu .dp h1 .back{margin:0;min-height:40px;padding:4px 12px;font-family:inherit}#menu .dp h1 .fsb{display:none}
+.dpb{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:2px 2px 16px;scrollbar-width:thin}
+.dpc{display:flex;flex-direction:column;gap:14px}.dpb .row{margin:0 0 5px;font-size:14px;color:#b9b18f;font-weight:500}
+.dpb>.dpc:first-child{display:contents}.dpb .dpo{order:5}
+.dpm{display:flex;height:46px;border:1px solid rgba(243,234,208,.35);border-radius:4px;overflow:hidden}.dpm select{flex:1;font:700 19px 'Archivo Narrow',system-ui,sans-serif;background:#23251a;color:#f3ead0;border:0;text-align:center;text-align-last:center;cursor:pointer}.dpa{width:48px;font-size:26px;line-height:1;background:rgba(243,234,208,.1);color:#f3ead0}.dpa:hover{background:rgba(243,234,208,.24)}
+.dpm :focus-visible,.dp .chip:focus-visible,.dp .veh:focus-visible,.dpo summary:focus-visible{outline:3px solid #ffe14a;outline-offset:-3px}
+.dp #teams,.dpt{display:flex;gap:0;flex-wrap:nowrap;border:1px solid rgba(243,234,208,.35);border-radius:4px;overflow:hidden}.dp #teams .chip,.dpt .chip{flex:1;border:0;border-radius:0;background:none;min-height:42px;padding:4px 8px;font-weight:700}
+.dp .chip{background:rgba(243,234,208,.1);border:1px solid rgba(243,234,208,.25);min-height:38px;padding:4px 12px;font-size:15px}.dp .chip.on,.dp #teams .chip.on,.dpt .chip.on{background:#d7c27b;color:#15150f}
+.dp #gmodes{display:flex;flex-direction:column;gap:10px}.dp #gmodes .note{display:none}
+.dp #vehs{display:flex;flex-direction:column;gap:0;margin-top:6px;max-width:none}
+.dp .veh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:baseline;min-height:40px;align-content:center;padding:6px 12px;background:none;border:0;border-radius:4px}.dp .veh:hover{background:rgba(243,234,208,.12)}
+.dp .veh b{white-space:nowrap;font-size:16px;text-transform:none}.dp .veh span{font-size:13px;color:#b9b18f}.dp .veh span:nth-of-type(n+2){display:none}
+.dp .veh.on{background:rgba(215,194,123,.2);box-shadow:inset 0 0 0 1px #d7c27b;color:#f3ead0}.dp .veh.on span:nth-of-type(2){display:block;grid-column:1/-1}
+.dp .veh.lock,.dp #vehs[data-g=tank] .veh:not([data-veh]),.dp #vehs[data-g=foot] .veh:not([data-footgun]),.dp #vehs[data-g=foot] [data-footgun=huey],.dp #vehs[data-g=foot] [data-footgun=cobra],.dp #vehs[data-g=fly] .veh:not([data-footgun=huey]):not([data-footgun=cobra]):not([data-helipaint]){display:none}
+.dp #vehs.lk:after{content:'Heavies and SPAs unlock with points you earn in battle.';font-size:13px;color:#a9a288;padding:6px 12px 0}
+.dpo{border-top:1px solid rgba(243,234,208,.18);padding-top:4px}.dpo summary{cursor:pointer;min-height:40px;line-height:40px;color:#d8d0b2;font-weight:700}.dpo[open] summary{margin-bottom:4px}.dpo .grp{margin-bottom:12px}.dpo .wxrow{margin:0 0 8px}
+#menu .dbot2{position:static;flex:0 0 auto;display:flex;flex-wrap:nowrap;gap:10px;width:auto;max-width:none;margin:0;padding:12px 0 clamp(12px,3vh,24px);border-top:1px solid rgba(243,234,208,.18)}
+#menu #deploy{position:static;flex:1 1 auto;margin:0;min-height:54px;box-shadow:none;letter-spacing:.14em;text-transform:uppercase;font-size:22px;border-radius:3px;background:#e0a13c;color:#17120a}body.vn #menu #deploy{background:#a9c26a}#mPaint{box-shadow:none;font-family:inherit;margin:0!important;letter-spacing:.03em}
+@media(max-height:520px){.mcol{justify-content:safe center;width:min(330px,56vw)}#title .tl{padding:8px max(18px,4vw)}.mcol h1{font-size:34px}.mcol h1 br{display:none}.mcol .era{margin:8px 0 6px;height:44px}.mcol .tbtn{min-height:44px}.mcol .tbtn b{font-size:17px}.mcol .tbtn.main{min-height:48px;margin-bottom:4px}.mcol .tbtn.main b{font-size:22px}.mcol .tver{padding-top:2px}#menu .dp{width:min(720px,100%);padding-top:8px}#menu .dp h1{margin-bottom:6px;font-size:20px}.dpb{flex-direction:row;gap:22px;padding-bottom:8px}.dpb>.dpc,.dpb>.dpc:first-child{display:flex;flex:1 1 0;gap:8px}#menu .dbot2{padding:7px 0}#menu #deploy{min-height:46px}}
+@media(max-width:600px){#mbg:after{background:rgba(12,13,8,.55)}}
+@media(prefers-reduced-motion:reduce){#mbg video{transition:none}}
+/* friends page: its panel moves to the free right side while the menu shows */
+#mbg:not(.hide)~#netbox{left:auto!important;right:12px!important}#mbg.dim:not(.hide)~#netbox{bottom:12px!important}
 </style>
 </head>
 <body>
@@ -321,44 +370,27 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
  <div id="tbtn"><button class="tb" id="bFire">FIRE</button><button class="tb" id="bInside">INSIDE</button><button class="tb" id="bHatch">HATCH</button><button class="tb" id="bOut">OUT</button><button class="tb hide" id="bLight">LIGHT</button><button class="tb hide" id="bNV">NIGHT</button><button class="tb" id="bMG">MG</button><button class="tb" id="bSight">SIGHT</button><button class="tb" id="bAmmo">AP</button><button class="tb" id="bZoom">ZOOM 1</button><button class="tb" id="bRepair">REPAIR</button><button class="tb" id="bSmoke">SMOKE 2</button><button class="tb" id="bMap">MAP</button><button class="tb" id="bBino">BINOCS</button></div><button class="tb hide" id="bExt">EXTINGUISH</button>
 </div>
 <div id="bigmap" class="hide"><canvas id="mapcv"></canvas><div id="mapbar"><span id="range">Tap the map to range a spot</span><button id="closemap">Close</button></div></div>
-<div id="title" class="screen"><div class="grain"></div><div class="vign"></div><button id="tFs" class="tfs fsb" aria-label="Full screen">&#x26F6;<span> Full screen</span></button>
- <div class="tl">
-  <div class="poster" aria-label="Armor Hub, tank command">
-   <div class="ptop"><span id="pEra">Normandy · June 1944</span><span id="pForm">Form T-44</span></div>
-   <h1 class="stencil">Armor<br><span>Hub</span></h1>
-   <div class="psub">Tank Command</div>
-   <div class="pfig"><svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-    <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="6" height="6" fill="#c9a56a"/><rect width="2.2" height="6" fill="#b5854f"/></pattern></defs>
-    <circle cx="250" cy="96" r="72" fill="url(#hatch)" opacity=".75"/>
-    <g fill="#2a2a1d" opacity=".9"><path d="M0 150 C60 140 110 146 170 142 S300 138 400 146 L400 170 L0 170Z"/></g>
-    <g fill="#2b2b1e">
-     <path d="M78 104 L96 88 L300 88 L326 106 L318 112 L84 112Z"/>
-     <path d="M70 114 L332 114 C346 114 352 122 346 132 L330 146 L86 146 L66 128 C62 122 64 114 70 114Z"/>
-     <path d="M150 88 L162 64 C170 56 230 54 246 62 L262 88Z"/>
-     <rect x="236" y="70" width="128" height="7" rx="2"/><rect x="356" y="68" width="14" height="11" rx="2"/>
-     <rect x="186" y="50" width="22" height="9" rx="3"/><path d="M200 50 L204 30 L206 30 L204 50Z"/>
-    </g>
-    <g fill="#d9cca5" opacity=".55"><circle cx="104" cy="130" r="8"/><circle cx="140" cy="132" r="9"/><circle cx="176" cy="132" r="9"/><circle cx="212" cy="132" r="9"/><circle cx="248" cy="132" r="9"/><circle cx="284" cy="132" r="9"/><circle cx="318" cy="128" r="7"/></g>
-    <g fill="#2a2a1d" opacity=".55"><path d="M20 44 l14 -3 l4 3 l-4 3Z"/><path d="M40 30 l18 -4 l5 4 l-5 4Z"/><path d="M58 50 l12 -3 l4 3 l-4 3Z"/></g>
-   </svg><div class="stamp">For<br>Training</div></div>
-   <div class="pfoot"><span id="pFoot">5 v 5 · AI crews</span><span>Armor Hub numbers</span></div>
-  </div>
+<div id="mbg" class="hide" aria-hidden="true"></div>
+<div id="title" class="screen"><button id="tFs" class="tfs fsb" aria-label="Full screen">&#x26F6;<span> Full screen</span></button>
+ <div class="tl"><div class="mcol">
+  <h1 class="stencil">Armor<br> <span>Hub</span></h1>
+  <div class="era" role="group" aria-label="Era"><button class="erab" data-era="ww2"><b>WWII</b></button><button class="erab" data-era="vn"><b>VIETNAM</b></button></div>
   <nav class="tnav">
-   <div class="era" role="group" aria-label="Era"><button class="erab" data-era="ww2"><b>WWII</b><small>1944–45</small></button><button class="erab" data-era="vn"><b>VIETNAM</b><small>1968</small></button></div>
    <button class="tbtn main" id="tPlay"><b>PLAY</b><small>Map, side and tank, then deploy</small></button>
    <button class="tbtn" id="tRange"><b>SHOOTING RANGE</b><small>In a tank or on foot, see the damage</small></button>
    <button class="tbtn" id="tCustom"><b>CUSTOMIZE</b><small>Camo, netting and kit on your tank</small></button>
    <button class="tbtn" id="tSet"><b>SETTINGS</b><small>Aim, voices, look, quality</small></button>
    <button class="tbtn" id="tHow"><b>HOW TO PLAY</b><small>Controls and the basics</small></button>
-   <div class="tver">Prototype · single player · <button id="tCred" class="tcred">CREDITS</button></div>
+   <div class="tver"><button id="tCred" class="tcred">Credits</button></div>
   </nav>
- </div>
+ </div></div>
 </div>
 <div id="settings" class="screen hide"><div class="grain"></div><div class="vign"></div><div class="sheet">
  <div class="shead"><button class="back" data-back="1">‹ BACK</button><h2 class="stencil">Settings</h2><button class="back fsb">&#x26F6;<span> Full screen</span></button><button class="back hide" id="cfgPaint">CUSTOMIZE TANK</button><button class="back hide" id="cfgQuit">MAIN MENU</button></div>
  <div class="dossier sgrid">
   <div class="wide"><div class="row">Volume</div><div id="vols"></div></div>
   <div><div class="row">Aim sensitivity <span id="sensv"></span></div><input id="sens" type="range" min="0.4" max="2.5" step="0.1" aria-label="Aim sensitivity"></div>
+  <div><div class="row">Soldiers <b id="smenV"></b></div><input id="smen" type="range" min="4" max="200" step="2" aria-label="Soldiers on each side"><div class="chips"><button class="chip" id="smenA">Automatic</button></div><div class="hint">AI soldiers on each side. More makes a bigger battle and asks more of your phone or PC.</div></div>
   <div><div class="row">Aim helper</div><div class="chips"><button class="chip" id="helper">Aim helper</button></div><div class="hint">Shows armour, zone and whether you can pen under the crosshair.</div></div>
   <div><div class="row">Blood and gore</div><div class="chips"><button class="chip" id="goreBtn">Gore</button><button class="chip" id="bloodBtn">Blood</button></div><div class="hint">Gore is wounds and lost limbs. Blood is spray, pools and splatter on walls.</div></div>
   <div><div class="row">Cursing</div><div class="chips"><button class="chip" id="curseBtn">Cursing: on</button></div><div class="hint">Off takes the curse words out of all voices and text, in every language. Good for kids.</div></div>
@@ -409,6 +441,7 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
  <p class="sub">Pick the ground, the side, and a tank or a rifle. Five tanks a side, AI crews on both teams.</p>
  <div class="opts">
   <div class="grp"><div class="row">Era</div><div class="chips" id="eras"></div></div>
+  <div class="grp"><div class="row">Soldiers <b id="menV"></b></div><div class="chips" style="align-items:center;gap:12px"><input id="men" type="range" min="4" max="200" step="2" aria-label="Soldiers on each side" style="width:min(44vw,300px);height:40px;accent-color:#d8c27a"><button class="chip" id="menA">Automatic</button></div></div>
   <div class="grp"><div class="row">Map</div><div class="chips" id="maps"></div><div class="wxrow hide" id="todrow">Time <span class="chips" id="tods"></span></div><label class="wxrow">Weather <select id="wxsel"></select></label></div>
   <div class="grp"><div class="row">Side</div><div class="chips" id="teams"></div></div>
  </div>
@@ -450,11 +483,11 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
 <script src="realmarks.js?v=a1789e73"></script>
 <script src="cover.js?v=ba865241"></script>
 <script src="nav.js?v=6a9c8c90"></script>
-<script src="retro.js?v=dff16422"></script>
+<script src="retro.js?v=b18722c6"></script>
 <script src="models.js?v=4f3158a0"></script>
-<script src="units.js?v=3c6e08ef"></script>
+<script src="units.js?v=0851fab1"></script>
 <script src="sniper-ai.js?v=1d0a6f91"></script>
-<script src="tickets.js?v=0483de99"></script>
+<script src="tickets.js?v=de83576f"></script>
 <script src="iwo.js?v=31be2933"></script>
 <script src="gore.js?v=fcc362d9"></script>
 <script src="tracers.js?v=07b0cc26"></script>
@@ -464,7 +497,7 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
 <script src="snd/cook.js?v=16bd2a73"></script>
 <script src="cookoff.js?v=157aac3f"></script>
 <script src="wp.js?v=cd0d5a3b"></script>
-<script src="press.js?v=0a4037ca"></script>
+<script src="press.js?v=6e01217f"></script>
 <script src="interior.js?v=1b8c3723"></script>
 <script src="phantom.js?v=da0695d5"></script>
 <script src="ambience.js?v=ea1d41bf"></script>
@@ -487,8 +520,10 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
 <script src="tanknames.js?v=077316a8"></script>
 <script src="heli-paint.js?v=530b30a7"></script>
 <script src="range.js?v=bfbab5a8"></script>
-<script src="ac130.js?v=484357da"></script>
-<script src="ui.js?v=0d5d40f4"></script>
+<script src="ac130.js?v=7260c850"></script>
+<script src="crowd.js?v=6a801e38"></script>
+<script src="ui.js?v=086e43eb"></script>
+<script src="menu.js?v=eb02e0be"></script>
 <script src="manvoice.js?v=43440972"></script>
 <script src="loader.js?v=c6b1fe3d"></script>
 <script src="names.js?v=ed978b2d"></script>
@@ -496,7 +531,7 @@ body.vn .poster h1 span{color:#5d6b3a;-webkit-text-fill-color:#5d6b3a}
 <script src="portraits.js?v=413df368"></script>
 <script src="resume.js?v=664342da"></script>
 <script>window.AH_INVITE_URL="https://armorhub-invites.tiny-breeze-5321.workers.dev"</script>
-<script src="net.js?v=1f76d4de"></script>
+<script src="net.js?v=9ed29198"></script>
 <script src="talkbox.js?v=5a7d9d1a"></script>
 </body>
 </html>

@@ -305,7 +305,7 @@ function explode(s,hp){if(s.flame){s.alive=false;A.flameHit(s,hp);return}const v
  const own=s.owner,big=s.cal>=100;const R=s.demo?9:window.PH.heRadius(s.cal);s.alive=false;s._boom=1;const RK=s.wpShell?0.5:1.6; // RK: how far out it kills; a phosphorus round has a small burster and burns the rest (wp.js). demo: the Petard's charge, a 9 m blast (PH)
  A.burst('he',hp.x,hp.y,hp.z,big?2.2:s.cal>=70?1.2:0.7);if(window.SFX)SFX.heBurst(hp,big?2:s.cal/80);if(s.type==='HE')if(window.SFX&&own.isPlayer)SFX.own('he',hp);
  A.crater(hp.x,hp.z,big?4.2:s.cal>=70?2.4:1.4);if(big)A.shake=Math.max(A.shake||0,0.5*Math.max(0,1-hp.distanceTo(A.camPos||hp)/120));
- for(const q of A.inf){if(!q.alive)continue;const dq=Math.hypot(q.x-hp.x,q.z-hp.z);if(q.ride&&!q.ride.pas&&q.ride.st!=='approach'){if(dq<R*window.PH.riderHeKillFrac){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,0.7)}}else if(dq<R*RK&&reach(q)){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,dq/(R*RK))}}
+ for(const q of A.inf){if(!q.alive)continue;const dq=Math.hypot(q.x-hp.x,q.z-hp.z);if(q.ride&&!q.ride.pas&&q.ride.st!=='approach'){if(dq<R*window.PH.riderHeKillFrac){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,0.7)}}else if(dq<R*RK&&reach(q)){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,dq/(R*RK))}else A.crowd.duck(q,dq,R*RK*2.4+3)}
  if(own&&own.isPlayer)for(const c of A.civ)if(c.alive&&Math.hypot(c.x-hp.x,c.z-hp.z)<R*RK&&A.blastOpen(hp,c.x,A.H(c.x,c.z),c.z,vx,vz))A.civKill(c,'HE',hp,null,own);
  for(const c of A.crew)if(c.alive&&Math.hypot(c.x-hp.x,c.z-hp.z)<R*RK&&A.blastOpen(hp,c.x,A.H(c.x,c.z),c.z,vx,vz)){A.killCrew(c);if(A.wound)A.wound(c,'HE',hp,null,Math.hypot(c.x-hp.x,c.z-hp.z)/(R*1.6))}
  if(A.footBlast)A.footBlast(hp,s.wpShell?R*0.5:R,own,vx,vz);
@@ -547,16 +547,16 @@ function infShot(s,o){if(A.time-(s.seeT||-9)>0.3||s.seeO!==o){s.seeT=A.time;s.se
  if(A.time-_ffSec>1){_ffSec=A.time;_ffSnd=0;_ffTr=0}
  const st=s.engT>0&&!s.cov?s.stance:0,mh=eyeH(s),fx=Math.sin(s.yaw),fz=Math.cos(s.yaw),mx=s.x+fx*(st===2?1.9:0.9),mz=s.z+fz*(st===2?1.9:0.9),my=s.y+mh;
  const os=o.engT>0&&!o.cov?o.stance:0,cover=o.inCov&&o.engT>0;
- const p=(s.mg?0.05:0.08)*Math.max(0.35,1.3-d/FF_RANGE)*(os===2?0.45:os===1?0.7:1)*(cover?0.5:1)*(o.sq?0.24:1);const me=o.foot,hit=me?A.footShot(s,o,d):Math.random()<p; // me: the player on foot, footmatch.js decides
+ const p=(s.mg?0.05:0.08)*Math.max(0.35,1.3-d/FF_RANGE)*(os===2?0.45:os===1?0.7:1)*(cover?0.5:1)*(o.sq?0.24:1)*A.crowd.k();const me=o.foot,hit=me?A.footShot(s,o,d):Math.random()<p; // me: the player on foot, footmatch.js decides
  const th=os===2?0.25:os===1?0.9:1.25;let ix=o.x,iy=o.y+th,iz=o.z;
  if(hit&&me)iy=o.y+o.eye*0.7;else if(hit){A.ffStats.kills++;A.killInf(o,null,s.mg?'MG':'rifle');if(A.wound)A.wound(o,s.mg?'MG':'rifle',{x:ix,y:iy,z:iz},{x:dx,y:0,z:dz})}
  else{const sp=1+d*0.02;ix+=A.rand(-sp,sp)+dx/d*A.rand(0,6);iz+=A.rand(-sp,sp)+dz/d*A.rand(0,6);iy=A.H(ix,iz)+A.rand(0,0.6)}
- if(window.SFX&&_ffSnd<16&&(!A.camPos||Math.hypot(A.camPos.x-s.x,A.camPos.z-s.z)<700)){_ffSnd++;const sp={x:mx,y:my,z:mz};if(s.mg)SFX.infMg(sp,s,s.burst);else SFX.rifle(sp,s)}
+ if(window.SFX&&_ffSnd<16&&A.crowd.shot(s)&&(!A.camPos||Math.hypot(A.camPos.x-s.x,A.camPos.z-s.z)<700)){_ffSnd++;const sp={x:mx,y:my,z:mz};if(s.mg)SFX.infMg(sp,s,s.burst);else SFX.rifle(sp,s)}
  if(A.HEADLESS)return;
  A.fx('flash',mx,my,mz,0,0,0,0.05,s.mg?0.5:0.38);let wall=false;
  if(_ffTr<(A.sel&&A.sel.q==='low'?10:22)&&(s.mg||Math.random()<0.6)){_ffTr++;let bx=ix,by=iy,bz=iz;const w=A.wallHit(mx,my,mz,ix,iy,iz),in1=A.wallHit(s.x,my,s.z,mx,my,mz)>=0;if(w>=0){const k=w/(Math.hypot(ix-mx,iy-my,iz-mz)||1);bx=mx+(ix-mx)*k;by=my+(iy-my)*k;bz=mz+(iz-mz)*k;wall=!hit;A.burst('puff',bx,by,bz)}
   const ex=bx-mx,ey=by-my,ez=bz-mz,el=Math.hypot(ex,ey,ez)||1;_tv.set(ex/el,ey/el,ez/el);if(A.bolt&&el>2.3&&!in1)A.bolt(mx+_tv.x*2,my+_tv.y*2,mz+_tv.z*2,_tv,el-2,s.team,s.mg)}
- if(!hit&&!wall&&Math.random()<0.5)A.fx('dust',ix,A.H(ix,iz)+0.15,iz,A.rand(-0.3,0.3),A.rand(0.6,1.4),A.rand(-0.3,0.3),0.6,0.35,0.9)}
+ if(!hit&&!wall&&Math.random()<0.5&&A.crowd.near(ix,iz,260)&&A.crowd.ok('dust'))A.fx('dust',ix,A.H(ix,iz)+0.15,iz,A.rand(-0.3,0.3),A.rand(0.6,1.4),A.rand(-0.3,0.3),0.6,0.35,0.9)}
 A.killInf=function(s,by,how){if(!s.alive)return;s.alive=false;s.deadT=0;if(by&&by.isPlayer&&A.onInfKill)A.onInfKill(s,how)};
 A.updateInf=function(dt){
  passMgr(dt);
@@ -570,23 +570,23 @@ A.updateInf=function(dt){
    if(Math.random()<0.6){const o=A.homeIdx[s.team]===0?[0,1,2]:[2,1,0];for(const i of o)if(A.M.points[i].owner!==s.team){p=A.M.points[i];break}}
    let ex=null;if(Math.random()<0.45){const en=A.inf.filter(o=>o.alive&&o.team!==s.team&&!o.ride);if(en.length){const o=en[Math.floor(Math.random()*en.length)],k=A.rand(0.55,0.8);ex=[s.x+(o.x-s.x)*k,s.z+(o.z-s.z)*k]}} // push toward the enemy so the lines meet
    if(A.footGoal){const g=Math.random()<0.6&&A.footGoal();if(g){p=g;ex=null}}
-   for(let k=0;k<5;k++){s.goal=ex?[ex[0]+A.rand(-20,20),ex[1]+A.rand(-20,20)]:[p.x+A.rand(-35,35),p.z+A.rand(-35,35)];if(!A.indoors(s.goal[0],s.goal[1],1)&&!A.isWater(s.goal[0],s.goal[1]))break}s.wp=null;s.trail=[];s.ck=null}
+   for(let k=0;k<5;k++){s.goal=ex?[ex[0]+A.rand(-20,20),ex[1]+A.rand(-20,20)]:[p.x+A.rand(-35,35),p.z+A.rand(-35,35)];if(!A.indoors(s.goal[0],s.goal[1],1)&&!A.isWater(s.goal[0],s.goal[1]))break}if(!ex||s.grp)A.crowd.goal(s);s.wp=null;s.trail=[];s.ck=null}
   // firefights: pick an enemy soldier in range, get down (behind cover when some is close), fire bursts with flashes and tracers; after a while bound forward
   let tgt=null;s.shootT-=dt;
   if(s.burst>0){s.bT-=dt;if(s.bT<=0){s.burst--;s.bT=s.mg?A.rand(0.08,0.11):A.rand(0.16,0.34);if(s.ft&&s.ft.alive)infShot(s,s.ft);else s.burst=0}}
   if(s.advT>0)s.advT-=dt;
-  if(s.shootT<=0){s.shootT=A.rand(1.3,2.8);let bd=FF_RANGE;for(const o of A.inf){if(!o.alive||o.team===s.team||o.ride)continue;const d=Math.hypot(o.x-s.x,o.z-s.z);if(d<bd){bd=d;tgt=o}}
+  if(s.shootT<=0){s.shootT=A.rand(1.3,2.8);let bd=FF_RANGE,bw=1e9;for(const o of A.inf){if(!o.alive||o.team===s.team||o.ride)continue;const d=Math.hypot(o.x-s.x,o.z-s.z);if(d>=FF_RANGE)continue;const w=d*(0.75+Math.random()*0.6);if(w<bw){bw=w;bd=d;tgt=o}}
    if(tgt&&!A.seesMan(s,tgt,true)){const q=A.seenMan(s,tgt);tgt=q?q[1]:null;bd=q?q[0]:FF_RANGE}
    if(A.footTarget){const m=A.footTarget(s,bd);if(m){tgt=m.o;bd=m.d}}
    if(tgt&&!(s.advT>0&&bd>60)){s.ft=tgt;s.yaw=Math.atan2(tgt.x-s.x,tgt.z-s.z);
     if(!(s.engT>0)){s.engT=A.rand(5,10);s.cov=null;s.inCov=false;
-     A.solidsNear(s.x,s.z,14,_near);let bc=1e9;for(const o of _near){if(o.hy<0.5)continue;const ex=o.x-tgt.x,ez=o.z-tgt.z,el=Math.hypot(ex,ez)||1,cx=o.x+ex/el*(o.r+1.1),cz=o.z+ez/el*(o.r+1.1),cd=Math.hypot(cx-s.x,cz-s.z);
-      if(cd<bc&&cd<16&&!A.indoors(cx,cz,0.4)&&!A.isWater(cx,cz)){bc=cd;s.cov=[cx,cz]}}
+     A.solidsNear(s.x,s.z,14,_near);let bc=1e9;for(const o of _near){if(o.hy<0.5)continue;const ex=o.x-tgt.x,ez=o.z-tgt.z,el=Math.hypot(ex,ez)||1,n=o.r>1.6?2:0;
+      for(let k=-n;k<=n;k++){const cx=o.x+ex/el*(o.r+1.1)-ez/el*k*1.4,cz=o.z+ez/el*(o.r+1.1)+ex/el*k*1.4,cd=Math.hypot(cx-s.x,cz-s.z);if(cd<bc&&cd<16&&!A.indoors(cx,cz,0.4)&&!A.isWater(cx,cz)&&!A.crowd.taken(cx,cz,s)){bc=cd;s.cov=[cx,cz]}}}
      if(s.cov)s.cov=corner(s,tgt.foot?{x:tgt.x,z:tgt.z,y:tgt.pos.y,pos:tgt.pos,eye:tgt.eye,foot:true}:tgt);
      s.stance=s.cov?1:(Math.random()<(bd<170?0.6:0.4)?2:1)}
     s.burst=s.mg?6+Math.floor(Math.random()*7):2+Math.floor(Math.random()*4);s.bT=A.rand(0.05,0.4);if(!s.cov)s.hold=Math.max(s.hold||0,1.6)}
    else{s.ft=null; // ping enemy tanks nearby with small arms
-    for(const t of A.tanks){if(!t.alive||t.team===s.team)continue;const d=Math.hypot(t.pos.x-s.x,t.pos.z-s.z);if(d<90&&Math.random()<0.4&&A.wallHit(s.x,s.y+1.4,s.z,t.pos.x,t.pos.y+1.6,t.pos.z)<0){if(window.SFX){SFX.rifle({x:s.x,y:s.y+1.4,z:s.z},s);setTimeout(()=>SFX.ping(t.pos),d/0.8)}A.burst('ping',t.pos.x+A.rand(-1,1),t.pos.y+1.4,t.pos.z+A.rand(-1,1));break}}}}
+    for(const t of A.tanks){if(!t.alive||t.team===s.team)continue;const d=Math.hypot(t.pos.x-s.x,t.pos.z-s.z);if(d<90&&Math.random()<0.4&&A.wallHit(s.x,s.y+1.4,s.z,t.pos.x,t.pos.y+1.6,t.pos.z)<0&&A.crowd.ok('ping')){if(window.SFX){SFX.rifle({x:s.x,y:s.y+1.4,z:s.z},s);setTimeout(()=>SFX.ping(t.pos),d/0.8)}A.burst('ping',t.pos.x+A.rand(-1,1),t.pos.y+1.4,t.pos.z+A.rand(-1,1));break}}}}
   const wade=A.wading(s.x,s.z);if(wade){s.engT=0;s.stance=0;s.hold=0;s.cov=null;s.inCov=false} // no lying down or stopping in the river
   if(s.engT>0){if(!s.ft||!s.ft.alive){s.engT=Math.min(s.engT,1.2)}s.engT-=dt;if(s.engT<=0){s.engT=0;s.cov=null;s.inCov=false;s.stance=0;s.hold=0;s.advT=A.rand(3,6)}
    else if(!s.cov){s.hold=Math.max(s.hold||0,0.2);if(s.ft&&s.ft.alive)s.yaw=Math.atan2(s.ft.x-s.x,s.ft.z-s.z)}}
@@ -605,7 +605,7 @@ A.updateInf=function(dt){
   if(s.mesh){const st=s.engT>0&&!s.cov?s.stance:0;s.mesh.position.set(s.x,s.y+(s.hold>0?(st===2?0.16:0):Math.abs(Math.sin(s.bob))*0.08),s.z);s.mesh.rotation.set(st===2?1.5:st===1?0.12:0,s.yaw,0);s.mesh.scale.set(1.1,st===1?0.74:1.1,1.1)}}
  const cnt={US:0,GER:0};for(const s of A.inf)if(s.alive&&!s.sq)cnt[s.team]++;
  const half=A.infCap/2,par={US:half,GER:A.era==='vn'?half+Math.min(3,Math.max(0,cnt.US-half)/2):half}; // the NVA bring up one man for every two extra the Hueys land
- for(const tm of['US','GER'])if(cnt[tm]<par[tm]&&Math.random()<dt*0.5)A.spawnInf(tm)};
+ A.crowd.refill(cnt,par,dt)};
 // ---------- crew bail-outs and MG riders (posable low-poly soldiers, capped) ----------
 A.crew=[];A.crewQ=[];A.crewCap=8;A.riderCap=3;
 const PGEO={},POOL={};
@@ -655,7 +655,7 @@ function poseMesh(team,kind){if(A.HEADLESS)return null;const pk=(isVN()?'vn':'')
   if(A.shadows)m.traverse(o=>{if(o.isMesh)o.castShadow=true})}
  if(A.mendBody)A.mendBody(m);m.visible=true;m.scale.setScalar(1.1);m.rotation.set(0,0,0);m.position.set(0,0,0);setPose(m,0.82,0,0,0,0,0);if(m.gun)m.gun.visible=false;return m}
 A.poseMesh=poseMesh;A.freeMesh=m=>freeMesh(m);A.setPose=(...a)=>setPose(...a);
-function freeMesh(m){if(!m)return;if(m.parent)m.parent.remove(m);m.visible=false;const pl=POOL[m.userData.pool];if(pl&&pl.length<10&&pl.indexOf(m)<0)pl.push(m)}
+function freeMesh(m){if(!m)return;if(m.parent)m.parent.remove(m);m.visible=false;const pl=POOL[m.userData.pool];if(pl&&pl.length<30&&pl.indexOf(m)<0)pl.push(m)}
 function setPose(m,hy,lean,aL,aR,lL,lR){if(!m)return;m.hips.position.y=hy;m.hips.rotation.x=lean;m.arms[0].rotation.x=aL;m.arms[1].rotation.x=aR;m.legs[0].rotation.x=lL;m.legs[1].rotation.x=lR;
  m.legs[0].position.y=m.legs[1].position.y=hy}
 const lerp=(a,b,k)=>a+(b-a)*Math.max(0,Math.min(1,k)),ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)};
@@ -1101,7 +1101,7 @@ A.startMatch=function(mapKey,team,vehKey,scene){A.era=A.era==='vn'?'vn':'ww2';
  if(A.range){A.rangeSetup();A.timeLeft=1e9;return}
  for(let i=1;i<5;i++)A.spawnTank(A.pickBot(team),team,false,i);
  for(let i=0;i<5;i++)A.spawnTank(A.pickBot(enemy),enemy,false,i);
- for(let i=0;i<A.infCap;i++){const tm=i%2?'US':'GER',s=A.spawnInf(tm,A.player.foot?0:A.rand(0.2,0.38));if(A.era==='vn'&&tm===team&&i<A.infCap*0.75)muster(s,i)} // Vietnam: most of your platoon starts around your tank
+ A.crowd.open(team,A.era==='vn'?muster:null); // Vietnam: most of your platoon starts around your tank
  A.apcInit();
  A.timeLeft=window.PH.matchMin*60};
 // a man of the opening wave stands near the player's tank, off to its sides and ahead, on open ground

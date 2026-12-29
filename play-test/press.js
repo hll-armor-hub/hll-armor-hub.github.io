@@ -143,7 +143,7 @@ function capture(x,y,z,film,o){const Rr=A.renderer,S=A.scene;if(A.HEADLESS||!Rr|
  const d=Math.hypot(x-ph.x,z-ph.z);pcam.lookAt(x,o.sky?y:y+Math.min(1.2,d*0.01),z);pcam.updateMatrixWorld();
  const hid=[];const hide=q=>{if(q&&q.visible){q.visible=false;hid.push(q)}};hide(ph.mesh);for(const t of A.tanks||[])hide(t.marker);
  const pm=A.player&&A.player.mesh,pv=pm?pm.visible:true;if(pm)pm.visible=true;
- const old=Rr.getRenderTarget();try{Rr.setRenderTarget(rt);Rr.clear();Rr.render(S,pcam);Rr.readRenderTargetPixels(rt,0,0,PW,PH,buf)}finally{Rr.setRenderTarget(old);for(const q of hid)q.visible=true;if(pm)pm.visible=pv}
+ const old=Rr.getRenderTarget();try{Rr.setRenderTarget(rt);Rr.clear();if(A.crowd)A.crowd.redraw(pcam);Rr.render(S,pcam);Rr.readRenderTargetPixels(rt,0,0,PW,PH,buf)}finally{Rr.setRenderTarget(old);if(A.crowd&&A._cam)A.crowd.redraw(A._cam);for(const q of hid)q.visible=true;if(pm)pm.visible=pv}
  return develop(buf,film)}
 // darkroom: auto exposure, film look, grain, vignette, then the print or film-strip border
 function develop(src,film){const c=document.createElement('canvas'),bw=film!=='kodachrome',vn=P.era==='vn';

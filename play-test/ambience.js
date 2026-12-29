@@ -305,12 +305,6 @@ function packNorm(dt,R){const B=S.norm;B.k=0;const fc=S.fog;
 // shot-down planes come down on the battlefield (away from the player and both HQs) and burn out as wrecks.
 const XC={low:{fires:6,hulks:2,wrecks:2,fpuff:2,colP:5,nap:6,light:0},med:{fires:12,hulks:4,wrecks:3,fpuff:3,colP:7,nap:10,light:0},high:{fires:18,hulks:6,wrecks:4,fpuff:4,colP:9,nap:12,light:1}};
 function rb(w,h,d,x,y,z,ry,rx,rz){const g=new (T().BoxGeometry)(w,h,d);if(rz)g.rotateZ(rz);if(rx)g.rotateX(rx);if(ry)g.rotateY(ry);g.translate(x||0,y||0,z||0);return g}
-function phantomGeo(){const k=[1,1,1],e=[0.62,0.62,0.6];const sw=0.62; // F-4 style: long nose, swept wing with upturned tips, drooping tailplanes, twin jet pipes; nose +z
- return merge([{g:cyl(0.95,0.7,15,6,0,0,0),c:k},{g:cyl(0.12,0.95,4.6,6,0,-0.1,9.8),c:k},{g:box(0.9,0.6,2.6,0,0.8,4.2),c:e},
-  {g:box(0.9,1.1,5,-1.25,-0.1,2.2),c:k},{g:box(0.9,1.1,5,1.25,-0.1,2.2),c:k},
-  {g:rb(4.4,0.24,4.2,-2.9,-0.3,-0.6,-sw),c:k},{g:rb(4.4,0.24,4.2,2.9,-0.3,-0.6,sw),c:k},{g:rb(2.2,0.2,2.4,-5.6,0.15,-2.2,-sw,0,0.2),c:k},{g:rb(2.2,0.2,2.4,5.6,0.15,-2.2,sw,0,-0.2),c:k},
-  {g:rb(2.8,0.16,1.8,-1.6,-0.15,-7.2,-0.3,0,-0.38),c:k},{g:rb(2.8,0.16,1.8,1.6,-0.15,-7.2,0.3,0,0.38),c:k},{g:rb(0.2,2.8,2.6,0,1.8,-6.3,0,-0.5),c:k},
-  {g:cyl(0.45,0.5,1.4,6,-0.55,-0.2,-8),c:e},{g:cyl(0.45,0.5,1.4,6,0.55,-0.2,-8),c:e}])}
 function skyraiderGeo(){const k=[1,1,1],e=[0.55,0.55,0.55]; // A-1 style: big radial cowling, straight wing, tall fin
  return merge([{g:cyl(0.85,0.5,10,6,0,0,0),c:k},{g:cyl(1.0,1.0,1.8,8,0,0,5.4),c:e},{g:cyl(1.9,1.9,0.06,10,0,0,6.4),c:[0.45,0.45,0.42]},{g:box(0.9,0.65,2.4,0,0.85,1.2),c:e},
   {g:box(15.4,0.3,2.7,0,-0.45,0.9),c:k},{g:box(5.2,0.18,1.4,0,0.25,-4.6),c:k},{g:box(0.22,2.6,1.9,0,1.3,-4.7),c:k}])}
@@ -354,7 +348,8 @@ function buildExtra(scene,q){const t=T(),xc=XC[q],H=S.H;S.xc=xc;
  if(xc.light){S.light=new t.PointLight(0xff7a30,0,55,2);S.root.add(S.light)}
  // aircraft for this era: fliers (VN) and planes that get shot down
  S.mk={};S.mc={};const add=(k,geo,n,col)=>{const m=inst(geo,n,col);m.visible=false;S.root.add(m);S.mk[k]=m;S.mc[k]=0};
- if(S.vn){add('ph',phantomGeo(),5,0x5c6348);add('sky',skyraiderGeo(),3,0x58604a);add('huey',hueyGeo(),4,0x4a5136);add('rot',rotorGeo(),4,0x3a3a36)}
+ if(S.vn){add('ph',A.phantomGeo(),5,0xffffff);add('phs',A.phantomSmoke(),5,0x2b2a28);{const m=S.mk.phs.material;m.transparent=true;m.depthWrite=false;m.side=t.DoubleSide;S.mk.phs.renderOrder=2} // camo is in the model; two smoke trails per jet
+  add('sky',skyraiderGeo(),3,0x58604a);add('huey',hueyGeo(),4,0x4a5136);add('rot',rotorGeo(),4,0x3a3a36)}
  else{add('ftr',fighterGeo(),1,0x55593f);add('stk',stukaGeo(),1,0x5e6250);add('bmb',planeGeo(),1,0x4a4c3e)}
  S.fl=[];for(let i=0;i<6;i++)S.fl.push({on:false});S.crash=null;S.trT=0;
  const R=S.cp.rate;S.tm2={kat:S.east?rnd(10,25):1e9,crash:rnd(35,70),nap:S.vn?rnd(6,14)*R:1e9,jets:S.vn?rnd(20,45)*R:1e9,heli:S.vn?rnd(12,30)*R:1e9,carpet:rnd(6,16)*R,big:rnd(4,10),hdr:rnd(2,5)};S.front2=null}
@@ -387,7 +382,7 @@ let passes=0;function vRec(kind,f){const c=au(),heli=kind==='heli';if(!c||kind==
  const q=S.camP,at=((q.x-f.x0)*f.dx+(q.z-f.z0)*f.dz-f.oz)/f.v,px=f.x0+f.dx*(f.v*at+f.oz)+f.dz*f.ox,pz=f.z0+f.dz*(f.v*at+f.oz)-f.dx*f.ox,dm=Math.hypot(px-q.x,pz-q.z,f.y0-q.y);if(heli&&key==='huey_pass'&&at<2){key='huey_loop';r=SFX.sample(key);if(!r)return null}
  const loop=key==='huey_loop';if(!loop&&passes>=2)return false;try{const out=c.createGain(),lp=c.createBiquadFilter(),s=c.createBufferSource(),pan=c.createStereoPanner?c.createStereoPanner():null;out.gain.value=0.0001;s.buffer=r;lp.type='lowpass';lp.frequency.value=loop?7000:Math.max(1800,14000/(1+dm/400));s.connect(lp);lp.connect(out);if(pan){out.connect(pan);pan.connect(recOut(c))}else out.connect(recOut(c));
   const V={kind,fq:[],hi:[],src:[s],out,pan,k:(heli?4:2.6)*r.gn,ps:!loop};if(loop){s.loop=true;V.fq.push([s.playbackRate,1]);s.start(0,Math.random()*r.duration)}
-  else{passes++;s.addEventListener('ended',()=>{passes--});V.fix=f.K*Math.pow(Math.min(1,f.ref/(dm+f.ref*0.25)),1.15);const w=at+dm/343-(heli?9.5:r.duration>28?10:7.5);s.start(c.currentTime+Math.max(0,w),Math.max(0,-w))}return V}catch(e){return null}}
+  else{const rt=!heli&&passes?0.93:1;s.playbackRate.value=rt;passes++;s.addEventListener('ended',()=>{passes--});V.fix=f.K*Math.pow(Math.min(1,f.ref/(dm+f.ref*0.25)),1.15);const w=at+dm/343-(heli?9.5:5.4/rt);s.start(c.currentTime+Math.max(0,w),Math.max(0,-w))}return V}catch(e){return null}}
 // heard where it was when the sound left it (d/343 ago), with doppler from its speed toward the listener
 function hear(V,x,y,z,vx,vy,vz,K,ref,br,pm){if(!V)return;const c=S.camP;let dx=x-c.x,dy=y-c.y,dz=z-c.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1;const lag=Math.min(d/343,8);dx-=vx*lag;dy-=vy*lag;dz-=vz*lag;d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1;
  const vr=-(vx*dx+vy*dy+vz*dz)/d;vSet(V,K*Math.pow(Math.min(1,ref/(d+ref*0.25)),1.15),cl(343/(343-cl(vr,-280,250)),0.62,1.9)*(pm||1),Math.exp(-d/br),cl((dx*S.right[0]+dz*S.right[1])/d,-1,1)*0.8)}
@@ -432,7 +427,7 @@ function crashStart(){const c=S.camP,H=S.H;let tx=0,tz=0,ok=false,hd=rnd(0,6.283
  for(let k=0;k<30&&!ok;k++){tx=rnd(-0.82,0.82)*H;tz=rnd(-0.82,0.82)*H;ok=clearSpot(tx,tz,170,170,0)}if(!ok)return false;
  let key,big=false,heli=false;if(S.vn){const r=Math.random();key=r<0.5?'ph':r<0.65?'sky':'huey';heli=key==='huey'}else{const r=Math.random();key=r<0.45||A.iwo&&r<0.7?'ftr':r<0.7?'stk':'bmb';big=key==='bmb'}
  const ty=A.H(tx,tz),L=heli?rnd(120,240):big?rnd(700,1000):rnd(550,900),h0=heli?rnd(150,220):big?rnd(380,480):rnd(300,420),D=heli?rnd(7,10):big?rnd(13,17):rnd(10,14);
- const col=S.vn?(heli?0x4a5136:0x5c6348):S.desert?(key==='bmb'?0x7a6e54:Math.random()<0.5?0x8a7a5a:0x6e6a52):key==='stk'?0x5e6250:key==='bmb'?0x4a4c3e:(Math.random()<0.5?0x55593f:0x676b63);
+ const col=S.vn?(heli?0x4a5136:key==='ph'?0xffffff:0x58604a):S.desert?(key==='bmb'?0x7a6e54:Math.random()<0.5?0x8a7a5a:0x6e6a52):key==='stk'?0x5e6250:key==='bmb'?0x4a4c3e:(Math.random()<0.5?0x55593f:0x676b63);
  S.crash={key,tx,tz,ty,hd,dx:Math.sin(hd),dz:Math.cos(hd),L,h0,D,t:0,R:!heli&&!big&&Math.random()<0.45?rnd(60,120):0,w:rnd(0.6,1.0)*(Math.random()<0.5?-1:1),roll:0,rr:heli?0:big?rnd(0.3,0.6):rnd(1.5,3.4)*(Math.random()<0.5?-1:1),
   heli,big,col,px:0,py:0,pz:0,vx:0,vy:0,vz:0,first:true,V:vStart(heli?'heli':'fall'),sc:big?1.3:heli?1.1:1.15};if(S.fAt){S.crash.t=Math.min(S.fAt,D-0.3);S.fAt=0}return true}
 function crashPos(C,u,o){const al=-C.L*(1-u),y=C.ty+C.h0*(1-Math.pow(u,C.heli?1.3:1.6)),r=C.R*(1-u),an=C.w*C.t,px=r*Math.sin(an),pz=r*(Math.cos(an)-1);
@@ -462,9 +457,9 @@ function stepExtra(dt,R){const tm=S.tm2,cp=S.cp;
  // fliers
  for(const f of S.fl){if(!f.on)continue;f.s+=f.v*dt;const s=f.s+f.oz,x=f.x0+f.dx*s+f.dz*f.ox,z=f.z0+f.dz*s-f.dx*f.ox,yaw=Math.atan2(f.dx,f.dz);
   if(f.drop>0&&!f.dropped&&f.s>=f.drop){f.dropped=true;ignite(f,x+f.dx*150,z+f.dz*150)}
-  let vy=0,pitch=f.kind==='heli'?0.07:0;if(f.dropped&&f.climb<260){vy=f.v*0.28;f.climb+=vy*dt;pitch=-0.26}const y=f.y0+f.climb+(f.kind==='heli'?Math.sin(S.time*0.8+f.ox)*1.5:0);
+  let vy=0,pitch=f.kind==='heli'?0.07:0;if(f.dropped&&f.climb<260){vy=f.v*0.28;f.climb+=vy*dt;pitch=-0.26}if(f.mesh==='ph'){f.pit=(f.s<f.v*dt*1.5?0:f.pit||0);f.pit+=(pitch-f.pit)*Math.min(1,dt*2.2);pitch=f.pit}const y=f.y0+f.climb+(f.kind==='heli'?Math.sin(S.time*0.8+f.ox)*1.5:0);
   const roll=f.kind==='heli'?Math.sin(S.time*0.6+f.oz)*0.04:f.dropped&&f.climb<260?0.25*Math.sign(f.dx+f.dz):0;
-  put(f.mesh,x,y,z,yaw,pitch,roll,f.mesh==='huey'?1.15:1.2,R,f.mesh==='ph'?0x5c6348:f.mesh==='sky'?0x58604a:0x4a5136);if(f.mesh==='huey')put('rot',x,y,z,yaw+S.time*34+f.ox,pitch,roll,1.15,R,0x3a3a36);
+  put(f.mesh,x,y,z,yaw,pitch,roll,f.mesh==='huey'?1.15:1.2,R,f.mesh==='ph'?0xffffff:f.mesh==='sky'?0x58604a:0x4a5136);if(f.mesh==='ph')put('phs',x,y,z,yaw,pitch,0,1.2,R,0x2b2a28);if(f.mesh==='huey')put('rot',x,y,z,yaw+S.time*34+f.ox,pitch,roll,1.15,R,0x3a3a36);
   if(f.V){const fd=Math.min(1,f.s/500,(f.len-f.s)/500);hear(f.V,x,y,z,f.dx*f.v,vy,f.dz*f.v,f.K*Math.max(0,fd),f.ref,f.br)}
   if(f.s>f.len){vStop(f.V);f.V=null;f.on=false}}
  // the falling plane

@@ -15,10 +15,10 @@ const on=()=>A.era==='vn'&&A.allies==='AUS';
 const byText={},decks={};let S={spawn:false,contact:false,t:0},stop=null;
 function list(cat){const L=window.AUS_LINES&&window.AUS_LINES[cat];return Array.isArray(L)?L.filter(e=>e&&e.text):[]}
 // a shuffled deck per category so lines don't repeat back to back; nothing is said for an empty category
-function pick(cat){let L=list(cat);if(!L.length)return null;let d=decks[cat];
+function pick(cat,s){let L=list(cat);if(s&&A.manHas){L=L.filter(e=>A.manHas(s,e.text));cat+=A.manVoice(s)}if(!L.length)return null;let d=decks[cat];
  if(!d||!d.length){d=decks[cat]=L.slice();for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}}return d.pop()}
 // units.js draw(): the line for an Australian soldier, or null to use the default lines
-A.ausLine=function(kind){if(!on())return null;const e=pick(KIND[kind]||kind);if(!e)return null;byText[e.text]=e;if(FIGHT[kind])S.contact=true;return e.text};
+A.ausLine=function(kind,s){if(!on())return null;const e=pick(KIND[kind]||kind,s);if(!e)return null;byText[e.text]=e;if(FIGHT[kind])S.contact=true;return e.text};
 // clips: base64 / data URI go straight into the pack; a file path is fetched once and converted
 function b64of(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
 function loadClips(){if(!A.voPack||typeof window.fetch!=='function')return;const add={};
@@ -34,7 +34,7 @@ A.ausSpeak=function(s,line,d){if(!on()||!s||s.team!=='US')return false;const txt
  if(A.vo&&A.vo.has(PACK,txt)){const st=A.vo.sayInf(PACK,txt,vol,()=>{stop=null;if(window.SFX&&SFX.duck)SFX.duck('inf',null)});if(st){stop=st;if(window.SFX&&SFX.duck)SFX.duck('inf',0.65);return true}}
  try{const ss=window.speechSynthesis;if(!ss||typeof SpeechSynthesisUtterance!=='function')return true;if(ss.speaking||ss.pending)return true;
   const u=new SpeechSynthesisUtterance(txt),all=ss.getVoices()||[],au=all.filter(v=>/^en[-_]AU/i.test(v.lang)),gb=all.filter(v=>/^en[-_]GB/i.test(v.lang)),en=all.filter(v=>/^en/i.test(v.lang));
-  const V=au.length?au:gb.length?gb:en;if(V.length)u.voice=V[Math.floor(Math.random()*V.length)];u.lang=u.voice?u.voice.lang:'en-AU';
+  const V=au.length?au:gb.length?gb:en;if(V.length)u.voice=V[A.manVoice?A.manVoice(s,V.length):Math.floor(Math.random()*V.length)];u.lang=u.voice?u.voice.lang:'en-AU';
   u.rate=/!$/.test(txt)?A.rand(1.15,1.3):A.rand(1.0,1.15);u.pitch=A.rand(0.8,1.0);u.volume=vol;if(A.voiceDuck)A.voiceDuck(u,'inf',0.65);ss.speak(u)}catch(err){}
  return true};
 // nearest live Australian soldier to (x,z) within r metres

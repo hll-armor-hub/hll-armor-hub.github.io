@@ -160,7 +160,7 @@ Object.assign(window.VEH,{
  m4a3:{era:'ww2',pac:1,name:'M4A3 Sherman',team:'US',cls:'Medium',gun:'75mm M3',wp:{shells:6,name:'M64 WP'},speed:29,reload:6,ap:690,apShells:45,heShells:45,hp:{hull:860,turret:750,engine:500,track:670},
   res:[16,8,8,8],pen:['MH','LMH','LMH','RLMH'],mv:619,cal:75,
   dim:{L:5.9,W:2.62,H:1.85,tw:0.5},tur:{w:1.75,l:2.0,h:0.85,z:0.35,cast:1},gunL:2.7,col:0x59603a,trav:14,elev:[-10,25,5],sight:'M70'},
- m4fl:{era:'ww2',pac:1,name:'M4A3 Flame Sherman',team:'US',cls:'Medium',gun:'CB-H1 flamethrower',flame:1,range:88,speed:29,reload:5,ap:26,mag:24,rof:9,apShells:0,heShells:288,hp:{hull:860,turret:750,engine:500,track:670},
+ m4fl:{era:'ww2',pac:1,name:'M4A3 Flame Sherman',team:'US',cls:'Medium',gun:'CB-H1 flamethrower',flame:1,range:88,speed:29,reload:6,ap:10,mag:150,rof:15,apShells:0,heShells:600,hp:{hull:860,turret:750,engine:500,track:670},
   res:[16,8,8,8],pen:['MH','LMH','LMH','RLMH'],mv:62,cal:75,
   dim:{L:5.9,W:2.62,H:1.85,tw:0.5},tur:{w:1.75,l:2.0,h:0.85,z:0.35,cast:1},gunL:1.9,col:0x59603a,trav:14,elev:[-10,25,5],sight:'M70'},
  shinhoto:{era:'ww2',nat:'JPN',name:'Shinhoto Chi-Ha',team:'GER',cls:'Medium',gun:'47mm Type 1',speed:30,reload:5,ap:560,apShells:52,heShells:52,hp:{hull:800,turret:700,engine:460,track:640},

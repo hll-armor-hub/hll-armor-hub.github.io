@@ -134,7 +134,7 @@ function tailPos(h){const w=toW(h,0.2,-9.4);return [w[0],h.y+1.4,w[1]]}
 function crash(h){const g=gh(h.x,h.z),x=h.x,z=h.z;h.y=g+1.1;h.st='wreck';h.t=0;h.life=rnd(45,70);H.st.crashes++;
  A.burst('kill',x,g,z);A.burst('he',x,g,z,1.8);if(window.SFX&&SFX.heBurst)SFX.heBurst({x,y:g,z},1.8);A.heliCrashSnd(x,g,z);if(A.crater)A.crater(x,z,3.4);if(A.burnAt)try{A.burnAt(x,z,10,1)}catch(e){}
  const d=camD(x,g,z);if(d<220)A.shake=Math.max(A.shake||0,0.6*(1-d/220));
- const hp=window.THREE?new THREE.Vector3(x,g,z):{x,y:g,z};for(const q of A.inf)if(q.alive&&!q.ride){const e=Math.hypot(q.x-x,q.z-z);if(e<10){A.killInf(q,null,'HE');if(A.wound)A.wound(q,'HE',hp,null,e/10)}}
+ const hp=window.THREE?new THREE.Vector3(x,g,z):{x,y:g,z};for(const q of A.inf)if(q.alive&&!q.ride){const e=Math.hypot(q.x-x,q.z-z);if(e<10&&A.blastOpen(hp,q.x,q.y,q.z)){A.killInf(q,null,'HE');if(A.wound)A.wound(q,'HE',hp,null,e/10)}}
  h.pitch=rnd(-0.12,0.12);h.roll=(Math.random()<0.5?-1:1)*rnd(0.35,0.6);vStop(h);
  if(h.g){h.mat.color.setHex(0x34312b);h.det.visible=false;h.disc.visible=false;if(h.tr)h.tr.visible=false;h.rot.rotation.set(rnd(-0.25,0.25),rnd(0,3),0.3)}
  const W=H.list.filter(o=>o.st==='wreck');if(W.length>2){const o=W[0];o.st='off'}}

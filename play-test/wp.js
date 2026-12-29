@@ -53,7 +53,7 @@ let edge=null;function burnMe(dt){const p=A.footMe&&A.footMe(),f=W.me;if(!p)W.me
    if((f.ht-=dt)<=0){f.ht=B.me.every;p.hurt(B.me.hurt*B.me.every,null,f.own&&f.own.v&&f.own.v.flame?'a flamethrower':'white phosphorus',f.own&&f.own.team!==p.team?f.own:null)}}}
  if(A.HEADLESS||typeof document==='undefined')return;if(!edge){if(!k)return;edge=document.createElement('div');edge.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at 50% 40%,rgba(255,120,20,0) 55%,rgba(255,120,20,.4) 82%,rgba(255,190,80,.85) 105%)';document.body.appendChild(edge)}edge.style.opacity=k.toFixed(2)}
 // everyone near, whichever side: soldiers, villagers, bailed-out crews and you on foot. burst: sure close in, thinning out to `edge` at the rim
-function scorchMen(x,z,r,own,p,burst){p=p==null?1:p;const hit=(a,b)=>{const d=Math.hypot(a-x,b-z);if(d>=r)return false;const u=d/r;return Math.random()<(burst?(u<B.sure?1:1-(1-B.edge)*(u-B.sure)/(1-B.sure)):p)};
+function scorchMen(x,z,r,own,p,burst){p=p==null?1:p;const at={x,y:A.H(x,z)+0.5,z},op=own&&own.pos,hit=(a,b)=>{const d=Math.hypot(a-x,b-z);if(d>=r||d>1&&!A.blastOpen(at,a,A.H(a,b),b,op?x-op.x:0,op?z-op.z:0))return false;const u=d/r;return Math.random()<(burst?(u<B.sure?1:1-(1-B.edge)*(u-B.sure)/(1-B.sure)):p)};
  for(const q of A.inf||[])if(q.alive&&!q.ride&&!q.wpFire&&hit(q.x,q.z))lightInf(q,own,false);
  for(const c of A.civ||[])if(c.alive&&!c.wpFire&&hit(c.x,c.z))lightInf(c,own,true);
  for(const c of A.crew||[])if(c.alive&&!c.burn&&hit(c.x,c.z)){c.burn=true;c.burnT=c.burnT||4;if(c.st==='run'||c.st==='leave'){c.st='burn';c.k=0}}

@@ -138,7 +138,7 @@ class Soldier{
    t.hp.hull=0;t.lastHitBy=this;A.kill(t,this);this.mark(2);A.report(r)}
   D.explode({owner:this,cal:155,type:'SATCHEL',demo:1,p:p.clone(),v:new V3()},p);A.burst('he',p.x,p.y+0.5,p.z,2.6);A.crater(p.x,p.z,4.6);if(window.SFX)SFX.heBurst(p,3);A.shake=Math.max(A.shake||0,1.1*Math.max(0,1-p.distanceTo(this.pos)/140));if(A.onMuzzle)A.onMuzzle(p,140);
   this.boomNear(p,SAFE,'your own satchel')}
- boomNear(p,r,what){if(this.alive&&p.distanceTo(this.pos)<r)this.die(what)}
+ boomNear(p,r,what){if(this.alive&&p.distanceTo(this.pos)<r&&A.blastOpen(p,this.pos.x,this.pos.y,this.pos.z))this.die(what)}
  die(what,by){if(!this.alive||!this.rng&&A.inSpawn(this))return;this.alive=false;this.deadT=0;this.hp.hull=0;this.queued=this.plant=0;this.say(`KILLED by ${what}`,'bad');if(window.SFX&&SFX.thud)SFX.thud(this.pos);if(!this.rng&&A.onFootDead)A.onFootDead(this,by)}
  revive(){const [x,z,y]=this.start;this.alive=true;this.hp.hull=100;this.pos.set(x,A.H(x,z),z);this.yaw=y;this.pitch=0;this.roll=0;this.eye=M.eye;this.crouched=false;this.ground=true;this.slideT=0;this.loaded=true;this.reloadT=0;if(A.range)A.rangeReset()}
  // ---- the picture

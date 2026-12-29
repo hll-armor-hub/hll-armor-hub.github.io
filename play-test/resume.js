@@ -6,7 +6,7 @@
 (function(A){
 const KEY='ahmatch',MAXAGE=3*3600e3,$=id=>document.getElementById(id);let pend=null,fly=null; // fly: the saved AC-130 flight, until it is back in the air
 const TANK=['speed','tur','pitch','aimYaw','aimPitch','immobile','turretOut','reloadT','ammo','apLeft','heLeft','wpLeft','mag','repairT','repairCd','smokeLeft','engineFire','fireT','fireSpread','extCharges','extCd','cdrDead','sl','slDead','mils','milsMode','held'];
-const INF=['x','z','yaw','mg','prone'];const r2=v=>typeof v==='number'?Math.round(v*1000)/1000:v;
+const INF=['x','z','yaw','mg','prone','vc'];const r2=v=>typeof v==='number'?Math.round(v*1000)/1000:v;
 const pick=(o,ks)=>{const q={};for(const k of ks)if(o[k]!==undefined&&(typeof o[k]!=='number'||isFinite(o[k])))q[k]=r2(o[k]);return q};
 // the player on foot: place, health and what is left to shoot
 function footSnap(p){if(p.snap)return p.snap();return {gun:p.gunKind,alive:p.alive,x:r2(p.pos.x),z:r2(p.pos.z),yaw:r2(p.yaw),pitch:r2(p.pitch),hp:r2(p.hp.hull),rk:p.rk,sat:p.satchels+p.charges.length,mag:p.gMag,res:p.gRes}}
@@ -14,12 +14,13 @@ function snap(){return {v:1,at:Date.now(),map:A.sel.map,team:A.sel.team,veh:A.se
  pts:A.M.points.map(p=>[p.owner,r2(p.prog)]),
  tanks:A.tanks.map(t=>({key:t.key,team:t.team,me:t.isPlayer?1:0,slot:t.slot,alive:t.alive,x:r2(t.pos.x),z:r2(t.pos.z),yaw:r2(t.yaw),hp:t.hp,s:pick(t,TANK)})),
  foot:A.player.foot?footSnap(A.player):null,
+ ruins:A.ruins&&A.ruins(),
  inf:A.inf.filter(s=>s.alive&&!s.ride).map(s=>({team:s.team,s:pick(s,INF)}))}}
 A.saveMatch=()=>{if(!A.isRunning||!A.isRunning()||A.range||A.ended||!A.M||!A.player||!(A.timeLeft>0))return false;try{localStorage.setItem(KEY,JSON.stringify(snap()));return true}catch(e){return false}};
 A.dropMatch=()=>{try{localStorage.removeItem(KEY)}catch(e){}};
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.v===1&&d.left>5&&Date.now()-d.at<MAXAGE&&window.VEH[d.veh]&&(window.MAP_LIST||[]).some(m=>m.key===d.map)&&Array.isArray(d.tanks)&&(d.foot||d.tanks.some(t=>t.me))&&d.tanks.every(t=>window.VEH[t.key]))return d}catch(e){}return null}
 // runs once the fresh match has been built: puts the saved one in its place
-A.applyResume=function(){const d=pend;pend=null;A.resumeWx=null;A.resumeLay=null;A.resumeCamo=null;if(!d||A.range)return;
+A.applyResume=function(){const d=pend;pend=null;A.resumeWx=null;A.resumeLay=null;A.resumeCamo=null;if(!d||A.range)return;if(A.ruinsBack)A.ruinsBack(d.ruins);
  A.timeLeft=d.left;A.hold=d.hold||null;A.ticketLoad(d.tk);Object.assign(A.score,d.score);Object.assign(A.bank,d.bank);A.myPoints=d.my||0;if(d.stats)A.setStats(d.stats);
  A.M.points.forEach((p,i)=>{if(d.pts[i]){p.owner=d.pts[i][0];p.prog=d.pts[i][1]}});
  for(const t of A.tanks)if(t.mesh)A.scene.remove(t.mesh);A.tanks.length=0;

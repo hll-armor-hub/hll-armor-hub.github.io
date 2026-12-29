@@ -1,13 +1,13 @@
 // Retro look, in the mood of the first PlayStation war shooters. Everything here is made in code: no texture, model or sound of a real game.
-// Rule (Kevin, 12-28): long range stays as clear as in the normal look. So the old hardware's faults only touch what is close:
-//  - out to near[0] metres the picture is made of k x k blocks, out to near[1] of half as big ones, beyond that every pixel is its own
-//  - corners snap to that same block grid (the wobble), textures bend, colours drop to 15 bits with a 4x4 dither, all fading out by near[1]
-//  - in the gun sight and binoculars there are no blocks and no wobble at all; over rifle sights the blocks are 2 pixels and nothing wobbles
+// Rule (Kevin, 12-28 23:55Z): it looks the same the whole time, near, far, in the gun sight, binoculars and inside. Tanks and men must stay recognizable far off.
+//  - the picture is made of the same k x k blocks everywhere, in 15 bit colours with a 4x4 dither
+//  - textures get coarser with distance, so they never smooth out; corners snap to the block grid (the wobble)
+//  - the ground never bends or wobbles, or walking makes you seasick
 // The game never reads the picture: aiming, shells and hits use the real positions in every look.
 window.AH=window.AH||{};
 (function(A){
 const T=window.THREE;if(!T)return;
-const M={light:{n:'Light',lines:540,near:[30,60],tex:0.6,warp:0,sky:0.5},ps1:{n:'PS1',lines:290,near:[45,95],tex:0.9,warp:0.6,sky:0.8},raw:{n:'Raw PS1',lines:216,near:[60,130],tex:1,warp:1,sky:1}};
+const M={light:{n:'Light',lines:540,near:[30,60],tex:0.6,warp:0,sky:0.5},ps1:{n:'PS1',lines:350,near:[45,95],tex:0.9,warp:0.6,sky:0.8},raw:{n:'Raw PS1',lines:250,near:[60,130],tex:1,warp:1,sky:1}};
 const P=A.ps={modes:M,m:M.raw};
 const X={px:A.psx,page:A.psTex,man:A.psMan0,near:A.psNear};
 // ---------- texture pages: 16 greys that shade the game's own colours ----------
@@ -157,41 +157,55 @@ P.desert=()=>{const cy=(a,b,h,n)=>new T.CylinderGeometry(a,b,h,n||7,1,true);
 let DM=null;P.shade=im=>{if(!A.shadows)return;if(!DM){DM=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide});DM.onBeforeCompile=sh=>{sh.uniforms.uLeaf=A.psLeaf;sh.vertexShader='attribute vec3 aL;varying vec3 vL;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vL=aL;');
   sh.fragmentShader='uniform sampler2D uLeaf;varying vec3 vL;\n'+sh.fragmentShader.replace('void main() {','void main() {\n if(vL.z>-0.5&&texture2D(uLeaf,(vec2(mod(floor(vL.z+0.5),4.0),floor(floor(vL.z+0.5)/4.0))+clamp(vL.xy,0.02,0.98))/vec2(4.0,2.0)).a<0.5)discard;')};DM.customProgramCacheKey=()=>'psleafdepth'}im.customDepthMaterial=DM};
 // ---------- the picture ----------
-const FS=`precision highp float;precision highp sampler2D;uniform sampler2D tC,tD,tP;uniform vec3 K;uniform vec4 near;uniform vec2 cl,size,hf;uniform float sky,gr,t;uniform mat3 rot;
-float lin(float d){float z=d*2.-1.;return 2.*cl.x*cl.y/(cl.y+cl.x-z*(cl.y-cl.x));}
+// tC, tD: the scene drawn small, S x S dots for every block. A block shows the average of its dots, pulled towards the one that stands out most:
+// (worked out once per block, then enlarged)
+// so a far tank or man fills whole blocks instead of melting into the grass, and nothing flickers from frame to frame
+const FS=`precision highp float;precision highp sampler2D;uniform sampler2D tC,tD,tP;uniform float K;uniform int S;uniform vec2 cl,size,hf;uniform float sky,gr,t,pk;uniform mat3 rot;
 float bay(vec2 c){ivec2 q=ivec2(mod(c,4.));vec4 r=q.y==0?vec4(-4,0,-3,1):q.y==1?vec4(2,-2,3,-1):q.y==2?vec4(-3,1,-4,0):vec4(3,-1,2,-2);return((q.x==0?r.x:q.x==1?r.y:q.x==2?r.z:r.w)+4.5)/8.;}
-void main(){vec2 p=floor(gl_FragCoord.xy),b=p,cell=p;ivec2 mx=ivec2(size)-1;float dr=texelFetch(tD,ivec2(p),0).r,d=lin(dr);
- if(K.x>1.){vec2 c=floor(p/K.x),q=c*K.x+floor(K.x*.5);float r1=texelFetch(tD,min(ivec2(q),mx),0).r,e=lin(r1);
-  if(e<near.x){b=q;cell=c;d=e;dr=r1;}else if(K.y>1.){c=floor(p/K.y);q=c*K.y+floor(K.y*.5);r1=texelFetch(tD,min(ivec2(q),mx),0).r;e=lin(r1);if(e<near.y){b=q;cell=c;d=e;dr=r1;}}}
- vec3 c=texelFetch(tC,min(ivec2(b),mx),0).rgb;if(d>near.y*1.15&&(dr<.999999||sky<=0.)){gl_FragColor=vec4(c,1.);return;} // far away: the plain picture, untouched
- float sk=0.;if(dr>.999999&&sky>0.){vec2 n=(p+.5)/size*2.-1.;vec3 v=normalize(rot*vec3(n*hf,-1.));float h=smoothstep(.05,.3,v.y);sk=h; // painted cloud cover, clear of the horizon where the targets are
+void main(){vec2 cell=floor(gl_FragCoord.xy);ivec2 o=ivec2(cell)*S;vec3 c=vec3(0.),e=c,v[16];float n=float(S*S);
+ for(int i=0;i<S*S;i++){v[i]=min(texelFetch(tC,o+ivec2(i%S,i/S),0).rgb,1.);c+=v[i]/n;}
+ float lm=dot(c,vec3(.3,.59,.11)),far=-1.;for(int i=0;i<S*S;i++){float d=abs(dot(v[i],vec3(.3,.59,.11))-lm);if(d>far){far=d;e=v[i];}}
+ c=mix(c,e,pk);if(gr<0.){gl_FragColor=vec4(floor(c*31.+bay(cell))/31.,1.);return;} // night vision: its own colours
+ float dr=texelFetch(tD,o+S/2,0).r;
+ if(dr>.999999&&sky>0.){vec2 n=((cell+.5)*K)/size*2.-1.;vec3 v=normalize(rot*vec3(n*hf,-1.));float h=smoothstep(.05,.3,v.y); // painted cloud cover, clear of the horizon where the targets are
   if(h>0.){vec2 u=v.xz/(v.y+.12)*.55+t*.004;float a=texture2D(tP,(floor(fract(u*.5)*64.)+.5+vec2(128.,64.))/vec2(256.,128.)).r,a2=texture2D(tP,(floor(fract(u*1.7)*64.)+.5+vec2(128.,64.))/vec2(256.,128.)).r;c*=1.-sky*h*(.12+.2*v.y+(.62-a*.75-a2*.25)*.42);}}
- float nk=1.-smoothstep(near.y*.6,near.y*1.15,d);if(dr>.999999)nk=.75*sk; // the sky at the horizon keeps the haze colour, or far men would show as spots
- // muted browns and greens with deep shadows, close by only: what is far keeps its own light and contrast
- float l=dot(c,vec3(.3,.59,.11));vec3 g=mix(vec3(l),c,.86)*vec3(1.02,.98,.88);g*=mix(1.,.62+.42*smoothstep(.02,.7,l),.8);c=mix(c,g,gr*nk);
- vec3 q15=floor(clamp(c,0.,1.)*31.+bay(cell))/31.;gl_FragColor=vec4(mix(c,q15,nk),1.);}`;
+ // muted browns and greens with deep shadows
+ float l=dot(c,vec3(.3,.59,.11));vec3 g=mix(vec3(l),c,.86)*vec3(1.02,.98,.88);g*=mix(1.,.62+.42*smoothstep(.02,.7,l),.8);c=mix(c,g,gr);
+ gl_FragColor=vec4(floor(clamp(c,0.,1.)*31.+bay(cell))/31.,1.);}`;
+const BF=`precision highp float;precision highp sampler2D;uniform sampler2D tC;uniform float K;void main(){gl_FragColor=vec4(texelFetch(tC,ivec2(gl_FragCoord.xy/K),0).rgb,1.);}`;
 const HF=`precision highp float;precision highp sampler2D;uniform sampler2D tC;uniform float k;
 float bay(vec2 c){ivec2 q=ivec2(mod(c,4.));vec4 r=q.y==0?vec4(-4,0,-3,1):q.y==1?vec4(2,-2,3,-1):q.y==2?vec4(-3,1,-4,0):vec4(3,-1,2,-2);return((q.x==0?r.x:q.x==1?r.y:q.x==2?r.z:r.w)+4.5)/8.;}
 void main(){vec2 c=floor(gl_FragCoord.xy/k);vec4 v=texelFetch(tC,min(ivec2(c),textureSize(tC,0)-1),0);if(v.a<.004)discard;float l=dot(v.rgb,vec3(.3,.59,.11));v.rgb=mix(vec3(l),v.rgb,.86)*vec3(.98,.94,.84);v.rgb=floor(clamp(v.rgb,0.,1.)*31.+bay(c))/31.;gl_FragColor=vec4(v.rgb,min(v.a,1.));}`;
 let R=null;const sz=new T.Vector2(),cc=new T.Color(),m4=new T.Matrix4();
 function setup(){const VS='void main(){gl_Position=vec4(position.xy,0.,1.);}',tri=new T.BufferGeometry();tri.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
  const O=(d)=>({minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false,depthBuffer:d,stencilBuffer:false});const rt=new T.WebGLRenderTarget(8,8,O(true));rt.depthTexture=new T.DepthTexture(8,8,T.UnsignedIntType);
- const post=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,depthTest:false,depthWrite:false,uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},tP:X.page,K:{value:new T.Vector3()},near:{value:new T.Vector4()},cl:{value:new T.Vector2()},size:{value:new T.Vector2()},hf:{value:new T.Vector2()},sky:{value:0},gr:{value:1},t:{value:0},rot:{value:new T.Matrix3()}}});
+ const post=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,depthTest:false,depthWrite:false,uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},tP:X.page,K:{value:1},S:{value:3},pk:{value:0.6},cl:{value:new T.Vector2()},size:{value:new T.Vector2()},hf:{value:new T.Vector2()},sky:{value:0},gr:{value:1},t:{value:0},rot:{value:new T.Matrix3()}}});
+ const bl=new T.WebGLRenderTarget(8,8,O(false)),big=new T.ShaderMaterial({vertexShader:VS,fragmentShader:BF,depthTest:false,depthWrite:false,uniforms:{tC:{value:bl.texture},K:{value:1}}});
  const hr=new T.WebGLRenderTarget(8,8,O(true)),hand=new T.ShaderMaterial({vertexShader:VS,fragmentShader:HF,depthTest:false,depthWrite:false,transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{tC:{value:hr.texture},k:{value:1}}});
- const mk=m=>{const s=new T.Scene(),q=new T.Mesh(tri,m);q.frustumCulled=false;s.add(q);return s};R={rt,hr,post,hand,ps:mk(post),hs:mk(hand),cam:new T.Camera()}}
-const lowQ=()=>A.sel&&A.sel.q==='low',blocks=h=>{const k=Math.max(1,Math.round(h/P.m.lines));return[k,lowQ()?1:Math.max(1,Math.ceil(k/2))]}; // Low graphics: one block size, no cloud layer
+ const mk=m=>{const s=new T.Scene(),q=new T.Mesh(tri,m);q.frustumCulled=false;s.add(q);return s};R={rt,hr,bl,big,post,hand,ps:mk(post),bs:mk(big),hs:mk(hand),cam:new T.Camera()}}
+const lowQ=()=>A.sel&&A.sel.q==='low',block=h=>Math.max(1,Math.round(h/P.m.lines)); // dots per block: 2 x 2 on Low graphics (and no clouds), 3 x 3 on Medium, 4 x 4 on High
 P.set=function(key,on){P.m=M[key]||M.raw;P.on=on;pages();P.leaves(on);const f=on?T.NearestFilter:T.LinearFilter,t=X.man.value;if(t.magFilter!==f){t.magFilter=t.minFilter=f;t.needsUpdate=true}X.px.value.set(on?P.m.tex:0,on?P.m.warp:0)};
-// mode: 0 out in the open, 1 aiming over a rifle, 2 gun sight, binoculars or inside the tank. False if this device can't do it (then the plain picture is drawn)
-P.draw=function(rn,scene,cam,mode){if(!rn.capabilities.isWebGL2)return false;if(!R)setup();rn.getDrawingBufferSize(sz);const w=sz.x,h=sz.y;if(R.rt.width!==w||R.rt.height!==h)R.rt.setSize(w,h);
- let [k,k2]=blocks(h);if(mode===2)k=k2=1;else if(mode===1){k=Math.min(2,k);k2=1}P.k=k;
- const nr=P.m.near;A.snap.value.set(mode?0:w/(2*k),mode?0:h/(2*k));X.near.value.set(nr[0],k2>1?nr[1]:0,k/k2);
- const old=rn.getRenderTarget();rn.setRenderTarget(R.rt);rn.render(scene,cam);rn.setRenderTarget(old);
- const u=R.post.uniforms;u.K.value.set(k,k2,0);u.near.value.set(nr[0],nr[1],0,0);u.cl.value.set(cam.near,cam.far);u.size.value.set(w,h);const th=Math.tan(cam.fov*Math.PI/360)/(cam.zoom||1);u.hf.value.set(th*cam.aspect,th);u.sky.value=lowQ()?0:P.m.sky*(A.night&&A.night()?0.4:1);u.gr.value=/dusk|night|ember/.test(A.weather&&A.weather.name||'')?0.45:1;u.t.value=(A.time||0)%1000;u.rot.value.setFromMatrix4(cam.matrixWorld);
- const sh=rn.shadowMap.autoUpdate;rn.shadowMap.autoUpdate=false;rn.render(R.ps,R.cam);rn.shadowMap.autoUpdate=sh;return true};
-// the gun in your hands: flat faces, grain, and the same blocks as the ground. Raised to the eye it is drawn at full sharpness, so its sights stay exact
+// The whole picture is drawn small, a few dots per block, whatever the distance and the zoom: open view, gun sight, binoculars and inside look the same.
+// The small picture covers whole blocks, a little more than the screen, so the camera is widened by just that much and every thing stays exactly where it was.
+function small(rn,cam,fn){rn.getDrawingBufferSize(sz);const w=sz.x,h=sz.y,k=P.k=block(h),S=Math.min(k,lowQ()?2:A.sel&&A.sel.q==='high'?4:3),bw=Math.ceil(w/k),bh=Math.ceil(h/k);if(R.rt.width!==bw*S||R.rt.height!==bh*S)R.rt.setSize(bw*S,bh*S);R.bw=bw;R.bh=bh;
+ cam.updateMatrixWorld();const pm=cam.projectionMatrix,e=pm.elements,ax=w/(k*bw),ay=h/(k*bh);m4.copy(pm);for(let i=0;i<16;i+=4){e[i]=e[i]*ax+(ax-1)*e[i+3];e[i+1]=e[i+1]*ay+(ay-1)*e[i+3]}
+ const zoom=0.7/Math.tan(cam.fov*Math.PI/360)*(cam.zoom||1);A.snap.value.set(bw/2,bh/2);X.near.value.set(P.m.near[0]*zoom,P.m.near[1]*zoom,Math.max(2,S));
+ const old=rn.getRenderTarget(),u=R.post.uniforms;rn.setRenderTarget(R.rt);try{fn(bw*S,bh*S,S/k)}finally{rn.setRenderTarget(old);pm.copy(m4)}
+ u.K.value=k;u.S.value=S;u.size.value.set(w,h);u.cl.value.set(cam.near,cam.far)}
+function show(rn){const sh=rn.shadowMap.autoUpdate,old=rn.getRenderTarget(),w=R.bw,h=R.bh;if(R.bl.width!==w||R.bl.height!==h)R.bl.setSize(w,h);rn.shadowMap.autoUpdate=false;rn.setRenderTarget(R.bl);rn.render(R.ps,R.cam);rn.setRenderTarget(old);R.big.uniforms.K.value=P.k;rn.render(R.bs,R.cam);rn.shadowMap.autoUpdate=sh}
+const PX=['uH','px','h']; // snow, smoke and far lights are sized in screen pixels
+// False if this device can't do it (then the plain picture is drawn)
+P.draw=function(rn,scene,cam){if(!rn.capabilities.isWebGL2)return false;if(!R)setup();const pts=[];
+ for(const o of scene.children){const q=o.isPoints?o:o.name==='ac130far'?o.children.find(c=>c.isPoints):null;if(q&&q.material.uniforms)for(const n of PX){const v=q.material.uniforms[n];if(v)pts.push([v,v.value])}}
+ try{small(rn,cam,(w,h,f)=>{for(const [v,a] of pts)v.value=a*f;rn.render(scene,cam)})}finally{for(const [v,a] of pts)v.value=a}
+ const u=R.post.uniforms,th=Math.tan(cam.fov*Math.PI/360)/(cam.zoom||1);u.hf.value.set(th*cam.aspect,th);u.sky.value=lowQ()?0:P.m.sky*(A.night&&A.night()?0.4:1);u.gr.value=/dusk|night|ember/.test(A.weather&&A.weather.name||'')?0.45:1;u.t.value=(A.time||0)%1000;u.rot.value.setFromMatrix4(cam.matrixWorld);show(rn);
+ return true};
+// night vision, in the same blocks
+P.tube=function(rn,scene,cam,o){if(!rn.capabilities.isWebGL2)return false;if(!R)setup();small(rn,cam,(w,h)=>A.nv.render(rn,scene,cam,Object.assign({w,h},o)));R.post.uniforms.gr.value=-1;show(rn);return true};
+// the gun in your hands: flat faces, grain, and the same blocks as the ground. Its sights are drawn in the same blocks when it is raised to the eye
 const skin=m=>{if(!m.isMeshLambertMaterial||m.userData.ps)return;m.userData.ps=1;m.onBeforeCompile=A.psHand;m.customProgramCacheKey=()=>'pshand';m.needsUpdate=true};
 const bare=m=>{if(!m.userData.ps)return;m.userData.ps=0;m.onBeforeCompile=T.Material.prototype.onBeforeCompile;delete m.customProgramCacheKey;m.needsUpdate=true};
 P.hands=function(rn,p){const h=p.hands,on=P.on&&rn.capabilities.isWebGL2;if(h&&h.scene&&h.ps!==on&&(on||h.ps)){h.ps=on;h.scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(on?skin:bare)})}
- if(!on||p.fly||p.ads>0.4||A.nv&&A.nv.on){p.render(rn);return}if(!R)setup();rn.getDrawingBufferSize(sz);const k=blocks(sz.y)[0],w=Math.ceil(sz.x/k),hh=Math.ceil(sz.y/k);if(R.hr.width!==w||R.hr.height!==hh)R.hr.setSize(w,hh);
- const old=rn.getRenderTarget(),ac=rn.autoClear,al=rn.getClearAlpha();rn.getClearColor(cc);rn.setRenderTarget(R.hr);rn.setClearColor(0,0);rn.clear();p.render(rn);rn.setRenderTarget(old);rn.setClearColor(cc,al);R.hand.uniforms.k.value=k;rn.autoClear=false;rn.render(R.hs,R.cam);rn.autoClear=ac};
+ if(!on||p.fly){p.render(rn);return}if(!R)setup();rn.getDrawingBufferSize(sz);const k=block(sz.y),w=Math.ceil(sz.x/k),hh=Math.ceil(sz.y/k),hc=h&&h.cam;if(R.hr.width!==w||R.hr.height!==hh)R.hr.setSize(w,hh);if(hc)hc.setViewOffset(sz.x,sz.y,0,sz.y-k*hh,k*w,k*hh); // whole blocks, sights exactly where they were
+ const old=rn.getRenderTarget(),ac=rn.autoClear,al=rn.getClearAlpha();rn.getClearColor(cc);rn.setRenderTarget(R.hr);rn.setClearColor(0,0);rn.clear();p.render(rn);if(hc)hc.clearViewOffset();rn.setRenderTarget(old);rn.setClearColor(cc,al);R.hand.uniforms.k.value=k;rn.autoClear=false;rn.render(R.hs,R.cam);rn.autoClear=ac};
 })(window.AH);

@@ -370,18 +370,21 @@ const CSS=`.cz-root{position:absolute;inset:0;display:flex;flex-direction:column
 .cz-num{width:64px;background:#191a12;color:#f1e6c6;border:1px solid #5a573c;border-radius:3px;padding:5px;font:inherit;text-align:center}
 .cz-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:5px}
 .cz-chk{display:flex;align-items:center;gap:6px;text-align:left}.cz-chk b{width:14px;height:14px;border:1px solid #8c805a;border-radius:2px;flex:0 0 auto}.cz-chk.cz-on b{background:#d2bd7e}
-.cz-note{font-size:11px;color:#9d9476;margin-top:6px}`;
+.cz-note{font-size:11px;color:#9d9476;margin-top:6px}
+.cz-sch>span:last-child{min-width:0;flex:1}.cz-sch .cz-sn,.cz-sch .cz-ss{white-space:normal;overflow-wrap:anywhere}
+.cz-root.cz-live{left:auto;right:0;width:min(46vw,520px);min-width:300px;border-left:2px solid #6b6547;background:rgba(24,25,17,.95)}
+.cz-live .cz-prev,.cz-live .cz-top .cz-btn:not(.cz-keep){display:none}.cz-live .cz-title{flex:1;overflow:hidden;text-overflow:ellipsis}.cz-live .cz-vehs{display:none}.cz-vehs .cz-btn{flex:0 0 auto}`;
 function el(tag,cls,txt,par){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(par)par.appendChild(e);return e}
 const hex=c=>'#'+c.map(x=>('0'+Math.round(cl(x,0,1)*255).toString(16)).slice(-2)).join('');
 A.custom.menu=function(rootEl,opt){opt=opt||{};if(!rootEl||typeof document==='undefined')return{close(){}};
  if(!document.getElementById('cz-css')){const st=document.createElement('style');st.id='cz-css';st.textContent=CSS;document.head.appendChild(st)}
- rootEl.innerHTML='';const R=el('div','cz-root',null,rootEl);const V=VEHS();const keys=Object.keys(V).filter(k=>MKOK(k));
+ rootEl.innerHTML='';const R=el('div','cz-root',null,rootEl);const V=VEHS();const keys=Object.keys(V).filter(k=>MKOK(k)&&(!opt.live||k===opt.veh));let ready=false,tabWas='';if(opt.live)R.classList.add('cz-live');
  const drafts={};let side=SIDENAME[opt.team]?opt.team:(opt.veh&&team(opt.veh))||'US';let cur=opt.veh&&V[opt.veh]?opt.veh:keys.find(k=>team(k)===side);side=team(cur);let tab='camo',closed=false;
  const W=k=>drafts[k]||(drafts[k]=A.custom.get(k));
  // top bar
- const top=el('div','cz-top',null,R);el('div','cz-title','Paint shop',top);
+ const top=el('div','cz-top',null,R);el('div','cz-title',opt.live?V[opt.veh].name:'Paint shop',top);
  const sideB={};for(const sd of Object.keys(SIDENAME)){if(!keys.some(k=>team(k)===sd))continue;sideB[sd]=el('button','cz-btn cz-side',SIDENAME[sd],top);sideB[sd].onclick=()=>{side=sd;cur=keys.find(k=>team(k)===sd);refresh(1)}}
- const vehBar=el('div','cz-vehs',null,top);const bBack=el('button','cz-btn','Back',top),bSave=el('button','cz-btn cz-pri','Save',top);
+ const vehBar=el('div','cz-vehs',null,top);const bBack=el('button','cz-btn cz-keep',opt.live?'Undo':'Back',top),bSave=el('button','cz-btn cz-pri cz-keep',opt.live?'Done':'Save',top);
  // body
  const body=el('div','cz-body',null,R),prev=el('div','cz-prev',null,body),vname=el('div','cz-vname','',prev);el('div','cz-hint','drag to turn',prev);
  const panel=el('div','cz-panel',null,body),tabs=el('div','cz-tabs',null,panel),pane=el('div','cz-pane',null,panel);const tabB={};
@@ -405,25 +408,26 @@ A.custom.menu=function(rootEl,opt){opt=opt||{};if(!rootEl||typeof document==='un
   el('div','cz-note',side==='SOV'?'Soviet crews painted big white tactical numbers (and now and then a slogan) on the turret sides; set a number below.':side==='GER'?'German crews painted the company/platoon/tank number on the turret sides.':side==='NVA'?'North Vietnamese crews painted white three-digit numbers on the turret.':side==='AUS'||side==='JPN'?'No national mark on the turret here; set a number below if you like.':side==='UK'?'British tanks went without national marks here: unit signs and the turret number did the job.':'US tanks carried the Allied star; the circled star doubled as an air recognition mark.',pane)}
  function paneKit(){const s=W(cur);const g=el('div','cz-grid',null,pane);for(const [id,lab] of DECOS){const b=el('button','cz-btn cz-chk'+(s.deco[id]?' cz-on':''),null,g);el('b',null,null,b);el('span',null,lab,b);b.onclick=()=>{if(s.deco[id])delete s.deco[id];else s.deco[id]=1;b.classList.toggle('cz-on',!!s.deco[id]);dirty()}}
   el('div','cz-note','Cosmetic only: stowage does not change armour or hit areas.',pane)}
- function refresh(newVeh){for(const sd in sideB)sideB[sd].classList.toggle('cz-on',sd===side);for(const t in tabB)tabB[t].classList.toggle('cz-on',t===tab);vehBtns();pane.innerHTML='';
-  ({camo:paneCamo,mark:paneMark,kit:paneKit})[tab]();vname.textContent=V[cur].name;if(newVeh)dirty()}
+ function refresh(newVeh){for(const sd in sideB)sideB[sd].classList.toggle('cz-on',sd===side);for(const t in tabB)tabB[t].classList.toggle('cz-on',t===tab);vehBtns();const at=!newVeh&&tabWas===tab?pane.scrollTop:0;tabWas=tab;pane.innerHTML='';
+  ({camo:paneCamo,mark:paneMark,kit:paneKit})[tab]();pane.scrollTop=at;vname.textContent=V[cur].name;if(newVeh)dirty()}
  // preview
  let rend=null,scene,cam,tank=null,raf=0,ang=0.7,drag=null,need=true,last=0;const cv=el('canvas',null,null,prev);
- if(!HEAD){try{rend=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});rend.setPixelRatio(Math.min(window.devicePixelRatio||1,2));scene=new T.Scene();
+ if(!HEAD&&!opt.live){try{rend=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});rend.setPixelRatio(Math.min(window.devicePixelRatio||1,2));scene=new T.Scene();
   scene.add(new T.HemisphereLight(0xd8dee2,0x5b5a48,0.95));const dl=new T.DirectionalLight(0xf2f0e8,0.5);dl.position.set(-0.4,1,0.5);scene.add(dl);
   const gd=new T.Mesh(new T.CircleGeometry(6,24).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:0x4a4a36}));scene.add(gd);cam=new T.PerspectiveCamera(30,1,0.3,100)}catch(e){rend=null}}
  function rebuild(){need=false;if(!rend)return;if(tank)scene.remove(tank.g);const v=V[cur];tank=A.buildTank(cur,v);applyS(tank.g,cur,W(cur),{tu:tank.tu,gp:tank.gp});tank.g.position.z=-0.2;scene.add(tank.g);
   const L=Math.max(v.dim.L+(v.gunL||0)*0.6,v.dim.W*1.6);cam.position.set(0,L*0.62,L*1.55);cam.lookAt(0,v.dim.H*0.45,0)}
- function dirty(){need=true}
+ function dirty(){need=true;if(opt.live&&ready)opt.live(cur,W(cur))}
  const RAF=f=>window.requestAnimationFrame?window.requestAnimationFrame(f):0,CAF=id=>{if(window.cancelAnimationFrame)window.cancelAnimationFrame(id)};
  function loop(t){if(closed||!rend)return;raf=RAF(loop);const dt=Math.min(0.05,last?(t-last)/1000:0);last=t;if(need)rebuild();
-  const w=prev.clientWidth||300,h=prev.clientHeight||200;if(cv.width!==Math.round(w*rend.getPixelRatio())||cv.height!==Math.round(h*rend.getPixelRatio())){rend.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  const w=prev.clientWidth||300,h=prev.clientHeight||200;if(cv.width!==Math.round(w*rend.getPixelRatio())||cv.height!==Math.round(h*rend.getPixelRatio())){rend.setSize(w,h,false);cam.aspect=w/h;cam.fov=2*Math.atan(Math.tan(Math.PI/12)*Math.max(1,1.35/cam.aspect))*180/Math.PI;cam.updateProjectionMatrix()}
   if(!drag)ang+=dt*0.35;if(tank)tank.g.rotation.y=ang;rend.render(scene,cam)}
  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,a:ang};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
  cv.addEventListener('pointermove',e=>{if(drag)ang=drag.a+(e.clientX-drag.x)*0.012});const up=()=>{drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  function close(){if(closed)return;closed=true;CAF(raf);if(rend){try{scene.traverse(o=>{if(o.isMesh&&o.parent===scene)o.geometry.dispose()});rend.dispose();rend.forceContextLoss&&rend.forceContextLoss()}catch(e){}}rend=null;rootEl.innerHTML='';if(opt.onClose)opt.onClose()}
  bBack.onclick=close;bSave.onclick=()=>{for(const k in drafts)A.custom.set(k,drafts[k]);bSave.textContent='Saved';setTimeout(close,250)};
- refresh(1);if(rend)raf=RAF(loop);
+ if(opt.live){const was=JSON.stringify(W(cur));bBack.onclick=()=>{drafts[cur]=JSON.parse(was);refresh(0);dirty()};bSave.onclick=close} // live: each change is on the tank already, Undo goes back to how it was
+ refresh(1);ready=true;if(rend)raf=RAF(loop);
  return{close,save:()=>bSave.onclick(),_state:()=>({cur,side,tab,draft:W(cur)}),_rebuild:rebuild}};
 function MKOK(k){return !!(VEHS()[k]&&VEHS()[k].dim)}
 })();

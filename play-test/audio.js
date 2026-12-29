@@ -202,7 +202,7 @@ window.SFX=(function(){
  // inharmonic ring of a struck steel plate (free-plate mode ratios), each mode with its own decay
  function plate(dst,t,f,dur,vol,ratios){for(const [m,v,dd] of (ratios||[[1,1,1],[1.47,0.6,0.7],[2.61,0.35,0.45]]))tone(dst,t,dur*dd,f*m,f*m*0.992,vol*v,'sine')}
  const GUNV=0.6,MGV=0.55,HEV=1.3,ENGV=1.9,RIFV=1,GARV=0.45,KARV=0.75,PINGV=0.5,TURV=0.8,TRKV=1.9; // levels of the recorded sounds
- const OWN={can:1.15,mg:4,rif:5.5,kar:3,gar:3,m16:3,ak:2.7,hmg:3.6,rkt:0.95,tick:1,fmg:8.5,fm42:6,fm60:5.5,lau:1.1}; // how far the player's own weapons sit above the level above
+ const OWN={can:1.15,mg:4,rif:5.5,kar:3,gar:3,m16:3,ak:2.7,hmg:3.6,rkt:0.95,tick:1,fmg:8.5,fm42:6,fm60:5.5,lau:1.1,fl:1.1}; // how far the player's own weapons sit above the level above
  // Gun voice: calibre sets weight, muzzle velocity sets the supersonic crack.
  function cannon(p,cal,mv,first){
   if(!ctx||!enabled)return;const b=bus(p,first?1.6:1.3,0,first&&OWN.can);if(!b)return;if(first)punch(0.3,0.4,0.28,0.22);const t=b.t,g=b.g;
@@ -245,6 +245,15 @@ window.SFX=(function(){
   for(let a=16;a<96;a++)for(let k=4;k<=9;k++)for(let o=-2;o<=2;o++){const z=a+k*20+o;if(z>=end)continue;const v=E[a]+E[z]+Math.abs(o)*top*0.01-k*top*0.012;if(v<q){q=v;A0=a;Z0=z}}
   const c=b.numberOfChannels,out=ctx.createBuffer(c,Z0*h,sr),f=Math.round(sr*0.004);for(let k=0;k<c;k++){const s=b.getChannelData(k),d=out.getChannelData(k);d.set(s.subarray(0,Z0*h));for(let i=0;i<f;i++){const u=i/f;d[Z0*h-f+i]=s[Z0*h-f+i]*(1-u)+s[A0*h-f+i]*u}}
   return b.lp={b:out,a:A0*h/sr,z:Z0*h/sr}}
+ // a flamethrower: one steady roar per tank, for as long as it is called (every step). Fades out by itself when nobody calls any more (released, empty, paused)
+ let flB=null;const flames=new Map();
+ function flameBuf(){if(flB&&flB.c===ctx)return flB.b;const a=smp.cook_jet;if(!a||!a.length)return null;const sr=ctx.sampleRate,x=Math.floor(sr*0.35),n=Math.floor(sr*1.7),o=Math.floor(sr*0.25),st=n-x,out=ctx.createBuffer(1,st*a.length,sr),d=out.getChannelData(0); // the steady middles of the recorded jets, joined into a ring
+  a.forEach((b,k)=>{const s=b.getChannelData(0);let e=0;for(let i=0;i<n;i++)e+=(s[o+i]||0)**2;const g=0.18/(Math.sqrt(e/n)||1);for(let i=0;i<n;i++){const u=i<x?Math.sin(i/x*Math.PI/2):i>=st?Math.cos((i-st)/x*Math.PI/2):1;d[(k*st+i)%d.length]+=(s[o+i]||0)*u*g}});flB={b:out,c:ctx};return out}
+ function flame(id,p,own){if(!ctx||ctx.state!=='running'||!enabled)return;const now=ctx.currentTime;let f=flames.get(id);
+  if(!f||f.c!==ctx||f.end<now||f.own!==!!own){const r=flameBuf();if(!r)return;for(const[k,q]of flames)if(q.end<now||q.c!==ctx)flames.delete(k);const b=bus(p,1.5,420,own&&OWN.fl);if(!b)return;
+   const s=ctx.createBufferSource(),e=ctx.createGain();s.buffer=r;s.loop=true;s.playbackRate.value=0.97+Math.random()*0.06;e.gain.setValueAtTime(0,now);e.gain.linearRampToValueAtTime(1,now+0.12);s.connect(e);e.connect(b.g);s.start(now,Math.random()*r.duration);f={s,e,b,own:!!own,c:ctx,t0:now,at:0,end:now+0.5};flames.set(id,f)}
+  if(own)punch(0.4,0.5,0.15,0.25);if(now-f.at<0.05)return;f.at=now;const g=f.e.gain,h=now+0.22;if(now-f.t0>0.15){g.cancelScheduledValues(now);g.setValueAtTime(1,now);g.setValueAtTime(1,h);g.linearRampToValueAtTime(0,h+0.28)}
+  f.end=h+0.28;f.b.end=f.end+0.1;f.b.keep=true;if(!own){const q=dist(p);f.b.loud=1.5/(1+q/45);f.b.g.gain.setTargetAtTime(f.b.loud,now,0.08)}try{f.s.stop(f.end+0.05)}catch(e){}}
  let hg=null;function handMg(p,k){const r=sample(k);if(!ctx||!enabled||!r)return mg(p,true,'foot');punch(...FOOT.m);const now=ctx.currentTime,hold=k==='mg42'?0.075:0.125;
   if(!hg||hg.c!==ctx||hg.k!==k||hg.end<now){const b=bus(p,0.62,900,k==='mg42'?OWN.fm42:OWN.fm60,true);if(!b)return;const s=ctx.createBufferSource(),e=ctx.createGain();s.loop=true;if(k==='mg42'){const L=burstLoop(r);s.buffer=L.b;s.loopStart=L.a;s.loopEnd=L.z}else s.buffer=r;const lv=MGV*(r.gn||1);e.gain.setValueAtTime(0,now);e.gain.linearRampToValueAtTime(lv,now+0.002);s.connect(e);e.connect(b.g);s.start(now);hg={s,e,k,b,lv,c:ctx,t0:now,end:0}}
   const g=hg.e.gain;if(hg.t0<now){g.cancelScheduledValues(now);g.setValueAtTime(hg.lv,now)}g.setValueAtTime(hg.lv,now+hold);g.linearRampToValueAtTime(0,now+hold+0.06);hg.end=now+hold+0.06;hg.b.end=hg.end+0.1;try{hg.s.stop(hg.end+0.05)}catch(e){}} // stopped by the audio clock: a timer could cut a burst when the page stutters
@@ -451,6 +460,6 @@ window.SFX=(function(){
  setInterval(()=>{try{watch()}catch(e){}},700);
  // one sound that fails is skipped; it never stops the game step or the sounds after it
  const safe=(n,f)=>(...a)=>{try{return f(...a)}catch(e){if(!safe[n]){safe[n]=1;console.warn('[audio] '+n,e)}return null}};
- const api={usePack,addPack,clip,infMg,handMg,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,setMix,duck,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
+ const api={usePack,addPack,clip,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,setMix,duck,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
  return Object.defineProperties(api,Object.getOwnPropertyDescriptors({get ctx(){return ctx},get ambOut(){return ambOut},get musOut(){return musOut},get menuOut(){return menuOut},get preOut(){return SFXpre},get ownOut(){return ownOut},get footOut(){return footOut},punch:safe('punch',punch),ui:safe('ui',ui),radio:safe('radio',radio),evenGain,get health(){return {nsrc,live:live.length,own:mine.length,rebuilds,state:ctx&&ctx.state}},set enabled(v){enabled=v}}));
 })();

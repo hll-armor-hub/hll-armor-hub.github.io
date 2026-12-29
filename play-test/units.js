@@ -5,7 +5,7 @@ A.tanks=[];A.shells=[];A.inf=[];A.feed=[];A.time=0;
 const CLS_LETTER={Recon:'R',Light:'L',Medium:'M',Heavy:'H'};
 const FACES=['front','left','right','rear'];
 const M48TUR=1.65;
-const SLOPE={m4a3:47,m4fl:47,hago:45,chiha:45,shinhoto:45,m4:56,j75:47,j76:47,m5:48,grey:30,m105:56,pz4:12,panther:55,tiger:8,luchs:20,puma:35,brumm:12,pz3n:10,m48:45,t54:45,centurion:45,t34:50,is1:30,t70:30,ba10:30,kv2:30}; // t34: real glacis is 60, 50 is an effective PH so head-on shots still pen as the hub says // front plate slope, degrees from vertical (m48/t54: PH.vn.frontSlope, effective, see data.js)
+const SLOPE={m4a3:47,m4fl:47,hago:45,chiha:45,shinhoto:45,m4:40,j75:47,j76:47,m5:48,grey:30,m105:40,pz4:12,panther:55,tiger:8,luchs:20,puma:35,brumm:12,pz3n:10,m48:45,t54:45,centurion:45,t34:50,is1:30,t70:30,ba10:30,kv2:30}; // t34: real glacis is 60, 50 is an effective PH so head-on shots still pen as the hub says // front plate slope, degrees from vertical (m48/t54: PH.vn.frontSlope, effective, see data.js)
 // ---------- tank mesh (low-poly, PS1) ----------
 function box(w,h,d,col,x,y,z){const m=new T.Mesh(new T.BoxGeometry(w,h,d),A.mat(col));m.position.set(x,y,z);return m}
 function cyl(r1,r2,h,n,col){return new T.Mesh(new T.CylinderGeometry(r1,r2,h,n),A.mat(col))}
@@ -24,7 +24,7 @@ function buildTankMesh(key,v){
  const hw=isW?W-0.2:W-2*tw+0.25;
  g.add(box(hw,hh,L*0.9,col,0,hullY+hh/2,-L*0.03));
  g.add(box(W-0.05,0.22,L*0.92,dk,0,hullY+hh-0.05,-L*0.02)); // fender line / sponsons
- const sl=SLOPE[key]||20,fl=Math.min(1.8,hh/Math.cos(sl*D2R)*0.8);const glacis=box(hw,0.25,fl,col,0,hullY+hh*0.55,L*0.43);glacis.rotation.x=-(90-sl)*D2R*0.9+Math.PI/2*0;glacis.rotation.x=sl*D2R-Math.PI/2+Math.PI/2*0.98;g.add(glacis);
+ const sl=({m4:56,m105:56})[key]||SLOPE[key]||20,fl=Math.min(1.8,hh/Math.cos(sl*D2R)*0.8);const glacis=box(hw,0.25,fl,col,0,hullY+hh*0.55,L*0.43);glacis.rotation.x=-(90-sl)*D2R*0.9+Math.PI/2*0;glacis.rotation.x=sl*D2R-Math.PI/2+Math.PI/2*0.98;g.add(glacis);
  g.add(box(hw*0.9,0.12,L*0.28,dk,0,hullY+hh+0.07,-L*0.31)); // engine deck
  for(let i=0;i<3;i++)g.add(box(hw*0.7,0.05,0.12,0x2c2a26,0,hullY+hh+0.15,-L*0.24-i*0.22)); // grilles
  if(v.camo){for(let i=0;i<5;i++){const s=box(A.rand(0.5,1.2),0.04,A.rand(0.8,1.6),i%2?0x4f5a35:0x6b4a32,A.rand(-hw/2.6,hw/2.6),hullY+hh+0.13,A.rand(-L*0.35,L*0.35));s.rotation.y=A.rand(0,3);g.add(s)}}
@@ -127,7 +127,7 @@ TP.update=function(dt){
  if(!this.alive){this.deadT+=dt;if(this.brew&&!this.brew.done)return; // cookoff.js draws this one
   const wk=this.deadT<20?1:Math.max(0.25,1-(this.deadT-20)/40);if(Math.random()<dt*2.5*wk)A.fx('dark',this.pos.x+A.rand(-0.8,0.8),this.pos.y+2,this.pos.z+A.rand(-0.8,0.8),A.rand(-.3,.3),A.rand(2,3.2),A.rand(-.3,.3),4,0.6,0.85);
   if(this.deadT<6&&Math.random()<dt*8)A.fx('fire',this.pos.x,this.pos.y+1.6,this.pos.z,A.rand(-1,1),A.rand(1,3),A.rand(-1,1),0.6,1,1);return}
- const v=this.v;this.reloadT=Math.max(0,this.reloadT-dt);if(this.recoil)this.recoil=Math.max(0,this.recoil-dt);this.repairCd=Math.max(0,this.repairCd-dt);
+ const v=this.v;if(v.flame)this.flOver=this.reloadT>0?Math.max(0,dt-this.reloadT):0;this.reloadT=Math.max(0,this.reloadT-dt);if(this.recoil)this.recoil=Math.max(0,this.recoil-dt);this.repairCd=Math.max(0,this.repairCd-dt);
  if(this.repairT>0){ // repairing: crew out with tools; the tank is held in place until it's done (one press always finishes)
   this.throttle=0;this.steer=0;this.speed*=Math.max(0,1-dt*4);
   {this.repairT-=dt;const H=v.hp,k=dt/window.PH.repairTime;for(const z of['engine','track','turret'])this.hp[z]=Math.min(H[z],this.hp[z]+H[z]*k*1.2);
@@ -208,7 +208,7 @@ A.updateTracks=function(dt){if(!TRK.born||!TRK.mesh)return;TRK.fadeT-=dt;if(TRK.
   if(k<=0){for(let q=0;q<16;q++)a[o+q]=0}else if(cl>1e-6){const f=TRK.w[i]*k/cl;a[o]*=f;a[o+1]*=f;a[o+2]*=f}ch=true}
  if(ch)TRK.mesh.instanceMatrix.needsUpdate=true};
 // ---------- shells ----------
-A.spawnShell=function(owner,p,vel,type,cal){const s={owner,p:p.clone(),v:vel.clone(),type,cal,t:0,skips:0,rico:false,alive:true,trail:0,org:p.clone()};if(type!=='MG'&&owner&&owner.v&&owner.v.demo&&!s.rider)s.demo=1;/* AVRE demolition charge: bursts on whatever it hits */A.shells.push(s);return s};
+A.spawnShell=function(owner,p,vel,type,cal){const s={owner,p:p.clone(),v:vel.clone(),type,cal,t:0,skips:0,rico:false,alive:true,trail:0,org:p.clone()};if(type!=='MG'&&owner&&owner.v&&owner.v.demo&&!s.rider)s.demo=1;/* AVRE demolition charge: bursts on whatever it hits */if(owner&&owner.Z&&owner.pos&&type!=='ROCKET'){const o=owner.pos,dx=p.x-o.x,dz=p.z-o.z,l=Math.hypot(dx,dz);if(l>0.5&&l<14&&Math.abs(p.y-o.y)<8){const w=A.wallHit(o.x,p.y,o.z,p.x,p.y,p.z);if(w>=0){const k=Math.max(0,w-0.05)/l;s.p.set(o.x+dx*k,p.y,o.z+dz*k);s.org=s.p.clone();s.v.set(dx/l,0,dz/l).multiplyScalar(vel.length())}}}A.shells.push(s);return s};
 const _n=new T.Vector3(),_d=new T.Vector3(),tmp2=[];
 function tankRay(t,px,py,pz,dx,dy,dz,maxT){ // test segment vs a tank's zones; returns {t,zone,face,normalLocal,dirLocal}
  const cx=t.pos.x-px,cy=t.pos.y+1-py,cz=t.pos.z-pz;const proj=cx*dx+cy*dy+cz*dz;const rr=t.v.dim.L*0.75+2;
@@ -297,23 +297,23 @@ function hitGround(s,hp,water){
  s.alive=false;
  if(s.type==='HE'||s.demo)explode(s,hp);else{A.burst('divot',hp.x,hp.y,hp.z);A.crater(hp.x,hp.z,s.cal>80?1.4:1.0);if(window.SFX){SFX.divot(hp);if(s.owner&&s.owner.isPlayer&&!s.rico)SFX.own('miss',hp)}}}
 function reflect(s,n,keep,spread){const d=s.v.dot(n);s.v.addScaledVector(n,-2*d);s.v.multiplyScalar(keep);s.v.x+=A.rand(-1,1)*spread*s.v.length();s.v.y+=Math.abs(A.rand(0,1))*spread*s.v.length()*0.5;s.v.z+=A.rand(-1,1)*spread*s.v.length();s.rico=true}
-function explode(s,hp){if(s.flame){s.alive=false;A.flameHit(s,hp);return} // HE burst: infantry, structures, recon vehicles only
+function explode(s,hp){if(s.flame){s.alive=false;A.flameHit(s,hp);return}const vx=s.v?s.v.x:0,vz=s.v?s.v.z:0,reach=q=>A.blastOpen(hp,q.x,q.y,q.z,vx,vz); // HE burst: infantry, structures, recon vehicles only
  const own=s.owner,big=s.cal>=100;const R=s.demo?9:window.PH.heRadius(s.cal);s.alive=false;s._boom=1;const RK=s.wpShell?0.5:1.6; // RK: how far out it kills; a phosphorus round has a small burster and burns the rest (wp.js). demo: the Petard's charge, a 9 m blast (PH)
  A.burst('he',hp.x,hp.y,hp.z,big?2.2:s.cal>=70?1.2:0.7);if(window.SFX)SFX.heBurst(hp,big?2:s.cal/80);if(s.type==='HE')if(window.SFX&&own.isPlayer)SFX.own('he',hp);
  A.crater(hp.x,hp.z,big?4.2:s.cal>=70?2.4:1.4);if(big)A.shake=Math.max(A.shake||0,0.5*Math.max(0,1-hp.distanceTo(A.camPos||hp)/120));
- for(const q of A.inf){if(!q.alive)continue;const dq=Math.hypot(q.x-hp.x,q.z-hp.z);if(q.ride&&!q.ride.pas&&q.ride.st!=='approach'){if(dq<R*window.PH.riderHeKillFrac){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,0.7)}}else if(dq<R*RK){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,dq/(R*RK))}}
- if(own&&own.isPlayer)for(const c of A.civ)if(c.alive&&Math.hypot(c.x-hp.x,c.z-hp.z)<R*RK)A.civKill(c,'HE',hp,null,own);
- for(const c of A.crew)if(c.alive&&Math.hypot(c.x-hp.x,c.z-hp.z)<R*RK){A.killCrew(c);if(A.wound)A.wound(c,'HE',hp,null,Math.hypot(c.x-hp.x,c.z-hp.z)/(R*1.6))}
- if(A.footBlast)A.footBlast(hp,s.wpShell?R*0.5:R,own);
+ for(const q of A.inf){if(!q.alive)continue;const dq=Math.hypot(q.x-hp.x,q.z-hp.z);if(q.ride&&!q.ride.pas&&q.ride.st!=='approach'){if(dq<R*window.PH.riderHeKillFrac){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,0.7)}}else if(dq<R*RK&&reach(q)){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,dq/(R*RK))}}
+ if(own&&own.isPlayer)for(const c of A.civ)if(c.alive&&Math.hypot(c.x-hp.x,c.z-hp.z)<R*RK&&A.blastOpen(hp,c.x,A.H(c.x,c.z),c.z,vx,vz))A.civKill(c,'HE',hp,null,own);
+ for(const c of A.crew)if(c.alive&&Math.hypot(c.x-hp.x,c.z-hp.z)<R*RK&&A.blastOpen(hp,c.x,A.H(c.x,c.z),c.z,vx,vz)){A.killCrew(c);if(A.wound)A.wound(c,'HE',hp,null,Math.hypot(c.x-hp.x,c.z-hp.z)/(R*1.6))}
+ if(A.footBlast)A.footBlast(hp,s.wpShell?R*0.5:R,own,vx,vz);
  if(A.bodyBlast)A.bodyBlast(hp,R);
  if(A.apc.on&&own&&!A.range)apcSplash(hp,R,own,s.struck,s.cal<60?0.1:own.fly?0.5:1); // Vietnam APCs (no-op elsewhere)
- for(const t of A.tanks){const c=t.isPlayer?A.hatchHead:t.cdrHead;if(c&&!t.cdrDead&&t.team!==own.team&&!A.inSpawn(t)&&hp.distanceTo(c)<R*0.5)A.cdrHit(t,s,hp,c.clone().sub(hp).normalize(),true)}
+ for(const t of A.tanks){const c=t.isPlayer?A.hatchHead:t.cdrHead;if(c&&!t.cdrDead&&t.team!==own.team&&!A.inSpawn(t)&&hp.distanceTo(c)<R*0.5&&A.blastOpen(hp,c.x,c.y-1,c.z,vx,vz))A.cdrHit(t,s,hp,c.clone().sub(hp).normalize(),true)}
  const pl=A.player;if(pl&&pl.alive&&Math.hypot(pl.pos.x-hp.x,pl.pos.z-hp.z)<20)A.engage(pl);
  for(const q of A.inf)if(q.ride&&q.ride.pas&&q.ride.st!=='approach'&&Math.hypot(q.x-hp.x,q.z-hp.z)<R*1.2+3)A.knockRider(q,hp,0.35); // passengers on the player's tank; MG riders stay put
- A.solidsNear(hp.x,hp.z,R+8,tmp2);for(const o of tmp2){const dx=Math.max(0,Math.abs(hp.x-o.x)-o.r);if(dx<R)A.damageSolid(o,own.v.ap*window.PH.heDmgVsStruct*0.5,hp.x,hp.y,hp.z,true)}}
+ A.solidsNear(hp.x,hp.z,R+8,tmp2);for(const o of tmp2){if(o===s.hitO&&o.kind==='house')continue;if(o.kind==='rubble')continue;if(o.kind==='house'&&!A.tropical){const q=A.circleBox(hp.x,hp.z,R*0.55,o.y,o);if(q)A.damageSolid(o,own.v.ap*window.PH.heDmgVsStruct*0.16,hp.x,hp.y,hp.z,true);continue}const dx=Math.max(0,Math.abs(hp.x-o.x)-o.r);if(dx<R)A.damageSolid(o,own.v.ap*window.PH.heDmgVsStruct*0.5,hp.x,hp.y,hp.z,true)}}
 function hitSolid(s,o,hp,n){
  if(s.type==='MG'){A.burst('puff',hp.x,hp.y,hp.z);if(Math.random()<0.3&&!o.chip){}s.alive=false;return}
- s.alive=false;const own=s.owner;
+ s.alive=false;const own=s.owner;s.hitO=o;
  if(s.type==='HE'||s.demo){A.damageSolid(o,own.v.ap*window.PH.heDmgVsStruct,hp.x,hp.y,hp.z,true);explode(s,hp)}
  else{A.damageSolid(o,own.v.ap*window.PH.apDmgVsStruct,hp.x,hp.y,hp.z);A.burst('chip',hp.x,hp.y,hp.z);if(window.SFX)SFX.divot(hp);if(window.SFX&&own.isPlayer)SFX.own('miss',hp);}}
 function hitTank(s,t,hit,hp){if(s.flame){s.alive=false;A.flameHit(s,hp,t);return}if(t.cdr)t.cdr.scare=A.time;
@@ -522,9 +522,25 @@ A.spawnInf=function(team,fwd){let hq=A.M.hq[team];const eq=A.M.hq[team==='US'?'G
 // ---- infantry small arms: one round from s at o. Hits drop the man through killInf and the gore paths; misses kick up dirt. Tracers and flashes use the capped FX pool
 const FF_RANGE=240,_near=[],_tv=new T.Vector3();let _ffSec=0,_ffSnd=0,_ffTr=0;
 A.ffStats={shots:0,kills:0};
-function infShot(s,o){const dx=o.x-s.x,dz=o.z-s.z,d=Math.hypot(dx,dz);if(d>FF_RANGE+20||d<0.5)return;A.ffStats.shots++;
+// can soldier s see and hit soldier o (or you on foot)? Eye to chest, then to the top of the head; ground, walls and knocked-out or living tanks in between stop it
+const eyeH=s=>s.engT>0&&!s.cov?(s.stance===2?0.45:s.inCov?1.3:1.2):1.5;
+A.seesMan=function(s,o,smoke){const st=o.foot?0:o.engT>0&&!o.cov?o.stance:0,x=o.foot?o.pos.x:o.x,z=o.foot?o.pos.z:o.z,y=o.foot?o.pos.y:o.y,ax=s.x,ay=s.y+eyeH(s),az=s.z;
+ const hi=o.foot?o.eye:st===2?0.5:st===1?1.3:1.7,lo=o.foot?o.eye*0.6:st===2?0.3:st===1?0.8:1.1,dx=x-ax,dz=z-az,L=Math.hypot(dx,dz);if(L<0.5)return true;
+ if(smoke&&A.smokes.length&&A.smokeBlocks({x:ax,y:ay,z:az},{x,y:y+hi,z}))return false;
+ if(A.wallHit(ax,ay,az,x,y+lo,z)>=0&&A.wallHit(ax,ay,az,x,y+hi,z)>=0)return false;
+ const n=Math.min(40,Math.ceil(L/6));for(let i=1;i<n;i++){const k=i/n;if(A.H(ax+dx*k,az+dz*k)>ay+(y+hi-ay)*k+0.35)return false}
+ const l=Math.hypot(dx,y+hi-ay,dz),ux=dx/l,uy=(y+hi-ay)/l,uz=dz/l;for(const t of A.tanks){const ex=t.pos.x-ax,ez=t.pos.z-az,p=(ex*dx+ez*dz)/L;if(p<-1||p>L+1)continue;const c=(ex*dz-ez*dx)/L;if(c>t.r||c<-t.r)continue;if(tankRay(t,ax,ay,az,ux,uy,uz,l-0.3))return false}
+ return true};
+// the man picked is behind a wall: the nearest one he can see instead, trying a few
+const _alt=[];A.seenMan=function(s,not){_alt.length=0;for(const o of A.inf){if(!o.alive||o.team===s.team||o.ride||o===not)continue;const d=Math.hypot(o.x-s.x,o.z-s.z);if(d<FF_RANGE)_alt.push([d,o])}
+ for(let k=0;k<3&&_alt.length;k++){let b=0;for(let i=1;i<_alt.length;i++)if(_alt[i][0]<_alt[b][0])b=i;const q=_alt[b];_alt[b]=_alt[_alt.length-1];_alt.pop();if(A.seesMan(s,q[1],true))return q}return null};
+// behind something tall there is no shooting over it: go to its corner instead, or stay in the open
+function corner(s,t){const c=s.cov,ex=c[0]-t.x,ez=c[1]-t.z,L=Math.hypot(ex,ez)||1,q={x:0,z:0,y:0,engT:1,cov:null,stance:1,inCov:true};let b=null,bd=16;
+ for(const w of[0,3,-3,5,-5,7.5,-7.5]){const x=c[0]-ez/L*w,z=c[1]+ex/L*w,d=Math.hypot(x-s.x,z-s.z);if(d>=bd||A.indoors(x,z,0.4)||A.isWater(x,z))continue;q.x=x;q.z=z;q.y=A.H(x,z);if(A.seesMan(q,t)){if(!w)return c;b=[x,z];bd=d}}return b}
+function infShot(s,o){if(A.time-(s.seeT||-9)>0.3||s.seeO!==o){s.seeT=A.time;s.seeO=o;s.see=A.seesMan(s,o)}if(!s.see){s.burst=0;return} // he went behind a wall: hold fire
+ const dx=o.x-s.x,dz=o.z-s.z,d=Math.hypot(dx,dz);if(d>FF_RANGE+20||d<0.5)return;A.ffStats.shots++;
  if(A.time-_ffSec>1){_ffSec=A.time;_ffSnd=0;_ffTr=0}
- const st=s.engT>0&&!s.cov?s.stance:0,mh=st===2?0.3:st===1?1.05:1.4,fx=Math.sin(s.yaw),fz=Math.cos(s.yaw),mx=s.x+fx*(st===2?1.9:0.9),mz=s.z+fz*(st===2?1.9:0.9),my=s.y+mh;
+ const st=s.engT>0&&!s.cov?s.stance:0,mh=eyeH(s),fx=Math.sin(s.yaw),fz=Math.cos(s.yaw),mx=s.x+fx*(st===2?1.9:0.9),mz=s.z+fz*(st===2?1.9:0.9),my=s.y+mh;
  const os=o.engT>0&&!o.cov?o.stance:0,cover=o.inCov&&o.engT>0;
  const p=(s.mg?0.05:0.08)*Math.max(0.35,1.3-d/FF_RANGE)*(os===2?0.45:os===1?0.7:1)*(cover?0.5:1)*(o.sq?0.24:1);const me=o.foot,hit=me?A.footShot(s,o,d):Math.random()<p; // me: the player on foot, footmatch.js decides
  const th=os===2?0.25:os===1?0.9:1.25;let ix=o.x,iy=o.y+th,iz=o.z;
@@ -532,10 +548,10 @@ function infShot(s,o){const dx=o.x-s.x,dz=o.z-s.z,d=Math.hypot(dx,dz);if(d>FF_RA
  else{const sp=1+d*0.02;ix+=A.rand(-sp,sp)+dx/d*A.rand(0,6);iz+=A.rand(-sp,sp)+dz/d*A.rand(0,6);iy=A.H(ix,iz)+A.rand(0,0.6)}
  if(window.SFX&&_ffSnd<16&&(!A.camPos||Math.hypot(A.camPos.x-s.x,A.camPos.z-s.z)<700)){_ffSnd++;const sp={x:mx,y:my,z:mz};if(s.mg)SFX.infMg(sp,s,s.burst);else SFX.rifle(sp,s)}
  if(A.HEADLESS)return;
- A.fx('flash',mx,my,mz,0,0,0,0.05,s.mg?0.5:0.38);
- if(_ffTr<(A.sel&&A.sel.q==='low'?10:22)&&(s.mg||Math.random()<0.6)){_ffTr++;const ex=ix-mx,ey=iy-my,ez=iz-mz,el=Math.hypot(ex,ey,ez)||1;
-  _tv.set(ex/el,ey/el,ez/el);if(A.bolt)A.bolt(mx+_tv.x*2,my+_tv.y*2,mz+_tv.z*2,_tv,Math.max(1,el-2),s.team,s.mg)}
- if(!hit&&Math.random()<0.5)A.fx('dust',ix,A.H(ix,iz)+0.15,iz,A.rand(-0.3,0.3),A.rand(0.6,1.4),A.rand(-0.3,0.3),0.6,0.35,0.9)}
+ A.fx('flash',mx,my,mz,0,0,0,0.05,s.mg?0.5:0.38);let wall=false;
+ if(_ffTr<(A.sel&&A.sel.q==='low'?10:22)&&(s.mg||Math.random()<0.6)){_ffTr++;let bx=ix,by=iy,bz=iz;const w=A.wallHit(mx,my,mz,ix,iy,iz),in1=A.wallHit(s.x,my,s.z,mx,my,mz)>=0;if(w>=0){const k=w/(Math.hypot(ix-mx,iy-my,iz-mz)||1);bx=mx+(ix-mx)*k;by=my+(iy-my)*k;bz=mz+(iz-mz)*k;wall=!hit;A.burst('puff',bx,by,bz)}
+  const ex=bx-mx,ey=by-my,ez=bz-mz,el=Math.hypot(ex,ey,ez)||1;_tv.set(ex/el,ey/el,ez/el);if(A.bolt&&el>2.3&&!in1)A.bolt(mx+_tv.x*2,my+_tv.y*2,mz+_tv.z*2,_tv,el-2,s.team,s.mg)}
+ if(!hit&&!wall&&Math.random()<0.5)A.fx('dust',ix,A.H(ix,iz)+0.15,iz,A.rand(-0.3,0.3),A.rand(0.6,1.4),A.rand(-0.3,0.3),0.6,0.35,0.9)}
 A.killInf=function(s,by,how){if(!s.alive)return;s.alive=false;s.deadT=0;if(by&&by.isPlayer&&A.onInfKill)A.onInfKill(s,how)};
 A.updateInf=function(dt){
  passMgr(dt);
@@ -555,22 +571,24 @@ A.updateInf=function(dt){
   if(s.burst>0){s.bT-=dt;if(s.bT<=0){s.burst--;s.bT=s.mg?A.rand(0.08,0.11):A.rand(0.16,0.34);if(s.ft&&s.ft.alive)infShot(s,s.ft);else s.burst=0}}
   if(s.advT>0)s.advT-=dt;
   if(s.shootT<=0){s.shootT=A.rand(1.3,2.8);let bd=FF_RANGE;for(const o of A.inf){if(!o.alive||o.team===s.team||o.ride)continue;const d=Math.hypot(o.x-s.x,o.z-s.z);if(d<bd){bd=d;tgt=o}}
+   if(tgt&&!A.seesMan(s,tgt,true)){const q=A.seenMan(s,tgt);tgt=q?q[1]:null;bd=q?q[0]:FF_RANGE}
    if(A.footTarget){const m=A.footTarget(s,bd);if(m){tgt=m.o;bd=m.d}}
    if(tgt&&!(s.advT>0&&bd>60)){s.ft=tgt;s.yaw=Math.atan2(tgt.x-s.x,tgt.z-s.z);
     if(!(s.engT>0)){s.engT=A.rand(5,10);s.cov=null;s.inCov=false;
      A.solidsNear(s.x,s.z,14,_near);let bc=1e9;for(const o of _near){if(o.hy<0.5)continue;const ex=o.x-tgt.x,ez=o.z-tgt.z,el=Math.hypot(ex,ez)||1,cx=o.x+ex/el*(o.r+1.1),cz=o.z+ez/el*(o.r+1.1),cd=Math.hypot(cx-s.x,cz-s.z);
       if(cd<bc&&cd<16&&!A.indoors(cx,cz,0.4)&&!A.isWater(cx,cz)){bc=cd;s.cov=[cx,cz]}}
+     if(s.cov)s.cov=corner(s,tgt.foot?{x:tgt.x,z:tgt.z,y:tgt.pos.y,pos:tgt.pos,eye:tgt.eye,foot:true}:tgt);
      s.stance=s.cov?1:(Math.random()<(bd<170?0.6:0.4)?2:1)}
     s.burst=s.mg?6+Math.floor(Math.random()*7):2+Math.floor(Math.random()*4);s.bT=A.rand(0.05,0.4);if(!s.cov)s.hold=Math.max(s.hold||0,1.6)}
    else{s.ft=null; // ping enemy tanks nearby with small arms
-    for(const t of A.tanks){if(!t.alive||t.team===s.team)continue;const d=Math.hypot(t.pos.x-s.x,t.pos.z-s.z);if(d<90&&Math.random()<0.4){if(window.SFX){SFX.rifle({x:s.x,y:s.y+1.4,z:s.z},s);setTimeout(()=>SFX.ping(t.pos),d/0.8)}A.burst('ping',t.pos.x+A.rand(-1,1),t.pos.y+1.4,t.pos.z+A.rand(-1,1));break}}}}
+    for(const t of A.tanks){if(!t.alive||t.team===s.team)continue;const d=Math.hypot(t.pos.x-s.x,t.pos.z-s.z);if(d<90&&Math.random()<0.4&&A.wallHit(s.x,s.y+1.4,s.z,t.pos.x,t.pos.y+1.6,t.pos.z)<0){if(window.SFX){SFX.rifle({x:s.x,y:s.y+1.4,z:s.z},s);setTimeout(()=>SFX.ping(t.pos),d/0.8)}A.burst('ping',t.pos.x+A.rand(-1,1),t.pos.y+1.4,t.pos.z+A.rand(-1,1));break}}}}
   const wade=A.wading(s.x,s.z);if(wade){s.engT=0;s.stance=0;s.hold=0;s.cov=null;s.inCov=false} // no lying down or stopping in the river
   if(s.engT>0){if(!s.ft||!s.ft.alive){s.engT=Math.min(s.engT,1.2)}s.engT-=dt;if(s.engT<=0){s.engT=0;s.cov=null;s.inCov=false;s.stance=0;s.hold=0;s.advT=A.rand(3,6)}
    else if(!s.cov){s.hold=Math.max(s.hold||0,0.2);if(s.ft&&s.ft.alive)s.yaw=Math.atan2(s.ft.x-s.x,s.ft.z-s.z)}}
   if(s.cov){const cx=s.cov[0]-s.x,cz=s.cov[1]-s.z,cd=Math.hypot(cx,cz);if(cd<0.7||!(s.engT>0)){s.cov=null;s.inCov=s.engT>0;s.hold=Math.max(s.hold||0,0.3)}
    else{const nx=s.x+cx/cd*5.2*dt,nz=s.z+cz/cd*5.2*dt;if(A.walk(s,nx,nz))s.cov=null;s.yaw=Math.atan2(cx,cz);s.hold=0.01}}
   else   if(s.hold>0){s.hold-=dt}else{
-   const to=s.wp||s.goal,dx=to[0]-s.x,dz=to[1]-s.z,d=Math.hypot(dx,dz);if(s.wp&&d<0.8)s.wp=null;else if(d>(s.wp?0.1:2)){const sk=(wade?0.55:1)*(s.shock>A.time?0.62:1)*(s.team==='US'&&A.vnMoraleK||1)*(s.sq?s.sqV||1:1);let vx=dx/d*4.2*sk,vz=dz/d*4.2*sk; // Vietnam: shaken men move slow
+   const to=s.wp||(A.nav?A.nav.toward(s,s.goal):s.goal),dx=to[0]-s.x,dz=to[1]-s.z,d=Math.hypot(dx,dz);if(s.wp&&d<0.8)s.wp=null;else if(d>(s.wp?0.1:2)){const sk=(wade?0.55:1)*(s.shock>A.time?0.62:1)*(s.team==='US'&&A.vnMoraleK||1)*(s.sq?s.sqV||1:1);let vx=dx/d*4.2*sk,vz=dz/d*4.2*sk; // Vietnam: shaken men move slow
 
     // step aside from tanks
     for(const t of A.tanks){const ex=s.x-t.pos.x,ez=s.z-t.pos.z,e=Math.hypot(ex,ez);if(e<12&&e>0.1){vx+=ex/e*5;vz+=ez/e*5}}
@@ -834,7 +852,8 @@ A.updatePoints=function(dt){const P=A.M.points;
 // ---------- bots ----------
 const ROSTER_WW2={US:['m4','m4','m4','j76','j75','m5','grey','m105'],GER:['pz4','pz4','pz4','panther','tiger','luchs','puma','brumm','pz3n']};
 A.era=A.era||'ww2';
-A.botRoster=()=>{const R=(window.BOT_ROSTERS_BY_ERA&&window.BOT_ROSTERS_BY_ERA[A.era])||ROSTER_WW2;if(A.axis==='JPN'&&A.era!=='vn'&&R.JPN)return {US:R.PAC,GER:R.JPN};return (A.allies==='UK'||A.allies==='SOV'||A.allies==='AUS')&&R[A.allies]?{US:R[A.allies],GER:R.GER}:R}; // British / Soviet maps: the Allied pool is that nation's
+A.botRoster=()=>{const R0=botRoster0(),b=A.M&&A.M.bots;return b&&A.era!=='vn'?Object.assign({},R0,b):R0}; // a map can name its own computer tanks
+const botRoster0=()=>{const R=(window.BOT_ROSTERS_BY_ERA&&window.BOT_ROSTERS_BY_ERA[A.era])||ROSTER_WW2;if(A.axis==='JPN'&&A.era!=='vn'&&R.JPN)return {US:R.PAC,GER:R.JPN};return (A.allies==='UK'||A.allies==='SOV'||A.allies==='AUS')&&R[A.allies]?{US:R[A.allies],GER:R.GER}:R}; // British / Soviet maps: the Allied pool is that nation's
 A.eraDefault=team=>{const d=window.ERA_DEFAULT&&window.ERA_DEFAULT[A.era];if(A.axis==='JPN'&&A.era!=='vn')return team==='US'?'m4a3':'shinhoto';if(team==='US'&&A.allies==='UK')return d&&d.UK||'cromwell';if(team==='US'&&A.allies==='SOV')return d&&d.SOV||'t34';if(team==='US'&&A.allies==='AUS'&&A.era==='vn')return d&&d.AUS||'centurion';return d&&d[team]||(team==='US'?'m4':'pz4')};
 A.pickBot=team=>{const R=A.botRoster()[team];let k=R[Math.floor(Math.random()*R.length)];const c=window.PH.cost[window.VEH[k].cls]||0;
  if(c>0){if((A.bank[team]||0)>=c)A.bank[team]-=c;else k=A.eraDefault(team)}return k};
@@ -847,7 +866,7 @@ function los(a,b){ // terrain, buildings and smoke between two points
  if(A.smokes.length&&A.smokeBlocks(a,b))return false;
  const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,L=Math.hypot(dx,dy,dz);const n=Math.ceil(L/12);
  for(let i=1;i<n;i++){const k=i/n;const x=a.x+dx*k,y=a.y+dy*k,z=a.z+dz*k;if(A.H(x,z)>y)return false}
- A.solidsNear((a.x+b.x)/2,(a.z+b.z)/2,L/2+4,tmp2);const nd=new T.Vector3(dx/L,dy/L,dz/L);for(const o of tmp2){if(A.rayBox(a.x,a.y,a.z,nd.x,nd.y,nd.z,o,L-3,null)>=0)return false}return true}
+ const w=A.wallHit(a.x,a.y,a.z,b.x,b.y,b.z);return w<0||w>L-0.3}
 A.los=los;
 function ballisticPitch(dist,dh,v){ // low-arc elevation to hit a point dist away, dh higher
  const g=9.81,v2=v*v,r=v2*v2-g*(g*dist*dist+2*dh*v2);if(r<0)return 45*D2R;return Math.atan((v2-Math.sqrt(r))/(g*dist))}
@@ -869,7 +888,8 @@ function driveBot(t,dt,engaging){const b=t.bot,v=t.v;
  if(b.wp&&Math.hypot(b.wp[0]-t.pos.x,b.wp[1]-t.pos.z)<18)b.wp=null;
  if(b.goal&&!t.immobile&&t.repairT<=0){
   // steer for: an unstick detour, the flank waypoint, or the goal; out of our own spawn through the open lanes at the ends of the cover rows
-  let g=b.det||b.wp||b.goal;const ex=b.det?null:spawnExit(t,g);if(ex)g=ex;
+  let g=b.det||b.wp||b.goal;if(A.inside&&!A.range){const q=A.inside(g[0],g[1],8);g[0]=q[0];g[1]=q[1]} // computer crews keep inside the marker posts
+  const ex=b.det?null:spawnExit(t,g);if(ex)g=ex;else if(A.nav&&!b.det)g=A.nav.toward(t,g);
   const dist=Math.hypot(g[0]-t.pos.x,g[1]-t.pos.z);let want=Math.atan2(g[0]-t.pos.x,g[1]-t.pos.z);
   // keep some room from friends and wrecks instead of nosing into them
   let ux=Math.sin(want),uz=Math.cos(want);for(const o of A.tanks){if(o===t||(o.alive&&o.team!==t.team))continue;const ox=t.pos.x-o.pos.x,oz=t.pos.z-o.pos.z,od=Math.hypot(ox,oz);
@@ -925,6 +945,8 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
   // target: nearest visible enemy tank
   let best=null,bd=(v.lob||v.flame?v.range||250:v.cls==='SPA'?420:360)*(A.sightK?A.sightK(t):1);
   for(const o of A.tanks){if(!o.alive||o.team===t.team||A.inSpawn(o))continue;const d=t.pos.distanceTo(o.pos)*(o.isPlayer?0.5:1)*(o.v.apc?1.8:1)*(A.litK?A.litK(o):1);if(d<bd){const a=t.pos.clone();a.y+=2.4;const c=o.pos.clone();c.y+=1.4;if(los(a,c)){bd=d;best=o}}}
+  if(A.era!=='vn'&&best&&b.target&&best!==b.target&&b.target.alive&&!A.inSpawn(b.target)&&!best.isPlayer){const o=b.target,d=t.pos.distanceTo(o.pos);if(d<bd*1.5&&d<360){const a=t.pos.clone();a.y+=2.4;const c=o.pos.clone();c.y+=1.4;if(los(a,c))best=o}} // stay on the tank we are already aiming at unless another is much closer
+  if(best)b.lastSeen=[best.pos.x,best.pos.z,A.time];
   if(best!==b.target){b.target=best;b.lock=0;b.ex=null}
   if(!b.ex||A.time-b.exT>0.6){b.ex=[A.rand(-1,1),A.rand(-1,1)];b.exT=A.time}
   // badly hurt: pull back toward the HQ to stay alive
@@ -946,8 +968,11 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
  if(t.repairT>0){t.throttle=0;t.steer=0}
  const engaging=b.target&&t.pos.distanceTo(b.target.pos)<(v.lob?(v.range||250)*0.95:v.flame?v.range*0.7:v.cls==='SPA'?400:230);
  driveBot(t,dt,engaging);
+ // a gun fixed in the hull (Brummbar): the driver has to point the whole tank at the target
+ if(v.casemate&&(b.target||b.infT)&&!b.retreat&&!t.immobile&&t.repairT<=0&&!(b.rev>0)){const o=b.target?b.target.pos:b.infT,a=Math.atan2(o.x-t.pos.x,o.z-t.pos.z)-t.yaw,dd=Math.atan2(Math.sin(a),Math.cos(a));
+  if(b.target||Math.abs(dd)<1){t.throttle=0;t.steer=Math.abs(dd)>0.05?A.clamp(dd*2,-1,1):0}}
  // aim and fire
- t.mg=false;
+ t.mg=false;if(v.flame&&b.flM>A.time&&t.canFireMain())t.fireMain(); // a burn lasts at least a second and a half
  if(b.target&&(!b.target.alive||A.inSpawn(b.target)))b.target=null;
  if(b.target){const o=b.target;const d=t.pos.distanceTo(o.pos);b.lock+=dt;const ex=b.ex||[0,0];
   // aim point: hull centre, or tracks if my class can't pen the face they show me
@@ -962,12 +987,19 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
   // don't fire through a friend or a wreck in the line
   let clear=true;for(const f of A.tanks){if(f===t||f===o||(f.alive&&f.team!==t.team))continue;const fx=f.pos.x-t.pos.x,fz=f.pos.z-t.pos.z;const along=fx*Math.sin(t.aimYaw)+fz*Math.cos(t.aimYaw);
    if(along>0&&along<d){const side=Math.abs(fx*Math.cos(t.aimYaw)-fz*Math.sin(t.aimYaw));if(side<f.r+1.2){clear=false;break}}}
-  if(clear&&yawErr<0.02&&Math.abs(t.aimPitch-t.pitchH-t.pitch)<0.012&&b.lock>1.2&&(!(v.lob||v.flame)||d<(v.range||250))&&t.canFireMain())t.fireMain()}
+  if(v.flame){const on=b.flH>A.time,pe=Math.abs(t.aimPitch-t.pitchH-t.pitch);if(clear&&d<v.range*0.92&&b.lock>1.2&&yawErr<(on?0.35:0.03)&&pe<(on?0.12:0.02)){if(!on&&t.reloadT<=0){b.flH=A.time+A.rand(2.5,5);b.flM=A.time+1.5}if(t.canFireMain())t.fireMain()}} // once lit, the gunner stays on the trigger and sweeps after the target
+  else if(clear&&yawErr<0.02&&Math.abs(t.aimPitch-t.pitchH-t.pitch)<0.012&&b.lock>1.2&&(!v.lob||d<(v.range||250))&&t.canFireMain())t.fireMain()}
  else if(b.infT){const s=b.infT;const d=Math.hypot(s.x-t.pos.x,s.z-t.pos.z);t.aimYaw=Math.atan2(s.x-t.pos.x,s.z-t.pos.z);const mz=t.muzzleWorld();t.aimPitch=Math.atan2(s.y+0.8-mz.p.y,d);
   const yawErr=Math.abs(Math.atan2(Math.sin(t.aimYaw-t.yaw-t.tur),Math.cos(t.aimYaw-t.yaw-t.tur)));if(yawErr<0.05&&d<220&&(!s.foot||s.alive&&A.footMg(t)))t.mg=true;
-  if(v.flame){if(d<v.range*0.9&&(!s.foot||A.footMg(t))){t.aimPitch=ballisticPitch(d,s.y+0.6-mz.p.y,v.mv);if(yawErr<0.12&&t.canFireMain())t.fireMain()}}
+  if(v.flame){if(d<v.range*0.9&&(!s.foot||A.footMg(t))){t.aimPitch=ballisticPitch(d,s.y+0.6-mz.p.y,v.mv);if(yawErr<(b.flH>A.time?0.35:0.12)&&t.canFireMain()){if(!(b.flH>A.time)){b.flH=A.time+A.rand(2.5,5);b.flM=A.time+1.5}t.fireMain()}}}
   else if((!s.foot||s.alive&&A.footHe(t))&&d>60&&d<300&&t.heLeft>0&&yawErr<0.03&&Math.random()<dt*0.2){t.ammo='HE';t.fireMain();t.ammo='AP'}}
- else{t.aimYaw=t.yaw;t.aimPitch=t.pitchH}};
+ else{t.aimYaw=A.era==='vn'?t.yaw:watchYaw(t);t.aimPitch=t.pitchH}};
+// nothing in sight: keep the turret on the nearest enemy a friend has in sight, else where we last saw one, else on the way the enemy comes from
+function watchYaw(t){const b=t.bot;if(b.watchT>A.time&&b.watchT<A.time+1)return b.watch;b.watchT=A.time+0.5;let bd=450,o=null;
+ for(const f of A.tanks){const e=f.alive&&f.team===t.team&&f.bot&&f.bot.target;if(!e||!e.alive)continue;const d=t.pos.distanceTo(e.pos);if(d<bd){bd=d;o=e.pos}}
+ if(!o&&b.lastSeen&&A.time-b.lastSeen[2]<12)o={x:b.lastSeen[0],z:b.lastSeen[1]};
+ if(!o){const e=A.M.hq[t.team==='US'?'GER':'US'],g=b.goalObj;o=g&&!b.retreat&&Math.hypot(g.x-t.pos.x,g.z-t.pos.z)>90?g:{x:e[0],z:e[1]}}
+ return b.watch=Math.atan2(o.x-t.pos.x,o.z-t.pos.z)}
 // ---------- Vietnam APCs (A.era==='vn' only; bot-driven, never the player's) ----------
 // Each side keeps 1-2 (PH.apc.perSide), never more than PH.apc.max on the map (phones). An APC drives up from its HQ toward the front
 // point, parks short of it behind cover, drops a squad through the normal infantry code (that side's look), then stays and gives fire
@@ -1075,7 +1107,7 @@ A.respawn=function(t){const i=A.tanks.indexOf(t);if(t.mesh)A.scene.remove(t.mesh
 A.updateRestock=function(dt){for(const t of A.tanks){const v=t.v,mh=v.heShells||v.munitions||30,was=t.restock;t.restock=false;if(!t.alive||(t.apLeft>=v.apShells&&t.heLeft>=mh)){if(was&&t.isPlayer&&t.alive&&A.onRestock)A.onRestock('full');continue}
   const hq=A.M.hq[t.team];if(!(Math.hypot(t.pos.x-hq[0],t.pos.z-hq[1])<45||A.M.points.some(p=>p.owner===t.team&&Math.hypot(t.pos.x-p.x,t.pos.z-p.z)<45)))continue;
   t.restock=true;t.rsA=(t.rsA||0)+dt*v.apShells/25;t.rsH=(t.rsH||0)+dt*mh/25;const a=Math.floor(t.rsA),h=Math.floor(t.rsH);t.rsA-=a;t.rsH-=h;t.apLeft=Math.min(v.apShells,t.apLeft+a);t.heLeft=Math.min(mh,t.heLeft+h)}};
-A.step=function(dt){if(A.ended)return;A.time+=dt;A.timeLeft-=dt;
+A.step=function(dt){if(A.oobStep)A.oobStep(A.ended?0:dt);if(A.ended)return;A.time+=dt;A.timeLeft-=dt;
  for(const t of A.tanks){if(!t.isPlayer&&!A.range){if(t.v.apc)A.updateAPC(t,dt);else A.updateBot(t,dt)}t.update(dt)}if(A.updateCdr)A.updateCdr(dt);
  for(const t of A.tanks.slice())if(!t.alive&&t.deadT>window.PH.respawn&&!t.isPlayer&&!A.range&&!t.v.apc&&!(A.cook&&A.cook.busy(t)))A.respawn(t);
  if(A.apc.on&&!A.range)A.apcStep(dt);
@@ -1194,7 +1226,7 @@ function trap(){const P=A.camPos,hq=A.M.hq.US;let c=null,bd=1e9;
  VL.dng.push({x,z,t:A.time,big:true});VL.pend.push({t:A.time+(kind==='wire'||kind==='betty'?1.3:0.4),f:()=>react(x,z,kind)});
  if(A.press)A.press.ev('trap',x,y+0.5,z,{delay:kind==='wire'||kind==='betty'?1.6:0.9,keep:3,far:120});const pl=A.player;if(pl&&pl.alive&&pl.team==='US'&&A.callouts&&Math.hypot(pl.pos.x-x,pl.pos.z-z)<120)VL.pend.push({t:A.time+3,f:()=>{try{A.callouts.event('trap',{scared:true})}catch(e){}}});return true}
 function blast(x,z,R,sz,vic,legs,heard){const y=A.H(x,z),g=goreOn();A.burst('he',x,y+(legs?0.9:0.2),z,sz);if(window.SFX&&!heard&&!(SFX.clip&&SFX.clip('mine_blast',{x,y,z},1.8,1600)))SFX.heBurst({x,y,z},sz);A.crater(x,z,legs?1.1:0.9);
- for(const q of A.inf){if(!q.alive||q.ride)continue;const d=Math.hypot(q.x-x,q.z-z);if(q===vic||d<R*(q.team==='US'?0.55:0.45)&&Math.random()<(q===vic?1:0.6)){A.killInf(q,null,'trap');if(g&&A.wound){if(legs&&q===vic&&A.goreLimbs)A.goreLimbs(q,['legL','legR'],{x:0,y:1,z:0},3);A.wound(q,'HE',{x,y,z},null,q===vic?(legs?0.8:0.6):Math.min(0.99,0.75+d/R*0.3))}}
+ for(const q of A.inf){if(!q.alive||q.ride)continue;const d=Math.hypot(q.x-x,q.z-z);if(q===vic||d<R*(q.team==='US'?0.55:0.45)&&A.blastOpen({x,y,z},q.x,q.y,q.z)&&Math.random()<(q===vic?1:0.6)){A.killInf(q,null,'trap');if(g&&A.wound){if(legs&&q===vic&&A.goreLimbs)A.goreLimbs(q,['legL','legR'],{x:0,y:1,z:0},3);A.wound(q,'HE',{x,y,z},null,q===vic?(legs?0.8:0.6):Math.min(0.99,0.75+d/R*0.3))}}
   else if(d<R*1.8&&q.team==='US'){q.hold=Math.max(q.hold||0,rr(2,4));q.stance=2}}}
 function screamFor(c,n){if(!window.SFX||!SFX.scream)return;let k=0;const go=()=>{if(k++>=n||A.era!=='vn')return;const o=SFX.scream({x:c.x,y:c.y+0.4,z:c.z},rr(0.92,1.12),(A.sel&&A.sel.vol?A.sel.vol.inf:1),null,'shot');if(o)VL.pend.push({t:A.time+o.len+rr(0.1,0.4),f:go})};go()}
 function pitMesh(c,x,z,y,g){if(A.HEADLESS||!A.scene)return;const grp=new T.Group();grp.position.set(x,y,z);const hole=new T.Mesh(new T.PlaneGeometry(1.5,1.5).rotateX(-Math.PI/2),A.mat(0x0a0806,{basic:1}));hole.position.y=0.04;grp.add(hole);
@@ -1441,11 +1473,13 @@ const LANG={ww2:{US:'en-US',GER:'de-DE',UK:'en-GB',SOV:'ru-RU'},vn:{US:'en-US',G
 let CUR=L;A.chatLines=L;A.chatLinesByEra={ww2:L,vn:LV};A.chatLang=LANG.ww2; // line language by team, for the UI's voice pick
 const decks={},lastLine={};
 A.setChatEra=function(era){const e=era==='vn'?'vn':'ww2';CUR=e==='vn'?LV:L;A.chatLines=CUR;A.chatLang=e==='ww2'&&A.axis==='JPN'?Object.assign({},LANG.ww2,{GER:'ja-JP'}):e==='ww2'&&A.allies==='SOV'?Object.assign({},LANG.ww2,{US:'ru-RU'}):e==='vn'&&A.allies==='AUS'?Object.assign({},LANG.vn,{US:'en-AU'}):LANG[e];for(const k in decks)delete decks[k]}; // Soviet maps: the Allied line language is Russian
-function draw(team,kind){if(team==='US'&&CUR===LV&&A.allies==='AUS'&&A.ausLine)return A.ausLine(kind) // Australian lines (anzac.js)
+function draw(team,kind,s){if(s)s.vMute=false;if(team==='US'&&CUR===LV&&A.allies==='AUS'&&A.ausLine)return A.ausLine(kind,s) // Australian lines (anzac.js)
  if(team==='US'&&CUR===L&&(A.allies==='UK'||A.allies==='SOV'))team=A.allies; // British / Soviet infantry on allies:'UK' / 'SOV' maps
  if(team==='GER'&&CUR===L&&A.axis==='JPN'&&L.JPN)team='JPN'; // Japanese infantry (japan.js)
- const k=team+kind;let src=CUR[team][kind]||CUR[team].idle,d=decks[k];if(kind==='panic'&&team==='US'&&CUR===LV&&vnPanic().length)src=vnP; // American panic in Vietnam: the recorded WW2 takes that fit
+ let k=team+kind,src=CUR[team][kind]||CUR[team].idle,d;if(kind==='panic'&&team==='US'&&CUR===LV&&vnPanic().length)src=vnP; // American panic in Vietnam: the recorded WW2 takes that fit
  if(A.pacLines)src=A.pacLines(team,kind,src);
+ if(s&&A.manLines){const m=A.manLines(s,kind,src,CUR[team],L.US);if(!m)return null;src=m.l;k=team+m.k+m.v;s.vMute=!!m.mute} // one man, one voice (manvoice.js)
+ d=decks[k];
  if(!d||!d.length){d=decks[k]=src.slice();for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
   if(d.length>1&&d[d.length-1]===lastLine[k]){const j=Math.floor(Math.random()*(d.length-1));[d[d.length-1],d[j]]=[d[j],d[d.length-1]]}} // no repeat across a reshuffle
  const line=d.pop();lastLine[k]=line;return line}
@@ -1459,7 +1493,7 @@ let vnP=null;const vnPanic=()=>vnP=vnP||(L.US.panic||[]).filter(x=>!/hedge|quiet
 // speak one line; ev=true for event lines (their own cooldown, may cut into the ambient timer)
 A.say=function(s,kind,ev){if(!s||!s.alive||s===lastSpk)return false;if(ev?ecd>0:cd>0)return false;const P=A.camPos;if(!P)return false;const d=Math.hypot(s.x-P.x,s.z-P.z);if(d>75)return false;
  if(CALMK[kind]&&A.underFire(s))kind=Math.random()<0.6?'panic':'fire'; // no calm chat from a man being shot at
- let line=draw(s.team,kind);if(!line)return false;{const i=line.indexOf('~');s.sayTxt=i>=0?line.slice(i+1):null;if(i>=0)line=line.slice(0,i)}lastSpk=s;s.sayT=3.4;if(ev){ecd=kind==='panic'?A.rand(4,6.5):A.rand(7,9);cd=Math.max(cd,A.rand(8,12))}else{cd=A.rand(18,35);ecd=Math.max(ecd,4)}
+ let line=draw(s.team,kind,s);if(!line)return false;{const i=line.indexOf('~');s.sayTxt=i>=0?line.slice(i+1):null;if(i>=0)line=line.slice(0,i)}lastSpk=s;s.sayT=3.4;if(ev){ecd=kind==='panic'?A.rand(4,6.5):A.rand(7,9);cd=Math.max(cd,A.rand(8,12))}else{cd=A.rand(18,35);ecd=Math.max(ecd,4)}
  A.chatStats.lines++;A.chatStats.byKind[kind]=(A.chatStats.byKind[kind]||0)+1;if(A.onChatter)A.onChatter(s,line,d);return true};
 A.sayForce=function(s,kind){ecd=0;if(lastSpk===s)lastSpk=null;return A.say(s,kind,true)};
 A.chatterEvent=function(kind,x,z){if(ecd>0)return;let best=null,bd=60;for(const s of A.inf){if(!s.alive||s===lastSpk)continue;const d=Math.hypot(s.x-x,s.z-z);if(d<bd){bd=d;best=s}}if(best)A.say(best,kind,true)};

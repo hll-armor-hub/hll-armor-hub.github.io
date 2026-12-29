@@ -9,15 +9,16 @@ let seed=1;A.srand=s=>{seed=s>>>0||1};A.sr=()=>{seed^=seed<<13;seed>>>=0;seed^=s
 A.SIZE=1240;const HALF=620;A.HALF=HALF;
 // ---------- PS1 look: vertex snapping + 15-bit ordered dither on Lambert materials ----------
 A.snap={value:new T.Vector2(160,90)};A.retro={value:1};A.real={value:0};A.shadows=false;
-// Retro (retro.js fills these in). psx: x texture strength, y texture warp. psNear: x, y metres where the big and the half blocks end, z = their size ratio
+// Retro (retro.js fills these in). psx: x texture strength, y texture warp. psNear: corners snap to whole blocks out to x metres, to half blocks out to y, beyond that to 1/z block, or thin far men would collapse to nothing. Tanks and men go fine six times sooner, so gun barrels and legs stay
 A.psx={value:new T.Vector2(0,0)};A.psTex={value:null};A.psMan0={value:null};A.psLeaf={value:null};A.psCell={value:64};A.psNear={value:new T.Vector3(0,0,1)};
 const PSV='uniform vec3 uNear;\nvarying vec4 vAf;\nvarying vec3 vOb;\n',PSF='uniform vec2 uPs;\nuniform sampler2D uPage;\nvarying vec4 vAf;\nvarying vec3 vOb;\n';
 // Textures: planar on the object itself, picked by which way a face looks and its colour. The warp is the real one (no division by depth), but never more than 0.6 m.
-// Where a texel gets smaller than a pixel the texture fades out, so far things stay clean shapes instead of flickering dots
+// Where a texel gets smaller than a pixel the next one, twice as big, takes over: the picture is as coarse far away and through a sight as it is close by
+// The ground (gnd) neither bends nor wobbles, and walls only from a few metres off: right in front of your feet that made players seasick (Kevin, 12-28)
 // leaves: the ragged card up close, its plain outline where a leaf gets smaller than a pixel
-const LEAF='float lc=floor(vL.z+0.5);if(lc>-0.5){vec2 lu=clamp(vL.xy,0.02,0.98),lf=fwidth(vL.xy)*uCell;vec4 ls=texture2D(uLeaf,(vec2(mod(lc,4.0),floor(lc/4.0))+lu)/vec2(4.0,2.0));float lk=smoothstep(0.9,2.2,min(lf.x,lf.y));if(mix(ls.a,ls.b,lk)<0.5)discard;diffuseColor.rgb=mix(diffuseColor.rgb*(0.45+1.15*mix(ls.r,0.42+0.2*vL.y,lk)),vec3(0.80,0.84,0.87),mix(ls.g*step(0.5,ls.a),0.3*step(2.5,lc)*step(lc,3.5),lk));}\n';
-const PSTEX=k=>k==='leaf'?'':`if(${k==='man'?'(uPs.x>0.0||uReal>0.5)':'uPs.x>0.0'}&&gl_FragCoord.w>0.0085){vec3 fn=cross(dFdx(vOb),dFdy(vOb));fn/=max(length(fn),1e-9);vec3 an=abs(fn);vec3 wd=vAf.xyz/max(vAf.w,1e-4)-vOb;wd*=uPs.y*min(1.0,${k==='man'||k==='hand'?'0.02':k==='tank'?'0.12':'0.6'}/max(length(wd),1e-4));vec3 pp=vOb+wd;
-${k==='man'?` bool sd=an.x>max(an.y,an.z);vec2 tc=sd?vec2(pp.z,pp.y):vec2(pp.x,pp.y);float pg=sd?2.0:fn.z>=0.0?0.0:1.0;vec2 fw=fwidth(vOb.xy+vOb.zz)*64.0;float sh=1.0-smoothstep(1.2,3.2,max(fw.x,fw.y));
+const LEAF='float lc=floor(vL.z+0.5);if(lc>-0.5){vec2 lu=clamp(vL.xy,0.02,0.98),lf=fwidth(vL.xy)*uCell;vec4 ls=texture2D(uLeaf,(vec2(mod(lc,4.0),floor(lc/4.0))+lu)/vec2(4.0,2.0));float lk=uRetro>0.5?smoothstep(2.0,5.0,min(lf.x,lf.y)):smoothstep(0.9,2.2,min(lf.x,lf.y));if(mix(ls.a,ls.b,lk)<0.5)discard;diffuseColor.rgb=mix(diffuseColor.rgb*(0.45+1.15*mix(ls.r,0.42+0.2*vL.y,lk)),vec3(0.80,0.84,0.87),mix(ls.g*step(0.5,ls.a),0.3*step(2.5,lc)*step(lc,3.5),lk));}\n';
+const PSTEX=k=>k==='leaf'?'':`if(${k==='man'?'(uPs.x>0.0||uReal>0.5&&gl_FragCoord.w>0.0085)':'uPs.x>0.0'}){vec3 fn=cross(dFdx(vOb),dFdy(vOb));fn/=max(length(fn),1e-9);vec3 an=abs(fn);vec3 wd=vAf.xyz/max(vAf.w,1e-4)-vOb;wd*=uPs.y*min(1.0,${k==='man'||k==='hand'?'0.02':k==='tank'?'0.12':'0.6'}/max(length(wd),1e-4));${k===''||k==='steel'?'wd*=smoothstep(3.0,14.0,1.0/gl_FragCoord.w);':k==='gnd'?'wd*=0.0;':''}vec3 pp=vOb+wd;
+${k==='man'?` bool sd=an.x>max(an.y,an.z);vec2 tc=sd?vec2(pp.z,pp.y):vec2(pp.x,pp.y);float pg=sd?2.0:fn.z>=0.0?0.0:1.0;vec2 fw=fwidth(vOb.xy+vOb.zz)*64.0;float sh=uReal>0.5?1.0-smoothstep(1.2,3.2,max(fw.x,fw.y)):1.0-smoothstep(3.0,8.0,max(fw.x,fw.y));
  if(sh>0.0){vec2 qt=vec2(clamp(tc.x+0.5,0.01,0.98),clamp(tc.y,0.01,1.98))*64.0;if(uReal<0.5)qt=floor(qt)+0.5;vec2 q=(qt+vec2(pg*64.0,0.0))/vec2(256.0,128.0);gl_FragColor.rgb*=1.0+(texture2D(uPage,q).r*2.0-1.0)*max(uPs.x*0.95,uReal*0.75)*sh;}}
 `:` vec3 dc=diffuseColor.rgb;bool gr=dc.g>dc.r*1.03&&dc.g>dc.b*1.08;vec2 tc=an.y>0.6?pp.xz:an.x>an.z?vec2(pp.z,-pp.y):vec2(pp.x,-pp.y);float tl,sc,am=1.0;
 ${k==='tank'||k==='steel'?' tl=4.0;sc=0.42;am=0.8;':k==='hand'?' tl=dc.r>dc.b*1.25?5.0:4.0;sc=2.2;am=0.6;':`#ifdef USE_INSTANCING
@@ -25,14 +26,15 @@ ${k==='tank'||k==='steel'?' tl=4.0;sc=0.42;am=0.8;':k==='hand'?' tl=dc.r>dc.b*1.
 #else
  tl=an.y>0.86?0.0:gr?2.0:an.y>0.3?3.0:1.0;sc=tl<0.5?0.2:0.3;am=tl<0.5?0.4:0.85;
 #endif`}
- vec2 fw=fwidth(tc)*sc*64.0;float ft=sqrt(max(fw.x,1e-6)*max(fw.y,1e-6)),sh=1.0-smoothstep(1.0,3.0,mix(max(fw.x,fw.y),ft,0.6));if(sh>0.0){vec2 q=(floor(fract(tc*sc)*64.0)+0.5+64.0*vec2(mod(tl,4.0),floor(tl/4.0)))/vec2(256.0,128.0);gl_FragColor.rgb*=1.0+(texture2D(uPage,q).r*2.0-1.0)*uPs.x*am*sh;
+ vec2 fw=fwidth(tc)*sc*64.0;float ft=sqrt(max(fw.x,1e-6)*max(fw.y,1e-6)),lv=clamp(log2(max(mix(max(fw.x,fw.y),ft,0.6),1e-6)),0.0,9.0),l0=floor(lv),sh=1.0;{vec2 pg=vec2(mod(tl,4.0),floor(tl/4.0)),s0=tc*sc*exp2(-l0);float g0=texture2D(uPage,(floor(fract(s0)*64.0)+0.5+64.0*pg)/vec2(256.0,128.0)).r,g1=texture2D(uPage,(floor(fract(s0*0.5)*64.0)+0.5+64.0*pg)/vec2(256.0,128.0)).r;
+  gl_FragColor.rgb*=1.0+(mix(g0,g1,lv-l0)*2.0-1.0)*uPs.x*am*mix(1.0,0.5,smoothstep(0.0,4.0,lv));
 ${k==='tank'?'  gl_FragColor.rgb*=mix(1.0,mix(0.6,1.06,smoothstep(0.0,1.5,vOb.y)),0.8*sh*uPs.x);':''}}}
 `}`;
 A.psHand=sh=>{sh.uniforms.uPs=A.psx;sh.uniforms.uPage=A.psTex;sh.vertexShader='varying vec4 vAf;\nvarying vec3 vOb;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vOb=position;vAf=vec4(vOb,1.0)*gl_Position.w;');sh.fragmentShader=PSF+sh.fragmentShader.replace('#include <fog_fragment>',PSTEX('hand')+'#include <fog_fragment>')};
 // tanks keep their own colours in rain, snow and fog: only a trace of haze, a little more far beyond the fog line
 const HAZE='#ifdef USE_FOG\n float hz=smoothstep(fogNear,fogFar,vFogDepth)*0.18+smoothstep(fogFar,fogFar*2.5,vFogDepth)*0.27;gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,hz);\n#endif';
 const mats={};A.allMats=()=>Object.values(mats);
-A.mat=function(col,opt){opt=opt||{};const wg=A.winter&&col===0xffffff&&opt.vc&&opt.side&&!opt.basic&&!opt.clear;const key=col+'|'+(opt.basic?1:0)+'|'+(opt.vc?1:0)+'|'+(opt.add?1:0)+'|'+(opt.op||1)+'|'+(opt.side||0)+'|'+(opt.nosnap?1:0)+(opt.tank?'|t':'')+(opt.clear?'|c':'')+(opt.man?'|m':'')+(opt.steel?'|s':'')+(opt.leaf?'|l':'')+(wg?'|w':'');
+A.mat=function(col,opt){opt=opt||{};const wg=A.winter&&col===0xffffff&&opt.vc&&opt.side&&!opt.basic&&!opt.clear;const key=col+'|'+(opt.basic?1:0)+'|'+(opt.vc?1:0)+'|'+(opt.add?1:0)+'|'+(opt.op||1)+'|'+(opt.side||0)+'|'+(opt.nosnap?1:0)+(opt.tank?'|t':'')+(opt.clear?'|c':'')+(opt.man?'|m':'')+(opt.steel?'|s':'')+(opt.leaf?'|l':'')+(opt.gnd?'|g':'')+(wg?'|w':'');
  if(mats[key])return mats[key];
  if(wg){const m=A.mat(0xe0d0ac,{vc:1,side:1,nosnap:opt.nosnap});m.emissive.setHex(0x2e2c28);mats[key]=m;return m}
  let m;
@@ -42,9 +44,9 @@ A.mat=function(col,opt){opt=opt||{};const wg=A.winter&&col===0xffffff&&opt.vc&&o
  else m=new T.MeshLambertMaterial({color:col,vertexColors:!!opt.vc,flatShading:!opt.tank&&!opt.man&&!opt.leaf});
  if(opt.side)m.side=T.DoubleSide;
  if(!opt.nosnap)m.onBeforeCompile=sh=>{sh.uniforms.uSnap=A.snap;
-  sh.uniforms.uRetro=A.retro;sh.uniforms.uReal=A.real;sh.uniforms.uPs=A.psx;sh.uniforms.uPage=opt.man?A.psMan0:A.psTex;sh.uniforms.uNear=A.psNear;sh.vertexShader=PSV+(opt.man?'attribute vec3 aT;\n':'')+'uniform vec2 uSnap;\nuniform float uRetro;\nvarying vec3 vWp;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n {vec4 wq=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\n wq=instanceMatrix*wq;\n#endif\n vWp=(modelMatrix*wq).xyz;'+(opt.man?'vOb=aT;':'vec3 os=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));\n#ifdef USE_INSTANCING\n os*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));\n#endif\n vOb=transformed*os;')+'vAf=vec4(vOb,1.0)*gl_Position.w;}\n if(uRetro>0.5&&gl_Position.w>0.5&&uSnap.x>0.0&&gl_Position.w<max(uNear.x,uNear.y)){vec2 sn=uSnap*(gl_Position.w<uNear.x?1.0:uNear.z);vec2 nd=gl_Position.xy/gl_Position.w;if(abs(nd.x)<4.0&&abs(nd.y)<4.0)gl_Position.xy=floor(nd*sn+0.5)/sn*gl_Position.w;}');
-  sh.fragmentShader=PSF+'uniform float uRetro;\nuniform float uReal;\nvarying vec3 vWp;\nfloat h3(vec3 p){p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n'+sh.fragmentShader.replace('#include <fog_fragment>',(opt.basic?'':PSTEX(opt.man?'man':opt.tank?'tank':opt.steel?'steel':opt.leaf?'leaf':''))+'if(uReal>0.5){vec3 p=mod(vWp,512.0);float n=vn(p*2.7)*0.5+(gl_FragCoord.w>0.016?vn(p*7.3):0.5)*0.3+vn(p*0.35)*0.6;float g=0.72+0.42*n;float wear=smoothstep(0.55,0.95,vn(p*1.1+7.0));gl_FragColor.rgb*=g;gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*vec3(0.78,0.72,0.62),wear*0.35);}\n'+(opt.tank||opt.clear?HAZE:'#include <fog_fragment>'));};
- if(opt.clear)m.customProgramCacheKey=()=>'clear';if(opt.man){const b1=m.onBeforeCompile;m.onBeforeCompile=sh=>{b1(sh);sh.fragmentShader=sh.fragmentShader.replace('if(uReal>0.5){vec3 p','if(false){vec3 p')};m.customProgramCacheKey=()=>'man'}if(opt.steel)m.customProgramCacheKey=()=>'steel';if(opt.leaf){const b0=m.onBeforeCompile;m.onBeforeCompile=sh=>{b0(sh);sh.uniforms.uLeaf=A.psLeaf;sh.uniforms.uCell=A.psCell;sh.vertexShader='attribute vec3 aL;\nvarying vec3 vL;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vL=aL;');sh.fragmentShader='uniform sampler2D uLeaf;\nuniform float uCell;\nvarying vec3 vL;\n'+sh.fragmentShader.replace('#include <color_fragment>',LEAF+'#include <color_fragment>').replace('if(uReal>0.5){vec3 p','if(false){vec3 p')};m.customProgramCacheKey=()=>'leaf'}
+  sh.uniforms.uRetro=A.retro;sh.uniforms.uReal=A.real;sh.uniforms.uPs=A.psx;sh.uniforms.uPage=opt.man?A.psMan0:A.psTex;sh.uniforms.uNear=A.psNear;sh.vertexShader=PSV+(opt.man?'attribute vec3 aT;\n':'')+'uniform vec2 uSnap;\nuniform float uRetro;\nvarying vec3 vWp;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n {vec4 wq=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\n wq=instanceMatrix*wq;\n#endif\n vWp=(modelMatrix*wq).xyz;'+(opt.man?'vOb=aT;':'vec3 os=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));\n#ifdef USE_INSTANCING\n os*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));\n#endif\n vOb=transformed*os;')+'vAf=vec4(vOb,1.0)*gl_Position.w;}\n if('+(opt.gnd?'false':'uRetro>0.5')+'&&gl_Position.w>3.0&&uSnap.x>0.0){float sw=gl_Position.w'+(opt.man||opt.tank?'*6.0':'')+';vec2 sn=uSnap*(sw<uNear.x?1.0:sw<uNear.y?2.0:uNear.z);vec2 nd=gl_Position.xy/gl_Position.w;if(abs(nd.x)<4.0&&abs(nd.y)<4.0)gl_Position.xy=floor(nd*sn+0.5)/sn*gl_Position.w;}');
+  sh.fragmentShader=PSF+'uniform float uRetro;\nuniform float uReal;\nvarying vec3 vWp;\nfloat h3(vec3 p){p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n'+sh.fragmentShader.replace('#include <fog_fragment>',(opt.basic?'':PSTEX(opt.man?'man':opt.tank?'tank':opt.steel?'steel':opt.leaf?'leaf':opt.gnd?'gnd':''))+'if(uReal>0.5){vec3 p=mod(vWp,512.0);float n=vn(p*2.7)*0.5+(gl_FragCoord.w>0.016?vn(p*7.3):0.5)*0.3+vn(p*0.35)*0.6;float g=0.72+0.42*n;float wear=smoothstep(0.55,0.95,vn(p*1.1+7.0));gl_FragColor.rgb*=g;gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*vec3(0.78,0.72,0.62),wear*0.35);}\n'+(opt.tank||opt.clear?HAZE:'#include <fog_fragment>'));};
+ if(opt.clear)m.customProgramCacheKey=()=>'clear';if(opt.gnd)m.customProgramCacheKey=()=>'gnd';if(opt.man){const b1=m.onBeforeCompile;m.onBeforeCompile=sh=>{b1(sh);sh.fragmentShader=sh.fragmentShader.replace('if(uReal>0.5){vec3 p','if(false){vec3 p')};m.customProgramCacheKey=()=>'man'}if(opt.steel)m.customProgramCacheKey=()=>'steel';if(opt.leaf){const b0=m.onBeforeCompile;m.onBeforeCompile=sh=>{b0(sh);sh.uniforms.uLeaf=A.psLeaf;sh.uniforms.uCell=A.psCell;sh.vertexShader='attribute vec3 aL;\nvarying vec3 vL;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vL=aL;');sh.fragmentShader='uniform sampler2D uLeaf;\nuniform float uCell;\nvarying vec3 vL;\n'+sh.fragmentShader.replace('#include <color_fragment>',LEAF+'#include <color_fragment>').replace('if(uReal>0.5){vec3 p','if(false){vec3 p')};m.customProgramCacheKey=()=>'leaf'}
  // tanks: patterns stick to the vehicle, and wear follows the shape. Rolled edges (tight curvature) lose paint, streaks run down the sides, dust settles on top
  if(opt.tank){const base=m.onBeforeCompile;m.onBeforeCompile=sh=>{base(sh);sh.vertexShader=sh.vertexShader.replace('varying vec3 vWp;','varying vec3 vWp;\nvarying vec3 vOp;\nvarying vec3 vOn;').replace('#include <project_vertex>','#include <project_vertex>\n vOp=position;vOn=normal;');
   sh.fragmentShader=sh.fragmentShader.replace('varying vec3 vWp;','varying vec3 vWp;\nvarying vec3 vOp;\nvarying vec3 vOn;').replace('vec3 p=mod(vWp,512.0);','vec3 p=vOp+40.0;').replace('float g=0.72+0.42*n;','float g=0.86+0.3*n;')
@@ -91,19 +93,29 @@ function rayRoof(px,py,pz,dx,dy,dz,o,maxT){const R=o.roof,rx=px-o.x,rz=pz-o.z;le
  const y=py-o.y-o.hy,k=R.h/R.a;let t0=-1e9,t1=1e9;
  for(const [d,v] of [[-y,-dy],[w-R.b,dw],[-w-R.b,-dw],[y+u*k-R.h,dy+du*k],[y-u*k-R.h,dy-du*k]]){if(Math.abs(v)<1e-9){if(d>0)return -1;continue}const t=-d/v;if(v<0){if(t>t0)t0=t}else if(t<t1)t1=t;if(t0>t1)return -1}
  return t0<0||t0>maxT?-1:t0}
-function rayWalls(px,py,pz,dx,dy,dz,o,maxT,nOut){
- const rx=px-o.x,ry=py-o.y,rz=pz-o.z;
- const lx=rx*o.c-rz*o.s,lz=rx*o.s+rz*o.c,ly=ry; // inverse yaw
- const ldx=dx*o.c-dz*o.s,ldz=dx*o.s+dz*o.c,ldy=dy;
- let t0=-1e9,t1=1e9,ax=-1,sg=0;
- const P=[lx,ly,lz],D=[ldx,ldy,ldz],Hh=[o.hx,o.hy,o.hz];
- for(let k=0;k<3;k++){
-  if(Math.abs(D[k])<1e-9){if(P[k]<-Hh[k]||P[k]>Hh[k])return -1;continue}
-  let a=(-Hh[k]-P[k])/D[k],b=(Hh[k]-P[k])/D[k],s=-1;if(a>b){const t=a;a=b;b=t;s=1}
-  if(a>t0){t0=a;ax=k;sg=s}if(b<t1)t1=b;if(t0>t1)return -1}
- if(t0<0||t0>maxT)return -1;
- if(nOut){nOut.set(0,0,0);if(ax===0)nOut.x=sg;else if(ax===1)nOut.y=sg;else nOut.z=sg}
- return t0}
+function rayWalls(px,py,pz,dx,dy,dz,o,maxT,nOut){const rx=px-o.x,rz=pz-o.z,lx=rx*o.c-rz*o.s,lz=rx*o.s+rz*o.c,ly=py-o.y,ex=dx*o.c-dz*o.s,ez=dx*o.s+dz*o.c,T=o.tops;
+ if(!T)return slab(lx,ly,lz,ex,dy,ez,-o.hx,o.hx,-o.hy+(o.gap||0),o.hy,o.hz,maxT,nOut);
+ let b=-1;const n=T.length,w=o.hx*2/n;for(let i=0;i<n;i++){const t=slab(lx,ly,lz,ex,dy,ez,-o.hx+i*w,-o.hx+(i+1)*w,-o.hy,T[i],o.hz,b<0?maxT:b,nOut);if(t>=0)b=t}return b}
+function slab(px,py,pz,dx,dy,dz,x0,x1,y0,y1,hz,maxT,nOut){let t0=-1e9,t1=1e9,ax=-1,sg=0,a,b,s;
+ if(Math.abs(dx)<1e-9){if(px<x0||px>x1)return -1}else{a=(x0-px)/dx;b=(x1-px)/dx;s=-1;if(a>b){const t=a;a=b;b=t;s=1}if(a>t0){t0=a;ax=0;sg=s}if(b<t1)t1=b}
+ if(Math.abs(dy)<1e-9){if(py<y0||py>y1)return -1}else{a=(y0-py)/dy;b=(y1-py)/dy;s=-1;if(a>b){const t=a;a=b;b=t;s=1}if(a>t0){t0=a;ax=1;sg=s}if(b<t1)t1=b}
+ if(Math.abs(dz)<1e-9){if(pz<-hz||pz>hz)return -1}else{a=(-hz-pz)/dz;b=(hz-pz)/dz;s=-1;if(a>b){const t=a;a=b;b=t;s=1}if(a>t0){t0=a;ax=2;sg=s}if(b<t1)t1=b}
+ if(t0>t1||t0<0||t0>maxT)return -1;
+ if(nOut){nOut.set(0,0,0);if(ax===0)nOut.x=sg;else if(ax===1)nOut.y=sg;else nOut.z=sg}return t0}
+// How far along a-b (metres) the first thing that stops a bullet stands: house, wall, fence, bunker, rubble, rock, wreck on the map. -1 = nothing.
+// Bushes, hedges, trees and wire don't count. A shot that starts inside a solid gets out of it. Use this for every "can he see / hit him" question.
+let _wq=0;
+A.wallHit=function(ax,ay,az,bx,by,bz){const dx=bx-ax,dy=by-ay,dz=bz-az,L=Math.sqrt(dx*dx+dy*dy+dz*dz);if(L<1e-6)return -1;const ux=dx/L,uy=dy/L,uz=dz/L;_wq++;
+ let i=Math.floor((ax+HALF)/CELL),j=Math.floor((az+HALF)/CELL);const i1=Math.floor((bx+HALF)/CELL),j1=Math.floor((bz+HALF)/CELL),si=ux>0?1:-1,sj=uz>0?1:-1;
+ const tx=Math.abs(ux)>1e-9?CELL/Math.abs(ux):1e9,tz=Math.abs(uz)>1e-9?CELL/Math.abs(uz):1e9;
+ let nx=Math.abs(ux)>1e-9?((i+(si>0?1:0))*CELL-HALF-ax)/ux:1e9,nz=Math.abs(uz)>1e-9?((j+(sj>0?1:0))*CELL-HALF-az)/uz:1e9,best=-1;
+ for(let n=Math.abs(i1-i)+Math.abs(j1-j)+1;n>0;n--){const a=grid.get(key(i,j));
+  if(a)for(let k=0;k<a.length;k++){const o=a[k];if(!o.alive||o._wq===_wq)continue;o._wq=_wq;const ex=o.x-ax,ez=o.z-az,cr=ex*uz-ez*ux,rr=o.r+3;if(cr>rr||cr<-rr)continue;const t=A.rayBox(ax,ay,az,ux,uy,uz,o,best<0?L:best,null);if(t>=0)best=t}
+  if(best>=0&&best<=Math.min(nx,nz))return best;
+  if(nx<nz){nx+=tx;i+=si}else{nz+=tz;j+=sj}}
+ return best};
+// does a burst at hp reach a man at x,z whose feet are at y? Walls take it, whole or broken; dx,dz = the way the round flew, so a burst on a wall counts on the side it hit
+A.blastOpen=function(hp,x,y,z,dx,dz){const l=Math.hypot(dx||0,dz||0),bx=hp.x-(l?dx/l*0.35:0),bz=hp.z-(l?dz/l*0.35:0),by=hp.y+0.5;if(Math.hypot(x-bx,z-bz)<0.6)return true;return A.wallHit(bx,by,bz,x,y+1.5,z)<0||A.wallHit(bx,by,bz,x,y+0.5,z)<0};
 // circle (x,z,r) push-out from box in XZ; returns push vector or null
 A.circleBox=function(x,z,r,y,o){
  if(y>o.y+o.hy||y+2<o.y-o.hy)return null;
@@ -200,13 +212,14 @@ A.buildMap=function(key,scene){
  for(const k of['airstrips','trenches','clearings','grass','palms','plantations','orchards','ditches'])M[k]=M[k]||[];
  M.orchards=M.orchards.map(o=>[o[0]-HALF,o[1]-HALF,o[2],o[3],o[4]||0]);M.ditches=M.ditches.map(P=>P.map(W)); // Driel: orchard blocks [x,z,w,d,yaw], polder drainage ditches (shallow dips, not water)
  M.airstrips=M.airstrips.map(s=>[s[0]-HALF,s[1]-HALF,s[2]-HALF,s[3]-HALF,s[4]||24]);M.trenches=M.trenches.map(P=>P.map(W));M.clearings=M.clearings.map(c=>[c[0]-HALF,c[1]-HALF,c[2]]);
- M.grass=M.grass.map(c=>[c[0]-HALF,c[1]-HALF,c[2]]);M.palms=M.palms.map(c=>[c[0]-HALF,c[1]-HALF,c[2],c[3]||12]);M.plantations=M.plantations.map(c=>[c[0]-HALF,c[1]-HALF,c[2],c[3],c[4]||0]);if(M.rubber)M.rubber=M.rubber.map(c=>[c[0]-HALF,c[1]-HALF,c[2],c[3],c[4]||0]);/* rubber: [x,z,w,d,yaw] rubber plantation blocks (maps/longtan.js) */M.hq={US:W(M.hq_us),GER:W(M.hq_ger)};M.compounds=(M.compounds||[]).map(W);M.woods=(M.woods||[]).map(w=>[w[0]-HALF,w[1]-HALF,w[2]]);
+ M.grass=M.grass.map(c=>[c[0]-HALF,c[1]-HALF,c[2]]);M.palms=M.palms.map(c=>[c[0]-HALF,c[1]-HALF,c[2],c[3]||12]);M.plantations=M.plantations.map(c=>[c[0]-HALF,c[1]-HALF,c[2],c[3],c[4]||0]);if(M.rubber)M.rubber=M.rubber.map(c=>[c[0]-HALF,c[1]-HALF,c[2],c[3],c[4]||0]);/* rubber: [x,z,w,d,yaw] rubber plantation blocks (maps/longtan.js) */M.hq={US:W(M.hq_us),GER:W(M.hq_ger)};M.pools=(M.pools||[]).map(P=>P.map(W));if(M.real){M.centre=W(M.real.centre);M.real.sq=M.real.squares.map(P=>P.map(W));M.real.streets.forEach(s=>s.pts=s.pts.map(W));M.roads=M.real.streets.map(s=>s.pts)}M.compounds=(M.compounds||[]).map(W);M.woods=(M.woods||[]).map(w=>[w[0]-HALF,w[1]-HALF,w[2]]);
  if(A.iwo)A.iwoBegin(M);if(A.desert||A.east)desertFields(M,W); // Eastern Front maps borrow the wadi (balka gully), anti-tank ditch and wreck lists
  A.towerDown=[];A.solids=[];grid=new Map();tiles=new Map();A.trees=[];A.bushes=[];A.craters=[];A.fires=[];A.fireStats={lit:0,burnt:0};
  PADDY=A.tropical?paddyCells(M):null;
  HG=new Float32Array(GN*GN);WG=new Uint8Array(GN*GN);MG=new Uint8Array(GN*GN);IG=M.rivers.some(r=>r.frozen)?new Uint8Array(GN*GN):null;
  for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const x=-HALF+i*GS,z=-HALF+j*GS;let h=baseH(x,z,M);let wet=0,dig=0;
   for(const r of M.rivers){const d=polyDist(x,z,r.pts),hw=r.w/2;if(d<hw+6){const k=A.clamp(1-(d-hw)/6,0,1);if(r.frozen){dig=Math.max(dig,0.9*(d<hw?1:k));if(d<hw)IG[j*GN+i]=1}else{dig=Math.max(dig,1.9*(d<hw?1:k));if(d<hw)wet=1}}}
+  for(const P of M.pools)if(inPoly(x,z,P)){dig=1.9;wet=1}
   h-=dig; // where two rivers meet the bed is no deeper than either
   if(A.tropical){const lv=paddyLevel(x,z);if(lv!==null&&!wet){MG[j*GN+i]=1;h=lv}h=stripFlat(x,z,h,M)}
   else for(const P of M.flood)if(inPoly(x,z,P)){MG[j*GN+i]=1;h-=0.4}
@@ -276,10 +289,11 @@ function buildTerrainMesh(scene,M){
    let rd=1e9;for(const q of M.roads){const dd=polyDist(x,z,q);if(dd<rd)rd=dd}
    const mud=A.clamp(1-(rd-4)/7,0,1)*0.75;let tw=0;for(const t of M.towns){const dd=Math.hypot(x-t[0],z-t[1]);if(dd<t[2])tw=Math.max(tw,(1-dd/t[2])*0.35)}
    const mk=Math.max(mud,tw);c.r+= (0.36-c.r)*mk;c.g+=(0.32-c.g)*mk;c.b+=(0.22-c.b)*mk}
+  if(M.real)A.realGround(c,x,z,M);
   {const k=1+nz*(A.winter?0.05:0.07);c.r*=k;c.g*=k;c.b*=k;const l=c.r*0.3+c.g*0.59+c.b*0.11;c.r+=(l-c.r)*0.14;c.g+=(l-c.g)*0.14;c.b+=(l-c.b)*0.14}
   col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
  geo.setAttribute('color',new T.BufferAttribute(col,3));geo.computeVertexNormals();
- const m=new T.Mesh(geo,A.mat(0xffffff,{vc:1}));m.receiveShadow=A.shadows;scene.add(m);A.terrain=m;
+ const m=new T.Mesh(geo,A.mat(0xffffff,{vc:1,gnd:1}));m.receiveShadow=A.shadows;scene.add(m);A.terrain=m;
  // water surfaces
  for(const r of M.rivers){if(r.frozen)scene.add(ribbon(r.pts,r.w-1,(x,z)=>baseH(x,z,M)-0.62,A.mat(0xa9bcc7)));else scene.add(ribbon(r.pts,r.w+1,(x,z)=>Math.min(baseH(x,z,M)-1.1,Math.abs(x)<HALF&&Math.abs(z)<HALF?A.H(x,z)+0.9:1e9),A.mat(A.desert?0x3d6a70:A.tropical?0x5a5338:0x4b5a5a),8))}
  // flooded fields: a sheet that follows the ground cell by cell and dips under the dry edge, so it never hangs over a dip a tank can drive into
@@ -288,7 +302,7 @@ function buildTerrainMesh(scene,M){
   for(let j=0;j<GN-1;j++)for(let i=0;i<GN-1;i++)if(inF(i,j)||inF(i+1,j)||inF(i,j+1)||inF(i+1,j+1)){const a=vert(i,j),b=vert(i+1,j),c=vert(i,j+1),d=vert(i+1,j+1);ix.push(a,c,b,c,d,b)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);scene.add(new T.Mesh(g,A.mat(0x56604a,{basic:1,op:0.55})))}
  // land beyond the map: a frame around it, never under it. One big plane at -3 m used to cover every valley deeper than that, and tanks drove below it
- if(A.iwo)A.iwoRing(scene);else{const K=62,ring=[],v=[],ix=[];for(let s=0;s<4;s++)for(let k=0;k<K;k++){const t=-HALF+k*A.SIZE/K;ring.push(s===0?[t,-HALF]:s===1?[HALF,t]:s===2?[-t,HALF]:[-HALF,-t])}
+ if(A.iwo)A.iwoRing(scene);else if(A.edgeLand)A.edgeLand(scene,M);else{const K=62,ring=[],v=[],ix=[];for(let s=0;s<4;s++)for(let k=0;k<K;k++){const t=-HALF+k*A.SIZE/K;ring.push(s===0?[t,-HALF]:s===1?[HALF,t]:s===2?[-t,HALF]:[-HALF,-t])}
   let low=-3;for(const p of ring)low=Math.min(low,A.H(p[0],p[1])-0.2);const n=ring.length;
   for(const p of ring)v.push(p[0],A.H(p[0],p[1]),p[1]);for(const p of ring)v.push(p[0]*1.13,low,p[1]*1.13);for(const p of ring)v.push(p[0]*4.9,low,p[1]*4.9);
   for(let r=0;r<2;r++)for(let k=0;k<n;k++){const a=r*n+k,b=r*n+(k+1)%n,c=a+n,d=b+n;ix.push(a,b,c,b,d,c)}
@@ -314,7 +328,7 @@ function stripInto(V,C,I,pts,w,off,y0,col,segL){const c=new T.Color(col);
   for(let k=0;k<n;k++){const t0=k/n*L-(k?0.3:0),t1=(k+1)/n*L+0.3;const q=[];for(const t of[t0,t1])for(const sd of[1,-1]){const x=a[0]+dx*t+nx*(off+sd*w/2),z=a[1]+dz*t+nz*(off+sd*w/2);q.push(x,A.H(x,z)+y0,z)}
 const base=V.length/3;V.push(...q);const sh=0.85+A.sr()*0.3;for(let j=0;j<4;j++)C.push(c.r*sh,c.g*sh,c.b*sh);I.push(base,base+2,base+1,base+1,base+2,base+3)}}}
 function mergedStrips(V,C,I,factor){if(!V.length)return null;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(V,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();
- const m=new T.Mesh(g,A.mat(factor<-3?0xfffffd:0xfffffe,{vc:1}));m.material.polygonOffset=true;m.material.polygonOffsetFactor=factor;m.material.polygonOffsetUnits=factor;m.receiveShadow=A.shadows;return m}
+ const m=new T.Mesh(g,A.mat(factor<-3?0xfffffd:0xfffffe,{vc:1,gnd:1}));m.material.polygonOffset=true;m.material.polygonOffsetFactor=factor;m.material.polygonOffsetUnits=factor;m.receiveShadow=A.shadows;return m}
 function farFromBusy(x,z,M,road){if(wetOrIce(x,z))return false;for(const r of M.roads)if(polyDist(x,z,r)<road)return false;for(const r of M.rails)if(polyDist(x,z,r)<road)return false;
  for(const t of M.towns)if(Math.hypot(x-t[0],z-t[1])<t[2]*0.85)return false;for(const p of M.points)if(Math.hypot(x-p.x,z-p.z)<26)return false;for(const k in M.hq){const h=M.hq[k];if(Math.hypot(x-h[0],z-h[1])<70)return false}return true}
 function buildSnowTracks(scene,M){ // winter: churned tank tracks and trampled paths across the open snow, HQs to points and between points
@@ -368,7 +382,7 @@ function buildFieldStripes(scene,M){ // ploughed furrows and crop rows on some f
    const seg=[];let run=[];const L=alongX?58:48;for(let s2=0;s2<=L;s2+=8){const x=alongX?x0+s2:x0+o,z=alongX?z0+o:z0+s2;if(farFromBusy(x,z,M,7)&&!A.isWater(x,z))run.push([x,z]);else{if(run.length>1)seg.push(run);run=[]}}
    if(run.length>1)seg.push(run);for(const sgm of seg)stripInto(V,C,I,sgm,w,0,0.16,col,24)}}
  const m=mergedStrips(V,C,I,-2);if(m)scene.add(m)}
-function buildRibbons(scene,M){const wi=A.winter;if(A.tropical)return buildTropRibbons(scene,M);if(A.desert)return buildDesertRibbons(scene,M);
+function buildRibbons(scene,M){const wi=A.winter;if(M.real){buildFieldStripes(scene,M);return A.realStreets(scene,M)}if(A.tropical)return buildTropRibbons(scene,M);if(A.desert)return buildDesertRibbons(scene,M);
  for(const r of M.roads)scene.add(ribbon(r,8,(x,z)=>A.H(x,z)+0.3,A.mat(wi?0x6a5b4a:0x7e735c)));
  // wheel ruts and a grass/mud crown down every road, all in one mesh (winter: wet black ruts, a slush crown and ploughed snow banks)
  {const V=[],C=[],I=[];for(const r of M.roads){stripInto(V,C,I,r,0.9,1.75,0.38,wi?0x3a3029:0x4a3f30,8);stripInto(V,C,I,r,0.9,-1.75,0.38,wi?0x3a3029:0x4a3f30,8);
@@ -387,15 +401,13 @@ const TILE=155;let tiles=new Map();
 function tileKey(x,z){return Math.floor((x+HALF)/TILE)*64+Math.floor((z+HALF)/TILE)}
 function tileAdd(o){const k=tileKey(o.x,o.z);o.tile=k;let t=tiles.get(k);if(!t){t={list:[],mesh:null,dirty:true};tiles.set(k,t)}t.list.push(o)}
 const _tm=new T.Matrix4(),_tc=new T.Color();
+function bake(o){const g=o.geo,P=g.attributes.position,C=g.attributes.color,N=g.attributes.normal,n=P.count,squash=o.rubble&&o.kind!=='house'&&o.kind!=='wall',k=squash?0.55:o.cracked&&!o.stage?0.8:1,p=new Float32Array(n*3),q=new Float32Array(n*3),c=new Float32Array(n*3),v=new T.Vector3(),nm=new T.Matrix3();
+ _tm.copy(o.m4);if(squash)_tm.multiply(new T.Matrix4().makeTranslation(0,-o.hy*0.9,0)).multiply(new T.Matrix4().makeScale(1.15,0.1,1.15));nm.getNormalMatrix(_tm);
+ for(let i=0,j=0;i<n;i++,j+=3){v.fromBufferAttribute(P,i).applyMatrix4(_tm);p[j]=v.x;p[j+1]=v.y;p[j+2]=v.z;v.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();q[j]=v.x;q[j+1]=v.y;q[j+2]=v.z;c[j]=C.getX(i)*k;c[j+1]=C.getY(i)*k;c[j+2]=C.getZ(i)*k}
+ return o.wv={g,k,p,q,c}}
 function rebuildTile(t){if(A.HEADLESS||!A.scene)return;if(t.mesh){A.scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh=null}
- let n=0;for(const o of t.list)if(o.geo&&(o.alive||o.rubble)&&!o.mesh)n+=o.geo.attributes.position.count;if(!n){t.dirty=false;return}
- const pos=new Float32Array(n*3),col=new Float32Array(n*3),nor=new Float32Array(n*3);let off=0;const v=new T.Vector3(),nm=new T.Matrix3();
- for(const o of t.list){if(!o.geo||!(o.alive||o.rubble)||o.mesh)continue;const g=o.geo,P=g.attributes.position,C=g.attributes.color,N=g.attributes.normal;
-  _tm.copy(o.m4);if(o.rubble){_tm.multiply(new T.Matrix4().makeTranslation(0,-o.hy*0.9,0)).multiply(new T.Matrix4().makeScale(1.15,0.1,1.15))}
-  nm.getNormalMatrix(_tm);const k=o.rubble?0.55:o.cracked?0.8:1;
-  for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(_tm);pos[(off+i)*3]=v.x;pos[(off+i)*3+1]=v.y;pos[(off+i)*3+2]=v.z;
-   v.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();nor[(off+i)*3]=v.x;nor[(off+i)*3+1]=v.y;nor[(off+i)*3+2]=v.z;
-   col[(off+i)*3]=C.getX(i)*k;col[(off+i)*3+1]=C.getY(i)*k;col[(off+i)*3+2]=C.getZ(i)*k}off+=P.count}
+ const L=[];let n=0;for(const o of t.list){if(!o.geo||!(o.alive||o.rubble)||o.mesh)continue;const k=o.rubble&&o.kind!=='house'&&o.kind!=='wall'?0.55:o.cracked&&!o.stage?0.8:1,w=o.wv&&o.wv.g===o.geo&&o.wv.k===k?o.wv:bake(o);L.push(w);n+=w.p.length}if(!n){t.dirty=false;return}
+ const pos=new Float32Array(n),col=new Float32Array(n),nor=new Float32Array(n);let off=0;for(const w of L){pos.set(w.p,off);nor.set(w.q,off);col.set(w.c,off);off+=w.p.length}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));
  t.mesh=new T.Mesh(g,A.mat(0xffffff,{vc:1}));t.mesh.castShadow=t.mesh.receiveShadow=A.shadows;A.scene.add(t.mesh);t.dirty=false}
 A.buildTiles=function(){for(const t of tiles.values())rebuildTile(t)};
@@ -410,14 +422,14 @@ function roofGeo(){ // gable prism: ridge along z, unit size, base at y=0, apex 
  const v=[-0.5,0,-0.5, 0.5,0,-0.5, 0,1,-0.5,  0.5,0,0.5, -0.5,0,0.5, 0,1,0.5];
  const idx=[0,1,2, 3,4,5, 0,2,5, 0,5,4, 1,3,5, 1,5,2, 0,4,3, 0,3,1];
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(idx);const n=g.toNonIndexed();n.computeVertexNormals();return n}
-let rg=null,rgw=null;
+let rg=null,rgw=null;A.baseH=baseH;
 function roofGeoW(){ // same prism with outward winding, so the slopes facing you are drawn and catch the light
  const g=roofGeo(),P=g.attributes.position;for(let i=0;i<P.count;i+=3){const x=P.getX(i+1),y=P.getY(i+1),z=P.getZ(i+1);P.setXYZ(i+1,P.getX(i+2),P.getY(i+2),P.getZ(i+2));P.setXYZ(i+2,x,y,z)}g.computeVertexNormals();return g}
 // one merged, vertex-coloured mesh per chunk: walls, roof, windows, door, chimney (cheap on phones)
 function addChunk(scene,x,z,yaw,w,h,d,col,kind,hp,roof,opt){opt=opt||{};
  const y=A.H(x,z);const o=A.addSolid({x,y:y+h/2-0.3,z,hx:w/2,hy:h/2,hz:d/2,yaw,kind,hp,max:hp});
  if(roof!==undefined)o.roof={x:!!opt.ridgeX,a:(opt.ridgeX?d:w)*0.54,b:(opt.ridgeX?w:d)*0.53,h:h*(opt.flat?0.15:0.45)};
- if(!A.HEADLESS){const b=new A.GB();b.box(w,h,d,col,0,0,0);
+ if(!A.HEADLESS){const b=new A.GB();if(opt.plain)b.add(bgeo(),col,0,0,0,0,0,0,w,h,d);else if(!opt.bare)b.box(w,h,d,col,0,0,0);else b.add(bgeo(),col,0,0,0,0,0,0,w*.5,h*.9,d*.5);
   if(roof!==undefined&&A.winter){const rw=(opt.ridgeX?d:w)*1.08,rd=(opt.ridgeX?w:d)*1.06;b.box(opt.ridgeX?rd:rw,0.22,opt.ridgeX?rw:rd,0x3f3b38,0,h/2+0.06,0);roof=SNOWROOF[(Math.abs(Math.round(x*7+z*3)))%SNOWROOF.length]}
   if(roof!==undefined){rgw=rgw||roofGeoW();b.add(rgw,roof,0,h/2,0,0,opt.ridgeX?Math.PI/2:0,0,(opt.ridgeX?d:w)*1.08,h*(opt.flat?0.15:0.45),(opt.ridgeX?w:d)*1.06);if(opt.chimney)b.box(0.7,1.6,0.7,0x6e6660,w*0.25,h/2+h*0.3,d*0.2)}
   if(kind==='house'&&!opt.noWin){const wc=0x2a2826;const fl=h>5.5?2:1;
@@ -448,6 +460,7 @@ function houseEU(scene,x,z,yaw,style,ci){const st=style||'town';const w=st==='ba
  const a=addChunk(scene,x-ox,z-oz,yaw,w/2,h,d,col,'house',st==='barn'?700:900,roof,op),b=addChunk(scene,x+ox,z+oz,yaw,w/2,h,d,col,'house',st==='barn'?700:900,roof,{door:0,noWin:st==='barn'});a.link=b;b.link=a;return [a,b,w,d]}
 function nearestRoad(x,z,roads){let best=1e9,yaw=0;for(const r of roads)for(let i=0;i<r.length-1;i++){const d=segDist(x,z,r[i][0],r[i][1],r[i+1][0],r[i+1][1]);if(d<best){best=d;yaw=Math.atan2(r[i+1][0]-r[i][0],r[i+1][1]-r[i][1])}}return [best,yaw]}
 function buildTowns(scene,M){
+ if(M.real)return A.realTown(scene,M);
  const roads=M.roads;let ci=0;
  // landmarks first so houses keep clear
  for(const l of M.landmarks){const [x,z,name]=l;const yaw=0.12;
@@ -508,7 +521,7 @@ function hut(scene,x,z,yaw,style,ci){if(A.isMarsh(x,z))return null;const st=styl
  if(!free(x,z,Math.max(w,d)*0.55))return null;const ox=Math.cos(yaw)*w/4,oz=-Math.sin(yaw)*w/4;
  const wc=v==='stilt'?BAMBOO[ci%4]:PLASTER[ci%4],rc=v==='stilt'?(ci%3===2?TIN[ci%4]:THATCH[ci%3]):v==='hooch'?TIN[ci%2?2:0]:TIN[ci%4];const fn=v==='stilt'?stiltHalf:v==='tin'?tinHalf:hoochHalf;
  const a=tchunk(x-ox,z-oz,yaw,w/2,h,d,'house',v==='hooch'?800:600,(b,ww,hh,dd,y0)=>fn(b,ww,hh,dd,y0,true,wc,rc)),bb=tchunk(x+ox,z+oz,yaw,w/2,h,d,'house',v==='hooch'?800:600,(b,ww,hh,dd,y0)=>fn(b,ww,hh,dd,y0,false,wc,rc));
- a.link=bb;bb.link=a;return [a,bb,w,d]}
+ a.link=bb;bb.link=a;if(v==='stilt')a.gap=bb.gap=1.7;return [a,bb,w,d]}
 function tropWall(scene,x,z,yaw,kind){
  if(kind==='wall'){for(const t of A.M.towns)if(Math.hypot(x-t[0],z-t[1])<t[2])kind='fence'}
  if(kind==='fence')return addChunk(scene,x,z,yaw,4,1.1,0.15,0x8a7a4a,'wall',60,undefined,{extra:(b,w,h,d)=>{for(const k of[-0.5,0,0.5])b.box(0.12,h*1.25,0.18,0x5d4f30,k*w,0,0);b.box(w,0.08,0.2,0x6e5f38,0,h*0.3,0)}});
@@ -798,7 +811,7 @@ function buildPoles(scene,M){ // telegraph poles along the country roads: thin b
    addChunk(scene,x,z,yaw,0.3,7.5,0.3,0x4b3c2c,'wall',40,undefined,{extra:(b,w,h,d)=>{b.box(0.12,0.12,1.7,0x3f3326,0,h/2-0.5,0);b.box(0.1,0.18,0.1,0x9a958a,0,h/2-0.38,0.65);b.box(0.1,0.18,0.1,0x9a958a,0,h/2-0.38,-0.65)}});n++}
   acc-=L}}}
 // ---------- vegetation: instanced trees and bushes; tanks knock trees down and flatten bushes ----------
-function okVeg(x,z,M){if(M.lane&&Math.abs(x)<M.lane)return false;if(wetOrIce(x,z))return false;if(A.tropical&&!okTrop(x,z,M))return false;for(const r of M.roads)if(polyDist(x,z,r)<7)return false;for(const r of M.rails)if(polyDist(x,z,r)<5)return false;
+function okVeg(x,z,M){if(M.real&&(A.indoors(x,z,3)||M.real.sq.some(P=>inPoly(x,z,P))))return false;if(M.lane&&Math.abs(x)<M.lane)return false;if(wetOrIce(x,z))return false;if(A.tropical&&!okTrop(x,z,M))return false;for(const r of M.roads)if(polyDist(x,z,r)<7)return false;for(const r of M.rails)if(polyDist(x,z,r)<5)return false;
  for(const t of M.towns)if(Math.hypot(x-t[0],z-t[1])<t[2]*0.8)return false;for(const p of M.points)if(Math.hypot(x-p.x,z-p.z)<18)return false;
  if(Math.abs(x)>HALF-4||Math.abs(z)>HALF-4)return false;for(const k in M.hq){const h=M.hq[k];if(Math.hypot(x-h[0],z-h[1])<55)return false}return true}
 function okTrop(x,z,M){if(busyTrop(x,z,M))return false;for(const q of M.clearings)if(Math.hypot(x-q[0],z-q[1])<q[2]*0.8)return false;return true}
@@ -843,6 +856,7 @@ function buildVegetation(scene,M){
   if(A.sr()<hp)hedge(fx,fz,0,1,58);
   if(A.sr()<hp)hedge(fx,fz,1,0,68)}
  for(let i=0;i<90;i++){const x=A.rand(-HALF,HALF),z=A.rand(-HALF,HALF);if(okVeg(x,z,M))T0.push([x,z,A.rand(0.8,1.2)])}
+ if(M.real)for(const t of M.real.trees||[])T0.push([t[0]-HALF,t[1]-HALF,t[2]]);
  return buildVegFrom(scene,M,T0,B0)}
 function buildVegFrom(scene,M,T0,B0){const wi=A.winter,tr=A.tropical;
  A.trees=T0.map(t=>({x:t[0],z:t[1],s:t[2],y:A.H(t[0],t[1]),fall:0,dir:0,down:false,ty:t[3]||0}));
@@ -1251,7 +1265,7 @@ A.updateSolids=function(dt){for(let i=A.towerDown.length-1;i>=0;i--)if(updateTow
 // Eight fixed arrangements per map, the same eight as in the Unreal version. A.rand sets house sizes and spacing, so it runs from one of these seeds
 // while a map is built; adding or removing an A.rand call in the map building changes every arrangement. A new match never gets the one that map had last;
 // a resumed match gets its own back (A.resumeLay, resume.js). The shooting range always uses the first.
-A._w={free,tchunk,ribbon,stripInto,mergedStrips,visMesh}; // for iwo.js
+A._w={addChunk,wallLine,fallable,buildSpawnCover,bgeo,geoVerts,vertsGeo,cutVerts,dirty,free,tchunk,ribbon,stripInto,mergedStrips,visMesh}; // for iwo.js
 A.LAYOUTS=[2654435761,29,22,53,55,36,32,49];
 {const build=A.buildMap,KEY='ahlay';A.buildMap=function(key,scene){const keep=A.rand,N=A.LAYOUTS.length;let last={},i=A.resumeLay;A.resumeLay=null;
  try{last=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}

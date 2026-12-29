@@ -11,7 +11,7 @@ const other=t=>t==='US'?'GER':'US',hyp=Math.hypot;
 const near=[],_n=new V3();
 function clear(ax,ay,az,bx,by,bz){const dx=bx-ax,dy=by-ay,dz=bz-az,L=hyp(dx,dy,dz);if(L<0.5)return true;if(A.smokes.length&&A.smokeBlocks({x:ax,y:ay,z:az},{x:bx,y:by,z:bz}))return false;const n=Math.min(40,Math.ceil(L/5));
  for(let i=1;i<n;i++){const k=i/n;if(A.H(ax+dx*k,az+dz*k)>ay+dy*k)return false}
- A.solidsNear((ax+bx)/2,(az+bz)/2,L/2+4,near);for(const o of near)if(o.alive!==false||o.rubble){const t=A.rayBox(ax,ay,az,dx/L,dy/L,dz/L,o,L-0.25,null);if(t>0.3)return false}return true}
+ const w=A.wallHit(ax,ay,az,bx,by,bz);return w<0||w>L-0.25}
 A.footClear=clear;
 
 // ---------- spawning ----------
@@ -49,16 +49,16 @@ const sight=me=>A.time-me.firedT<3?230:(me.crouched&&me.speed<1?62:me.speed>5?15
 // may soldier s pick you instead of the target he has at distance bd?
 A.footTarget=function(s,bd){const me=A.footMe();if(!me||s.team===me.team||A.time-me.bornT<F.grace||A.inSpawn(me))return null;const d=hyp(me.pos.x-s.x,me.pos.z-s.z),mine=s.ft===me;if(d>sight(me)||d*(mine?0.65:0.85)>bd)return null;
  if(!mine&&d>30){let n=0;for(const q of A.inf)if(q.alive&&q.ft===me&&q.engT>0)n++;if(n>=F.shooters)return null}
- if(!clear(s.x,eyeOf(s),s.z,me.pos.x,me.pos.y+me.eye,me.pos.z))return null;if(!mine)s.footT=A.time;return {o:me,d}};
+ if(!clear(s.x,eyeOf(s),s.z,me.pos.x,me.pos.y+me.eye,me.pos.z)||!A.seesMan(s,me))return null;if(!mine)s.footT=A.time;return {o:me,d}};
 // one round at you: true when it hits. Aim settles over two seconds; running, crouching and cover all spoil it
-A.footShot=function(s,me,d){const h=eyeOf(s),x=me.pos.x,y=me.pos.y,z=me.pos.z,head=clear(s.x,h,s.z,x,y+me.eye,z),body=clear(s.x,h,s.z,x,y+me.eye*0.6,z);let n=0;for(const q of A.inf)if(q.alive&&q.ft===me&&q.burst>0)n++;
+A.footShot=function(s,me,d){const h=eyeOf(s),x=me.pos.x,y=me.pos.y,z=me.pos.z,head=clear(s.x,h,s.z,x,y+me.eye,z),body=clear(s.x,h,s.z,x,y+me.eye*0.6,z);if(!head&&!body)return false;let n=0;for(const q of A.inf)if(q.alive&&q.ft===me&&q.burst>0)n++;
  const p=(s.mg?0.1:0.17)*clamp(1.25-d/190,0.15,1.1)*(me.speed>6?0.42:me.speed>2?0.68:1)*(me.crouched?0.75:1)*Math.min(1,0.12+(A.time-(s.footT||0))/2.2)*Math.min(1,3/Math.max(1,n))*(body?1:head?0.4:0);
  if(Math.random()<p&&A.time-me.bornT>F.grace){me.hurt(s.mg?F.mg:F.rifle,s,'a '+who(s.team)+(s.mg?' machine gun':' rifleman'));return true}
  if(window.SFX&&Math.random()<0.5){const a=Math.random()*6.283;SFX.whiz({x:x+Math.sin(a)*2,y:y+me.eye,z:z+Math.cos(a)*2},A.rand(0.6,5))}return false};
 const who=t=>A.era==='vn'?(t==='US'?(A.allies==='AUS'?'Australian':'US'):'North Vietnamese'):t==='GER'?(A.axis==='JPN'?'Japanese':'German'):A.allies==='UK'?'British':A.allies==='SOV'?'Soviet':'American';
 A.footHurt=function(me,s,zone,hp,d){const o=s.owner,n=o&&o.v&&o.v.name||'tank';if(s.type==='MG')me.hurt(F.tankMg*(zone===0?1.6:1),o&&o.pos||hp,`the machine gun of a ${n}`,o);else me.hurt(400,o&&o.pos||hp,`a shell from a ${n}`,o)};
 // a burst nearby: deadly close up, a wall or a fold in the ground takes most of it
-A.footBlast=function(hp,R,own){const me=A.footMe();if(!me||own===me||own&&own.team===me.team)return;const r=R*1.7,d=hyp(me.pos.x-hp.x,me.pos.y+0.8-hp.y,me.pos.z-hp.z);if(d>r)return;const k=1-d/r,open=clear(hp.x,hp.y+0.7,hp.z,me.pos.x,me.pos.y+me.eye*0.7,me.pos.z);
+A.footBlast=function(hp,R,own,vx,vz){const me=A.footMe();if(!me||own===me||own&&own.team===me.team||!A.blastOpen(hp,me.pos.x,me.pos.y,me.pos.z,vx,vz))return;const r=R*1.7,d=hyp(me.pos.x-hp.x,me.pos.y+0.8-hp.y,me.pos.z-hp.z);if(d>r)return;const k=1-d/r,open=clear(hp.x,hp.y+0.7,hp.z,me.pos.x,me.pos.y+me.eye*0.7,me.pos.z);
  me.hurt(190*k*(me.crouched?0.75:1)*(open?1:0.3),hp,own&&own.v?`a shell from a ${own.v.name}`:'an explosion',own);A.shake=Math.max(A.shake||0,0.9*k)};
 S.hurt=function(n,from,what,by){if(!this.alive||A.inSpawn(this)||A.range)return;this.hp.hull-=n;this.hitT=A.time;this.punch+=A.rand(0.004,0.012);if(from){this.arcs.push({x:from.x,z:from.z,t:1.3});if(this.arcs.length>5)this.arcs.shift()}if(window.SFX)SFX.thud(this.eyePos(),0.45);if(this.hp.hull<=0)this.die(what,by)};
 // which soldier should tank t shoot at when it has no tank to fight, or when you just hit it with a rocket

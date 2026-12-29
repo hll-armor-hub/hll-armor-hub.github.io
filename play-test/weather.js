@@ -112,6 +112,7 @@ function init(scene,mapKey,quality,forceName){dispose();
   if(o.isHemisphereLight&&!S.hemi){S.hemi=o;if(o.userData.wxI==null)o.userData.wxI=o.intensity;S.hemiI=o.userData.wxI*pr.hemiK;o.intensity=S.hemiI;o.color.setHex(pr.sky);o.groundColor.setHex(pr.gnd)}
   else if(o.isDirectionalLight&&!S.sun){S.sun=o;if(o.userData.wxI==null)o.userData.wxI=o.intensity;S.sunI=o.userData.wxI*pr.sunK;o.intensity=S.sunI;o.color.setHex(pr.sunC);
    if(!o.castShadow){const s=pr.sun,l=Math.hypot(s[0],s[1],s[2]);o.position.set(s[0]/l,s[1]/l,s[2]/l)}}}
+ api.relight=(h,s)=>{if(!S)return;const p=S.pr;if(S.hemi){S.hemi.userData.wxI=h;S.hemiI=h*p.hemiK;S.hemi.intensity=S.hemiI}const o=S.sun;if(o){o.userData.wxI=s;S.sunI=s*p.sunK;o.intensity=S.sunI;if(!o.castShadow){const v=p.sun,l=Math.hypot(v[0],v[1],v[2]);o.position.set(v[0]/l,v[1]/l,v[2]/l)}}}; // the look was switched during a match
  S.skyC=new t.Color(pr.sky);S.fogC=new t.Color(pr.fog);S.tmpC=new t.Color();S.dirV=new t.Vector3();S.flashC=new t.Color(0xdfe6f4);S.flareTint=new t.Color(0xffd9a0);
  // CSS grade on the game canvas: the Band of Brothers look stays; only a slight shift per preset
  const gl=document.getElementById('gl');if(gl)gl.style.filter=pr.filter||'';

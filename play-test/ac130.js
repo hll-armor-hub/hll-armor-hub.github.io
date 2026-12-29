@@ -157,7 +157,7 @@ function gpu(){if(R)return;const h=T.HalfFloatType,o=d=>({type:h,format:T.RGBAFo
   o=mix(o,mode>2.5?vec3(.02,.05,.02):vec3(1.),m*.85);}
  gl_FragColor=vec4(o,1.);}`});
  R.q=new T.Mesh(new T.PlaneGeometry(2,2),R.m1);R.q.frustumCulled=false;R.sc.add(R.q)}
-const rt=(k,w,h,d)=>{const x=R[k];if(x&&x.width===w&&x.height===h)return x;if(x)x.dispose();return R[k]=new T.WebGLRenderTarget(w,h,R.o(d))};
+const rt=(k,w,h,d)=>{const x=R[k];if(x&&x.width===w&&x.height===h)return x;if(x)x.dispose();const q=R.o(d);if(A.ps&&A.ps.on)q.minFilter=q.magFilter=T.NearestFilter;return R[k]=new T.WebGLRenderTarget(w,h,q)};
 // 0 by day, 1 at night: how little light the map itself has
 function nightK(){if(A.night&&A.night())return 1;let h=0;A.scene.traverse(o=>{if(o.isHemisphereLight||o.isDirectionalLight){const c=o.color;h+=o.intensity*(c.r*0.33+c.g*0.5+c.b*0.17)*(o.isHemisphereLight?1:0.8)}});return 1-clamp((h-0.28)/0.4,0,1)}
 const _m=new T.Matrix4(),_q=new T.Quaternion(),_s=new T.Vector3(),_c=new T.Color(),_p=new T.Vector3(),_e=new T.Euler();
@@ -177,7 +177,7 @@ function dots(ir,pxH){const D=S.dots,cam=S.cam,mpp=d=>2*d*Math.tan(cam.fov*Math.
  D.count=n;D.instanceMatrix.needsUpdate=true;if(D.instanceColor)D.instanceColor.needsUpdate=true}
 const HIDE=o=>o.name==='ambience'||o.isPoints||o.isLineSegments||(o.isSprite&&o.material.blending!==T.AdditiveBlending);
 function draw(dt){const r=hk.renderer(),sc=A.scene,ext=S.intro>0,sen=ext?0:S.sen,mode=SENS[sen].m,ir=mode===2,star=mode===3,W=r.domElement.width,H=r.domElement.height,V=layout(W,H,ext);
- const def=SENS[sen],hq=A.sel&&A.sel.q,k=sen===0?(hq==='low'?0.66:1):1,rw=ext?Math.min(W,1600):Math.round(def.rt[0]*k),rh=ext?Math.round(rw*H/W):Math.round(def.rt[1]*k),tgt=rt('s'+(ext?3:sen),rw,rh,true),cam=S.cam,night=S.night;
+ const def=SENS[sen],hq=A.sel&&A.sel.q,ps=A.ps&&A.ps.on?A.ps.m.lines:1e9,k=Math.min(sen===0&&hq==='low'?0.66:1,ext?1:ps/def.rt[1]),rw=ext?Math.round(Math.min(W,1600,ps*W/H)):Math.round(def.rt[0]*k),rh=ext?Math.round(rw*H/W):Math.round(def.rt[1]*k),tgt=rt('s'+(ext?3:sen),rw,rh,true),cam=S.cam,night=S.night;
  if(ext){const u=1-S.intro/3.2,l=_p.set(S.fwd.z,0,-S.fwd.x);cam.position.copy(S.pos).addScaledVector(l,44-u*10).addScaledVector(S.fwd,30-u*34);cam.position.y+=-3+u*9;cam.near=1;cam.far=9000;cam.fov=46;cam.aspect=W/H;cam.lookAt(S.pos.x,S.pos.y+1,S.pos.z)}
  else{cam.near=S.sen?600:400;cam.far=7500;cam.aspect=4/3;cam.position.copy(S.pos);const sh=S.shake||0,b=S.bk||0,e=S.eye;cam.fov=2*Math.atan(field()*0.375/S.pos.distanceTo(e))*180/Math.PI;const m=field();
   _p.set(e.x+Math.sin(S.t*31)*sh*m*0.02+b*m*0.5*(S.bs||1)+(S.kick||0)*rnd(-1,1)*m*0.006+Math.sin(S.t*2.1)*m*0.0015,e.y+(S.kick||0)*rnd(-1,1)*m*0.006,e.z+Math.cos(S.t*27)*sh*m*0.02+b*m*0.35+Math.cos(S.t*1.7)*m*0.0015);cam.lookAt(_p)}

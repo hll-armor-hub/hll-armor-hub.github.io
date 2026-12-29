@@ -40,7 +40,7 @@ const _a=new V3(),_b=new V3();
 A.jeepShot=function(p0,d,len,s){let best=null;for(const j of A.jeeps){if(j.dead||s.owner&&(j.driver===s.owner||j.driver&&j.driver.team===s.owner.team))continue;const dx=j.pos.x-p0.x,dz=j.pos.z-p0.z,a=dx*d.x+dz*d.z;if(a<-3||a>len+3)continue;const c=Math.cos(j.yaw),n=Math.sin(j.yaw),ox=-(dx*c-dz*n),oz=-(dx*n+dz*c),oy=p0.y-j.pos.y,vx=d.x*c-d.z*n,vz=d.x*n+d.z*c;let t0=0,t1=len;
   for(const [o,v,lo,hi] of[[ox,vx,-0.72,0.72],[oy,d.y,0.25,1.05],[oz,vz,-1.65,1.65]]){if(Math.abs(v)<1e-6){if(o<lo||o>hi){t0=1;t1=0}continue}let q=(lo-o)/v,r=(hi-o)/v;if(q>r){const w=q;q=r;r=w}t0=Math.max(t0,q);t1=Math.min(t1,r)}
   if(t0<=t1&&(!best||t0<best.t))best={kind:'jeep',t:t0,j}}return best};
-{const b0=A.footBlast;A.footBlast=function(hp,R,own){for(const j of A.jeeps){if(j.dead)continue;const d=j.pos.distanceTo(hp);if(d<R*1.6&&!(own&&j.driver&&own.team===j.driver.team&&own!==j.driver))A.jeepHurt(j,150*(1-d/(R*1.6)),own)}return b0.apply(this,arguments)}}
+{const b0=A.footBlast;A.footBlast=function(hp,R,own,vx,vz){for(const j of A.jeeps){if(j.dead)continue;const d=j.pos.distanceTo(hp);if(d<R*1.6&&A.blastOpen(hp,j.pos.x,j.pos.y,j.pos.z,vx,vz)&&!(own&&j.driver&&own.team===j.driver.team&&own!==j.driver))A.jeepHurt(j,150*(1-d/(R*1.6)),own)}return b0.apply(this,arguments)}}
 // ---------- getting in and out ----------
 S.nearJeep=function(){if(this.rng||this.car)return null;let b=null,bd=J.reach;for(const j of A.jeeps){if(j.dead||j.driver)continue;const d=hyp(j.pos.x-this.pos.x,j.pos.z-this.pos.z);if(d<bd&&Math.abs(j.pos.y-this.pos.y)<2.5){bd=d;b=j}}return b};
 function seat(s,j,i){s.car=j;s.cs=i;s.goal=[s.x,s.z];s.wp=s.cov=s.ck=s.ft=null;s.trail=[];s.engT=0;s.stance=0;s.hold=0;s.burst=0;s.inCov=false;if(A.footSeat)A.footSeat(s,true)}

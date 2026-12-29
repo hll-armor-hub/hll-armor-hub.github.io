@@ -84,25 +84,25 @@ const tmemo={};A.pacTalk=function(side,T){if(side!=='US'||!on())return T;return 
 // ---------- the flamethrower Sherman (VEH.m4fl) ----------
 // Each burst is flown by the shell code (so walls, tanks and slopes stop it, and friends in multiplayer get it) but falls short after FL.life
 // seconds and burns where it lands. Numbers are our own choice.
-const FL=A.FLAME={life:1.75,reach:3.4,tank:30,fire:0.05,solid:1};
+const FL=A.FLAME={life:1.75,reach:3.4,tank:10,fire:0.03,solid:1};
 const R=(a,b)=>a+Math.random()*(b-a);
 A.flameFire=function(t){const v=t.v,m=t.muzzleWorld(),d=m.d.clone();d.x+=R(-.012,.012);d.y+=R(-.006,.012);d.z+=R(-.012,.012);d.normalize();
- A.spawnShell(t,m.p,d.multiplyScalar(v.mv*R(0.96,1.04)),'HE',v.cal);t.heLeft--;t.mag--;if(t.mag<=0){t.mag=v.mag;t.reloadT=v.reload}else t.reloadT=1/v.rof;
- if(t.isPlayer){A.engage(t);if(A.onPlayerFire&&t.mag===v.mag-1)A.onPlayerFire()}return true};
-const sp0=A.spawnShell;A.spawnShell=function(owner,p,v,type,cal){const s=sp0.apply(this,arguments);if(s&&type!=='MG'&&owner&&owner.v&&owner.v.flame){s.flame=1;s.dim=1;s.near=1;
-  if(!(A.time-(owner._flS||-9)<0.62)){owner._flS=A.time;if(window.SFX&&SFX.clip)SFX.clip('cook_jet',{x:p.x,y:p.y,z:p.z},owner.isPlayer?1.1:0.8,420,1.05)}}return s};
+ A.spawnShell(t,m.p,d.multiplyScalar(v.mv*R(0.96,1.04)),'HE',v.cal);t.heLeft--;t.mag--;if(t.mag<=0){t.mag=v.mag;t.reloadT=v.reload}else t.reloadT=Math.max(0,1/v.rof-(t.flOver||0)); // the time a frame ran over counts, so a tank of fuel lasts equally long at any frame rate
+ const fresh=!(A.time-t.flShot<0.4);t.flShot=A.time;if(t.isPlayer&&fresh){A.engage(t);if(A.onPlayerFire)A.onPlayerFire()}return true};
+const sp0=A.spawnShell;A.spawnShell=function(owner,p,v,type,cal){const s=sp0.apply(this,arguments);if(s&&type!=='MG'&&owner&&owner.v&&owner.v.flame){s.flame=1;s.dim=1;s.near=1;s.gap=1/owner.v.rof;owner.flT=A.time}return s};
 const patches=[]; // fuel burning on the ground
 A.flameHit=function(s,hp,tank){const own=s.owner,g=A.H(hp.x,hp.z);
  if(tank&&tank.alive&&tank.team!==own.team&&!A.inSpawn(tank)){tank.lastHitBy=own;if(tank.bot)tank.bot.shotT=A.time;const h=tank.hp;h.hull=Math.max(0,h.hull-FL.tank*(tank.v.cls==='Medium'||tank.v.cls==='Heavy'?1:1.3));
   h.engine=Math.max(0,h.engine-FL.tank*0.4);if(own.isPlayer)tank.barT=3;if(h.hull<=0)A.kill(tank,own);else if(!tank.engineFire&&Math.random()<FL.fire)tank.startFire(own)}
  if(A.wp&&A.wp.scorch)A.wp.scorch(hp.x,hp.z,FL.reach,own,0.85,false);if(A.burnAt)A.burnAt(hp.x,hp.z,2.2,0.25);
- const near=patches.find(q=>(q.x-hp.x)**2+(q.z-hp.z)**2<5);if(near){near.life=Math.min(9,near.life+1.2);near.own=own}else if(!A.isWater(hp.x,hp.z)){if(patches.length>28)patches.shift();patches.push({x:hp.x,y:Math.max(g,Math.min(hp.y,g+3)),z:hp.z,life:R(4,6.5),t:0,ht:0.5,own})}};
+ const near=patches.find(q=>(q.x-hp.x)**2+(q.z-hp.z)**2<5);if(near){near.life=Math.min(9,near.life+0.7);near.own=own}else if(!A.isWater(hp.x,hp.z)){if(patches.length>28)patches.shift();patches.push({x:hp.x,y:Math.max(g,Math.min(hp.y,g+3)),z:hp.z,life:R(4,6.5),t:0,ht:0.5,own})}};
 A.flameStep=function(dt){const F=A.fireFx,cam=A.camPos;
+ if(window.SFX&&SFX.flame)for(const t of A.tanks)if(t.v.flame&&t.alive&&A.time-t.flT<0.2)SFX.flame(t,t.muzzleWorld().p,t===A.player); // one roar for as long as fuel comes out
  for(const s of A.shells){if(!s.flame||!s.alive)continue;if(s.t>FL.life){s.alive=false;A.flameHit(s,s.p);continue}
-  if(F&&(!cam||Math.hypot(s.p.x-cam.x,s.p.z-cam.z)<520)){const k=Math.min(1,s.t/FL.life),z=0.35+k*2.6;for(let i=0;i<2;i++)F.fire(s.p.x-s.v.x*dt*i*0.5+R(-z,z)*0.25,s.p.y-s.v.y*dt*i*0.5+R(-z,z)*0.2,s.p.z-s.v.z*dt*i*0.5+R(-z,z)*0.25,s.v.x*0.32,s.v.y*0.3+R(0.2,1.6),s.v.z*0.32,R(0.25,0.5),z*0.6,z*1.25,0.85);
+  if(F&&(!cam||Math.hypot(s.p.x-cam.x,s.p.z-cam.z)<520)){const k=Math.min(1,s.t/FL.life),z=0.35+k*2.6;for(let n=dt*70;n>0;n--){if(n<1&&Math.random()>n)break;const q=Math.random()*Math.min(s.gap||0,s.t);F.fire(s.p.x-s.v.x*q+R(-z,z)*0.25,s.p.y-s.v.y*q+R(-z,z)*0.2,s.p.z-s.v.z*q+R(-z,z)*0.25,s.v.x*0.32,s.v.y*0.3+R(0.2,1.6),s.v.z*0.32,R(0.25,0.5),z*0.6,z*1.25,0.85)} // spread over the gap to the next one: one unbroken stream
    if(k>0.35&&Math.random()<0.35)F.smoke(s.p.x,s.p.y+z*0.6,s.p.z,s.v.x*0.15,R(1.5,3),s.v.z*0.15,R(1.2,2.2),z*0.7,z*2.2,0.5,0.09)}}
  for(let i=patches.length-1;i>=0;i--){const q=patches[i];q.t+=dt;if(q.t>q.life){patches.splice(i,1);continue}if((q.ht-=dt)<=0){q.ht=0.5;if(A.wp&&A.wp.scorch)A.wp.scorch(q.x,q.z,2,q.own,0.6,false)}
   if(F&&(!cam||Math.hypot(q.x-cam.x,q.z-cam.z)<380)){const k=Math.min(1,(q.life-q.t)/1.5);if(Math.random()<dt*14)F.fire(q.x+R(-1.4,1.4),q.y+R(0.1,0.5),q.z+R(-1.4,1.4),R(-.3,.3),R(1.4,3),R(-.3,.3),R(0.4,0.8),1.0*k,1.7*k,0.8*k);if(Math.random()<dt*2.5)F.smoke(q.x,q.y+1.6,q.z,R(.4,1.2),R(1.6,2.8),R(-.3,.3),R(2.5,4),1.1,3.6,0.4*k,0.1)}}};
-const st0=A.step;A.step=function(dt){const r=st0.apply(this,arguments);if(patches.length||A.shells&&A.shells.some(s=>s.flame))A.flameStep(dt);return r};
+const st0=A.step;A.step=function(dt){const r=st0.apply(this,arguments);if(patches.length||A.shells&&A.shells.some(s=>s.flame)||A.tanks.some(t=>t.v.flame&&A.time-t.flT<0.2))A.flameStep(dt);return r};
 const sm0=A.startMatch;A.startMatch=function(){patches.length=0;return sm0.apply(this,arguments)};
 })(window.AH);

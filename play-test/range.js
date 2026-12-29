@@ -39,7 +39,7 @@ function mark(at,col){clearRing();if(A.HEADLESS)return;const c=document.createEl
 let shoot=0,snapC=null,distT=0;const gapNow=()=>{const t=target(),p=A.player;return Math.round(Math.hypot(t.pos.x-p.pos.x,t.pos.z-p.pos.z))};
 function closeUp(){const cv=$('rshot'),R=A.renderer,t=target();if(!cv||!R||!ring||!A._cam)return;const p=A.player.pos,q=ring.position,d=new T.Vector3(p.x-t.pos.x,0,p.z-t.pos.z).normalize();
  snapC=snapC||new T.PerspectiveCamera(34,1,0.3,900);snapC.aspect=A._cam.aspect;snapC.updateProjectionMatrix();const c=t.pos.clone().lerp(q,0.5);c.y=t.pos.y+1.5;snapC.position.set(c.x+d.x*9.5+d.z*1.5,c.y+2.4,c.z+d.z*9.5-d.x*1.5);snapC.lookAt(c);
- ring.scale.setScalar(0.15*Math.tan(17*D2R));const my=A.player.mesh,was=my&&my.visible;if(my)my.visible=false;A.fxShow(false);R.render(A.scene,snapC);A.fxShow(true);if(my)my.visible=was;
+ ring.scale.setScalar(0.15*Math.tan(17*D2R));const my=A.player.mesh,was=my&&my.visible;if(my)my.visible=false;A.fxShow(false);if(!(A.ps&&A.ps.on&&A.ps.draw(R,A.scene,snapC)))R.render(A.scene,snapC);A.fxShow(true);if(my)my.visible=was;
  const s=R.domElement,h=s.height*0.72,w=Math.min(s.width,h*cv.width/cv.height);cv.getContext('2d').drawImage(s,(s.width-w)/2,(s.height-h)/2,w,h,0,0,cv.width,cv.height);cv.classList.remove('hide')}
 A.rangeTick=function(dt){if(shoot){shoot=0;closeUp()}const p=A.player,t=target();p.apLeft=p.v.apShells;p.heLeft=p.v.heShells||p.v.munitions||30; // shells never run out
  if(p.foot){p.tickRockets();if((distT-=dt)<=0){distT=0.2;const el=$('rdist');if(el)el.textContent=gapNow()+' m'}}

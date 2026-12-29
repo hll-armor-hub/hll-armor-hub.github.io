@@ -420,20 +420,22 @@ function act(c,e){SFX.resume();const rep=e.repeat;
 addEventListener('keyup',e=>{keys[codeOf(e)]=false});
 const gl=()=>$('gl');
 // take the mouse for aiming. Browsers refuse for about a second after Esc, so a refusal is tried once more
-let everLocked=false,noLock=false;
+let everLocked=false,noLock=false,mouseAsk=0;
 // any screen with buttons on it gives the pointer back, even when a capture only comes through after that screen is up
 const needPointer=()=>!running||A.rangeOpen||RP||cfgOpen||bigMap||!$('dead').classList.contains('hide')||!$('end').classList.contains('hide');
 function freeMouse(){if(document.pointerLockElement&&needPointer())document.exitPointerLock()}
 setInterval(freeMouse,250);
-function grab(again){if(touch||locked||noLock)return;try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();window.focus();
- const c=gl(),bad=()=>{if(locked)return;if(!again)setTimeout(()=>{if(running&&A.player.alive&&!cfgOpen&&!bigMap&&!RP)grab(true)},1300);else if(!everLocked)noLock=true};
+let grabClick=false; // was the last try made right after a click? Only then does a refusal mean that the browser can't
+function grab(again){if(touch||locked||noLock&&!mouseAsk)return;try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();window.focus();
+ const ua=navigator.userActivation;grabClick=ua?ua.isActive:!!mouseAsk;const c=gl(),bad=()=>{if(locked)return;if(!again)setTimeout(()=>{if(running&&A.player.alive&&!cfgOpen&&!bigMap&&!RP)grab(true)},1300);else if(!everLocked&&grabClick)noLock=true;else if(!grabClick&&running)flash('Click once to aim with the mouse','')};
  if(!c.requestPointerLock){noLock=true;return}const r=c.requestPointerLock();if(r&&r.catch)r.catch(bad)}catch(x){}}
-document.addEventListener('mousedown',e=>{if(!running||RP||cfgOpen||touch||e.target.closest('button')||bigMap)return;if(A.rangeOpen){if(!e.target.closest('#rsetup,#rcard')){e.preventDefault();A.rangePanel(false)}return}SFX.resume();const c='Mouse'+e.button;if(!locked&&!noLock){e.preventDefault();if(A.player.alive)grab();return} // this click only takes the mouse, it doesn't fire
+document.addEventListener('mousedown',e=>{if(!running||RP||cfgOpen||touch||e.target.closest('button')||bigMap)return;if(A.rangeOpen){if(!e.target.closest('#rsetup,#rcard')){e.preventDefault();A.rangePanel(false)}return}SFX.resume();const c='Mouse'+e.button;if(!locked&&noLock&&A.player.alive){mouseAsk=1;grab(true);mouseAsk=0} // refused before: this click still counts, but it asks again too
+ if(!locked&&!noLock){e.preventDefault();mouseAsk=1;if(A.player.alive)grab();mouseAsk=0;return} // this click only takes the mouse, it doesn't fire
  keys[c]=true;mouseDown=true;
  if(act(c,e))e.preventDefault()});
 document.addEventListener('mouseup',e=>{keys['Mouse'+e.button]=false;mouseDown=false});
 document.addEventListener('contextmenu',e=>{if(running)e.preventDefault()});
-document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===gl();if(locked)everLocked=true;freeMouse();if(was&&!locked&&!needPointer()){if(A.range)A.rangePanel(true);else if(A.player.alive&&performance.now()-askedOut>600)openPause()}}); // Esc in the range brings up its menu
+document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===gl();if(locked){everLocked=true;noLock=false}freeMouse();if(was&&!locked&&!needPointer()){if(A.range)A.rangePanel(true);else if(A.player.alive&&performance.now()-askedOut>600)openPause()}}); // Esc in the range brings up its menu
 document.addEventListener('mousemove',e=>{if(!running||RP||cfgOpen||touch||bigMap)return;if(!locked&&!mouseDown)return;if(A.player.foot){if(!A.rangeOpen)A.player.look(e.movementX,e.movementY,0.0022*Math.tan(camera.fov*D2R/2)/Math.tan(32.5*D2R)*sel.sens);return}if(freeLook()){const k=sens();fl.yaw-=e.movementX*k;fl.pitch=A.clamp(look.pitch+fl.pitch-e.movementY*k,-35*D2R,40*D2R)-look.pitch;return}const k=binos?binoSens()*0.8:sens(),L=binos?bl:look;L.yaw-=e.movementX*k;L.pitch=A.clamp(L.pitch-e.movementY*k,-25*D2R,40*D2R)});
 document.addEventListener('wheel',e=>{if(!running||binos)return;const p=A.player;if(p.foot){if(!A.rangeOpen&&!cfgOpen)p.wheel(e.deltaY<0?-1:1);return}if(sight&&p.milsMode)adjMils(e.deltaY<0?1:-1);else{const d=e.deltaY*(e.deltaMode?33:1),t=performance.now();if(!d)return;if(t-whT>200||d*whA<0)whA=Math.sign(d)*100;else whA+=d;whT=t;if(Math.abs(whA)>=100){whA=0;cycleZoom(d<0?1:-1,true)}}},{passive:true});let whA=0,whT=0;
 function cycleZoom(d,clamp){zi=clamp?A.clamp(zi+d,0,2):(zi+d+3)%3;zoom=ZOOMS[zi];$('bZoom').textContent='ZOOM '+(zi+1);SFX.click()}

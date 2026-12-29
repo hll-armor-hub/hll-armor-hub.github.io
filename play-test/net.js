@@ -29,7 +29,7 @@ const build0=A.buildMap;A.buildMap=function(){const low=A.sel&&A.sel.q==='low';i
  try{return sameMath(()=>build0.apply(this,arguments))}finally{if(low)A.sel.q='low';A.rand=r0;A.solids.forEach((o,i)=>{o.nid=i;o.hp0=o.hp});N.solids=A.solids.slice();N.mh=hash(N.solids.map(o=>[o.x,o.z,o.hy].map(v=>Math.round(v*20)).join()).join(';'))}};
 const hash=str=>{let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return h>>>0};
 const mapHash=()=>N.mh;if(A.CROWD)A.CROWD.friends=100; // men a side with friends
-const rules=()=>hash(JSON.stringify([window.VEH,window.PH,14])); // both must run the same version of the game
+const rules=()=>hash(JSON.stringify([window.VEH,window.PH,15])); // both must run the same version of the game
 
 // ---- connection ----
 // limiter: n messages a second with a burst of b; false when over it
@@ -139,7 +139,7 @@ function beside(){const h=A.player;if(!h||!h.alive||h.foot||A.tanks.some(t=>t.al
   if(A.tanks.some(t=>Math.hypot(t.pos.x-x,t.pos.z-z)<9))continue;A.solidsNear(x,z,14,near);if(near.some(o=>o.alive&&Math.hypot(o.x-x,o.z-z)<Math.hypot(o.hx||1,o.hz||1)+4.5))continue;return{x,z,yaw:h.yaw}}return null}
 function put2(t,at){t.pos.set(at.x,A.H(at.x,at.z),at.z);t.yaw=at.yaw;t.aimYaw=at.yaw+(t.tur||0);t.sync()}
 function give(p,key,first){const i=p.idx,o=A.tanks[i],pick=A.pickBot;A.pickBot=()=>key;let t;try{o.net=null;t=respawn0(o)}finally{A.pickBot=pick}
- {const at=first&&p.team===A.playerTeam&&beside();if(at)put2(t,at)}t.net=p;p.q.length=0;p.lastHE=false;p.starve=0;t.update=netUpdate;fresh(t);N.ev.push(['T',...row(i)])}
+ {const bo=A.dday&&t.ride;if(bo&&!first){const d=bo.s-A.DDAY.again;if(d>0){bo.s-=d;t.pos.z+=d;bo.lz=t.pos.z;t.sync()}}const at=first&&!bo&&p.team===A.playerTeam&&beside();if(at)put2(t,at)}t.net=p;p.q.length=0;p.lastHE=false;p.starve=0;t.update=netUpdate;fresh(t);N.ev.push(['T',...row(i)])}
 // ---- a friend's controls: [1][u32 the moment they were looking at, ms][u32 first frame number][u8 n] then n frames of 10 bytes ----
 const B={FIRE:1,MG:2,HE:4,REP:8,SMOKE:16,EXT:32,MILS:64,WP:128};
 function onInput(p,d){if(d instanceof ArrayBuffer&&d.byteLength>=24&&new Uint8Array(d,0,1)[0]===3)return onSteps(p,d);if(d instanceof ArrayBuffer&&d.byteLength>=21&&new Uint8Array(d,0,1)[0]===5)return onFly(p,d);if(!(d instanceof ArrayBuffer)||d.byteLength<10||d.byteLength>10+WIN*10)return strike(p);const v=new DataView(d);if(v.getUint8(0)!==1)return strike(p);const n=v.getUint8(9);
@@ -335,7 +335,7 @@ function men(dt){const T1=N.snaps.length?N.snaps[N.snaps.length-1].t:0,drop=id=>
   s.sq=N.sq&&N.sq.has(id)?N.man:'other';let x=q.x,z=q.z,w=q.yaw,far=o&&q.t-o.t>0.2||y&&y.t-q.t>0.2;
   if(y){const k=clamp((N.view-q.t)/(y.t-q.t),0,1);x+=(y.x-q.x)*k;z+=(y.z-q.z)*k;w+=wrap(y.yaw-q.yaw)*k}
   else if(o&&q.f&2&&!(q.f&64)&&q.t-o.t<1.2){const g=q.t-o.t,vx=(q.x-o.x)/g,vz=(q.z-o.z)/g;if(vx*vx+vz*vz<64){const e=clamp(N.view-q.t,0,0.6);x+=vx*e;z+=vz*e}} // the next word on him isn't here yet: he walks on
-  if(far&&!fresh&&hyp(x-s.x,z-s.z)<6){const k=Math.min(1,dt*9);s.x+=(x-s.x)*k+0;s.z+=(z-s.z)*k;s.yaw+=wrap(w-s.yaw)*k}else{s.x=x;s.z=z;s.yaw=w}s.y=A.H(s.x,s.z);const st=q.f>>3&3,m=s.mesh;s.engT=st?1:0;s.stance=st;s.cov=null;s.snp=q.f&128?GLINT:null;s.hot=!!(q.f&64);
+  if(far&&!fresh&&hyp(x-s.x,z-s.z)<6){const k=Math.min(1,dt*9);s.x+=(x-s.x)*k+0;s.z+=(z-s.z)*k;s.yaw+=wrap(w-s.yaw)*k}else{s.x=x;s.z=z;s.yaw=w}s.y=A.H(s.x,s.z);s.lift=0;if(A.dday&&A.ddShore&&team==='US'&&q.f&2){const e=A.ddShore(s.x)-6-s.z,dk=A.DDAY.sea+0.32;if(e>-2.6&&e<12&&s.y<dk){const g=s.y;s.y=Math.max(g,dk+(g-dk)*clamp(-e/2.6,0,1));s.lift=s.y-g}}const st=q.f>>3&3,m=s.mesh;s.engT=st?1:0;s.stance=st;s.cov=null;s.snp=q.f&128?GLINT:null;s.hot=!!(q.f&64);
   if(!(q.f&2)){if(s.alive){s.alive=false;s.deadT=0;s.flat=st===2}s.deadT+=dt;if(m){m.scale.setScalar(1.1);m.position.set(s.x,s.y+0.1,s.z);m.rotation.set(s.flat?1.55:Math.min(Math.PI/2,s.deadT*4),s.yaw,0)}continue}
   s.bob+=dt*10;if(m){m.position.set(s.x,s.y+(q.f&64?(st===2?0.16:0):Math.abs(Math.sin(s.bob))*0.08),s.z);m.rotation.set(st===2?1.5:st===1?0.12:0,s.yaw,0);m.scale.set(1.1,st===1?0.74:1.1,1.1)}
   if(q.f&32&&(s.fT=(s.fT||0)-dt)<=0){s.fT=s.mg?0.1:A.rand(0.2,0.4);const h=st===2?0.3:st===1?1.05:1.4,fx=s.x+Math.sin(s.yaw)*0.9,fz=s.z+Math.cos(s.yaw)*0.9;A.fx('flash',fx,s.y+h,fz,0,0,0,0.05,s.mg?0.5:0.38);if(window.SFX&&A.camPos&&Math.hypot(fx-A.camPos.x,fz-A.camPos.z)<150)SFX.rifle({x:fx,y:s.y+h,z:fz},s)}}}

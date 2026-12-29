@@ -271,6 +271,7 @@ A.iwoTac=function(c,s){if(!tac){const n=310;tac=document.createElement('canvas')
 A.iwoGrass=(x,z)=>{const d=shore(x)-z;return d<205||hyp(x-SU.x,z-SU.z)<SU.R-20||hyp((x-15)*0.52,(z+58)*1.05)<108||Math.sin(x*0.017+2)*Math.cos(z*0.021)<-0.1};
 A.iwoState=()=>({rides,guns,ships,waves,shots,CR});
 A.iwoGuns=()=>guns;
+A.fleet={craftGeo,menGeo,rampGeo,battleship,cruiser,lst,cloud,dot,sent}; // dday.js uses the same boats and ships
 A.iwoEnd=function(){sea=null};
 {const f=A.step;A.step=function(dt){f.call(this,dt);if(on()&&!A.ended)A.iwoStep(dt)}}
 })(window.AH);

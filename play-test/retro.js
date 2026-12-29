@@ -102,6 +102,7 @@ P.pose=function(G){let q=done.get(G);if(q)return q;const one=(g,off,f)=>{const o
   hd:one(G.hd,[0,1.58,0],(o,b,i,f)=>{if(i===0){face(o,b,f);turn(o,[0,1.44,-.005],[.062,.06,.066],1,limb(),PR.rod,1,b.col,null,f)}else if(!(b.h[2]<.03&&b.c[2]<-.08))kit(o,b)}), // the back of the head is painted, no hair box
   arm:one(G.arm,[.33,1.38,.04],(o,b,i,f)=>i===0?turn(o,b.c,b.h,1,limb(),PR.arm,1,b.col,null,f):turn(o,b.c,[b.h[0]*.85,b.h[1]*1.3,b.h[2]*.85],1,6,PR.ball,1,b.col,null,f)),
   leg:one(G.leg,[.12,.82,0],(o,b,i,f)=>i===0?turn(o,b.c,b.h,1,limb(),PR.leg,.95,b.col,null,f):i===1?boot(o,.12,f):kit(o,b))};done.set(G,q);return q};
+P.kitOf={boxes,turn,kit,face,boot,PR,ACC,geo,limb,body}; // for gait.js
 // ---------- trees, hedges and grass: painted leaves on crossed cards, the way games of that time did it ----------
 // One sheet of 4 x 2 cells: r light and shade, g snow, b the plain outline used far away (no flicker), a the ragged edge up close
 P.leafTex=A.psLeaf;const CELL={crown:0,top:1,bush:2,pine:3,twig:4,frond:5,grass:6,scrub:7};

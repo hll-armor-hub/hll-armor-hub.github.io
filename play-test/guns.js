@@ -69,7 +69,7 @@ const cap=(p0,d,len,ax,ay,az,bx,by,bz,r)=>{ // the segment p0 + d*len against a 
 A.manHit=function(q,p0,d,len){const dx=q.x-p0.x,dz=q.z-p0.z,a=dx*d.x+dz*d.z;if(a<-3||a>len+3)return null;let best=null;const put=(t,z)=>{if(t>=0&&(!best||t<best.t-(z<best.z?0.3:0)))best={t,z}};
  if(q.foot){const h=q.eye,y=q.pos.y;put(cap(p0,d,len,q.x,y+h+0.02,q.z,q.x,y+h+0.05,q.z,0.17),0);put(cap(p0,d,len,q.x,y+h*0.52,q.z,q.x,y+h-0.32,q.z,0.27),1);put(cap(p0,d,len,q.x,y+0.1,q.z,q.x,y+h*0.5,q.z,0.2),2);return best}
  if(q.ride){put(cap(p0,d,len,q.x,q.y+0.5,q.z,q.x,q.y+1.5,q.z,0.32),1);return best}
- const st=q.engT>0&&!q.cov?q.stance:0,fx=Math.sin(q.yaw),fz=Math.cos(q.yaw),y=q.y;
+ const st=A.gait?A.gait.st(q):q.engT>0&&!q.cov?q.stance:0,fx=Math.sin(q.yaw),fz=Math.cos(q.yaw),y=q.y;
  if(st===2){const at=l=>[q.x+fx*l,y+0.24+l*0.07,q.z+fz*l];put(cap(p0,d,len,...at(1.68),...at(1.8),0.22),0);put(cap(p0,d,len,...at(0.95),...at(1.5),0.3),1);put(cap(p0,d,len,...at(0.1),...at(0.9),0.2),2);return best}
  const k=st===1?0.76:1.1;put(cap(p0,d,len,q.x,y+1.58*k,q.z,q.x,y+1.72*k,q.z,0.19),0);put(cap(p0,d,len,q.x,y+0.95*k,q.z,q.x,y+1.36*k,q.z,0.31),1);put(cap(p0,d,len,q.x,y+0.1,q.z,q.x,y+0.85*k,q.z,0.22),2);return best};
 // the player's bullet in an enemy soldier

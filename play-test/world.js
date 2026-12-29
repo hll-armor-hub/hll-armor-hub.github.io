@@ -211,7 +211,7 @@ A.buildMap=function(key,scene){
  M.rivers.forEach(r=>r.pts=r.pts.map(W));M.flood=M.flood.map(P=>P.map(W));M.rails=M.rails.map(P=>P.map(W));M.roads=M.roads.map(P=>P.map(W));
  M.bumps=M.bumps.map(b=>[b[0]-HALF,b[1]-HALF,b[2],b[3]]);A.bridges=M.bridges.map(b=>[b[0]-HALF,b[1]-HALF,b[2]]);
  M.towns=M.towns.map(t=>[t[0]-HALF,t[1]-HALF,t[2]]);M.landmarks=M.landmarks.map(l=>[l[0]-HALF,l[1]-HALF,l[2]]);M.pois=M.pois.map(l=>[l[0]-HALF,l[1]-HALF,l[2]]);
- M.points=M.points.map(p=>({name:p[0],x:p[1]-HALF,z:p[2]-HALF}));A.winter=!!M.winter;A.biome=M.biome||(M.winter?'winter':'temperate');A.tropical=M.biome==='tropical';A.desert=M.biome==='desert';A.east=!!M.east;A.steppe=!!M.steppe;A.iwo=M.biome==='volcanic';
+ M.points=M.points.map(p=>({name:p[0],x:p[1]-HALF,z:p[2]-HALF}));A.winter=!!M.winter;A.biome=M.biome||(M.winter?'winter':'temperate');A.tropical=M.biome==='tropical';A.desert=M.biome==='desert';A.east=!!M.east;A.steppe=!!M.steppe;A.iwo=M.biome==='volcanic';A.dday=key==='omaha'&&!!A.ddH;
  for(const k of['airstrips','trenches','clearings','grass','palms','plantations','orchards','ditches'])M[k]=M[k]||[];
  M.orchards=M.orchards.map(o=>[o[0]-HALF,o[1]-HALF,o[2],o[3],o[4]||0]);M.ditches=M.ditches.map(P=>P.map(W)); // Driel: orchard blocks [x,z,w,d,yaw], polder drainage ditches (shallow dips, not water)
  M.airstrips=M.airstrips.map(s=>[s[0]-HALF,s[1]-HALF,s[2]-HALF,s[3]-HALF,s[4]||24]);M.trenches=M.trenches.map(P=>P.map(W));M.clearings=M.clearings.map(c=>[c[0]-HALF,c[1]-HALF,c[2]]);
@@ -229,12 +229,13 @@ A.buildMap=function(key,scene){
   for(const P of M.ditches){const d=polyDist(x,z,P);if(d<3)h-=0.7*(1-d/3)}
   if(A.desert||A.east)h=desertH(x,z,h,M);
   if(A.iwo){h=A.iwoH(x,z);wet=A.iwoWet(x,z,h)?1:0}
+  if(A.dday){h=A.ddH(x,z,wet?h+dig:h);wet=A.ddWet(x,z,h)?1:0}
   HG[j*GN+i]=h;WG[j*GN+i]=wet}
  // bridges: keep a dry deck height over water
  for(const b of A.bridges){for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const x=-HALF+i*GS,z=-HALF+j*GS;const d=Math.hypot(x-b[0],z-b[1]);if(d<13){HG[j*GN+i]=Math.max(HG[j*GN+i],baseH(x,z,M)-0.3);WG[j*GN+i]=0}}}
  if(!A.HEADLESS)buildTerrainMesh(scene,M);
  if(A.iwo){A.iwoBuild(scene,M);if(A.coverUp)A.coverUp(scene,M);buildVegetation(scene,M);A.buildTiles();if(!A.HEADLESS)A.iwoRibbons(scene,M);return M}
- buildTowns(scene,M);buildCompounds(scene,M);if(A.coverUp)A.coverUp(scene,M);buildVegetation(scene,M);buildProps(scene,M);buildPoles(scene,M);A.buildTiles();
+ buildTowns(scene,M);buildCompounds(scene,M);if(A.coverUp)A.coverUp(scene,M);buildVegetation(scene,M);buildProps(scene,M);buildPoles(scene,M);if(A.dday)A.ddBuild(scene,M);A.buildTiles();
  if(!A.HEADLESS)buildRibbons(scene,M);
  return M};
 // field types: pasture greens, hay, ploughed earth, wheat stubble (muted, overcast Normandy)
@@ -298,7 +299,7 @@ function buildTerrainMesh(scene,M){
  geo.setAttribute('color',new T.BufferAttribute(col,3));geo.computeVertexNormals();
  const m=new T.Mesh(geo,A.mat(0xffffff,{vc:1,gnd:1}));m.receiveShadow=A.shadows;scene.add(m);A.terrain=m;
  // water surfaces
- for(const r of M.rivers){if(r.frozen)scene.add(ribbon(r.pts,r.w-1,(x,z)=>baseH(x,z,M)-0.62,A.mat(0xa9bcc7)));else scene.add(ribbon(r.pts,r.w+1,(x,z)=>Math.min(baseH(x,z,M)-1.1,Math.abs(x)<HALF&&Math.abs(z)<HALF?A.H(x,z)+0.9:1e9),A.mat(A.desert?0x3d6a70:A.tropical?0x5a5338:0x4b5a5a),8))}
+ if(!A.dday)for(const r of M.rivers){if(r.frozen)scene.add(ribbon(r.pts,r.w-1,(x,z)=>baseH(x,z,M)-0.62,A.mat(0xa9bcc7)));else scene.add(ribbon(r.pts,r.w+1,(x,z)=>Math.min(baseH(x,z,M)-1.1,Math.abs(x)<HALF&&Math.abs(z)<HALF?A.H(x,z)+0.9:1e9),A.mat(A.desert?0x3d6a70:A.tropical?0x5a5338:0x4b5a5a),8))}
  // flooded fields: a sheet that follows the ground cell by cell and dips under the dry edge, so it never hangs over a dip a tank can drive into
  if(!A.tropical&&M.flood.length){const v=[],ix=[],at=new Map(),inF=(i,j)=>{const x=-HALF+i*GS,z=-HALF+j*GS;return MG[j*GN+i]===1&&!WG[j*GN+i]&&!A.onBridge(x,z)};
   const vert=(i,j)=>{const k=j*GN+i;let n=at.get(k);if(n===undefined){n=v.length/3;at.set(k,n);v.push(-HALF+i*GS,HG[k]+(inF(i,j)?0.15:-0.25),-HALF+j*GS)}return n};
@@ -760,7 +761,7 @@ function featureFor(scene,name,x,z,M,ci){if(A.tropical)return tropFeature(scene,
  if(/canal/.test(n)){wallLine(scene,x-25,z-10,x+25,z-10,'wall');wallLine(scene,x-25,z+12,x+25,z+12,'wall',3);return}
  if(/battery|flak|aa /.test(n+' ')){for(let k=0;k<4;k++)gunPit(scene,x+Math.cos(k*1.57+yaw)*18,z+Math.sin(k*1.57+yaw)*18,yaw+k,/battery/.test(n));return}
  if(/aa network/.test(n)){for(let k=0;k<4;k++)gunPit(scene,x+Math.cos(k*1.57+0.4)*26,z+Math.sin(k*1.57+0.4)*26,k,false);return}
- if(/^wn/.test(n)){bunker(scene,x,z,yaw);bunker(scene,x+30,z+12,yaw+0.4);return}
+ if(/^wn/.test(n)){const wy=A.dday?(x<20?Math.PI-0.4:Math.PI):yaw;bunker(scene,x,z,wy);bunker(scene,x+30,z+12,wy+0.4);return}
  if(/cemetery/.test(n))return cemetery(scene,x+30,z+20,0.2);
  if(/checkpoint/.test(n))return checkpoint(scene,x,z,yaw);
  if(/hospice/.test(n))return hospice(scene,x,z,yaw);

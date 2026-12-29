@@ -547,13 +547,13 @@ function infShot(s,o){if(A.time-(s.seeT||-9)>0.3||s.seeO!==o){s.seeT=A.time;s.se
  if(A.time-_ffSec>1){_ffSec=A.time;_ffSnd=0;_ffTr=0}
  const st=s.engT>0&&!s.cov?s.stance:0,mh=eyeH(s),fx=Math.sin(s.yaw),fz=Math.cos(s.yaw),mx=s.x+fx*(st===2?1.9:0.9),mz=s.z+fz*(st===2?1.9:0.9),my=s.y+mh;
  const os=o.engT>0&&!o.cov?o.stance:0,cover=o.inCov&&o.engT>0;
- const p=(s.mg?0.05:0.08)*Math.max(0.35,1.3-d/FF_RANGE)*(os===2?0.45:os===1?0.7:1)*(cover?0.5:1)*(o.sq?0.24:1)*A.crowd.k();const me=o.foot,hit=me?A.footShot(s,o,d):Math.random()<p; // me: the player on foot, footmatch.js decides
+ const p=(s.nest?0.17:s.mg?0.05:0.08)*(o.nest?0.4:1)*Math.max(0.35,1.3-d/FF_RANGE)*(os===2?0.45:os===1?0.7:1)*(cover?0.5:1)*(o.sq?0.24:1)*A.crowd.k();const me=o.foot,hit=me?A.footShot(s,o,d):Math.random()<p; // me: the player on foot, footmatch.js decides
  const th=os===2?0.25:os===1?0.9:1.25;let ix=o.x,iy=o.y+th,iz=o.z;
  if(hit&&me)iy=o.y+o.eye*0.7;else if(hit){A.ffStats.kills++;A.killInf(o,null,s.mg?'MG':'rifle');if(A.wound)A.wound(o,s.mg?'MG':'rifle',{x:ix,y:iy,z:iz},{x:dx,y:0,z:dz})}
  else{const sp=1+d*0.02;ix+=A.rand(-sp,sp)+dx/d*A.rand(0,6);iz+=A.rand(-sp,sp)+dz/d*A.rand(0,6);iy=A.H(ix,iz)+A.rand(0,0.6)}
  if(window.SFX&&_ffSnd<16&&A.crowd.shot(s)&&(!A.camPos||Math.hypot(A.camPos.x-s.x,A.camPos.z-s.z)<700)){_ffSnd++;const sp={x:mx,y:my,z:mz};if(s.mg)SFX.infMg(sp,s,s.burst);else SFX.rifle(sp,s)}
  if(A.HEADLESS)return;
- A.fx('flash',mx,my,mz,0,0,0,0.05,s.mg?0.5:0.38);let wall=false;
+ const mq=A.gait&&A.gait.muzzle(s);if(mq)A.fx('flash',mq[0],mq[1],mq[2],0,0,0,0.05,s.mg?0.5:0.38);else A.fx('flash',mx,my,mz,0,0,0,0.05,s.mg?0.5:0.38);let wall=false;
  if(_ffTr<(A.sel&&A.sel.q==='low'?10:22)&&(s.mg||Math.random()<0.6)){_ffTr++;let bx=ix,by=iy,bz=iz;const w=A.wallHit(mx,my,mz,ix,iy,iz),in1=A.wallHit(s.x,my,s.z,mx,my,mz)>=0;if(w>=0){const k=w/(Math.hypot(ix-mx,iy-my,iz-mz)||1);bx=mx+(ix-mx)*k;by=my+(iy-my)*k;bz=mz+(iz-mz)*k;wall=!hit;A.burst('puff',bx,by,bz)}
   const ex=bx-mx,ey=by-my,ez=bz-mz,el=Math.hypot(ex,ey,ez)||1;_tv.set(ex/el,ey/el,ez/el);if(A.bolt&&el>2.3&&!in1)A.bolt(mx+_tv.x*2,my+_tv.y*2,mz+_tv.z*2,_tv,el-2,s.team,s.mg)}
  if(!hit&&!wall&&Math.random()<0.5&&A.crowd.near(ix,iz,260)&&A.crowd.ok('dust'))A.fx('dust',ix,A.H(ix,iz)+0.15,iz,A.rand(-0.3,0.3),A.rand(0.6,1.4),A.rand(-0.3,0.3),0.6,0.35,0.9)}
@@ -561,6 +561,7 @@ A.killInf=function(s,by,how){if(!s.alive)return;s.alive=false;s.deadT=0;if(by&&b
 A.updateInf=function(dt){
  passMgr(dt);
  for(let i=A.inf.length-1;i>=0;i--){const s=A.inf[i];
+  if(s.dd&&A.ddMan(s,dt))continue; // coming off a landing craft (dday.js)
   if(s.car&&s.alive)continue; // in a jeep: jeep.js moves him
   if(s.ride&&updRider(s,dt))continue;
   if(s.alive&&!s.ride){s.rideT=(s.rideT??A.rand(0,2))-dt;if(s.rideT<=0){s.rideT=2;riderTry(s)}}
@@ -591,9 +592,9 @@ A.updateInf=function(dt){
   if(s.engT>0){if(!s.ft||!s.ft.alive){s.engT=Math.min(s.engT,1.2)}s.engT-=dt;if(s.engT<=0){s.engT=0;s.cov=null;s.inCov=false;s.stance=0;s.hold=0;s.advT=A.rand(3,6)}
    else if(!s.cov){s.hold=Math.max(s.hold||0,0.2);if(s.ft&&s.ft.alive)s.yaw=Math.atan2(s.ft.x-s.x,s.ft.z-s.z)}}
   if(s.cov){const cx=s.cov[0]-s.x,cz=s.cov[1]-s.z,cd=Math.hypot(cx,cz);if(cd<0.7||!(s.engT>0)){s.cov=null;s.inCov=s.engT>0;s.hold=Math.max(s.hold||0,0.3)}
-   else{const nx=s.x+cx/cd*5.2*dt,nz=s.z+cz/cd*5.2*dt;if(A.walk(s,nx,nz))s.cov=null;s.yaw=Math.atan2(cx,cz);s.hold=0.01}}
+   else{const up=A.gait?A.gait.k(s):1,nx=s.x+cx/cd*5.2*up*dt,nz=s.z+cz/cd*5.2*up*dt;if(A.walk(s,nx,nz))s.cov=null;s.yaw=Math.atan2(cx,cz);s.hold=0.01}}
   else   if(s.hold>0){s.hold-=dt}else{
-   const to=s.wp||(A.nav?A.nav.toward(s,s.goal):s.goal),dx=to[0]-s.x,dz=to[1]-s.z,d=Math.hypot(dx,dz);if(s.wp&&d<0.8)s.wp=null;else if(d>(s.wp?0.1:2)){const sk=(wade?0.55:1)*(s.shock>A.time?0.62:1)*(s.team==='US'&&A.vnMoraleK||1)*(s.sq?s.sqV||1:1);let vx=dx/d*4.2*sk,vz=dz/d*4.2*sk; // Vietnam: shaken men move slow
+   const to=s.wp||(A.nav?A.nav.toward(s,s.goal):s.goal),dx=to[0]-s.x,dz=to[1]-s.z,d=Math.hypot(dx,dz);if(s.wp&&d<0.8)s.wp=null;else if(d>(s.wp?0.1:2)){const sk=(A.gait?A.gait.k(s):1)*(wade?0.55:1)*(s.shock>A.time?0.62:1)*(s.team==='US'&&A.vnMoraleK||1)*(s.sq?s.sqV||1:1);let vx=dx/d*4.2*sk,vz=dz/d*4.2*sk; // Vietnam: shaken men move slow
 
     // step aside from tanks
     for(const t of A.tanks){const ex=s.x-t.pos.x,ez=s.z-t.pos.z,e=Math.hypot(ex,ez);if(e<12&&e>0.1){vx+=ex/e*5;vz+=ez/e*5}}
@@ -657,7 +658,7 @@ function poseMesh(team,kind){if(A.HEADLESS)return null;const pk=(isVN()?'vn':'')
 A.poseMesh=poseMesh;A.freeMesh=m=>freeMesh(m);A.setPose=(...a)=>setPose(...a);
 function freeMesh(m){if(!m)return;if(m.parent)m.parent.remove(m);m.visible=false;const pl=POOL[m.userData.pool];if(pl&&pl.length<30&&pl.indexOf(m)<0)pl.push(m)}
 function setPose(m,hy,lean,aL,aR,lL,lR){if(!m)return;m.hips.position.y=hy;m.hips.rotation.x=lean;m.arms[0].rotation.x=aL;m.arms[1].rotation.x=aR;m.legs[0].rotation.x=lL;m.legs[1].rotation.x=lR;
- m.legs[0].position.y=m.legs[1].position.y=hy}
+ m.legs[0].position.y=m.legs[1].position.y=hy;if(A.knees)A.knees(m,hy,aL,aR,lL,lR)}
 const lerp=(a,b,k)=>a+(b-a)*Math.max(0,Math.min(1,k)),ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)};
 function toWorld(px,pz,yaw,lx,lz){const c=Math.cos(yaw),s=Math.sin(yaw);return [px+lx*c+lz*s,pz-lx*s+lz*c]}
 // --- crew: 1-3 bail out of about half the kills (most cook-offs); on a cook-off some are on fire ---

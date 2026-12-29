@@ -14,23 +14,23 @@ A.edgeLand=function(scene,M){let s=2166136261;for(const ch of A.mapKey)s=Math.im
  const ring=[];for(let q=0;q<4;q++)for(let k=0;k<K;k++){const t=-H+k*A.SIZE/K;ring.push(q===0?[t,-H]:q===1?[H,t]:q===2?[-t,H]:[-H,-t])}
  // colours of the real ground close to the edge, so the seam disappears
  const col=A.terrain.geometry.attributes.color,GN=Math.round(Math.sqrt(col.count)),at=(x,z)=>{const i=A.clamp(Math.round((x+H)/A.SIZE*(GN-1)),0,GN-1),j=A.clamp(Math.round((z+H)/A.SIZE*(GN-1)),0,GN-1),n=j*GN+i;return[col.getX(n),col.getY(n),col.getZ(n)]};
- const wet=ring.map(p=>A.isWater(p[0]*.995,p[1]*.995)||!!(A.beachOn&&A.beachOn(M.real,p[0]*.995,p[1]*.995))),pal=[];for(let i=0;i<400&&pal.length<26;i++){const p=ring[Math.floor(R(0,NC))],k=R(.86,.97),x=p[0]*k,z=p[1]*k;if(A.isWater(x,z)||A.isMarsh(x,z)||M.roads.some(r=>r.some(q=>Math.hypot(q[0]-x,q[1]-z)<25)))continue;pal.push(at(x,z))}if(!pal.length)pal.push([.4,.42,.25]);
+ const SD=ring.map(p=>!!(A.dday&&!A.isWater(p[0]*.995,p[1]*.995)&&A.beachOn(M.real,p[0]*.995,p[1]*.995))),wet=ring.map((p,i)=>!SD[i]&&(A.isWater(p[0]*.995,p[1]*.995)||!!(A.beachOn&&A.beachOn(M.real,p[0]*.995,p[1]*.995)))),pal=[];for(let i=0;i<400&&pal.length<26;i++){const p=ring[Math.floor(R(0,NC))],k=R(.86,.97),x=p[0]*k,z=p[1]*k;if(A.isWater(x,z)||A.isMarsh(x,z)||M.roads.some(r=>r.some(q=>Math.hypot(q[0]-x,q[1]-z)<25)))continue;pal.push(at(x,z))}if(!pal.length)pal.push([.4,.42,.25]);
  const WATER=A.desert?0x3d6a70:A.tropical?0x5a5338:0x4b5a5a;c.setHex(WATER);const wc=[c.r,c.g,c.b];
  let base=0,bn=0;ring.forEach((p,i)=>{if(!wet[i]){base+=A.H(p[0],p[1]);bn++}});base=bn?base/bn:0;
  // land that has the sea on one side keeps it: long runs of water at the edge stay flat, and the hills rise only away from them
  const dry=ring.map((p,i)=>{let d=30;for(let k=0;k<30;k++)if(wet[(i+k)%NC]||wet[(i-k+NC)%NC]){d=k;break}return d});
  const hill=(x,z,d)=>Q.hill*sm(170,1000,d)*(.45+.38*Math.sin(x*.0043+ph)*Math.cos(z*.0037-ph)+.3*Math.sin(x*.0091-z*.0078+ph*2));
- const Y=[],P=(r,k)=>{const p=ring[k],f=1+D[r]/H;return[p[0]*f,p[1]*f]};
+ const Y=[],P=(r,k)=>{const p=ring[k],f=1+D[r]/H;return A.dday&&p[1]<0&&p[1]>-H?[p[0]*f,p[1]]:[p[0]*f,p[1]*f]};
  for(let r=0;r<D.length;r++)for(let k=0;k<NC;k++){const [x,z]=P(r,k),e=A.H(ring[k][0],ring[k][1]);if(r===0){Y.push(e);continue}
-  if(wet[k]){Y.push(base-1.35);continue}const a=sm(0,160,D[r]);Y.push(e*(1-a)+(base-.4)*a+Math.max(0,hill(x,z,D[r]))*sm(1,12,dry[k])+(r<11?R(-.5,.5)*a:0))}
+  if(wet[k]){Y.push(A.dday?-5:base-1.35);continue}if(SD[k]){Y.push(e);continue}const a=sm(0,160,D[r]);Y.push(e*(1-a)+(base-.4)*a+Math.max(0,hill(x,z,D[r]))*sm(1,12,dry[k])+(r<11?R(-.5,.5)*a:0))}
  // height of that land at any spot outside
- const G=(x,z)=>{const m=Math.max(Math.abs(x),Math.abs(z)),d=m-H,px=x/m*H,pz=z/m*H;let u=pz<=-H+1e-3?(px+H):px>=H-1e-3?A.SIZE+pz+H:pz>=H-1e-3?2*A.SIZE+H-px:3*A.SIZE+H-pz;u=u/A.SIZE*K;const k=Math.floor(u)%NC,k2=(k+1)%NC,f=u-Math.floor(u);let r=0;while(r<D.length-2&&D[r+1]<d)r++;const g=A.clamp((d-D[r])/(D[r+1]-D[r]),0,1),y=(r,k)=>Y[r*NC+k];
-  G.wet=wet[k]||wet[k2];return(y(r,k)*(1-f)+y(r,k2)*f)*(1-g)+(y(r+1,k)*(1-f)+y(r+1,k2)*f)*g};
+ const G=(x,z)=>{const m=Math.max(Math.abs(x),Math.abs(z)),d=m-H,px=x/m*H,pz=A.dday&&Math.abs(x)>H&&z<0&&z>-H?z:z/m*H;let u=pz<=-H+1e-3?(px+H):px>=H-1e-3?A.SIZE+pz+H:pz>=H-1e-3?2*A.SIZE+H-px:3*A.SIZE+H-pz;u=u/A.SIZE*K;const k=Math.floor(u)%NC,k2=(k+1)%NC,f=u-Math.floor(u);let r=0;while(r<D.length-2&&D[r+1]<d)r++;const g=A.clamp((d-D[r])/(D[r+1]-D[r]),0,1),y=(r,k)=>Y[r*NC+k];
+  G.wet=wet[k]||wet[k2]||!!A.dday&&z<-250;return(y(r,k)*(1-f)+y(r,k2)*f)*(1-g)+(y(r+1,k)*(1-f)+y(r+1,k2)*f)*g};
  const JUN=[.21,.33,.13],out=[0,1,2,3].map(()=>({p:[],c:[]})),side=(x,z)=>Math.abs(z)>=Math.abs(x)?(z<0?0:2):(x>0?1:3);let B=out[0],C=[1,1,1];
  const hex=h=>{c.setHex(h);return[c.r,c.g,c.b]},dim=(q,k)=>[q[0]*k,q[1]*k,q[2]*k],tri=(a,b,d)=>{B.p.push(...a,...b,...d);for(let i=0;i<3;i++)B.c.push(C[0],C[1],C[2])},quad=(a,b,d,e)=>{tri(a,b,d);tri(a,d,e)};
  // the ground
  for(let r=0;r<D.length-1;r++)for(let k=0;k<NC;k++){const k2=(k+1)%NC,a=P(r,k),b=P(r,k2),d=P(r+1,k),e=P(r+1,k2),v=(q,r,k)=>[q[0],Y[r*NC+k],q[1]];B=out[k/K|0];
-  if(wet[k]||wet[k2])C=wc;else{const f=pal[(Math.imul((k/3|0)*31+r*17+7,2654435761)>>>8)%pal.length],n=at(ring[k][0],ring[k][1]),t=r===0?.25:1,j=Q.b==='tropical'?sm(100,420,D[r])*.85:A.desert?sm(100,500,D[r])*.6:0,w=Q.b==='tropical'?JUN:pal[0];C=[0,1,2].map(i=>((n[i]*(1-t)+f[i]*t)*(1-j)+w[i]*j)*(1+R(-.03,.03)))}
+  if(wet[k]||wet[k2])C=wc;else if(SD[k]&&SD[k2])C=at(ring[k][0],ring[k][1]);else{const f=pal[(Math.imul((k/3|0)*31+r*17+7,2654435761)>>>8)%pal.length],n=at(ring[k][0],ring[k][1]),t=r===0?.25:1,j=Q.b==='tropical'?sm(100,420,D[r])*.85:A.desert?sm(100,500,D[r])*.6:0,w=Q.b==='tropical'?JUN:pal[0];C=[0,1,2].map(i=>((n[i]*(1-t)+f[i]*t)*(1-j)+w[i]*j)*(1+R(-.03,.03)))}
   tri(v(a,r,k),v(b,r,k2),v(d,r+1,k));tri(v(b,r,k2),v(e,r+1,k2),v(d,r+1,k))}
  // roads run on
  const rc=hex(A.winter?0x8a8883:A.tropical?0x76492f:A.desert?0xa08a64:M.real?0x67665f:0x5f5746),ends=[];

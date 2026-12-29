@@ -790,7 +790,7 @@ MK.fsv=(v,c)=>{const p=m113(v,c,0);const t=new GB(),g=new GB(),dk=shade(c,0.75),
  t.box(w*0.7,0.28,0.35,CANVAS,0,th*0.45,-l/2-0.15);t.cyl(0.02,2.0,4,STEEL,-0.5,th+1.0,-0.5);                    // rear basket, antenna
  gunParts(g,v,c,v.gunL,76,0,[0.55,0.42,0.3]);g.cyl(0.02,0.5,5,STEEL,0.2,0,0.4,H,0,0);return {h:p.h,t,g}};
 // assemble: hull mesh, turret group (pivot at turret ring), gun pivot
-A.buildTank=function(key,v){CUR=v.col;const mk=MK[key];const parts=mk(v,v.col);if(DT[key])DT[key](parts);dirt(parts.h,0.55+(v.dim.H-0.75)*0.5+(v.cls==='Recon'?0.15:0));const root=new T.Group();root.add(parts.h.mesh());
+A.buildTank=function(key,v){CUR=v.col;const mk=MK[key];const parts=mk(v,v.col);if(DT[key])DT[key](parts);if(A.ddStacks)A.ddStacks(parts.h,key,v);dirt(parts.h,0.55+(v.dim.H-0.75)*0.5+(v.cls==='Recon'?0.15:0));const root=new T.Group();root.add(parts.h.mesh());
  const hh=v.dim.H-0.75;const tu=new T.Group();tu.position.set(v.tur.x||0,0.55+hh,v.tur.z);root.add(tu);tu.add(parts.t.mesh());
  const gp=new T.Group();gp.position.set(0,v.tur.h*0.5,v.casemate?v.tur.l/2+0.1:v.tur.l/2);tu.add(gp);gp.add(parts.g.mesh());
  const muzzle=new T.Object3D();muzzle.position.z=v.gunL+0.2;gp.add(muzzle);return {g:root,tu,gp,muzzle}};

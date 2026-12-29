@@ -23,7 +23,7 @@ X.ticket=()=>A.range?1:Math.min(1,Math.pow(base()*2/Math.max(1,A.infCap),0.86));
 X.set=function(n,now){if(n)A.sel.men=n;else delete A.sel.men;X.live=null;if(A.isRunning&&A.isRunning()&&!A.range)X.apply(now)};
 X.apply=function(now){if(A.NET&&A.NET.mode==='guest')return;const o=A.infCap;A.infCap=X.cap();if(A.infCap<o)trim();else if(now)fill()};
 const alive=t=>{let n=0;for(const s of A.inf)if(s.alive&&s.team===t&&!s.sq)n++;return n};
-function trim(){for(const t of['US','GER']){let n=alive(t)-A.infCap/2;if(n<=0)continue;const L=A.inf.filter(s=>s.alive&&s.team===t&&!s.sq&&!s.ride&&!s.car&&!s.amb&&!s.wpFire).map(s=>[seen(s.x,s.z,1e9)?1:0,A.camPos?-hyp(s.x-A.camPos.x,s.z-A.camPos.z):0,s]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+function trim(){for(const t of['US','GER']){let n=alive(t)-(t==='US'&&A.ddCap?A.ddCap():A.infCap/2);if(n<=0)continue;const L=A.inf.filter(s=>s.alive&&s.team===t&&!s.sq&&!s.ride&&!s.car&&!s.amb&&!s.wpFire).map(s=>[seen(s.x,s.z,1e9)?1:0,A.camPos?-hyp(s.x-A.camPos.x,s.z-A.camPos.z):0,s]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  for(const q of L){if(n--<=0)break;q[2].alive=false;q[2].deadT=99}}} // out of sight first, then the farthest; updateInf clears them away
 function fill(){for(const t of['US','GER']){let n=A.infCap/2-alive(t);while(n>0){squad(t,Math.min(n,C.squad),A.player&&A.player.foot?0:R(0.15,0.42));n-=C.squad}}}
 // frames a second, about twice a second from ui.js. Resolution goes down first (ui.js), then men; they come back slowly
@@ -84,6 +84,7 @@ const raw=new Map();if(A.ps&&A.ps.stand){const s0=A.ps.stand;A.ps.stand=function
 const setFor=(g,mat)=>{let q=sets.get(g);if(!q){q={g,mat,n:0};sets.set(g,q);make(q,64)}return q};
 X.draw=function(c,far){if(A.HEADLESS||!A.scene||!c)return;if(home!==A.scene){home=A.scene;sets.clear()}cam=c;c.updateMatrixWorld();pm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);fr.setFromProjectionMatrix(pm);
  zoomK=c.isPerspectiveCamera?Math.tan(c.fov*Math.PI/360)/0.7:1;const cx=c.matrixWorld.elements[12],cz=c.matrixWorld.elements[14],now=A.time,dt=now-lastT;lastT=now;far=far||1e9;
+ if(A.gait&&A.gait.ready(A.renderer)){X.drawn=A.gait.draw(far,{fr,sp,zoomK,cx,cz,plain:C.plain});return} // gait.js: bodies that bend
  for(const q of sets.values())q.n=0;let men=0;
  for(const s of A.inf){const m=s.mesh;if(!m||!m.isMesh)continue;if(s.legs||!m.visible||m.parent!==home){m.layers.set(0);continue}m.layers.mask=0; // drawn here instead
   if(s.cx===undefined||dt<0||dt>0.5){s.cx=s.x;s.cz=s.z;s.cv=0;s.cph=s.cph||R(0,6)}

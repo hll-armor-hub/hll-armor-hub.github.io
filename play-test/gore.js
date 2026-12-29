@@ -49,7 +49,7 @@ A.wound=function(q,kind,p,d,k){if(!S)return;if(gore()&&window.SFX&&SFX.splat)SFX
  if(!gore()||!q.mesh||q.gone)return;let m=q.mesh;
  if(!m.hips){ // the walking soldier is one solid mesh: swap in the jointed one
   const n=A.poseMesh(q.team,'body');if(!n)return;n.position.copy(m.position);n.rotation.set(0,q.yaw||0,0);A.scene.remove(m);A.scene.add(n);q.mesh=m=n;
-  const fw=Math.sin(q.yaw||0)*d.x+Math.cos(q.yaw||0)*d.z;q.lie={dir:fw<-0.1?-1:1,p:[r(-0.1,0.15),r(-3,0.4),r(-3,0.4),r(-0.4,0.3),r(-0.3,0.4)],y:0,vy:0,vx:0,vz:0}}
+  const fw=Math.sin(q.yaw||0)*d.x+Math.cos(q.yaw||0)*d.z;q.lie={dir:fw<-0.1?-1:1,p:[r(-0.1,0.15),r(-3,0.4),r(-3,0.4),r(-0.4,0.3),r(-0.3,0.4)],y:0,vy:0,vx:0,vz:0};if(A.gait)A.gait.fell(q)}
  const low=c.y-q.y<0.8,high=c.y-q.y>1.42,L=q.lie,yaw=m.rotation.y,face=Math.sin(yaw)*d.x+Math.cos(yaw)*d.z<0?1:-1,down=!first&&(q.deadT>0.4||q.st==='down');
  const holes=n=>{for(let i=0;i<n;i++){const z=down&&L?-L.dir*0.158:face*0.158,s=r(0.05,0.085);if(Math.random()<0.75){const x=r(-0.2,0.2),y=r(0.14,0.58);wound(m.hips,x,y,z,s,1);if(!down)wound(m.hips,x+r(-0.05,0.05),y+r(-0.05,0.05),-z,s*1.6,1)}else{const l=partOf(m,KINDS[1+Math.floor(Math.random()*4)]);if(l.visible)wound(l,0,r(-0.45,-0.1),z*0.62,s,1)}}};
  if(kind==='MG'||kind==='rifle'){holes(kind==='MG'?4:2);const u=Math.random(),mg=kind==='MG';if(high&&u<(mg?0.6:0.3)||u<(mg?0.15:0.05))lose(m,'head',kick(d,3,3.4));else if(low?u<(mg?0.55:0.2):u<(mg?0.35:0.1))lose(m,low?(Math.random()<0.5?'legL':'legR'):(Math.random()<0.5?'armL':'armR'),kick(d,3,2.6));
@@ -70,7 +70,7 @@ A.goreLimbs=function(q,list,d,f){if(!S||!gore()||!q.mesh||q.gone)return;if(!q.me
  for(const k of list)lose(m,k,kick(d,f||3,3));m.tor.geometry=m.geo.hole;spray({x:q.x,y:q.y+0.4,z:q.z},{x:0,y:1,z:0},18,1.2);pool(q.x,q.z,r(1,1.4))};
 // a dead soldier with a jointed body: thrown, falling, lying
 A.lieDown=function(s,dt){const m=s.mesh,L=s.lie;if(s.gone)return;const g=A.H(s.x,s.z);if(L.y>0||L.vy>0){L.vy-=11*dt;L.y=Math.max(0,L.y+L.vy*dt);const x=s.x+L.vx*dt,z=s.z+L.vz*dt;if(!A.indoors(x,z,0.3)){s.x=x;s.z=z}else L.vx=L.vz=0;if(L.y===0&&L.vy<-2){L.vy=0;pool(s.x,s.z,r(0.5,0.9))}}
- const k=Math.min(1,s.deadT/0.42),e=k*k;m.position.set(s.x,A.H(s.x,s.z)+L.y+0.2*e,s.z);m.rotation.x=e*Math.PI/2*L.dir;const p=L.p;A.setPose(m,0.82,p[0]*e,p[1]*e,p[2]*e,p[3]*e,p[4]*e);
+ const k=Math.min(1,s.deadT/0.42),e=L.e0||k*k,b=L.b||[0.82,0,0,0,0,0],go=(x,y)=>x+(y-x)*e;m.position.set(s.x,A.H(s.x,s.z)+L.y+0.2*e,s.z);m.rotation.x=e*Math.PI/2*L.dir;const p=L.p;A.setPose(m,go(b[0],0.82),go(b[1],p[0]),go(b[2],p[1]),go(b[3],p[2]),go(b[4],p[3]),go(b[5],p[4]));
  if(blood()&&s.deadT<2.2&&!A.HEADLESS&&(!m.head.visible||!m.arms[0].visible||!m.arms[1].visible||!m.legs[0].visible||!m.legs[1].visible)&&Math.random()<dt*22)A.fx('blood',s.x+Math.sin(m.rotation.y)*1.3*e*L.dir,g+1.5*(1-e)+0.25,s.z+Math.cos(m.rotation.y)*1.3*e*L.dir,r(-1,1),r(1,2.6),r(-1,1),0.6,0.09,0,10)};
 // rounds also strike the fallen. Returns the nearest body along a shell's step
 A.bodyHit=function(p,d,len){if(!S||!gore())return null;let best=null;const t=(q,x,y,z,R)=>{const cx=x-p.x,cy=y-p.y,cz=z-p.z,pr=cx*d.x+cy*d.y+cz*d.z;if(pr<0||pr>len)return;const ex=cx-d.x*pr,ey=cy-d.y*pr,ez=cz-d.z*pr;if(ex*ex+ey*ey+ez*ez<R*R&&(!best||pr<best.t))best={t:pr,q}};

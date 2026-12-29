@@ -29,7 +29,7 @@ const build0=A.buildMap;A.buildMap=function(){const low=A.sel&&A.sel.q==='low';i
  try{return sameMath(()=>build0.apply(this,arguments))}finally{if(low)A.sel.q='low';A.rand=r0;A.solids.forEach((o,i)=>{o.nid=i;o.hp0=o.hp});N.solids=A.solids.slice();N.mh=hash(N.solids.map(o=>[o.x,o.z,o.hy].map(v=>Math.round(v*20)).join()).join(';'))}};
 const hash=str=>{let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return h>>>0};
 const mapHash=()=>N.mh;if(A.CROWD)A.CROWD.friends=100; // men a side with friends
-const rules=()=>hash(JSON.stringify([window.VEH,window.PH,16])); // both must run the same version of the game
+const rules=()=>hash(JSON.stringify([window.VEH,window.PH,17])); // both must run the same version of the game
 
 // ---- connection ----
 // limiter: n messages a second with a burst of b; false when over it
@@ -128,10 +128,11 @@ function onAsk(p,d){if(typeof d!=='string'||d.length>300)return strike(p);const 
  else if(m.t==='sl'&&p.hi){const t=p.idx!=null&&A.tanks[p.idx];if(p.ready&&t&&t.net===p&&t.alive&&!p.man&&!t.slDead&&A.hasLamp&&A.hasLamp(t)&&[0,1,2].includes(m.v))t.sl=m.v}
  else if(m.t==='ac'&&p.hi)acAsk(p);
  else if(m.t==='aci'&&p.hi)acHits(p,m.q);
+ else if(m.t==='med'&&p.hi){const s=p.man;if(!p.ready||N.phase!=='play'||!s||s.fly||p.climb||now()-(p.medAt||-9)<0.3)return;p.medAt=now();if(m.a==='skip'){if(s.down&&s.body)quiet(()=>A.medicTest.finish(s.body))}else if(m.a==='call'&&s.alive&&s.callMedic)quiet(()=>s.callMedic())}
  else if(m.t==='out'&&p.hi){if(p.ready&&N.phase==='play'&&p.idx!=null)climbOut(p,gunIx(m.gun,p.team))}
  else strike(p)}
 // down for a moment: only then may a player pick a new tank or come back on foot
-const isDown=p=>{const b=p.man||A.tanks[p.idx];return !!b&&!b.alive&&b.deadT>=1.5};
+const isDown=p=>{const b=p.man||A.tanks[p.idx];return !!b&&!b.alive&&!(b.down&&!b.fly)&&b.deadT>=1.5};
 // puts the player in a new tank at their base
 // a clear spot beside the host's tank, unless the host is down or in a fight
 function beside(){const h=A.player;if(!h||!h.alive||h.foot||A.tanks.some(t=>t.alive&&t.team!==h.team&&Math.hypot(t.pos.x-h.pos.x,t.pos.z-h.pos.z)<150))return null;const near=[];
@@ -200,6 +201,7 @@ const report0=A.report;A.report=function(r){if(N.mode==='guest'&&!apply){if(r.sh
  if(s!==-1&&g>=0)N.ev.push(['R',s,g,Math.max(0,ZONES.indexOf(r.zone)),Math.max(0,FACES.indexOf(r.face)),r.res||0,Math.round(r.dmg||0),Math.max(0,KINDS.indexOf(r.kind)),r.pen?1:0,r.ob||0,Math.round(+r.spill||0),r.fire?1:0,r.pct?1:0,...(r.split?[r.split.turret,r.split.track,r.split.hull].map(x=>Math.round(x)||0):[0,0,0]),...['turret','track','hull'].map(z=>Math.ceil(clamp(r.target.hp[z]/(r.target.v.hp[z]||1),0,1)*1000))])}return report0.apply(this,arguments)};
 const solid0=A.damageSolid;A.damageSolid=function(o,dmg,x,y,z,he){if(N.mode==='guest'&&!apply&&!(ownRun&&o.kind==='wall'))return;const w=o&&o.fwd||o;
  if(N.mode==='host'&&o&&o.alive&&w.nid!=null){N.changed.add(w);x=r2(x);y=r2(y);z=r2(z);N.ev.push(['D',w.nid,Math.round(dmg),r2(x),r2(y),r2(z),he?1:0])}return solid0.call(this,o,dmg,x,y,z,he)};
+if(A.killInf){const f=A.killInf;A.killInf=function(s,by){const was=s&&s.alive,r=f.apply(this,arguments);if(N.mode==='host'&&was&&!s.alive&&by&&by.net&&by.team===s.team)N.ev.push(['q',code(by),r2(s.x),r2(s.z)]);return r}}
 for(const k of['killInf','cdrHit','civKill','lampHit'])if(A[k]){const f=A[k];A[k]=function(){if(N.mode==='guest'&&!apply)return;return f.apply(this,arguments)}}
 const fire0=TP.startFire;TP.startFire=function(){if(N.mode==='guest'&&!apply)return false;return fire0.apply(this,arguments)};
 const smoke0=TP.fireSmoke;TP.fireSmoke=function(){const r=smoke0.apply(this,arguments);if(r&&N.mode==='host')N.ev.push(['F',A.tanks.indexOf(this)]);return r};
@@ -234,7 +236,7 @@ function withMen(p,c,near){let L=menL;if(L.length<=MEN){if(!near)L=[]}else{const
   if(near||!p.nearM){const D=L.map(s=>[(s.x-o.x)*(s.x-o.x)+(s.z-o.z)*(s.z-o.z),s]).sort((a,b)=>a[0]-b[0]);p.nearM=new Set(D.slice(0,MEN).map(q=>q[1]));if(near)L=[...p.nearM]}
   if(!near){const F=L.filter(s=>!p.nearM.has(s)).sort((a,b)=>a.nid-b.nid);let i=F.findIndex(s=>s.nid>(p.farN||0));if(i<0)i=0;L=F.slice(i,i+MEN);if(L.length<MEN)L=L.concat(F.slice(0,Math.min(i,MEN-L.length)));p.farN=L.length?L[L.length-1].nid:0}}
  const n=c.byteLength,out=new Uint8Array(n+1+L.length*8),v=new DataView(out.buffer);out.set(new Uint8Array(c));let o=n;const c5=x=>clamp(Math.round(x*50),-32767,32767);v.setUint8(o++,L.length);
- for(const s of L){v.setUint16(o,s.nid);v.setInt16(o+2,c5(s.x));v.setInt16(o+4,c5(s.z));v.setUint8(o+6,q16(s.yaw||0)>>8);v.setUint8(o+7,(s.team==='US'?1:0)|(s.alive?2:0)|(s.mg?4:0)|((s.engT>0&&!s.cov?s.stance||0:0)<<3)|(s.burst>0?32:0)|(s.hold>0?64:0)|(s.snp&&s.snp.st===1&&!(s.snp.wild>0)&&s.snp.o&&s.snp.see?128:0));o+=8}return out.buffer}
+ for(const s of L){v.setUint16(o,s.nid);v.setInt16(o+2,c5(s.x));v.setInt16(o+4,c5(s.z));v.setUint8(o+6,q16(s.yaw||0)>>8);v.setUint8(o+7,(s.down&&A.medNet?(s.team==='US'?1:0)|(s.mg?4:0)|A.medNet.flags(s):(s.team==='US'?1:0)|(s.alive?2:0)|(s.mg?4:0)|((s.engT>0&&!s.cov?s.stance||0:0)<<3)|(s.burst>0?32:0)|(s.hold>0?64:0)|(s.snp&&s.snp.st===1&&!(s.snp.wild>0)&&s.snp.o&&s.snp.see?128:0)));o+=8}return out.buffer}
 const CIV=['walk','work','flee','cower'];
 const OWNB=54;
 function stateFor(p,c){if(p.man)return p.man.fly?flyState(p,c):footState(p,c);const out=new Uint8Array(5+OWNB+c.byteLength),v=new DataView(out.buffer),t=A.tanks[p.idx];let o=0;v.setUint8(o,2);o++;v.setUint32(o,Math.round(A.time*1000));o+=4;
@@ -323,21 +325,21 @@ function guestStep(dt){A.time+=dt;if(N.phase!=='play')return;if(!N.up||A.M!==N.M
   const px=x.x+(go?(y.x-x.x)*go:Math.sin(x.yaw)*x.speed*ex),pz=x.z+(go?(y.z-x.z)*go:Math.cos(x.yaw)*x.speed*ex),yaw=x.yaw+(go?wrap(y.yaw-x.yaw)*go:0),tur=x.tur+(go?wrap(y.tur-x.tur)*go:0),pit=x.pitch+(go?(y.pitch-x.pitch)*go:0);
   if(!t.alive){upd.call(t,dt);return}hp(t,x);t.engineFire=!!(x.f&2);t.mg=!!(x.f&4);t.repairT=x.f&32?1:0;t.extCharges=0;t.pos.x=px;t.pos.z=pz;t.yaw=yaw;t.tur=tur;t.pitch=pit;t.speed=x.speed;t.throttle=x.speed/t.maxV;t.steer=0;t.aimYaw=yaw+tur;t.aimPitch=pit;
   if(t.repairT>0){t.repairT=1;t.immobile=true}upd.call(t,dt);t.pos.x=px;t.pos.z=pz;t.yaw=yaw;t.tur=tur;t.pitch=pit;t.speed=x.speed;t.sync()});
- men(dt);civs(dt);ships(dt);if(hooked){flyGuest(dt,a,b,k);ghosts(dt,a,b,k);jeepsGuest(dt,a,b,k);chargesGuest(dt);const all=A.tanks;A.tanks=[];try{A.updateInf(dt)}finally{A.tanks=all}}if(A.snipeGlints&&!A.HEADLESS)A.snipeGlints(); // legs, wheels and climbing men; no AI runs here
+ men(dt);civs(dt);ships(dt);if(hooked){flyGuest(dt,a,b,k);ghosts(dt,a,b,k);jeepsGuest(dt,a,b,k);chargesGuest(dt);const all=A.tanks;A.tanks=[];try{A.updateInf(dt)}finally{A.tanks=all}if(A.medNet)A.medNet.frame(dt,medGet)}if(A.snipeGlints&&!A.HEADLESS)A.snipeGlints(); // legs, wheels and climbing men; no AI runs here
  const save=A.tanks.map(t=>[t,{...t.hp},t.turretOut,t.immobile,t.engineFire]);A.updateShells(dt);for(const[t,h,to,im,ef]of save){Object.assign(t.hp,h);t.turretOut=to;t.immobile=im;t.engineFire=ef} // shells here are only pictures
  A.updateFlying(dt);A.updateSmokes(dt);A.updateTracks(dt);A.updateFX(dt);A.updateCraters(dt);A.updateVeg(dt);A.updateSolids(dt);if(A.updateChatter)A.updateChatter(dt);if(A.iwo&&A.iwoStep)A.iwoStep(dt);if(A.flameStep)A.flameStep(dt);
  A.timeLeft=Math.max(0,a.left);A.score.US=a.us;A.score.GER=a.ger;A.hold=a.hold[0]?{team:a.hold[0],left:a.hold[1]}:null;A.ticketShow(...a.tk);
  A.M.points.forEach((q,j)=>{const[o,g]=a.pts[j];q.prog=g;if(o!==q.owner){const was=q.owner;q.owner=o;if(q.flag)q.flag.material=A.mat(o==='US'?0x6e9de0:o==='GER'?0xe05a4a:0xdedad0,{basic:1});if(A.onPoint)A.onPoint(q,was)}})}
 // soldiers, 10 times a second
-function men(dt){const T1=N.snaps.length?N.snaps[N.snaps.length-1].t:0,drop=id=>{N.trk.delete(id);const s=N.men.get(id);if(!s)return;if(s.mesh)A.scene.remove(s.mesh);N.men.delete(id);const j=A.inf.indexOf(s);if(j>=0)A.inf.splice(j,1)};
+function men(dt){const T1=N.snaps.length?N.snaps[N.snaps.length-1].t:0,drop=id=>{N.trk.delete(id);const s=N.men.get(id);if(!s)return;if(A.medNet)A.medNet.gone(s);if(s.mesh)A.scene.remove(s.mesh);N.men.delete(id);const j=A.inf.indexOf(s);if(j>=0)A.inf.splice(j,1)};
  for(const[id,L]of N.trk){if(T1-L[L.length-1].t>1.6){drop(id);continue}if(N.view<L[0].t)continue;let i=L.length-1;while(i>0&&L[i].t>N.view)i--;const q=L[i],y=L[i+1],o=L[i-1];
   let s=N.men.get(id);const team=q.f&1?'US':'GER';if(s&&s.team!==team){drop(id);continue}const fresh=!s;if(!s){s={team,nid:id,x:q.x,z:q.z,y:0,alive:true,deadT:0,bob:Math.random()*6,mesh:A.infMesh(team),mg:!!(q.f&4),stance:0,yaw:q.yaw};N.men.set(id,s);A.inf.push(s)}
   s.sq=N.sq&&N.sq.has(id)?N.man:'other';let x=q.x,z=q.z,w=q.yaw,far=o&&q.t-o.t>0.2||y&&y.t-q.t>0.2;
   if(y){const k=clamp((N.view-q.t)/(y.t-q.t),0,1);x+=(y.x-q.x)*k;z+=(y.z-q.z)*k;w+=wrap(y.yaw-q.yaw)*k}
   else if(o&&q.f&2&&!(q.f&64)&&q.t-o.t<1.2){const g=q.t-o.t,vx=(q.x-o.x)/g,vz=(q.z-o.z)/g;if(vx*vx+vz*vz<64){const e=clamp(N.view-q.t,0,0.6);x+=vx*e;z+=vz*e}} // the next word on him isn't here yet: he walks on
   if(far&&!fresh&&hyp(x-s.x,z-s.z)<6){const k=Math.min(1,dt*9);s.x+=(x-s.x)*k+0;s.z+=(z-s.z)*k;s.yaw+=wrap(w-s.yaw)*k}else{s.x=x;s.z=z;s.yaw=w}s.y=A.H(s.x,s.z);s.lift=0;if(A.dday&&A.ddShore&&team==='US'&&q.f&2){const e=A.ddShore(s.x)-6-s.z,dk=A.DDAY.sea+0.32;if(e>-2.6&&e<12&&s.y<dk){const g=s.y;s.y=Math.max(g,dk+(g-dk)*clamp(-e/2.6,0,1));s.lift=s.y-g}}const st=q.f>>3&3,m=s.mesh;s.engT=st?1:0;s.stance=st;s.cov=null;s.snp=q.f&128?GLINT:null;s.hot=!!(q.f&64);
-  if(!(q.f&2)){if(s.alive){s.alive=false;s.deadT=0;s.flat=st===2}s.deadT+=dt;if(m){m.scale.setScalar(1.1);m.position.set(s.x,s.y+0.1,s.z);m.rotation.set(s.flat?1.55:Math.min(Math.PI/2,s.deadT*4),s.yaw,0)}continue}
-  s.bob+=dt*10;if(m){m.position.set(s.x,s.y+(q.f&64?(st===2?0.16:0):Math.abs(Math.sin(s.bob))*0.08),s.z);m.rotation.set(st===2?1.5:st===1?0.12:0,s.yaw,0);m.scale.set(1.1,st===1?0.74:1.1,1.1)}
+  if(!(q.f&2)){if(s.alive){s.alive=false;s.deadT=0;s.flat=st===2}s.deadT+=dt;if(A.medNet&&A.medNet.fallen(s,q.f,dt))continue;if(m){m.scale.setScalar(1.1);m.position.set(s.x,s.y+0.1,s.z);m.rotation.set(s.flat?1.55:Math.min(Math.PI/2,s.deadT*4),s.yaw,0)}continue}
+  if(!s.alive){if(A.medNet)A.medNet.up(s);if(!s.alive)continue}s.bob+=dt*10;if(m){m.position.set(s.x,s.y+(q.f&64?(st===2?0.16:0):Math.abs(Math.sin(s.bob))*0.08),s.z);m.rotation.set(st===2?1.5:st===1?0.12:0,s.yaw,0);m.scale.set(1.1,st===1?0.74:1.1,1.1)}
   if(q.f&32&&(s.fT=(s.fT||0)-dt)<=0){s.fT=s.mg?0.1:A.rand(0.2,0.4);const h=st===2?0.3:st===1?1.05:1.4,fx=s.x+Math.sin(s.yaw)*0.9,fz=s.z+Math.cos(s.yaw)*0.9;A.fx('flash',fx,s.y+h,fz,0,0,0,0.05,s.mg?0.5:0.38);if(window.SFX&&A.camPos&&Math.hypot(fx-A.camPos.x,fz-A.camPos.z)<150)SFX.rifle({x:fx,y:s.y+h,z:fz},s)}}}
 function gone(i){const o=A.tanks[i];if(!o||i<10||!o.v.apc)return;if(o.mesh)A.scene.remove(o.mesh);if(o.flyTur){A.scene.remove(o.flyTur);A.flying=A.flying.filter(f=>f.o!==o.flyTur)}A.tanks.splice(i,1)}
 // villagers walk with the soldiers' states
@@ -467,7 +469,7 @@ let hooked=false;function hookFoot(){if(hooked||!A.Soldier||!A.CLIMB||!A.CLIMB.r
  wrap1(S,'place',f=>function(b){const r=f.apply(this,arguments);if(hosting()){const c=this.charges[this.charges.length-1];if(c){c.nid=N.cn=(N.cn||0)%60000+1;const t=b.tank,p=t?b.hit.lp:b.p,n=t?b.hit.n:b.n;N.ev.push(c.row=['G',c.nid,code(this),t?A.tanks.indexOf(t):-1,r3(p.x),r3(p.y),r3(p.z),r3(n.x),r3(n.y),r3(n.z)]);c.row.push(Math.round(c.t))}}return r});
  wrap1(S,'removeCharge',f=>function(c){if(hosting()&&c.nid)N.ev.push(['g',c.nid]);return f.apply(this,arguments)});
  wrap1(S,'blow',f=>function(c){if(hosting()){const p=c.at();N.ev.push(['W',r2(p.x),r2(p.y),r2(p.z)])}return f.apply(this,arguments)});
- wrap1(S,'die',f=>function(what,by){const was=this.alive,r=f.apply(this,arguments);if(was&&!this.alive&&hosting()&&this!==A.player&&A.ticketLoss)A.ticketLoss(this.team,'man');if(was&&!this.alive&&hosting())N.ev.push(['Z',-10-code(this),code(by),plain(what)]);return r});
+ wrap1(S,'die',f=>function(what,by){const was=this.alive,r=f.apply(this,arguments);if(was&&!this.alive&&!(this.down&&!this.fly)&&hosting()&&this!==A.player&&A.ticketLoss)A.ticketLoss(this.team,'man');if(was&&!this.alive&&!(this.down&&!this.fly)&&hosting())N.ev.push(['Z',-10-code(this),code(by),plain(what)]);return r});
  wrap1(A,'onFootDead',f=>function(p,by){if(!N.mode||N.phase!=='play')return f.apply(this,arguments);if(p===A.player)f.apply(this,arguments);else{A.feed.unshift({t:A.time,txt:'',team:other(p.team)});if(A.feed.length>5)A.feed.pop()}A.feed[0].txt=(by&&by===A.player?'You':nameOf(by))+' killed '+(p===A.player?'you':nameOf(p))});
  wrap1(A,'updateInf',f=>function(dt){const r=f.apply(this,arguments);if(N.mode==='host')for(let i=A.inf.length-1;i>=0;i--)if(A.inf[i].gh)A.inf.splice(i,1);return r})}
 // a map's jeeps are set out even when the host sits in a tank; the host's pads and anti-aircraft guns too, and a friend gets those from the host
@@ -507,7 +509,7 @@ function manStep(p,dt){const s=p.man;const sq=A._sqOld;A._sqOld=p.sqOld;try{
  while(p.q.length&&s.alive&&p.man===s&&!p.climb){const f=p.q[0];if(f.dt>p.credit+0.05)break;p.q.shift();p.credit-=f.dt;p.seq=f.seq;ran+=f.dt;s.fr=f;if(f.a&M1.USE){useFor(p,s);if(p.man!==s)break}if(f.b&M2.ORDER)S.order.call(s);if(!p.climb)manFrame(s,f);s.fr=null}
  if(ran)p.starve=0;else if((p.starve+=dt)>0.5){s.inp={f:0,s:0,sprint:false,ads:false};S.tick.call(s,dt)}
  }finally{p.sqOld=A._sqOld;A._sqOld=sq}}
-function useFor(p,s){if(s.car||s.nearCharge()||s.nearJeep())return S.use.call(s);const hl=s.nearHeli&&s.nearHeli();if(hl)return boardHeli(p,s,hl);const t=s.nearTank();if(!t)return;const still=Math.abs(t.speed)<0.6;
+function useFor(p,s){if(s.medUse&&s.medUse())return;if(s.car||s.nearCharge()||s.nearJeep())return S.use.call(s);const hl=s.nearHeli&&s.nearHeli();if(hl)return boardHeli(p,s,hl);const t=s.nearTank();if(!t)return;const still=Math.abs(t.speed)<0.6;
  if(still&&s.nT<A.CLIMB.reach){t.climbBy=p;t.haltT=0;p.climb={dir:'in',t,k:0,dur:CLIMB_IN,a:s.pos.clone()};s.vel.set(0,0,0);p.pev.push(['I',A.tanks.indexOf(t),t.gen,CLIMB_IN])}
  else{t.haltT=A.time+A.CLIMB.wait;s.say(still?'Get closer to climb in':'They are stopping for you','good')}}
 const hatchAt=t=>{const[x,z,h]=A.hatchXZ(t);t.mesh.updateMatrixWorld(true);return t.tu.localToWorld(new V3(x,t.v.tur.h+(h||0),z))};
@@ -539,11 +541,11 @@ function menAfter(dt){const tick=N.tickT+dt>=1/HZ; // a friend's steps arrive in
  const h=A.player;if(h.foot&&h.gen==null){h.gen=N.hgen=(N.hgen||0)%250+1;h.hist=[]}
  const keep=o=>{const H=o.hist||(o.hist=[]);H.push({t:A.time,x:o.x,y:o.y,z:o.z,yaw:0,tur:0});while(H.length>2&&H[1].t<A.time-HIST)H.shift()};
  if(N.peers.some(p=>p.ready))for(const s of A.inf)if(s.alive&&!s.car&&!s.ride)keep(s);if(h.foot&&!h.fly)keep(h);
- for(const p of N.peers){const s=p.man;if(!s||s.fly){if(p.g){if(p.g.mesh)A.scene.remove(p.g.mesh);p.g=null}continue}if(tick||!s.hist.length)keep(s);if(!p.g||p.g.gen!==s.gen){if(p.g&&p.g.mesh)A.scene.remove(p.g.mesh);p.g={gh:1,sq:'other',gen:s.gen,x:s.x,z:s.z,y:s.y}}
-  const g=p.g,k=hyp(g.x-s.x,g.z-s.z)>4?1:1-Math.exp(-dt/0.05);figure(g,s,g.x+(s.x-g.x)*k,g.y+(s.y-g.y)*k,g.z+(s.z-g.z)*k,dt)}}
+ for(const p of N.peers){const s=p.man;if(!s||s.fly){if(p.g){if(p.g.mesh)A.scene.remove(p.g.mesh);p.g=null}continue}if(tick||!s.hist.length)keep(s);if(!p.g||p.g.gen!==s.gen){if(p.g&&p.g.mesh)A.scene.remove(p.g.mesh);p.g={gh:1,of:s,sq:'other',gen:s.gen,x:s.x,z:s.z,y:s.y}}
+  const g=p.g,k=hyp(g.x-s.x,g.z-s.z)>4?1:1-Math.exp(-dt/0.05);figure(g,s,g.x+(s.x-g.x)*k,g.y+(s.y-g.y)*k,g.z+(s.z-g.z)*k,dt);if(A.medNet)A.medNet.figure(s,g,dt)}}
 // the figure of another player: the same model as the game's soldiers, so footmatch.js gives him walking legs
 function figure(g,s,x,y,z,dt){const team=s.team,pr=A.prone&&A.prone(s),st=pr?2:s.crouched?1:0;if(pr){x-=Math.sin(s.yaw)*1.6;z-=Math.cos(s.yaw)*1.6;y=A.H(x,z)}if(!g.mesh&&A.infMesh){g.mesh=A.infMesh(team);if(g.mesh)g.mesh.rotation.order='YXZ'}const v=dt>0?hyp(x-g.x,z-g.z)/dt:0;g.team=team;g.x=x;g.y=y;g.z=z;g.yaw=s.yaw;g.engT=1;g.cov=null;g.stance=st;g.bob=(g.bob||0)+dt*Math.min(v,7)*2;const m=g.mesh;
- if(!s.alive){if(g.alive!==false){g.alive=false;g.deadT=0}g.deadT+=dt;if(m){m.visible=true;m.scale.setScalar(1.1);m.position.set(x,A.H(x,z)+0.1,z);m.rotation.set(Math.min(Math.PI/2,g.deadT*4),g.yaw,0)}return}g.alive=true;if(!m)return;
+ if(!s.alive){if(g.alive!==false){g.alive=false;g.deadT=0;const o=g.of;if(o&&A.medLay&&!o.body&&!o._car)A.medLay(o)}g.deadT+=dt;if(g.of&&g.of.body&&g.of.body.doll){if(m)m.visible=false;return}if(m){m.visible=true;m.scale.setScalar(1.1);m.position.set(x,A.H(x,z)+0.1,z);m.rotation.set(Math.min(Math.PI/2,g.deadT*4),g.yaw,0)}return}g.alive=true;if(!m)return;
  m.visible=!s.car;m.position.set(x,y+(st===2?0.2:Math.abs(Math.sin(g.bob))*0.06*Math.min(1,v/3)),z);m.rotation.set(st===2?1.5:st?0.12:0,g.yaw,0);m.scale.set(1.1,st===1&&!g.legs?0.74:1.1,1.1)}
 // players on foot and jeeps, at the end of every state
 const JP=j=>j.hi>=0;
@@ -558,9 +560,9 @@ function footState(p,c){const s=p.man,out=new Uint8Array(5+OWNF+c.byteLength),v=
 // ---- friend: your own soldier ----
 function ask(o){put(N.r,JSON.stringify(o));const p=A.player;setTimeout(()=>{if(visiting()&&A.player===p&&!p.alive&&A.footDeadUI)A.footDeadUI()},1500)} // no answer or a no: the choice comes back
 function mine(s,gen){s.gen=gen;N.man=s;N.ftAt=now();N.hist=[];N.pend=[];N.ms=0;fl=fl2=sw=0;N.you=-1;if(s._mine)return;s._mine=true;s.isPlayer=true;
- for(const[k,b]of[['trigger',M1.TRIG],['reload',M1.LOAD],['crouch',M1.CROUCH],['jump',M1.JUMP]])s[k]=function(){if(raw||inTick)return S[k].call(this);if(this.alive&&!this.climb)fl|=b};
+ for(const[k,b]of[['trigger',M1.TRIG],['reload',M1.LOAD],['crouch',M1.CROUCH],['jump',M1.JUMP]])s[k]=function(){if(raw||inTick)return S[k].call(this);if(this.down&&(k==='jump'||k==='reload')){this.skipDead=true;if(A.medAsk)A.medAsk('skip');return}if(k==='reload'&&('ontouchstart' in window)&&this.medLab&&this.medLab()){fl|=M1.USE;return}if(this.alive&&!this.climb)fl|=b};
  s.swap=function(to){if(raw||inTick)return S.swap.call(this,to);const L=this.slots,n=this.next||this.cur;to=to||L[(L.indexOf(n)+1)%L.length];if(L.includes(to))sw=SLOTS.indexOf(to)+1};
- s.use=function(){if(raw||inTick)return S.use.call(this);if(!this.alive||this.climb)return;if(this.car&&Math.abs(this.car.v)>7){this.say('Slow down to get out','bad');return}fl|=M1.USE};
+ s.use=function(){if(raw||inTick)return S.use.call(this);if(this.down){this.skipDead=true;if(A.medAsk)A.medAsk('skip');return}if(!this.alive||this.climb)return;if(this.car&&Math.abs(this.car.v)>7){this.say('Slow down to get out','bad');return}fl|=M1.USE};
  s.order=function(){if(this.alive&&this.sqN)fl2|=M2.ORDER};s.bipod=function(){if(this.alive&&!this.climb)fl2|=M2.BIPOD};s.hurt=s.boomNear=s.tickCharges=s.mark=nop;s.die=function(){return apply?S.die.apply(this,arguments):undefined};
  s.place=function(b){if(raw)return S.place.call(this,b);this.satchels--;S.swap.call(this,this.slots[0]);if(window.SFX)SFX.clip('inf_satchel',b.p,1.5,60)};
  s.vitals=function(dt){for(const a of this.arcs)a.t-=dt;while(this.arcs.length&&this.arcs[0].t<=0)this.arcs.shift();myOverlay()};
@@ -591,9 +593,16 @@ function sitIn(i,t){const p=A.player;if(p!==t){const c=A.CLIMB&&A.CLIMB.now();if
  N.you=i;N.hist=[];N.pend=[];N.flags=0;N.ms=0;t.isPlayer=true;own(t)}
 // ---- friend: everyone else on foot, and the jeeps ----
 function dropGhost(id){const g=N.gh.get(id);if(!g)return;N.gh.delete(id);if(g.g.mesh)A.scene.remove(g.g.mesh);const i=A.inf.indexOf(g.g);if(i>=0)A.inf.splice(i,1);if(g.s){for(const c of g.s.charges)N.loose.push(c);g.s.charges=[];g.s.dispose()}}
-function clearFoot(){clearFly();if(!N.gh)N.gh=new Map();for(const id of[...N.gh.keys()])dropGhost(id);N.ch=new Map();N.chq=[];N.loose=[];N.sq=null;N.man=null;N.fm=null}
+// ---- medics (medic.js decides on the host, these are the messages) ----
+// a man is his number, a player -10 and down. 'd',0 player,seconds: he is down; 'd',1 helper,wounded,what; 'd',2 who[,x,z]: back on his feet
+const MEDST=[0,'run','grab','drag','near','gag','patch','come','tend'],medId=x=>!x?0:x.me?code(x.me):x.foot?code(x):x.nid||0,medGet=(n,fig)=>n>0?N.men.get(n)||null:n===-10-N.id?N.man:fig?(N.gh.get(-10-n)||{}).g||null:(N.gh.get(-10-n)||{}).s||null;
+A.medOthers=()=>{if(!hosting())return[];const L=[];for(const p of N.peers)if(p.man&&!p.man.fly)L.push(p.man);return L};
+A.medTell=e=>{if(!hosting())return;const k=e[0],a=medId(e[1]);if(!a)return;if(k===0)N.ev.push(['d',0,a,e[2]]);else if(k===2)N.ev.push(['d',2,a,...e.slice(2).map(r2)]);else{const b=medId(e[2]),i=Math.max(0,MEDST.indexOf(e[3]));if(b||!i)N.ev.push(['d',1,a,b,i])}};
+A.medAsk=a=>{if(visiting())put(N.r,JSON.stringify({t:'med',a}))};
+function medEvent(n){if(!fin(...n)||n.length>5||!Number.isInteger(n[1]))return;const M=A.medNet;if(n[0]===0){const s=n[1]<=-10&&medGet(n[1]);if(s)M.down(s,clamp(n[2],1,60))}else if(n[0]===1){if(n[3]&&!MEDST[n[3]])return;M.job(n[1],n[2],MEDST[n[3]]||0)}else if(n[0]===2){const s=medGet(n[1]);if(!s)return;if(n[1]>0)M.rise(s);else if(n.length===4&&Math.abs(n[2])<=A.HALF&&Math.abs(n[3])<=A.HALF){M.back(s,n[2],n[3]);if(s===A.player){N.hist=[];N.pend=[]}}}}
+function clearFoot(){if(A.medNet)A.medNet.clear();clearFly();if(!N.gh)N.gh=new Map();for(const id of[...N.gh.keys()])dropGhost(id);N.ch=new Map();N.chq=[];N.loose=[];N.sq=null;N.man=null;N.fm=null}
 function ghosts(dt,a,b,k){const seen=new Set();for(const q of a.men){if(q.id===N.id)continue;seen.add(q.id);let g=N.gh.get(q.id);const team=q.f&16?'US':'GER',w=N.who.get(q.id);
-  if(!g||g.gen!==q.gen){const keep=g&&g.s?g.s.charges:[];if(g)g.s.charges=[];dropGhost(q.id);const s=recruit(stub(team),bitsGun(q.f),-1);s.isPlayer=false;s.gid=q.id;s.charges=keep;s.hurt=s.die=s.mark=s.boomNear=s.tickCharges=nop;g={gen:q.gen,s,n:q.n,g:{gh:1,sq:'other',x:q.x,z:q.z,y:0}};N.gh.set(q.id,g);A.inf.push(g.g)}
+  if(!g||g.gen!==q.gen){const keep=g&&g.s?g.s.charges:[];if(g)g.s.charges=[];dropGhost(q.id);const s=recruit(stub(team),bitsGun(q.f),-1);s.isPlayer=false;s.gid=q.id;s.charges=keep;s.hurt=s.die=s.mark=s.boomNear=s.tickCharges=nop;g={gen:q.gen,s,n:q.n,g:{gh:1,of:s,sq:'other',x:q.x,z:q.z,y:0}};N.gh.set(q.id,g);A.inf.push(g.g)}
   const s=g.s,y=b&&b.men.find(o=>o.id===q.id&&o.gen===q.gen)||q,x=q.x+(y.x-q.x)*k,z=q.z+(y.z-q.z)*k;s.pname=w?w.name:'Player';s.pos.set(x,A.H(x,z)+q.yo+(y.yo-q.yo)*k,z);s.yaw=s.tur=q.yaw+wrap(y.yaw-q.yaw)*k;s.pitch=q.pit;s.crouched=!!(q.f&2);s.scopeUp=(q.f&200)===200;s.lying=q.pr;s.eye=q.pr?.45:s.crouched?1.08:1.68;s.alive=!!(q.f&1);s.car=null;s._car=!!(q.f&4);figure(g.g,{team,lying:s.lying,crouched:s.crouched,yaw:s.yaw,alive:s.alive,car:s._car},x,s.pos.y,z,dt);
   const d=(q.n-g.n)&255;g.n=q.n;if(d&&d<30&&s.alive)shots(s,Math.min(d,3));s.tickRockets()}
  for(const id of N.gh.keys())if(!seen.has(id))dropGhost(id)}
@@ -614,13 +623,15 @@ function chargeMsg(n){const[nid,own,ti,x,y,z,nx,ny,nz,t]=n;if(n.length!==10||!fi
 // a new body for the player waits until the page has finished drawing this frame, which began with the old one
 const swapBody=f=>Promise.resolve().then(()=>{if(!visiting()||!N.up)return;apply=true;try{f()}catch(e){console.warn('net body',e)}finally{apply=false}});
 function footEvent(k,n){const p=A.player;
+ if(k==='d'){if(A.medNet)medEvent(n);return true}
+ if(k==='q'){if(A.tk&&A.tk.man&&n.length===3&&n.every(Number.isFinite)&&actor(n[0])===A.player)A.tk.man(n[1],n[2]);return true}
  if(k==='M'){if(fin(...n))swapBody(()=>newMan(n[0],n[1],n[2],n[3],n[4]))}
  else if(k==='I'){if(fin(...n))climbIn(n[0],n[1],clamp(n[2],0.8,5))}
  else if(k==='O'){if(fin(...n))swapBody(()=>climbDown(n[0],n[1],n[2],n[3],n[4],n[5],clamp(n[6],0.8,5)))}
  else if(k==='Y'){A.flash(plain(n[0]),n[1]===1?'good':n[1]===2?'bad':'')}
  else if(k==='m'){const s=N.man,m=clamp(n[0]|0,0,3);if(s&&p===s){Object.getPrototypeOf(s).mark.call(s,m);if(n[1]&&window.SFX)SFX.hitTick(m)}}
  else if(k==='h'){if(p.fly){if(p.alive&&fin(n[0],n[1]))Object.getPrototypeOf(p).warn.call(p,{x:n[0],z:n[1]})}else if(p.foot&&p.alive&&fin(n[0],n[1])){p.arcs.push({x:n[0],z:n[1],t:1.3});if(p.arcs.length>5)p.arcs.shift();p.punch+=A.rand(0.004,0.012);if(window.SFX)SFX.thud(p.eyePos(),0.45)}}
- else if(k==='Z'){const by=actor(n[1]);if(n[0]===N.id){const m=N.man;if(!p.foot&&m&&N.you<0){p.isPlayer=false;A.player=m;m.inTank=false;m.alive=true;A.uiSwap(true);N.man=m;m.die(plain(n[2]),by);return true}if(p.foot&&p.alive){const f=A.inSpawn;A.inSpawn=()=>false;try{S.die.call(p,plain(n[2])||'the enemy',by)}finally{A.inSpawn=f}}}else{const g=N.gh.get(n[0]),w=N.who.get(n[0]);A.feed.unshift({t:A.time,txt:(by&&by===N.man?'You':nameOf(by))+' killed '+(w?w.name:'a player'),team:other(g?g.s.team:'US')});if(A.feed.length>5)A.feed.pop()}}
+ else if(k==='Z'){const by=actor(n[1]);if(A.medNet)A.medNet.dead(n[0]===N.id?N.man:(N.gh.get(n[0])||{}).s);if(n[0]===N.id){const m=N.man;if(!p.foot&&m&&N.you<0){p.isPlayer=false;A.player=m;m.inTank=false;m.alive=true;A.uiSwap(true);N.man=m;m.die(plain(n[2]),by);return true}if(p.foot&&p.alive){const f=A.inSpawn;A.inSpawn=()=>false;try{S.die.call(p,plain(n[2])||'the enemy',by)}finally{A.inSpawn=f}}}else{const g=N.gh.get(n[0]),w=N.who.get(n[0]);A.feed.unshift({t:A.time,txt:(by&&by===N.man?'You':nameOf(by))+' killed '+(w?w.name:'a player'),team:other(g?g.s.team:'US')});if(A.feed.length>5)A.feed.pop()}}
  else if(k==='G'){if(!chargeMsg(n)&&N.chq.length<20)N.chq.push([now(),n])}
  else if(k==='g'){const q=N.ch.get(n[0]);if(q){N.ch.delete(n[0]);S.removeCharge.call(q.o,q.c);if(q.c.o.parent)q.c.o.parent.remove(q.c.o)}}
  else if(k==='W'){if(!fin(...n))return;const v=new V3(n[0],n[1],n[2]);A.burst('he',v.x,v.y+0.5,v.z,2.6);A.crater(v.x,v.z,4.6);if(window.SFX)SFX.heBurst(v,3);if(A.onMuzzle)A.onMuzzle(v,140);A.shake=Math.max(A.shake||0,1.1*Math.max(0,1-v.distanceTo(p.pos)/140))}
@@ -828,7 +839,7 @@ const grabCam=()=>{const R=A.renderer;if(!R||R._net)return;R._net=true;const f=R
 const bodyOf=(id,q)=>A.tanks[q.i]||N.fg.get(id)||(N.gh.get(id)||{}).s;
 const solid=t=>!t.foot||t.fly,topOf=t=>t.fly?2.7:t.foot?t.eye+0.15:t.v.dim.H+((t.v.tur&&t.v.tur.h)||0); // a helicopter's place is its middle, everything else stands on it
 // everyone real who is alive, except you: [name, tank or soldier, on your side]
-N.players=()=>{const L=[],p=A.player;if(!p)return L;if(N.mode==='host')for(const q of N.peers){const t=q.ready&&(q.man||A.tanks[q.idx]);if(t&&t.net===q)L.push([q.name,t])}if(N.mode==='guest'&&N.up)for(const[id,q]of N.who){const t=bodyOf(id,q);if(t&&t!==p)L.push([id===0&&q.name==='Player'?'Host':q.name,t])}return L.filter(([,t])=>t.alive).map(([n,t])=>[n,t,t.team===p.team])};
+N.players=()=>{const L=[],p=A.player;if(!p)return L;if(N.mode==='host')for(const q of N.peers){const t=q.ready&&(q.man||A.tanks[q.idx]);if(t&&t.net===q)L.push([q.name,t])}if(N.mode==='guest'&&N.up)for(const[id,q]of N.who){const t=bodyOf(id,q);if(t&&t!==p)L.push([id===0&&q.name==='Player'?'Host':q.name,t])}return L.filter(([,t])=>t.alive||t.down&&!t.fly).map(([n,t])=>[n,t,t.team===p.team])};
 N.friends=()=>N.players().filter(q=>q[2]);
 // can the eye see that point? Ground, buildings, smoke, trees and other tanks all hide it
 const _e=new T.Vector3(),_w=new T.Vector3();

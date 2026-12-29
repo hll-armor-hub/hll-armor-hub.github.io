@@ -112,7 +112,7 @@ function next(team,name){let d=deck[team];const u=inUse(team),tag=n=>team+n+'|'+
   const late=(dealtTo[team]||[]).slice(-18);d.sort((a,b)=>late.includes(b)-late.includes(a))} // the latest dead come back last
  return Math.random()*MEN|0}
 // a player lives through a change of body (tank, on foot, helicopter); only dying makes the next one a new man
-function life(q,o,name){if(q.n==null||q.team!==o.team||q.dead&&o.alive!==false){q.n=next(o.team,name);q.team=o.team;q.dead=false}if(o.alive===false&&!q.dead){q.dead=true;bury(o.team,q.n)}return q.n}
+function life(q,o,name){if(q.n==null||q.team!==o.team||q.dead&&(o.alive!==false||o.down&&!o.fly)){q.n=next(o.team,name);q.team=o.team;q.dead=false}if(o.alive===false&&!(o.down&&!o.fly)&&!q.dead){q.dead=true;bury(o.team,q.n)}return q.n}
 // the odd one out: a WWII American who seldom turns up, once a match at most. His name is always the same
 const odd=o=>!oddSeen&&o.team==='US'&&A.era!=='vn'&&A.allies!=='UK'&&A.allies!=='SOV'&&A.names&&A.names.set&&!A.names.has(o)&&Math.random()<ODD;
 function body(o){let n=face.get(o);if(n==null&&o.alive!==false&&odd(o)){oddSeen=true;face.set(o,n=XM);A.names.set(o,ODDNAME)}if(n==null){face.set(o,n=next(o.team,nameOf(o)))}return n}
@@ -139,11 +139,11 @@ const signOf=(sd,o)=>{const n=o.slot||6,S=A.radio&&A.radio.signs,l=S&&(S[sd]||(s
 const frac=o=>o.foot?clamp(o.hp.hull/100,0,1):clamp(o.hp.hull/((o.v&&o.v.hp&&o.v.hp.hull)||o.hp.hull||1),0,1);
 const kindOf=o=>o.fly?'heli':o.foot?'man':o.v&&o.v.casemate?'gun':'tank';
 function people(){const p=A.player,sd=side(),out=[],N=A.NET,pals=new Map();if(N&&N.mode&&N.players)try{for(const[n,t,mine]of N.players())if(mine)pals.set(t,n)}catch(e){}
- const add=(o,x)=>out.push(Object.assign({o,sd,f:frac(o),alive:o.alive!==false,kind:kindOf(o),foot:!!o.foot,fire:!!o.engineFire},x)),own=()=>add(p,{me:1,man:manOf(p,'me'),lab:'YOU',slot:p.foot?-2:p.slot||0});
+ const add=(o,x)=>out.push(Object.assign({o,sd,f:frac(o),alive:o.alive!==false||!!o.down&&!o.fly,kind:kindOf(o),foot:!!o.foot,fire:!!o.engineFire},x)),own=()=>add(p,{me:1,man:manOf(p,'me'),lab:'YOU',slot:p.foot?-2:p.slot||0});
  if(p.foot){const rest=[];for(const[t,n]of pals)rest.push(()=>add(t,{pal:1,man:manOf(t,'pal'+n),lab:n,slot:t.foot?-2:t.slot||0}));
   const L=A.squadOf?A.squadOf(p):[];for(const s of L){const n=manOf(s,'s'+s.nid);squad[s.slot]={s,face:n}}
   for(let k=0;k<4;k++){const q=squad[k];if(!q)continue;const s=q.s;let nm='';try{nm=A.names?A.names.of(s):''}catch(e){}if(s.sq!==p&&s.alive){squad[k]=null;continue}
-   rest.push(()=>out.push({s,sd,man:q.face,lab:String(nm||'').toUpperCase(),f:s.alive?1:0,alive:s.alive,kind:'man',foot:true,busy:s.engT>0}))}
+   rest.push(()=>out.push({s,sd,man:q.face,lab:String(nm||'').toUpperCase(),f:s.alive?1:s.down?.12:0,alive:s.alive||!!s.down,kind:'man',foot:true,busy:s.engT>0}))}
   own();rest.slice(0,4).forEach(f=>f());return out}
  const by=[];for(const t of A.tanks){if(t===p||t.team!==p.team||t.v&&t.v.apc||t.foot)continue;const k=t.slot||0;if(!by[k]||!by[k].alive&&t.alive)by[k]=t}
  const T=by.filter((t,k)=>t&&k<9).slice(0,4);for(const[t,n]of pals)if(!T.includes(t)){if(T.length<4)T.push(t);else{let i=T.findIndex(x=>!pals.has(x)&&!x.alive);if(i<0)for(let k=3;k>=0&&i<0;k--)if(!pals.has(T[k]))i=k;if(i>=0)T[i]=t}}

@@ -562,7 +562,7 @@ A.updateInf=function(dt){
  passMgr(dt);
  for(let i=A.inf.length-1;i>=0;i--){const s=A.inf[i];
   if(s.dd&&A.ddMan(s,dt))continue; // coming off a landing craft (dday.js)
-  if(s.car&&s.alive)continue; // in a jeep: jeep.js moves him
+  if((s.car||s.med)&&s.alive)continue; // helping a wounded man: medic.js; in a jeep: jeep.js moves him
   if(s.ride&&updRider(s,dt))continue;
   if(s.alive&&!s.ride){s.rideT=(s.rideT??A.rand(0,2))-dt;if(s.rideT<=0){s.rideT=2;riderTry(s)}}
   if(!s.alive){s.deadT+=dt;if(s.lie)A.lieDown(s,dt);else if(s.mesh){if(s.stance){s.pr=s.stance===2&&s.engT>0;s.stance=0;s.mesh.scale.setScalar(1.1)}s.mesh.rotation.x=s.pr?1.55:Math.min(Math.PI/2,s.deadT*4);s.mesh.position.y=s.y+0.1}

@@ -32,7 +32,7 @@ A.mendBody=m=>{if(!m.hips)return;m.head.visible=true;for(const a of m.arms)a.vis
 function cap(par,x,y,z,s){let c=par.children.find(o=>o.userData.cap&&!o.visible);if(!c){c=new T.Mesh(HOLE,A.mat(MEAT,{}));c.userData.cap=1;par.add(c)}c.material=A.mat(blood()?MEAT:0x2b2320,{});c.visible=true;c.position.set(x,y,z);c.scale.set(s,s*0.6,s)}
 // ---- loose parts ----
 function gib(mesh,vel,spin){if(!S)return;mesh.updateWorldMatrix(true,false);let g=S.free.pop();if(!g){if(S.gibs.length>=S.max){g=S.gibs.shift().m;S.scene.remove(g)}else{g=new T.Mesh(mesh.geometry,mesh.material);const c=new T.Mesh(HOLE,A.mat(MEAT,{}));c.scale.set(0.12,0.05,0.13);g.add(c);if(A.shadows)g.castShadow=true}}
- g.geometry=mesh.geometry;g.material=mesh.material;mesh.matrixWorld.decompose(g.position,g.quaternion,g.scale);g.children[0].material=A.mat(blood()?MEAT:0x2b2320,{});S.scene.add(g);
+ g.geometry=mesh.userData.whole||mesh.geometry;g.material=mesh.material;mesh.matrixWorld.decompose(g.position,g.quaternion,g.scale);g.children[0].material=A.mat(blood()?MEAT:0x2b2320,{});S.scene.add(g);
  S.gibs.push({m:g,v:vel,w:new T.Vector3(r(-1,1),r(-1,1),r(-1,1)).normalize(),s:spin||r(5,14),t:0,hit:0,sc:g.scale.x})}
 const KINDS=['head','armL','armR','legL','legR'];
 function partOf(m,k){return k==='head'?m.head:k==='armL'?m.arms[0]:k==='armR'?m.arms[1]:k==='legL'?m.legs[0]:m.legs[1]}
@@ -86,6 +86,7 @@ A.updateGore=function(dt){if(!S)return;
   m.position.set(x,Math.max(y,h),z);q1.setFromAxisAngle(g.w,g.s*dt);m.quaternion.premultiply(q1);
   if(blood()&&g.t<1.4&&Math.random()<dt*16)A.fx('blood',x,m.position.y,z,g.v.x*0.3,0.4,g.v.z*0.3,0.5,0.07,0,9);
   if(y<=h){if(!g.hit)pool(x,z,r(0.2,0.42));g.hit++;g.v.y=Math.abs(g.v.y)*0.28;g.v.x*=0.5;g.v.z*=0.5;g.s*=0.4;if(g.hit>4||g.v.length()<0.7)g.rest=1}}};
+A.goreTake=(g,x,z)=>{if(!S)return false;for(let i=S.gibs.length-1;i>=0;i--){const q=S.gibs[i];if(q.m.geometry===g&&Math.hypot(q.m.position.x-x,q.m.position.z-z)<14){S.gibs.splice(i,1);S.scene.remove(q.m);S.free.push(q.m);return true}}return false};
 A.goreState=()=>S&&{stains:S.st.length,gibs:S.gibs.length,wounds:S.wounds.length};
 // ---- crew on fire: screams from where they are, cut off when they die ----
 A.burnScream=function(c,dt){if(!window.SFX||!SFX.scream)return;if(!c.alive||c.st!=='burn'){if(c.scr){c.scr();c.scr=null}return} // dead: the scream breaks off

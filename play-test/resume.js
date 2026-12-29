@@ -9,7 +9,7 @@ const TANK=['speed','tur','pitch','aimYaw','aimPitch','immobile','turretOut','re
 const INF=['x','z','yaw','mg','prone','vc'];const r2=v=>typeof v==='number'?Math.round(v*1000)/1000:v;
 const pick=(o,ks)=>{const q={};for(const k of ks)if(o[k]!==undefined&&(typeof o[k]!=='number'||isFinite(o[k])))q[k]=r2(o[k]);return q};
 // the player on foot: place, health and what is left to shoot
-function footSnap(p){if(p.snap)return p.snap();return {gun:p.gunKind,alive:p.alive,x:r2(p.pos.x),z:r2(p.pos.z),yaw:r2(p.yaw),pitch:r2(p.pitch),hp:r2(p.hp.hull),rk:p.rk,sat:p.satchels+p.charges.length,mag:p.gMag,res:p.gRes}}
+function footSnap(p){if(p.snap)return p.snap();return {gun:p.gunKind,alive:p.alive,x:r2(p.pos.x),z:r2(p.pos.z),yaw:r2(p.yaw),pitch:r2(p.pitch),hp:r2(p.hp.hull),rk:p.rk,sat:p.satchels+p.charges.length,mag:p.gMag,res:p.gRes,zi:p.zi}}
 function snap(){return {v:1,at:Date.now(),map:A.sel.map,team:A.sel.team,veh:A.sel.veh,era:A.era,wx:A.weather&&A.weather.name,lay:A.layout,camo:A.camoSeed?A.camoSeed():null,left:r2(A.timeLeft),hold:A.hold,tk:A.ticketSave(),ac:fly||(A.ac130&&A.ac130.save?A.ac130.save():null),score:A.score,bank:A.bank,my:A.myPoints,stats:A.getStats(),
  pts:A.M.points.map(p=>[p.owner,r2(p.prog)]),
  tanks:A.tanks.map(t=>({key:t.key,team:t.team,me:t.isPlayer?1:0,slot:t.slot,alive:t.alive,x:r2(t.pos.x),z:r2(t.pos.z),yaw:r2(t.yaw),hp:t.hp,s:pick(t,TANK)})),
@@ -27,7 +27,7 @@ A.applyResume=function(){const d=pend;pend=null;A.resumeWx=null;A.resumeLay=null
  for(const q of d.tanks){const t=A.spawnTank(q.key,q.team,!!q.me,q.slot);if(q.me)A.player=t;
   if(q.alive){t.pos.set(q.x,A.H(q.x,q.z),q.z);t.yaw=q.yaw;Object.assign(t.hp,q.hp);Object.assign(t,q.s);if(t.sync)t.sync()}}
  if(A.iwoSkipRide)A.iwoSkipRide();
- const f=d.foot,p=A.player;if(f&&p.restore&&f.alive)p.restore(f);else if(f&&p.foot&&!p.fly&&f.alive){p.pos.set(f.x,A.H(f.x,f.z),f.z);p.yaw=f.yaw;p.pitch=f.pitch||0;p.hp.hull=f.hp;p.rk=f.rk;p.satchels=f.sat;p.gMag=f.mag;p.gRes=f.res;p.loaded=f.rk>0}
+ const f=d.foot,p=A.player;if(f&&p.restore&&f.alive)p.restore(f);else if(f&&p.foot&&!p.fly&&f.alive){p.pos.set(f.x,A.H(f.x,f.z),f.z);p.yaw=f.yaw;p.pitch=f.pitch||0;p.hp.hull=f.hp;p.rk=f.rk;p.satchels=f.sat;p.gMag=f.mag;p.gRes=f.res;if(f.zi!==undefined)p.zi=f.zi;p.loaded=f.rk>0}
  const men={US:[],GER:[]};for(const m of d.inf||[])if(men[m.team])men[m.team].push(m.s);
  for(const s of A.inf){const m=men[s.team].pop();if(!m)continue;Object.assign(s,m);s.y=A.H(s.x,s.z);s.goal=null;if(s.mesh){s.mesh.position.set(s.x,s.y,s.z);s.mesh.rotation.y=s.yaw||0}}};
 function offer(d){if(d.map==='khesanh_night'){d.map='khesanh';d.wx='vnight'}const M=(window.MAP_LIST||[]).find(m=>m.key===d.map),s=Math.floor(d.left),el=document.createElement('div');el.id='resume';el.setAttribute('role','dialog');el.setAttribute('aria-labelledby','rsH');

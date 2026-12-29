@@ -89,5 +89,5 @@ function tick(dt){if(!live())return;const T=A.time;if(pend&&T>=pend.t){const e=p
 {const f=A.callouts&&A.callouts.event;if(f)A.callouts.event=function(k){if(mineNow&&k==='friendly_lost'){stats.held++;return false}return f.apply(this,arguments)}}
 {const f=A.startMatch;A.startMatch=function(){reset();return f.apply(this,arguments)}}
 {const f=A.updateChatter;A.updateChatter=function(dt){const r=f&&f.apply(this,arguments);tick(dt);return r}}
-A.tk={get score(){return score},get level(){return level},stats,cfg,lines:{crew:CREW,net:NET,men:MEN},reset,_state:()=>({pend,cry,mineNow})};
+A.tk={man:(x,z)=>safe(()=>{if(live())add(null,x,z)}),get score(){return score},get level(){return level},stats,cfg,lines:{crew:CREW,net:NET,men:MEN},reset,_state:()=>({pend,cry,mineNow})};
 })(window.AH);

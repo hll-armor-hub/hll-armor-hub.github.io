@@ -129,7 +129,7 @@ function flash(x,y,z,s,l){if(S.fire.length<40)S.fire.push({x,y,z,s,t:0,life:l||.
 function plume(x,z,h){const n=h>14?14:9;for(let i=0;i<n;i++){const k=i/n,v=Math.sqrt(2*13*h)*(.35+.65*k);if(S.smoke.length<S.cap)S.smoke.push({x:x+R(-1,1)*h*.05,y:C.sea+.2,z:z+R(-1,1)*h*.05,vx:R(-1,1)*h*.05*(1.3-k),vy:v,vz:R(-1,1)*h*.05*(1.3-k),t:0,life:v/13*1.75,s0:h*.03,s1:h*(.13-.05*k),col:0xe9efef,g:13})}}
 function heard(x,y,z,f){const c=A.camPos;if(!c||!window.SFX||S.q.length>30)return;const d=hyp(x-c.x,z-c.z),k=Math.min(1,190/Math.max(1,d));S.q.push({t:d/340,p:{x:c.x+(x-c.x)*k,y:c.y+(y-c.y)*k,z:c.z+(z-c.z)*k},f})}
 const M4=new T.Matrix4(),QT=new T.Quaternion(),V3=T.Vector3,_a=new V3(),_b=new V3(),_s=new V3(),_c=new T.Color(),UP=new V3(0,0,1);
-A.ddInit=function(scene,cam,quality){rides=[];CG=null;S=null;A.ddRide=null;if(A.HEADLESS||A.range)return;const F=A.fleet,touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+A.ddInit=function(scene,cam,quality){rides=[];CG=null;S=null;A.ddRide=null;if(A.HEADLESS||A.range)return;const F=A.fleet,touch=A.CTRL.phone;
  S={time:0,cap:{low:90,med:150,high:220}[quality]||150,smoke:[],fire:[],shots:[],q:[],boats:[],far:[],ships:[],near:1,back:false};cam.far=Math.max(cam.far,2100);cam.updateProjectionMatrix();buildSea(scene,quality);
  const a=A.infCap/2,load=C.load[a<16?0:a<34?1:2],nb=touch?C.touch:C.boats[quality]||10;for(let i=0;i<nb;i++)S.boats.push({c:makeCraft(false,load),i,k:null});S.load=load;S.nb=nb;
  for(let i=0;i<(touch?0:C.far[quality]||0);i++)S.far.push({c:makeCraft(i%3===2,12),i,x:[690,-700,770,-790,860][i]});

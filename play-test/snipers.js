@@ -115,7 +115,7 @@ for(const k in R){const d=GUN[k],c0=d.cycle;d.cycle=function(n,p){const r=c0.cal
 // ---------- the scope ----------
 // tier 2: the lens is drawn every second frame; 1: every third, coarser; 0: no second picture at all, the whole view is enlarged behind a black mask (the cheap old way)
 const SC=A.SCOPE={tier:null,every:[1,3,2],size:[0,230,460],glass:.0165,rate:0,n:0,force:null};
-const touch=()=>'ontouchstart'in window||navigator.maxTouchPoints>0;
+const touch=()=>A.CTRL.phone;
 const tier=()=>{if(SC.force!==null)return SC.force;if(SC.tier===null)SC.tier=A.sel&&A.sel.q==='low'||touch()?1:2;if(!A.renderer.capabilities.isWebGL2)return 0;return SC.tier};
 const scoped=p=>p&&p.foot&&!p.fly&&p.alive&&p.cur==='gun'&&p.gun&&p.gun.scope&&!A.rangeOpen?p.gun.scope:null;
 A.scopeOn=p=>{const s=scoped(p);return s&&p.ads>.5?s:null};

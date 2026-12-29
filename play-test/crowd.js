@@ -8,10 +8,10 @@ const C=A.CROWD={min:4,max:200,phoneMax:80,step:2,base:8,baseFoot:13, // base: s
  friends:30, // most a side with friends: net.js sends at most 76 men in one packet
  squad:6,bodies:36,bodiesLow:12,far:110,plain:90}; // plain: past this a man is drawn as his simple box shape, a seventh of the triangles. bodies: jointed bodies (8 draw calls each) lying about at once; far: past this a rifle kill just drops
 const X=A.crowd={live:null};
-const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0,sel=()=>A.sel||{};
+const phone=()=>A.CTRL.phone,sel=()=>A.sel||{};
 // ---------- how many ----------
-X.max=()=>touch?C.phoneMax:C.max;
-X.auto=()=>touch?C.phone:sel().q==='low'?C.low:(navigator.hardwareConcurrency||8)<=4?C.weak:sel().q==='high'?C.high:C.med;
+X.max=()=>phone()?C.phoneMax:C.max;
+X.auto=()=>phone()?C.phone:sel().q==='low'?C.low:(navigator.hardwareConcurrency||8)<=4?C.weak:sel().q==='high'?C.high:C.med;
 X.want=()=>{const n=Number(sel().men);return n>0?Math.min(X.max(),Math.max(C.min,Math.round(n))):X.auto()};
 X.side=()=>{let n=X.want();if(X.live!==null)n=Math.min(n,X.live);if(A.NET&&A.NET.mode)n=Math.min(n,C.friends);return n};
 X.cap=()=>2*X.side(); // what A.infCap becomes

@@ -391,6 +391,7 @@ body.vn .mcol .tbtn.main{background:#a9c26a}body.vn .mcol .tbtn.main:hover,body.
   <div class="wide"><div class="row">Volume</div><div id="vols"></div></div>
   <div><div class="row">Aim sensitivity <span id="sensv"></span></div><input id="sens" type="range" min="0.4" max="2.5" step="0.1" aria-label="Aim sensitivity"></div>
   <div><div class="row">Soldiers <b id="smenV"></b></div><input id="smen" type="range" min="4" max="200" step="2" aria-label="Soldiers on each side"><div class="chips"><button class="chip" id="smenA">Automatic</button></div><div class="hint">AI soldiers on each side. More makes a bigger battle and asks more of your phone or PC.</div></div>
+  <div><div class="row">Controls</div><div class="chips" id="ctrls"><button class="chip" data-ctrl="auto">Auto</button><button class="chip" data-ctrl="pc">PC</button><button class="chip" data-ctrl="phone">Phone</button></div><div class="hint">Auto follows what you use: mouse and keys, or your fingers. Pick one if it guesses wrong.</div></div>
   <div><div class="row">Aim helper</div><div class="chips"><button class="chip" id="helper">Aim helper</button></div><div class="hint">Shows armour, zone and whether you can pen under the crosshair.</div></div>
   <div><div class="row">Blood and gore</div><div class="chips"><button class="chip" id="goreBtn">Gore</button><button class="chip" id="bloodBtn">Blood</button></div><div class="hint">Gore is wounds and lost limbs. Blood is spray, pools and splatter on walls.</div></div>
   <div><div class="row">Cursing</div><div class="chips"><button class="chip" id="curseBtn">Cursing: on</button></div><div class="hint">Off takes the curse words out of all voices and text, in every language. Good for kids.</div></div>
@@ -470,6 +471,7 @@ body.vn .mcol .tbtn.main{background:#a9c26a}body.vn .mcol .tbtn.main:hover,body.
 <script src="maps.js?v=069cf59a"></script>
 <script src="maploader.js?v=35777a24"></script>
 <script src="data.js?v=612c551b"></script>
+<script src="controls.js?v=3b5388a1"></script><!-- phone or PC: before every file that asks -->
 <script src="sounds.js?v=6950293f"></script>
 <script src="sndpack.js?v=a8eb685a"></script>
 <script src="clean.js?v=f7ab09d4"></script><!-- no-cursing switch: before every file with voice lines -->
@@ -528,18 +530,18 @@ body.vn .mcol .tbtn.main{background:#a9c26a}body.vn .mcol .tbtn.main:hover,body.
 <script src="heli-paint.js?v=530b30a7"></script>
 <script src="range.js?v=6d4807de"></script>
 <script src="ac130.js?v=7260c850"></script>
-<script src="crowd.js?v=d8e6e641"></script>
+<script src="crowd.js?v=57337a21"></script>
 <script src="matchset.js?v=c4683463"></script>
 <script src="tactics.js?v=5710bc12"></script>
 <script src="gait.js?v=1b766b3a"></script>
-<script src="dday.js?v=e2d73ade"></script>
+<script src="dday.js?v=b9f0b9d4"></script>
 <script src="entrance.js?v=8a9f102a"></script>
 <script src="chute.js?v=33e6b662"></script>
 <script src="together.js?v=3f1d9793"></script>
 <script src="bunkers.js?v=bfe0dfef"></script>
 <script src="hits.js?v=71c685aa"></script><!-- which part a hit hurt -->
 <script src="spawns.js?v=6e19e40e"></script><!-- where men come from: doors, trenches, trucks -->
-<script src="ui.js?v=b3879db8"></script>
+<script src="ui.js?v=a21b4db3"></script>
 <script src="menu.js?v=eb02e0be"></script>
 <script src="manvoice.js?v=43440972"></script>
 <script src="loader.js?v=c6b1fe3d"></script>
@@ -548,10 +550,10 @@ body.vn .mcol .tbtn.main{background:#a9c26a}body.vn .mcol .tbtn.main:hover,body.
 <script src="faces.js?v=34ff851c"></script>
 <script src="portraits.js?v=81a365ed"></script>
 <script src="ragdoll.js?v=354a7eb3"></script>
-<script src="medic.js?v=cdbed712"></script>
+<script src="medic.js?v=21315db0"></script>
 <script src="resume.js?v=efd02459"></script>
 <script>window.AH_INVITE_URL="https://armorhub-invites.tiny-breeze-5321.workers.dev"</script>
-<script src="net.js?v=66bfa579"></script>
+<script src="net.js?v=9a19abf4"></script>
 <script src="talkbox.js?v=5a7d9d1a"></script>
 </body>
 </html>

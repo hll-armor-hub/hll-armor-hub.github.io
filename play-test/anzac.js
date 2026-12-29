@@ -31,7 +31,7 @@ function loadClips(){if(!A.voPack||typeof window.fetch!=='function')return;const
 A.ausSpeak=function(s,line,d){if(!on()||!s||s.team!=='US')return false;const txt=String(line).trim(),e=byText[txt];if(!e)return false;
  const vol=Math.max(0.3,1-d/120)*(A.voiceVol?A.voiceVol('inf'):1);if(vol<=0)return true;
  if(stop)return true; // one recorded line at a time
- if(A.vo&&A.vo.has(PACK,txt)){const st=A.vo.sayInf(PACK,txt,vol,()=>{stop=null;if(window.SFX&&SFX.duck)SFX.duck('inf',null)});if(st){stop=st;if(window.SFX&&SFX.duck)SFX.duck('inf',0.65);return true}}
+ if(A.vo&&A.vo.has(PACK,txt)){if(window.SFX&&SFX.from)SFX.from(s);const st=A.vo.sayInf(PACK,txt,vol,()=>{stop=null;if(window.SFX&&SFX.duck)SFX.duck('inf',null)});if(window.SFX&&SFX.from)SFX.from();if(st){stop=st;if(window.SFX&&SFX.duck)SFX.duck('inf',0.65);return true}}
  try{const ss=window.speechSynthesis;if(!ss||typeof SpeechSynthesisUtterance!=='function')return true;if(ss.speaking||ss.pending)return true;
   const u=new SpeechSynthesisUtterance(txt),all=ss.getVoices()||[],au=all.filter(v=>/^en[-_]AU/i.test(v.lang)),gb=all.filter(v=>/^en[-_]GB/i.test(v.lang)),en=all.filter(v=>/^en/i.test(v.lang));
   const V=au.length?au:gb.length?gb:en;if(V.length)u.voice=V[A.manVoice?A.manVoice(s,V.length):Math.floor(Math.random()*V.length)];u.lang=u.voice?u.voice.lang:'en-AU';

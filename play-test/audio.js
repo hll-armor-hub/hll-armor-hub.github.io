@@ -112,8 +112,8 @@ window.SFX=(function(){
   if(!netCurve){netCurve=new Float32Array(2049);for(let i=0;i<2049;i++)netCurve[i]=Math.tanh((i/1024-1)*3)}
   const w=ctx.createWaveShaper(),o=ctx.createGain();w.curve=netCurve;o.gain.value=NETGAIN;
   return [f('highpass',400,0.8),f('highpass',320,0.7),f('peaking',1900,0.9,6),w,f('lowpass',3300,0.9),f('lowpass',3700,0.7),o].reduce((a,n)=>(a.connect(n),n),src)}
- function voice(b64,vol,done,onNet,rate){if(!ctx||ctx.state!=='running'||!enabled)return null;let src=null,dead=false;const end=()=>{if(!dead){dead=true;talking.delete(end);done&&done()}};talking.add(end);
-  const play=b=>{if(dead)return;src=ctx.createBufferSource();src.buffer=b;src.playbackRate.value=(0.985+Math.random()*0.03)*(rate||1);const g=ctx.createGain();if(onNet&&onNet.input&&NETFX){g.gain.value=evenGain(b);src.connect(g);g.connect(onNet.input);src.onended=()=>{g.disconnect();end()};src.start(Math.max(ctx.currentTime,onNet.t0));return}if(onNet&&NETFX){const e=ctx.createGain();e.gain.value=evenGain(b);src.connect(e);g.gain.value=vol;netFx(e).connect(g)}else{g.gain.value=vol*evenGain(b);src.connect(g)}g.connect(voiceOut);src.onended=()=>{g.disconnect();end()};src.start()};
+ function voice(b64,vol,done,onNet,rate,at){if(!ctx||ctx.state!=='running'||!enabled)return null;let src=null,dead=false;const end=()=>{if(!dead){dead=true;talking.delete(end);done&&done()}};talking.add(end);
+  const play=b=>{if(dead)return;src=ctx.createBufferSource();src.buffer=b;src.playbackRate.value=(0.985+Math.random()*0.03)*(rate||1);const g=ctx.createGain();if(onNet&&onNet.input&&NETFX){g.gain.value=evenGain(b);src.connect(g);g.connect(onNet.input);src.onended=()=>{g.disconnect();end()};src.start(Math.max(ctx.currentTime,onNet.t0));return}if(onNet&&NETFX){const e=ctx.createGain();e.gain.value=evenGain(b);src.connect(e);g.gain.value=vol;netFx(e).connect(g)}else{g.gain.value=vol*evenGain(b);src.connect(g)}let sv=null;if(at&&!onNet){const cv=cover(at),vf=ctx.createBiquadFilter();vf.type='lowpass';vf.Q.value=0.5;vf.frequency.value=Math.max(1800,Math.max(4000,16000/(1+dist(at)/50))*(1-0.75*cv));g.gain.value*=MONO*(1-0.3*cv);sv=placed(at,voiceOut);g.connect(vf);vf.connect(sv.in);spots.add(sv)}else g.connect(voiceOut);src.onended=()=>{g.disconnect();if(sv){sv.out.disconnect();spots.delete(sv)}end()};src.start()};
   if(takes.has(b64))play(takes.get(b64));else{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);ctx.decodeAudioData(u.buffer,b=>{takes.set(b64,b);play(b)},end)}
   return ()=>{if(src&&!dead)try{src.stop()}catch(e){}end()}}
  // ---------- shells in flight (Kevin's picks, snd/shell.js): what you hear is worked out from the shell you see ----------
@@ -160,7 +160,7 @@ window.SFX=(function(){
  function scream(p,pit,vol,b64,kind,voice){if(!ctx||ctx.state!=='running'||!enabled||!(vol>0))return null;
   // at most 3 screams at once; a running one is never cut by a new one
   const now0=ctx.currentTime;let ns0=0;for(const L of live)if(L.keep&&L.end>now0)ns0++;if(ns0>=3)return null;
-  const b=bus(p,1.7*vol,170);if(!b)return null;b.keep=true;const t=b.t,o=ctx.createGain();o.connect(b.g);let len=2.5+Math.random()*1.5;const nodes=[];
+  const b=bus(p,1.7*vol,170,0,false,true);if(!b)return null;b.keep=true;const t=b.t,o=ctx.createGain();o.connect(b.g);let len=2.5+Math.random()*1.5;const nodes=[];
   const stop=()=>{const n=ctx.currentTime;b.keep=false;b.end=Math.min(b.end||1e9,n+1.2);o.gain.cancelScheduledValues(n);o.gain.setTargetAtTime(0,n,0.25);for(const x of nodes)try{x.stop(n+1.2)}catch(e){}};
   if(b64){const go=B=>{const s=ctx.createBufferSource();s.buffer=B;s.playbackRate.value=pit;s.connect(o);s.start();nodes.push(s)};if(takes.has(b64)){const B=takes.get(b64);go(B);len=B.duration/pit}else{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);ctx.decodeAudioData(u.buffer,B=>{takes.set(b64,B);go(B)},()=>{});len=3}until(t+len+0.4);return {stop,len}}
   const rec=recScream(kind,voice);if(rec){const s=ctx.createBufferSource(),k=1+(pit-1)*0.4;s.buffer=rec.b;s.playbackRate.value=k;o.gain.value=rec.b.gn||1;s.connect(o);s.start(t);nodes.push(s);if(kind!=='burn')b.keep=false;len=rec.b.duration/k;until(t+len+0.4);return {stop,len,voice:rec.k}}
@@ -181,26 +181,52 @@ window.SFX=(function(){
   noise(g,t,0.55,900,180,0.8,0.55,'lowpass');noise(g,t+0.05,0.35,2400,600,1.2,0.25,'bandpass');t+=0.7;for(let i=0;i<2;i++){noise(g,t,0.45,1100,700,1.5,0.12,'bandpass');t+=0.6}return t-b.t}
  // a body dropping onto stakes or a spring snapping: a dull thud with a wet crack
  function thud(p,vol){if(!ctx||ctx.state!=='running'||!enabled)return;const b=bus(p,1.4*(vol||1),220);if(!b)return;const t=b.t;tone(b.g,t,0.22,95,40,0.7,'sine');noise(b.g,t,0.18,1600,300,1,0.6,'lowpass');noise(b.g,t+0.02,0.09,3200,1800,2,0.35,'bandpass')}
- function setListener(p,cam){listener={x:p.x,y:p.y,z:p.z,cam:cam||null}}
+ function setListener(p,cam){listener={x:p.x,y:p.y,z:p.z,cam:cam||null};earTick()}
+ // ---------- where a sound is (12-29) ----------
+ // Left and right: the two ears. Behind you: the top end drops, as your own ears shade it; it comes back as you turn, on headphones and on speakers.
+ // Above you: a little brighter. A house or a big wall in between: darker and quieter, less so if the sound can come over the roof.
+ // Not for the player's own guns, crew or menu sounds. SFX.spatial=false gives the old sound back (for comparing).
+ // Inside a house: uses A.inHouse(x,y,z) of rooms.js if it is there ({o: the house, open: torn open}, or null). Same house = clear, other side of its walls = muffled, a torn-open house = outside.
+ const MONO=Math.SQRT2;let spatial=true,earT=0,earH=0,earHT=0,vfrom=null;const spots=new Set(),covers=new Map(),cSt={rays:0,hits:0,skipped:0};let cT=0,cN=0;
+ function whereIs(p){const c=listener.cam;if(!p||!c||!c.matrixWorld)return {pan:0,back:0,up:0};const e=c.matrixWorld.elements,dx=p.x-listener.x,dy=p.y-listener.y,dz=p.z-listener.z,L=Math.hypot(dx,dy,dz)+2;
+  const b=(dx*e[8]+dy*e[9]+dz*e[10])/L;return {pan:Math.max(-0.85,Math.min(0.85,0.85*(dx*e[0]+dy*e[1]+dz*e[2])/L)),back:b<=-0.15?0:Math.min(1,(b+0.15)/0.95),up:dy/L}}
+ const shade=w=>-10*w.back+(w.up>0.2?Math.min(4,(w.up-0.2)*8):w.up<-0.2?Math.max(-3,(w.up+0.2)*6):0);
+ function houseOf(x,y,z){const f=window.AH&&AH.inHouse,h=f?f(x,y,z):null;return h&&!h.open?h.o:0}
+ // 0 = clear, 1 = solid buildings in the way. Looked up at 2.6 m or higher, so fences and sandbags don't count. Answers are kept for half a second per 5 m, at most 12 new looks per 0.1 s
+ function cover(p){const G=window.AH;if(!spatial||!G||!G.wallHit||!listener.cam)return 0;const l=listener,d=Math.hypot(p.x-l.x,p.z-l.z);if(d<4||d>900)return 0;const now=performance.now(),k=Math.round(p.x/5)*8192+Math.round(p.z/5),o=covers.get(k);
+  if(o&&now-o.t<500&&Math.abs(o.x-l.x)+Math.abs(o.z-l.z)<3){cSt.hits++;return o.v}
+  if(now-cT>100){cT=now;cN=0}if(++cN>12){cSt.skipped++;return o?o.v:0}cSt.rays++;
+  const H=G.H||(()=>-1e4),ly=Math.max(l.y,H(l.x,l.z)+2.6),py=Math.max(p.y,H(p.x,p.z)+2.6),near=d-3.5; // something within 3.5 m of the sound is what made it, not what hides it
+  const on=(a,b)=>{const t=G.wallHit(l.x,a,l.z,p.x,b,p.z);return t>=0&&t<near};
+  let v=on(ly,py)?(on(ly+7,py+7)?1:0.6):0;const hp=houseOf(p.x,p.y,p.z);if(earH||hp)v=earH===hp?0:Math.max(v,earH&&hp?0.9:0.7);
+  if(covers.size>600)covers.clear();covers.set(k,{t:now,x:l.x,z:l.z,v});return v}
+ // nodes that place a sound: in -> shade -> left/right -> to. The panner is 3 dB quieter in the middle than a plain connection; every user multiplies by MONO for that
+ function placed(p,to,cut){const w=whereIs(p),s=ctx.createBiquadFilter(),n=ctx.createStereoPanner();s.type='highshelf';s.frequency.value=cut||2500;s.gain.value=shade(w);s.channelCount=1;s.channelCountMode='explicit';n.pan.value=w.pan;s.connect(n);n.connect(to);
+  return {in:s,out:n,p:{x:p.x,y:p.y,z:p.z},set(q){const v=whereIs(q||this.p),t=ctx.currentTime;n.pan.setTargetAtTime(v.pan,t,0.04);s.gain.setTargetAtTime(shade(v),t,0.05)}}}
+ // sounds that are still going follow your head
+ function earTick(){if(!ctx||!spatial)return;const now=performance.now();if(now-earHT>250){earHT=now;earH=houseOf(listener.x,listener.y,listener.z)}if(now-earT<60)return;earT=now;const t=ctx.currentTime+0.1;for(const b of live)if(b.spot&&b.end>t)b.spot.set();for(const s of spots)s.set();
+  if(oth&&oth.spot&&oth.at){oth.spot.set(oth.at);if(now-(oth.cT||0)>300){oth.cT=now;oth.cov=cover(oth.at)}}}
+ // who says the next line: from(man) just before it, from() to take it
+ function from(p){if(p){vfrom=spatial&&ctx&&ctx.createStereoPanner&&listener.cam&&Number.isFinite(p.x)&&Number.isFinite(p.z)?{get x(){return p.x},get y(){return(Number.isFinite(p.y)?p.y:listener.y)+1.6},get z(){return p.z}}:null;return null}const v=vfrom;vfrom=null;return v}
  function dist(p){if(!p)return 0;const dx=p.x-listener.x,dy=p.y-listener.y,dz=p.z-listener.z;return Math.sqrt(dx*dx+dy*dy+dz*dz)}
  // a spatial bus: gain by distance, lowpass with distance, arrival delayed at 343 m/s for far sounds
  // own = a level from OWN: the player's own shot, always at full strength from the middle, wherever the camera is
- function bus(p,vol,maxD,own,foot){
+ function bus(p,vol,maxD,own,foot,man){
   const d=own?0:dist(p);if(own)vol*=own*mix.guns*1.25;if(!(d<=(maxD||1600)))return null; // also drops a sound with a broken position
-  const now=ctx.currentTime,loud=vol/(1+d/45);if(!Number.isFinite(loud)||!own&&(nsrc>SRCHARD||nsrc>SRCSOFT&&loud<0.5))return null;
+  const now=ctx.currentTime,sp=spatial&&!own&&p&&!!listener.cam&&!!ctx.createStereoPanner,R=!sp||man?45:maxD?Math.max(10,Math.min(45,maxD/9)):60,cv=sp?cover(p):0,loud=vol/(1+d/R)*(sp&&maxD?Math.min(1,(maxD-d)/(0.3*maxD)):1)*(1-(man?0.3:0.45)*cv);if(!Number.isFinite(loud)||!own&&(nsrc>SRCHARD||nsrc>SRCSOFT&&loud<0.5))return null;
   // a voice is busy only while it sounds; when all are busy the quietest one gives way, so near guns are never the ones dropped
   for(const L of[live,mine])for(let i=L.length-1;i>=0;i--)if(L[i].end<now){L[i].out.disconnect();L[i].send&&L[i].send.disconnect();L.splice(i,1)}
   // the player's own sounds have a list of their own: never dropped, and they never push the battle out. Past 24 the oldest tail fades
   if(own){if(mine.length>=24){const v=mine.shift(),n=v.g.gain;n.cancelScheduledValues(now);n.setTargetAtTime(0,now,0.03);setTimeout(()=>{v.out.disconnect();v.send&&v.send.disconnect()},250)}}
   else if(live.length>=MAXV){let q=-1;for(let i=0;i<live.length;i++)if(!live[i].keep&&(q<0||live[i].loud<live[q].loud))q=i;if(q<0)return null;const v=live[q];if(v.loud>=loud)return null;
    live.splice(q,1);v.g.gain.setTargetAtTime(0,now,0.012);setTimeout(()=>{v.out.disconnect();v.send&&v.send.disconnect()},120)}
-  const g=ctx.createGain();g.gain.value=loud;
+  const g=ctx.createGain();g.gain.value=loud*(sp?MONO:1);const dark=1-0.8*cv;
   const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.max(500,16000/(1+d/70));
-  const lp2=ctx.createBiquadFilter();lp2.type='lowpass';lp2.frequency.value=Math.max(380,20000/(1+d/55));
-  g.connect(lp);lp.connect(lp2);lp2.connect(foot?footOut:own?ownOut:master);
-  let send=null;if(revIn){const sg=send=ctx.createGain();sg.gain.value=Math.min(1.2,0.18+d/500+town*0.5);lp.connect(sg);sg.connect(revIn)}
+  const lp2=ctx.createBiquadFilter();lp2.type='lowpass';const f2=Math.max(380,20000/(1+d/55)*dark);lp2.frequency.value=man?Math.max(1800,Math.min(f2,cv?5500-3700*cv:f2)):cv?Math.min(f2,3800-2600*cv):f2;
+  let spot=null;g.connect(lp);lp.connect(lp2);if(sp){spot=placed(p,master,Math.min(2500,Math.max(500,f2*0.4)));lp2.connect(spot.in)}else lp2.connect(foot?footOut:own?ownOut:master);
+  let send=null;if(revIn){const sg=send=ctx.createGain();sg.gain.value=Math.min(1.2,0.18+d/500+town*0.5)/(sp?MONO:1);lp.connect(sg);sg.connect(revIn)}
   const delay=d>60?d/343:0;
-  curB={g,t:now+delay+0.005,d,out:lp2,send,loud,keep:!!own,end:now+delay+0.1};(own?mine:live).push(curB);return curB;
+  curB={g,t:now+delay+0.005,d,out:spot?spot.out:lp2,spot,send,loud,keep:!!own,end:now+delay+0.1};(own?mine:live).push(curB);return curB;
  }
  function until(t){if(curB&&t>curB.end)curB.end=t}
  function noise(dst,t,dur,f0,f1,q,vol,type){until(t+dur+0.1);
@@ -465,13 +491,13 @@ window.SFX=(function(){
  // the nearest other moving tank, heard through distance (you hear it before you see it)
  function otherEngine(p,speedFrac,base,type,ger,wh){if(!ctx)return;if(!p){if(oth)oth.out.gain.setTargetAtTime(0,ctx.currentTime,0.4);return}
   const want=ENG[type]?type:engType(base||33);
-  if(oth&&(oth.type!==want||oth.ger!==!!ger)){const o=oth;oth=null;o.out.gain.setTargetAtTime(0,ctx.currentTime,0.25);try{o.nodes.forEach(n=>n.stop(ctx.currentTime+1.6))}catch(e){}setTimeout(()=>{o.out.disconnect();o.flp.disconnect()},1800)} // fade across, no hard cut
-  if(!oth){const out=ctx.createGain();out.gain.value=0;const lp=ctx.createBiquadFilter();lp.type='lowpass';out.connect(lp);lp.connect(loops);oth=makeEngine(base||33,out,want,ger);oth.ger=!!ger;oth.flp=lp}
-  oth.whl=!!wh;oth.vmax=(base||33)*0.32;const d=dist(p);oth.out.gain.setTargetAtTime(1.1/(1+d/25),ctx.currentTime,0.3);oth.flp.frequency.setTargetAtTime(Math.max(300,9000/(1+d/30)),ctx.currentTime,0.3);setEngine(oth,speedFrac,0.6,0,1)}
+  if(oth&&(oth.type!==want||oth.ger!==!!ger)){const o=oth;oth=null;o.out.gain.setTargetAtTime(0,ctx.currentTime,0.25);try{o.nodes.forEach(n=>n.stop(ctx.currentTime+1.6))}catch(e){}setTimeout(()=>{o.out.disconnect();o.flp.disconnect();if(o.spot)o.spot.out.disconnect()},1800)} // fade across, no hard cut
+  if(!oth){const out=ctx.createGain();out.gain.value=0;const lp=ctx.createBiquadFilter();lp.type='lowpass';out.connect(lp);const sp=ctx.createStereoPanner&&placed(p,loops);lp.connect(sp?sp.in:loops);oth=makeEngine(base||33,out,want,ger);oth.spot=sp;oth.ger=!!ger;oth.flp=lp}
+  oth.whl=!!wh;oth.vmax=(base||33)*0.32;const d=dist(p);oth.at=p;const cv=oth.cov||0;oth.out.gain.setTargetAtTime(1.1*(oth.spot?MONO:1)*(1-0.4*cv)/(1+d/25),ctx.currentTime,0.3);oth.flp.frequency.setTargetAtTime(Math.max(300,9000/(1+d/30)*(1-0.7*cv)),ctx.currentTime,0.3);setEngine(oth,speedFrac,0.6,0,1)}
  // ---- watchdog: if the browser's audio engine stops (suspended for good, frozen clock, broken or dead output), build a new one and carry on
  let wdT=-1,wdBad=0,wdNext=0,wdWait=5000,rebuilds=0;const wdBuf=new Float32Array(1024);
  function rebuild(why){const old=ctx,en=engArgs;rebuilds++;console.warn('[audio] restarted: '+why);
-  ctx=null;live=[];mine=[];curB=null;pEnd=0;eng=oth=null;splatT=0;ducks={};nsrc=0;clankW=null;for(const k in waves)delete waves[k];
+  ctx=null;live=[];mine=[];spots.clear();curB=null;pEnd=0;eng=oth=null;splatT=0;ducks={};nsrc=0;clankW=null;for(const k in waves)delete waves[k];
   for(const end of [...talking])try{end()}catch(e){}
   try{old.onstatechange=null;old.close().catch(()=>{})}catch(e){}
   resume();if(!ctx)return;setEnv(town);if(en)engineStart(...en)}
@@ -486,6 +512,6 @@ window.SFX=(function(){
  setInterval(()=>{try{watch()}catch(e){}},700);
  // one sound that fails is skipped; it never stops the game step or the sounds after it
  const safe=(n,f)=>(...a)=>{try{return f(...a)}catch(e){if(!safe[n]){safe[n]=1;console.warn('[audio] '+n,e)}return null}};
- const api={usePack,addPack,clip,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,setMix,duck,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
- return Object.defineProperties(api,Object.getOwnPropertyDescriptors({get ctx(){return ctx},get ambOut(){return ambOut},get musOut(){return musOut},get menuOut(){return menuOut},get preOut(){return SFXpre},get ownOut(){return ownOut},get footOut(){return footOut},punch:safe('punch',punch),ui:safe('ui',ui),radio:safe('radio',radio),netDip:safe('netDip',netDip),netSet(n){if(NETS[n])netLv=n;return netLv},netLevels:NETS,evenGain,get health(){return {nsrc,live:live.length,own:mine.length,rebuilds,state:ctx&&ctx.state}},set enabled(v){enabled=v}}));
+ const api={from,cover,usePack,addPack,clip,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,setMix,duck,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
+ return Object.defineProperties(api,Object.getOwnPropertyDescriptors({get spatial(){return spatial},set spatial(v){spatial=!!v},coverStats:cSt,get ctx(){return ctx},get ambOut(){return ambOut},get musOut(){return musOut},get menuOut(){return menuOut},get preOut(){return SFXpre},get ownOut(){return ownOut},get footOut(){return footOut},punch:safe('punch',punch),ui:safe('ui',ui),radio:safe('radio',radio),netDip:safe('netDip',netDip),netSet(n){if(NETS[n])netLv=n;return netLv},netLevels:NETS,evenGain,get health(){return {nsrc,live:live.length,own:mine.length,rebuilds,state:ctx&&ctx.state}},set enabled(v){enabled=v}}));
 })();

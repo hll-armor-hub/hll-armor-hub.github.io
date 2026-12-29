@@ -52,7 +52,7 @@ function wrapChatter(){if(!A.onChatter||A.onChatter._nm)return;const f0=A.onChat
  f._nm=true;A.onChatter=f;
  if(A.ausSpeak){const a0=A.ausSpeak;A.ausSpeak=function(s,line,d){
   if(solo&&s===solo.s){const c=solo;if(!c.key||!A.vo||!A.vo.has('names',c.key))return false;if(stop)return true;const vol=Math.max(0.45,1-d/150)*(A.voiceVol?A.voiceVol('inf'):1);if(vol<=0)return true;
-   const st=A.vo.sayInf('names',c.key,vol,()=>{stop=null;if(window.SFX&&SFX.duck)SFX.duck('inf',null)});if(!st)return false;stop=st;if(window.SFX&&SFX.duck)SFX.duck('inf',0.65);return true}
+   const F=window.SFX&&SFX.from;if(F)F(s);const st=A.vo.sayInf('names',c.key,vol,()=>{stop=null;if(window.SFX&&SFX.duck)SFX.duck('inf',null)});if(F)F();if(!st)return false;stop=st;if(window.SFX&&SFX.duck)SFX.duck('inf',0.65);return true}
   return a0.call(this,s,s&&s._nmL===line&&s._nmO?s._nmO:line,d)}}
  if(A.vo){const v0=A.vo.sayInf;A.vo.sayInf=function(pack,text,vol,done){const p=pend;pend=null;if(p&&p.text===text){const a=A.vo.clips('names',[p.key]),b=A.vo.clips(pack,[text]);if(a&&b){stats.voiced++;return A.vo.play(a.concat(b),vol,done)}}return v0.apply(this,arguments)}}}
 // ---- tank crew (callouts.js): the name after the role, and now and then one crewman calls another by name. The clip itself has no name in it

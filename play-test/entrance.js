@@ -45,11 +45,11 @@ const pour=()=>{const c=ui().run.classList;c.remove('on');void UI.run.offsetWidt
 function sub(who,text,sec,en,yell){const u=ui(),d=document.createElement('div');if(yell)d.className='yell';if(who){const m=document.createElement('em');m.textContent=who+':';d.appendChild(m)}d.appendChild(document.createTextNode(text));if(en){const s=document.createElement('small');s.textContent=en;d.appendChild(s)}u.su.replaceChildren(d);u.e.classList.add('on');u.suT=sec||2.6}
 // lines nobody has recorded yet look for their recording first: pack 'entr', key = the text. Until then the words show without a voice
 const voiceOn=()=>A.sel&&A.sel.voice!==false&&A.vo&&window.SFX;
-let stopV=null;const play=(pack,key,vol)=>{if(!voiceOn()||!(vol>0))return false;const c=A.vo.clips(pack,[key]);if(!c)return false;if(stopV)stopV();const st=A.vo.play(c,vol,()=>{if(stopV===st)stopV=null;SFX.duck('inf',null)});if(st){stopV=st;SFX.duck('inf',.55)}return !!st};
+let stopV=null;const play=(pack,key,vol,man)=>{if(!voiceOn()||!(vol>0))return false;const c=A.vo.clips(pack,[key]);if(!c)return false;if(stopV)stopV();if(man&&SFX.from)SFX.from(man);const st=A.vo.play(c,vol,()=>{if(stopV===st)stopV=null;SFX.duck('inf',null)});if(SFX.from)SFX.from();if(st){stopV=st;SFX.duck('inf',.55)}return !!st};
 E.say=(who,text,o)=>{o=o||{};if(!A.clean.ok(text))text=o.clean;if(!text)return;sub(who,text,o.sec,o.en,o.yell);play('entr',text,A.voiceVol?A.voiceVol('inf'):1)};
 const PACK=()=>{const p=A.manVoices&&A.manVoices.pack('US');return 'inf_'+(p||'us')};
 // a line one of these men really recorded (one man, one voice). L: the choices, best first; those with a curse drop out when cursing is off
-E.manSay=(men,L,sec)=>{for(const t of A.clean.list(L)){const s=(men||[]).find(q=>q.alive&&(!A.manHas||A.manHas(q,t)));if(!s)continue;let n='';try{n=A.names?A.names.of(s):''}catch(e){}sub(n,t,sec);if(!play(PACK(),t,A.voiceVol?A.voiceVol('inf'):1))s.sayTxt=t;return s}return null};
+E.manSay=(men,L,sec)=>{for(const t of A.clean.list(L)){const s=(men||[]).find(q=>q.alive&&(!A.manHas||A.manHas(q,t)));if(!s)continue;let n='';try{n=A.names?A.names.of(s):''}catch(e){}sub(n,t,sec);if(!play(PACK(),t,A.voiceVol?A.voiceVol('inf'):1,s))s.sayTxt=t;return s}return null};
 // ---------- sound made here: the engine under your feet, a whistle, ears that ring ----------
 let EN=null;
 E.engine=(kind,v)=>{E.hull(kind==='boat'?.75:0);const x=window.SFX&&SFX.ctx;if(!v||!x||x.state!=='running'||!SFX.ambOut){if(EN){const q=EN;EN=null;try{q.g.gain.setTargetAtTime(0,q.x.currentTime,.4);for(const s of q.s)s.stop(q.x.currentTime+2)}catch(e){}}return}

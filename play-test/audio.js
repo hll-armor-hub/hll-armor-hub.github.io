@@ -244,14 +244,16 @@ window.SFX=(function(){
   if(first){noise(g,t+0.02,0.25,500,200,3,0.4,'bandpass');noise(g,t+0.35,0.12,2200,1200,8,0.25,'bandpass');plate(g,t+0.36,410,0.3,0.1,[[1,1,1],[2.32,0.5,0.6]])} // breech clank and the spent case ringing
  }
  // MG shot: a small Friedlander pulse (~2 ms positive phase), gas jet, receiver body and bolt clack, each shot a little different
- function mg(p,first,own){if(!ctx||!enabled)return;const b=bus(p,first?0.5:0.6,900,own&&(own==='foot'?OWN.fmg:OWN.mg),own==='foot');if(!b)return;if(own==='foot')punch(...FOOT.m);else if(own)punch(0.33,0.42,0.14,0.12);const t=b.t,g=b.g,v=0.8+Math.random()*0.35,rec=sample('mg');if(rec){buf(g,t,rec,0.96+Math.random()*0.08,MGV*v);return}
+ function mg(p,first,own,k){if(!ctx||!enabled)return;const hv=k==='hmg',b=bus(p,(first?0.5:0.6)*(hv?1.4:1),hv?1400:900,own&&(own==='foot'?OWN.fmg:OWN.mg),own==='foot');if(!b)return;
+  {const s=sample(hv?'hmgb':k==='mg34'?'mg34':'mmg');if(s){if(own==='foot')punch(...FOOT.m);else if(own)punch(0.33,0.42,hv?0.18:0.14,0.12);buf(b.g,b.t,s,0.96+Math.random()*0.08,MGV*(0.8+Math.random()*0.35)*(s.gn||1));if(hv)tone(b.g,b.t,0.16,95,42,0.12,'sine');return}}
+  if(own==='foot')punch(...FOOT.m);else if(own)punch(0.33,0.42,0.14,0.12);const t=b.t,g=b.g,v=0.8+Math.random()*0.35,rec=sample('mg');if(rec){buf(g,t,rec,0.96+Math.random()*0.08,MGV*v);return}
   blast(g,t,3.8+Math.random()*0.8,0.6*v);noise(g,t,0.035,6000,900,0.8,0.5*v,'lowpass');noise(g,t+0.003,0.07,1300,280,1.4,0.3*v,'bandpass');
   if(b.d<40)noise(g,t+0.028+Math.random()*0.012,0.02,3400,2600,5,0.16,'bandpass')}
  // the rifle a man carries: M1 Garand for WWII Americans (the clip pings out after 8 shots), Mauser 98k for Germans, the general one for everyone else
  function rifle(p,man){const A=window.AH,ww2=man&&A.era!=='vn',vn=man&&A.era==='vn'&&!(man.team!=='GER'&&A.allies==='AUS')&&sample(man.team==='GER'?'ak47':'m16'),k=ww2&&man.team==='GER'&&A.axis!=='JPN'?'kar98':ww2&&man.team==='US'&&A.allies!=='UK'&&A.allies!=='SOV'?'garand':'rifle',last=k==='garand'&&(man.clip=(man.clip||0)+1)%8===0;
   if(!ctx||!enabled)return;const me=man&&man.own,b=bus(p,me?0.62:0.35,900,me&&(vn?man.team==='GER'?OWN.ak:OWN.m16:k==='garand'?OWN.gar:k==='kar98'?OWN.kar:OWN.rif),me);if(!b)return;if(me)punch(...FOOT.r);if(b.d<14&&!(man&&man.own)&&Math.random()<0.4){casing(p);curB=b}if(vn){const r=man.team!=='GER'&&!man.own&&Math.random()<0.12&&sample('m16_burst')||vn;curB=b;buf(b.g,b.t,r,0.96+Math.random()*0.08,r.gn);return}const rec=sample(k)||sample('rifle');if(rec){buf(b.g,b.t,rec,(k==='rifle'?0.95:0.97)+Math.random()*0.06,k==='garand'?GARV:k==='kar98'?KARV:RIFV);if(last&&b.d<90){const g=sample('garand_ping');if(g)buf(b.g,b.t+0.12,g,1,PINGV)}return}blast(b.g,b.t,5+Math.random(),0.5);noise(b.g,b.t,0.1,3500,300,1,0.55,'lowpass')}
  // the machine gun a man fires, n shots left in his burst: MG 42 for WWII Germans, M60 for Vietnam Americans, as one sound per burst.
- // Everyone else, every tank gun and the roof .50 keep the shot-by-shot recording above
+ // Everyone else and every tank gun use the shot-by-shot sounds above
  function infMg(p,man,n){const vn=window.AH.era==='vn',a=!ctx||!enabled||!man?null:!vn&&man.team==='GER'&&window.AH.axis!=='JPN'?sample('mg42'):vn&&man.team==='US'?sample('m60_loop'):null;if(!a)return mg(p,n<=0);
   const now=ctx.currentTime;if(man.mgEnd>now)return;const dur=Math.max(0.3,(n+1)*0.1);man.mgEnd=now+dur+0.04;const b=bus(p,0.6,900);if(!b)return;const g=b.g,t=b.t;
   if(!vn){buf(g,t,a,0.97+Math.random()*0.06,MGV*a.gn);if(dur>0.75){const r=sample('mg42');buf(g,t+0.52,r,0.97+Math.random()*0.06,MGV*r.gn)}return}

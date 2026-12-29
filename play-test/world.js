@@ -441,6 +441,7 @@ function addChunk(scene,x,z,yaw,w,h,d,col,kind,hp,roof,opt){opt=opt||{};
    if(opt.door)b.box(w*0.18,h*0.32,0.07,0x4a3a2a,0,-h/2+h*0.16,d/2+0.03)}
   if(opt.extra)opt.extra(b,w,h,d);
   o.geo=b.mesh().geometry;o.m4=new T.Matrix4().compose(new T.Vector3(x,y+h/2-0.3,z),new T.Quaternion().setFromEuler(new T.Euler(0,yaw,0)),new T.Vector3(1,1,1));tileAdd(o)}
+ if(opt.door&&kind==='house')o.door=[[0,d/2,Math.max(1,Math.min(1.5,w*0.18)),Math.max(2,Math.min(2.4,h*0.32)),0x4a3a2a]]; // spawns.js: men come out here
  return o}
 const SNOWROOF=[0xdfe3e6,0xd6dbdf,0xe6e8ea,0xd0d6da];
 const WALLC=0x9a9282,SANDBAG=0x9c8a62,CONC=0x8c8a84,WOOD=0x6b5236;
@@ -526,7 +527,7 @@ function hut(scene,x,z,yaw,style,ci){if(A.isMarsh(x,z))return null;const st=styl
  if(!free(x,z,Math.max(w,d)*0.55))return null;const ox=Math.cos(yaw)*w/4,oz=-Math.sin(yaw)*w/4;
  const wc=v==='stilt'?BAMBOO[ci%4]:PLASTER[ci%4],rc=v==='stilt'?(ci%3===2?TIN[ci%4]:THATCH[ci%3]):v==='hooch'?TIN[ci%2?2:0]:TIN[ci%4];const fn=v==='stilt'?stiltHalf:v==='tin'?tinHalf:hoochHalf;
  const a=tchunk(x-ox,z-oz,yaw,w/2,h,d,'house',v==='hooch'?800:600,(b,ww,hh,dd,y0)=>fn(b,ww,hh,dd,y0,true,wc,rc)),bb=tchunk(x+ox,z+oz,yaw,w/2,h,d,'house',v==='hooch'?800:600,(b,ww,hh,dd,y0)=>fn(b,ww,hh,dd,y0,false,wc,rc));
- a.link=bb;bb.link=a;if(v==='stilt')a.gap=bb.gap=1.7;return [a,bb,w,d]}
+ a.link=bb;bb.link=a;if(v==='stilt')a.gap=bb.gap=1.7;a.door=[v==='stilt'?[w*0.1,d*0.44,0.9,1.7,0x5a4630,1.7]:v==='tin'?[w*0.09,d/2,1,2,0x3a2c1e]:[w*0.125,d*0.55,1,2,0x3a3226]];return [a,bb,w,d]}
 function tropWall(scene,x,z,yaw,kind){
  if(kind==='wall'){for(const t of A.M.towns)if(Math.hypot(x-t[0],z-t[1])<t[2])kind='fence'}
  if(kind==='fence')return addChunk(scene,x,z,yaw,4,1.1,0.15,0x8a7a4a,'wall',60,undefined,{extra:(b,w,h,d)=>{for(const k of[-0.5,0,0.5])b.box(0.12,h*1.25,0.18,0x5d4f30,k*w,0,0);b.box(w,0.08,0.2,0x6e5f38,0,h*0.3,0)}});
@@ -699,6 +700,7 @@ function izba(scene,x,z,yaw,style,ci){const barn=style==='barn';const w=barn?A.r
   if(!barn){for(const k of[-1,0,1]){b.box(ww*0.2,hh*0.36,0.04,trim,k*ww*0.3,hh*0.05,dd/2+0.01);b.box(ww*0.13,hh*0.25,0.06,0x22201c,k*ww*0.3,hh*0.05,dd/2+0.03)} // carved window surrounds (nalichniki)
    b.box(ww*0.16,hh*0.55,0.07,0x3a2a1e,ww*0.36,-hh*0.22,-dd/2-0.03);b.box(ww*0.5,0.12,dd*0.25,0x4a3624,0,-hh/2+0.06,-dd/2-dd*0.12)}
   else b.box(ww*0.32,hh*0.62,0.07,0x2e2219,0,-hh*0.19,dd/2+0.03)}});
+ o.door=[barn?[0,d/2,1.4,2.3,0x2e2219]:[w*0.36,-d/2,1,2,0x3a2a1e]];
  return [o,o,w,d]}
 function ruin(scene,x,z,yaw,ci,big){const fl=big?3+(A.sr()*3|0):2+(A.sr()*2|0),w=big?A.rand(15,22):A.rand(10,14),d=big?A.rand(11,14):A.rand(8,10.5),h=fl*3.4+0.6;
  if(!free(x,z,Math.max(w,d)*0.55))return null;const col=RUINC[ci%RUINC.length],W=0x1c1a18,R=0x6e665c;
@@ -1011,7 +1013,7 @@ function dhouse(scene,x,z,yaw,style,ci){const st=style||'town';for(const r of A.
    for(const s of[-1,1]){b.box(ww*0.2,hh*(fl===2?0.12:0.16),0.06,0x2a2622,s*ww*0.2,y,dd/2+0.02);b.box(ww*0.2,hh*(fl===2?0.12:0.16),0.06,0x2a2622,s*ww*0.2,y,-dd/2-0.02)}}
   if(door){b.box(1.0,2.0,0.07,dc,ww*0.1,-hh/2+1.0,dd/2+0.03);if(tank)b.cyl(0.55,1.1,8,0x6a6a62,ww*0.25,hh/2+0.75,-dd*0.2)}}; // water tank on some roofs
  const a=addChunk(scene,x-ox,z-oz,yaw,w/2,h,d,col,'house',st==='barn'?700:850,undefined,{extra:ex(true)}),b2=addChunk(scene,x+ox,z+oz,yaw,w/2,h,d,col,'house',st==='barn'?700:850,undefined,{extra:ex(false)});
- a.link=b2;b2.link=a;return [a,b2,w,d]}
+ a.link=b2;b2.link=a;a.door=[[w*0.05,d/2,1,2,dc]];return [a,b2,w,d]}
 function desertWall(scene,x,z,yaw,kind){
  if(kind==='sand')return addChunk(scene,x,z,yaw,3,1.1,1.0,0xb9a47a,'wall',420,undefined,{extra:(b,w,h,d)=>{for(let i=0;i<3;i++)b.box(w*1.02,0.04,d*1.02,0x9a855e,0,-h/2+h*(i+1)/3.3,0)}});
  if(kind==='fence')return addChunk(scene,x,z,yaw,4,0.8,0.7,0x9d907a,'wall',220,undefined,{extra:(b,w,h,d)=>{b.box(w*0.5,0.3,d*0.9,0x8a7e6a,-w*0.2,h/2+0.1,0,0,0.1,0);b.box(w*0.4,0.26,d*0.8,0xb0a28a,w*0.25,h/2+0.08,0)}}); // dry-stone field wall

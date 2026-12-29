@@ -25,7 +25,7 @@ X.apply=function(now){if(A.NET&&A.NET.mode==='guest')return;const o=A.infCap;A.i
 const alive=t=>{let n=0;for(const s of A.inf)if(s.alive&&s.team===t&&!s.sq)n++;return n};
 function trim(){for(const t of['US','GER']){let n=alive(t)-(t==='US'&&A.ddCap?A.ddCap():A.infCap/2);if(n<=0)continue;const L=A.inf.filter(s=>s.alive&&s.team===t&&!s.sq&&!s.ride&&!s.car&&!s.amb&&!s.wpFire&&!s.nest&&!s.entry&&!s.pc&&!s.dd&&!s.gh).map(s=>[seen(s.x,s.z,1e9)?1:0,A.camPos?-hyp(s.x-A.camPos.x,s.z-A.camPos.z):0,s]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  for(const q of L){if(n--<=0)break;q[2].alive=false;q[2].deadT=99}}} // out of sight first, then the farthest; updateInf clears them away
-function fill(){for(const t of['US','GER']){let n=A.infCap/2-alive(t);while(n>0){squad(t,Math.min(n,C.squad),A.player&&A.player.foot?0:R(0.15,0.42));n-=C.squad}}}
+function fill(){for(const t of['US','GER']){let n=A.infCap/2-alive(t)-A.ENTRY.pend[t];if(A.time>1){if(n>0)A.ENTRY.bring(t,Math.ceil(n));continue}while(n>0){squad(t,Math.min(n,C.squad),A.player&&A.player.foot?0:R(0.15,0.42));n-=C.squad}}}
 // frames a second, about twice a second from ui.js. Resolution goes down first (ui.js), then men; they come back slowly
 // If fewer men don't help, something else is slow: they all come back and it leaves them alone for the rest of the match
 let slow=0,fast=0,told=null,was=0,off=false;
@@ -49,7 +49,7 @@ X.squad=squad;
 X.open=function(team,muster){const n=A.infCap/2,foot=A.player.foot,w=n<=12?0:Math.min(170,16*Math.sqrt(n));let m=0;
  for(const t of['US','GER'])for(let k=n;k>0;k-=C.squad)for(const s of squad(t,Math.min(k,C.squad),foot?0:R(0.2,0.38),w&&R(-w,w)))if(muster&&t===team&&m<Math.min(20,n*0.75))muster(s,2*m++)};
 // reinforcements: today's pace for a small crowd, faster the more men are missing
-const due={US:0,GER:0};X.refill=function(cnt,par,dt){for(const t of['US','GER']){const miss=par[t]-cnt[t];if(miss<=0){due[t]=0;continue}due[t]+=dt*Math.max(0.5,miss/7);const n=par[t]>12?Math.min(C.squad,Math.ceil(miss)):1;if(due[t]>=n||due[t]>0&&n===1&&Math.random()<dt*0.5){due[t]=0;squad(t,n,0,par[t]>12?R(-1,1)*Math.min(90,10*Math.sqrt(par[t])):0)}}};
+const due={US:0,GER:0};X.refill=function(cnt,par,dt){for(const t of['US','GER']){const miss=par[t]-cnt[t];if(miss<=0){due[t]=0;continue}due[t]+=dt*Math.max(0.5,miss/7);const n=par[t]>12?Math.min(C.squad,Math.ceil(miss)):1;if(due[t]>=n||due[t]>0&&n===1&&Math.random()<dt*0.5){due[t]=0;const g={t:-99,at:null};let i=0;A.ENTRY.bring(t,n,s=>{s.grp=g;s.gi=i++})}}};
 // s just picked s.goal: his squad keeps the one it has for a while, each man with his own spot
 X.goal=function(s){const g=s.grp;if(!g||s.sq)return;if(!g.at||A.time-g.t>22){g.at=s.goal;g.t=A.time;return}if(s.goal===g.at)return;
  for(let k=0;k<4;k++){const a=s.gi*1.05+k,d=4+(s.gi%3)*3.2,x=g.at[0]+Math.sin(a)*d,z=g.at[1]+Math.cos(a)*d;if(!wet(x,z)){s.goal=[x,z];return}}};
@@ -59,7 +59,7 @@ X.taken=function(x,z,s){for(const o of around(x,z))if(o!==s&&o.alive&&(o.cov?hyp
 const G=new Map(),CELL=3,key=(x,z)=>Math.floor(x/CELL)*8192+Math.floor(z/CELL),out=[];let turn=0,gt=0;
 function around(x,z){out.length=0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const a=G.get(key(x+i*CELL,z+j*CELL));if(a)for(const s of a)out.push(s)}return out}
 function space(dt){if((gt-=dt)<=0){gt=0.12;G.clear();for(const s of A.inf){if(!s.alive||s.ride||s.car)continue;const k=key(s.x,s.z),a=G.get(k);if(a)a.push(s);else G.set(k,[s])}}
- turn=(turn+1)%4;const L=A.inf;for(let i=turn;i<L.length;i+=4){const s=L[i];if(!s.alive||s.ride||s.car||s.gh)continue;let x=0,z=0;for(const o of around(s.x,s.z)){if(o===s||!o.alive)continue;const dx=s.x-o.x,dz=s.z-o.z,d=hyp(dx,dz);if(d>1.25)continue;if(d<0.02){const a=i;x+=Math.sin(a);z+=Math.cos(a)}else{const k=(1.25-d)/d;x+=dx*k;z+=dz*k}}
+ turn=(turn+1)%4;const L=A.inf;for(let i=turn;i<L.length;i+=4){const s=L[i];if(!s.alive||s.ride||s.car||s.gh||s.entry||s.tun)continue;let x=0,z=0;for(const o of around(s.x,s.z)){if(o===s||!o.alive)continue;const dx=s.x-o.x,dz=s.z-o.z,d=hyp(dx,dz);if(d>1.25)continue;if(d<0.02){const a=i;x+=Math.sin(a);z+=Math.cos(a)}else{const k=(1.25-d)/d;x+=dx*k;z+=dz*k}}
   if(x||z){const l=hyp(x,z),m=Math.min(l,1.6*dt*4)/l;A.walk(s,s.x+x*m,s.z+z*m);s.y=A.H(s.x,s.z)+(s.lift||0);if(s.mesh&&s.mesh.isMesh){s.mesh.position.x=s.x;s.mesh.position.z=s.z}}}}
 // ---------- limits on noise and smoke: what is near you goes first ----------
 const used={},lim={shotFar:7,dust:45,ping:7};let sec=-1;

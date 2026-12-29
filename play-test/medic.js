@@ -117,8 +117,8 @@ function bandage(m){strip(m.hips,0,.36,0,.5,.1,.36);const L=lostArm(m);if(L>=0)s
 {const m0=A.mendBody;A.mendBody=function(m){if(m.hips)for(const c of m.hips.children.slice())if(c.userData.band)m.hips.remove(c);return m0.apply(this,arguments)}}
 // ---------- the arm that won't go back on ----------
 const y0=new T.Vector3(0,-1,0),_d=new T.Vector3(),_q=new T.Quaternion();
-function limbAt(J,x,y,z,dx,dy,dz,roll){const m=J.arm;m.position.set(x,y,z);_d.set(dx,dy,dz).normalize();m.quaternion.setFromUnitVectors(y0,_d);if(roll)m.quaternion.multiply(_q.setFromAxisAngle(y0,roll))}
-const along=(J,l)=>{_d.set(0,-l*K,0).applyQuaternion(J.arm.quaternion).add(J.arm.position);return [_d.x,_d.y,_d.z]};
+function limbAt(J,x,y,z,dx,dy,dz,roll){const m=J.arm;if(!m)return;m.position.set(x,y,z);_d.set(dx,dy,dz).normalize();m.quaternion.setFromUnitVectors(y0,_d);if(roll)m.quaternion.multiply(_q.setFromAxisAngle(y0,roll))}
+const along=(J,l)=>{if(!J.arm)return [0,.3,.3];_d.set(0,-l*K,0).applyQuaternion(J.arm.quaternion).add(J.arm.position);return [_d.x,_d.y,_d.z]};
 function drop(J,now){const m=J.arm;J.arm=null;if(!m)return;const s=J.s;LOOSE.push({m,t:0,v:now||!s?[0,1,0]:[-Math.sin(s.yaw)*2.4+rnd(-.4,.4),4.2,-Math.cos(s.yaw)*2.4+rnd(-.4,.4)],s:now?2:11})}
 function gag(s,J,d,dt){const t=J.g+=dt,i=J.L,S=pt(d,SL+i),O=pt(d,i?SL:SR),sy=Math.sin(s.yaw),cy=Math.cos(s.yaw);J.s=s;
  if(!J.arm&&t>.75&&t<6.5){const g=d.m.geo.arm;J.arm=new T.Mesh(g,d.m.head.material);J.arm.scale.setScalar(K);const c=new T.Mesh(BAND,A.mat(0x471410,{}));c.scale.set(.12,.05,.13);J.arm.add(c);A.scene.add(J.arm);if(A.goreTake)A.goreTake(g,s.x,s.z)}
@@ -177,7 +177,7 @@ function install(){if(ready||!A.Soldier||!A.CLIMB)return;ready=true;const S=A.So
  S.swap=function(){if(this.medJ)return;return o.swap.apply(this,arguments)};
  S.jump=function(){if(this.down){give(this);return}if(this.medJ){let_(this);return}return o.jump.apply(this,arguments)};
  S.move=function(dt){if(this.medJ){const l=hyp(this.vel.x,this.vel.z),m=M.myDrag;if(l>m){this.vel.x*=m/l;this.vel.z*=m/l}}return o.move.apply(this,arguments)};
- S.callMedic=function(){if(guest()){if(this.alive&&!this.car&&!this.climb&&A.medAsk)A.medAsk('call');return}callMedic(this)};
+ S.callMedic=function(){if(this.roof)return false;if(guest()){if(this.alive&&!this.car&&!this.climb&&A.medAsk)A.medAsk('call');return}callMedic(this)};
  S.tick=function(dt){const J=this.medJ;if(this.medFast>A.time&&this.alive&&this.hp.hull<100&&!guest()){const q=A.time-this.hitT;if(q>M.boostT&&q<=A.FOOT.regenAfter)this.hp.hull=Math.min(100,this.hp.hull+A.FOOT.regen*dt)}if(J){this.inp.sprint=false;this.inp.fire=false;this.inp.ads=false;this.crouched=true;if(!this.alive||!J.v.down)let_(this)}return o.tick.apply(this,arguments)};
  S.render=function(rn){if(this.medJ)return;return o.render.apply(this,arguments)};
  A.medMe=function(dt){for(const p of others())if(p.foot&&p!==A.player)hold1(p,dt,false);if(A.player&&A.player.foot)hold1(A.player,dt,true)};

@@ -31,6 +31,9 @@ function houseAt(u){const [mx,mz,yaw,w,d,fl,si,dmg,arches]=u,x=mx-H2(),z=mz-H2()
  const o=W.addChunk(A.scene,x,z,yaw,w,h,d,col,'house',900,roof,{ridgeX:1,noWin:1,plain:1,extra:(b,w,h,d)=>{front(b,w,h,d,{fl,st,far,h1,h2,h3,arches});
    const rh=h*.45*Math.min(1,d/9);if(h1<.8)b.add(W.bgeo(),0x7a5648,(h2<.5?-1:1)*(w/2-.45),h/2+rh*.95,0,0,0,0,.6,2.1,1.1);
    if(fl>2&&!far&&st!=='arcade')for(let k=-1;k<=1;k+=2){b.add(W.bgeo(),col,k*w*.24,h/2+1,d/2-1.1,0,0,0,1.3,1.5,1.4);panel(b,0x25272a,k*w*.24,h/2+1.05,.85,1,d/2-.38,1)}}});
+ {const n=Math.max(2,Math.round(w/3.1)),k=Math.floor(h1*n),z=d/2; // the doors front() paints
+  if(st==='barn')o.door=[[0,z,1.5,2.4,0x3b2e22]];else if(st==='shop'){const m=w>9?2:1,sw=w/m;o.door=[];for(let i=0;i<m;i++)o.door.push([-w/2+sw*(i+.5)+sw*.27,z,Math.max(1,sw*.17),2.3,pick(SHOP,hash(h1*50,i,3))])}
+  else if(st==='arcade'){const m=arches||2;o.door=[[-w/2+w/m*.5,z,1.2,2.3,0]]}else if(st==='market')o.door=[[-w/2+w*.5/Math.max(2,Math.round(w/4.2)),z,1.4,2.4,0]];else o.door=[[-w/2+w*(k+.5)/n,z,1.2,2.3,pick(SHOP,h3)]]}
  if(dmg===1)A.crumble.open(o);else if(dmg===2)A.crumble.flat(o);return o}
 // Notre-Dame de Carentan: an aisled nave as high as the choir, a short transept and, over the crossing, the Gothic tower with its railing and stone spire
 function church(c){const x=c.x-H2(),z=c.y-H2(),yaw=.045,S=0xada28c,R=0x4a4c50,at=(e,s)=>[x+e*Math.cos(yaw)+s*Math.sin(yaw),z-e*Math.sin(yaw)+s*Math.cos(yaw)];

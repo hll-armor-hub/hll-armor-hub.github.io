@@ -47,9 +47,9 @@ S.gunTick=function(dt){const G=this.gun;this.gT-=dt;this.gQ-=dt;if(this.gT<-0.05
  if(this.gT<=-0.04)this.rcT*=Math.exp(-G.back*dt);this.rcP+=(this.rcT-this.rcP)*(1-Math.exp(-34*dt));this.rcS*=Math.exp(-9*dt);this.rcY+=(this.rcS-this.rcY)*(1-Math.exp(-34*dt));
  if(this.cur!=='gun')return;
  if(this.gRl>0){this.gRl-=dt;if(this.gRl<=0){this.gRl=0;const n=this.rng?G.mag-this.gMag:Math.min(G.mag-this.gMag,this.gRes);this.gMag+=n;if(!this.rng)this.gRes-=n;this.fresh=0.2;if(window.SFX&&!A.gunBuild)SFX.click()}return}
- if(this.swT>0||this.plant)return;const want=G.auto&&this.inp.fire||this.gQ>0;
+ if(this.swT>0||this.plant)return;const want=G.auto&&!this.fmOne&&this.inp.fire||this.gQ>0;
  if(this.gMag<=0){if(this.gT<-0.04&&(this.gRes>0||this.rng)&&(this.gE=(this.gE||0)+dt)>0.28){this.gE=0;this.gunReload()}return}
- if(!want||this.spr>0.3)return;for(let n=0;n<3&&this.gT<=0&&this.gMag>0;n++){this.gT+=G.gap;this.shoot();if(!G.auto){this.gQ=0;break}}};
+ if(!want||this.spr>0.3)return;for(let n=0;n<3&&this.gT<=0&&this.gMag>0;n++){this.gT+=this.fmGap||G.gap;this.shoot();if(!G.auto||this.fmOne){this.gQ=0;break}}};
 const _r=new V3(),_u=new V3();
 S.shoot=function(){const G=this.gun,d=this.dir(new V3()),sp=this.gunSpread();this.gMag--;this.gN++;this.gE=0;
  if(sp>0){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*Math.tan(sp);_r.set(-Math.cos(this.yaw),0,Math.sin(this.yaw));_u.crossVectors(_r,d).normalize();d.addScaledVector(_r,Math.cos(a)*r).addScaledVector(_u,Math.sin(a)*r).normalize()}

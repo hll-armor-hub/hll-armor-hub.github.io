@@ -98,7 +98,7 @@ class Soldier{
  move(dt){const w={x:this.pos.x,z:this.pos.z,lift:0},nx=this.pos.x+this.vel.x*dt,nz=this.pos.z+this.vel.z*dt;A.walk(w,nx,nz);let x=w.x,z=w.z;
   for(let n=0;n<2;n++)for(const t of A.tanks){if(t===this)continue;const v=t.v.dim;if(this.pos.y>t.pos.y+v.H)continue;const c=Math.cos(t.yaw),s=Math.sin(t.yaw),dx=x-t.pos.x,dz=z-t.pos.z;let lx=dx*c-dz*s,lz=dx*s+dz*c;const hx=v.W/2+this.r,hz=v.L/2+this.r;
    if(Math.abs(lx)<hx&&Math.abs(lz)<hz){if(hx-Math.abs(lx)<hz-Math.abs(lz))lx=Math.sign(lx||1)*hx;else lz=Math.sign(lz||1)*hz;x=t.pos.x+lx*c+lz*s;z=t.pos.z-lx*s+lz*c}}
-  const L=A.HALF-6;x=clamp(x,-L,L);z=clamp(z,-L,L);if(dt>0){const ax=(x-this.pos.x)/dt,az=(z-this.pos.z)/dt;if(Math.hypot(ax-this.vel.x,az-this.vel.z)>0.3){this.vel.x=ax;this.vel.z=az;if(this.slideT>0&&Math.hypot(ax,az)<M.crouch)this.slideT=0}}
+  const L=A.HALF-6+(this.ride&&this.ride.ent?900:0);x=clamp(x,-L,L);z=clamp(z,-L,L);if(dt>0){const ax=(x-this.pos.x)/dt,az=(z-this.pos.z)/dt;if(Math.hypot(ax-this.vel.x,az-this.vel.z)>0.3){this.vel.x=ax;this.vel.z=az;if(this.slideT>0&&Math.hypot(ax,az)<M.crouch)this.slideT=0}}
   this.pos.x=x;this.pos.z=z;this.floor=A.H(x,z)+(w.lift||0)}
  weapon(dt){
   if(this.swT>0){const h=this.swT;this.swT-=dt;if(h>M.swap&&this.swT<=M.swap&&this.next){this.cur=this.next;this.next=null;this.queued=0;showWeapon(this)}}

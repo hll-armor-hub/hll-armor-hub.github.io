@@ -146,25 +146,26 @@ const ZEND=x=>shore(x)+4.6; // where the craft's middle stops: bow on the sand
 const guest=()=>!!(A.NET&&A.NET.mode==='guest'),WADE=14; // the last 14 m to the sand slow down
 const eta=s=>(s>WADE?(s-WADE)/SPEED:0)+2*Math.min(s,WADE)/SPEED;
 function board(p,far,lane,at){if(A.HEADLESS)return;const foot=!!p.foot,hq=A.M.hq.US,x=at==null?hq[0]+(lane||0):at,c=makeCraft(!foot,foot);const r={p,c,x,z1:ZEND(x)+(foot?-1.6:0),s:far,at:A.time,st:0,foot,said:0};p.ride=r;rides.push(r);
- p.yaw=p.tur=PI;if(foot){p.yaw=PI;p.pitch=0}else{p.tur=0;p.speed=0;p.aimYaw=PI}carry(r,0);if(p.isPlayer){A.iwoRide=r;if(p.sync)p.sync()}return r}
+ p.yaw=p.tur=PI;if(foot){p.yaw=PI;p.pitch=0}else{p.tur=0;p.speed=0;p.aimYaw=PI}carry(r,0);if(p.isPlayer){A.iwoRide=r;if(p.sync)p.sync()}if(foot){if(p.entry&&A.ENTRY)A.ENTRY.stopPlayer(p);p.from=null}return r}
+A.iwoBoard=board;
 function deckZ(r){return r.foot?-1.9:0.6}
 function drop(r){const p=r.p;if(p.ride===r)p.ride=null;if(A.iwoRide===r)A.iwoRide=null;r.st=3;r.ot=0;r.out=true}
 // r.see: a friend's screen in multiplayer. The host moves the tank, here only the craft is drawn around it
 function carry(r,dt){const p=r.p,c=r.c;
  if(!r.foot&&r.st<2){if(!p.alive||A.tanks.indexOf(p)<0&&r.lz!=null)drop(r);
-  else if(p.net&&r.st===0&&r.s>62&&r.at>5)r.s=62; // a friend who lost a tank is back sooner
+  else if(p.net&&!r.clk&&r.st===0&&r.s>62&&r.at>5)r.s=62; // a friend who lost a tank is back sooner
   if(r.st<2&&r.lz!=null&&!guest()&&hyp(p.pos.x-r.x,p.pos.z-r.lz)>8){const z1=ZEND(p.pos.x);if(p.pos.z-z1>18){r.x=p.pos.x;r.z1=z1;r.s=p.pos.z-z1+deckZ(r)}else drop(r)}} // someone set the tank down elsewhere
- if(r.st===0){if(r.see)r.s=Math.max(0,p.pos.z+deckZ(r)-r.z1);else{r.s-=dt*(r.s>WADE?SPEED:Math.max(0.5,SPEED*Math.sqrt(Math.max(0,r.s)/WADE)));if(r.s<0.05)r.s=0}}
+ if(r.st===0){if(r.clk)r.s=r.clk();else if(r.see)r.s=Math.max(0,p.pos.z+deckZ(r)-r.z1);else{r.s-=dt*(r.s>WADE?SPEED:Math.max(0.5,SPEED*Math.sqrt(Math.max(0,r.s)/WADE)));if(r.s<0.05)r.s=0}}
  const z=r.z1+r.s,land=r.st>0||r.s<(r.see?0.4:0.01);if(r.st<3)placeCraft(c,r.x,z,PI,ss(1,22,r.s),land);
  if(r.st<2&&r.see){p.pos.y=c.y+0.32;p.pitchH=c.g.rotation.x*-1;p.rollH=-c.g.rotation.z;p.sync()}
- else if(r.st<2){p.pos.x=r.x;r.lz=p.pos.z=z-deckZ(r);p.pos.y=c.y+0.32;p.speed=0;if(r.foot){p.vel.set(0,0,0);p.ground=true;p.floor=p.pos.y}else{p.yaw=PI;p.pitchH=c.g.rotation.x*-1;p.rollH=-c.g.rotation.z;p.sync()}}
+ else if(r.st<2){p.pos.x=r.x-(r.foot&&r.sx||0);r.lz=p.pos.z=z-deckZ(r)-(r.foot&&r.sz||0);p.pos.y=c.y+0.32;p.speed=0;if(r.foot){p.vel.set(0,0,0);p.ground=true;p.floor=p.pos.y}else{p.yaw=PI;p.pitchH=c.g.rotation.x*-1;p.rollH=-c.g.rotation.z;p.sync()}}
  const me=p.isPlayer;
  if(me&&r.st===0){c.sp=(c.sp||0)-dt;if(c.sp<=0){c.sp=0.045;for(const s of[-1,1])A.fx('splash',r.x+s*R(1.4,2.5),0.3,z-c.L/2+R(0,1.5),s*R(1,3.2),R(1.2,3.6),R(0,3),0.6,R(0.12,0.3),0.4,8)}
   r.near=(r.near==null?2.2:r.near)-dt;if(r.near<=0){r.near=R(1.6,3.4);const s=Math.random()<0.5?-1:1,x=r.x+s*R(13,34),zz=z+R(-34,18);plume(x,zz,R(9,15));if(window.SFX)SFX.heBurst({x,y:1,z:zz},0.45);A.shake=Math.max(A.shake||0,0.5)}
   r.age=(r.age||0)+dt;if(!r.said&&r.age>0.6){r.said=1;A.flash&&A.flash('Landing craft: '+Math.max(1,Math.round(eta(r.s)))+' seconds to the beach','good')}
   if(r.said===1&&r.s<20){r.said=2;A.flash&&A.flash(A.clean.on()?'Coxswain: "Ramp goin\' down! Get on that beach!"':'Coxswain: "Ramp goin\' down! Get your asses on that beach!"','good')}}
  if(land&&r.st===0){r.st=1;r.rt=0;if(me&&window.SFX)SFX.heBurst({x:r.x,y:1,z:z-8},0.3)}
- if(r.st===1){r.rt+=dt;const a=cl(r.rt/0.9,0,1);c.r.rotation.x=0.1+a*a*1.42;if(a>=1){r.st=2;r.ot=0;if(p.ride===r)p.ride=null;if(me)A.iwoRide=null;if(r.foot&&me)landSquad(r)}}
+ if(r.st===1){r.rt+=dt;const a=cl(r.rt/0.9,0,1);c.r.rotation.x=0.1+a*a*1.42;if(a>=1){r.st=2;r.ot=0;if(p.ride===r)p.ride=null;if(me)A.iwoRide=null;if(r.foot&&me&&!guest())landSquad(r)}}
  else if(r.st===2){r.ot+=dt;const front=z-c.L/2+0.75,d=p.pos.z-front;const inside=p.alive&&Math.abs(p.pos.x-r.x)<c.W/2+1&&d>-(r.foot?0.4:2.8)&&d<c.L;
   if(inside&&!r.out&&r.see){const y=c.y+0.3*cl(1+d/3,0,1);if(p.pos.y<y)p.pos.y=y;p.sync()}
   else if(inside&&!r.out){const w=c.W/2-(c.lcm?0.3:0.2)-(r.foot?0.35:p.v.dim.W/2);p.pos.x=cl(p.pos.x,r.x-Math.max(0.05,w),r.x+Math.max(0.05,w));p.pos.z=Math.min(p.pos.z,z+c.L/2-(r.foot?2.9:3.2)-(r.foot?0:p.v.dim.L/2)+0.3);

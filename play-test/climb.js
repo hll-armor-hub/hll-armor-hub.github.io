@@ -10,7 +10,7 @@ const C=A.CLIMB={reach:1.7,call:14,walk:3.4,up:2.3,down:4.6,min:1.5,max:2.1,drop
 let act=null,cam=null; // act: the climb going on, cam: the blend back to the tank's own camera
 const ease=k=>{k=clamp(k,0,1);return k*k*(3-2*k)};
 const _a=new V3(),_b=new V3(),_c=new V3(),ray=new T.Raycaster();
-const can=(p,t)=>t.alive&&!t.isPlayer&&t.team===p.team&&!t.v.apc&&!!t.tu&&A.tanks.indexOf(t)>=0;
+const can=(p,t)=>t.alive&&!t.isPlayer&&t.team===p.team&&!t.v.apc&&!t.rgMan&&!!t.tu&&A.tanks.indexOf(t)>=0;
 // ---------- the route, in the hull's own frame ----------
 const local=(t,x,y,z)=>t.mesh.worldToLocal(new V3(x,y,z)),world=(t,q,out)=>t.mesh.localToWorld((out||new V3()).copy(q));
 function hatch(t){const [x,z,h]=A.hatchXZ(t);return t.mesh.worldToLocal(t.tu.localToWorld(new V3(x,t.v.tur.h+(h||0),z)))}
@@ -53,7 +53,7 @@ function place(c,dt){const t=c.t,N=c.D.length-1,L=c.D[N],h=c.dir==='in'?c.P[N]:c
  if(c.dir==='in'){if(k>L){sink=(k-L)/C.drop;k=L}}else{if(k<C.rise){sink=1-k/C.rise;k=0}else k-=C.rise}
  let i=1;while(i<N&&c.D[i]<k)i++;const a=c.P[i-1],b=c.P[i],d=c.D[i]-c.D[i-1],f=d>0?clamp((k-c.D[i-1])/d,0,1):1;
  _a.copy(a).lerp(b,f);if(Math.abs(b.y-a.y)>0.5){const u=b.y>a.y;_a.y=a.y+(b.y-a.y)*(u?Math.min(1,f*1.12):f*f);const w=u?Math.max(0,f*1.6-0.6):Math.min(1,f*1.8);_a.x=a.x+(b.x-a.x)*w;_a.z=a.z+(b.z-a.z)*w} // up first, then across; off the edge, then down
- if(sink)_a.y=h.y-1.78*ease(sink);world(t,_a,_b);if(!dt||sink)q.copy(_b);else{const e=1-Math.exp(-22*dt);c.vy=(_b.y-q.y)*e/dt;c.v=hyp(_b.x-q.x,_b.z-q.z)*e/dt;q.lerp(_b,e)}
+ if(sink)_a.y=h.y-(c.roof?0.8:1.78)*ease(sink);world(t,_a,_b);if(!dt||sink)q.copy(_b);else{const e=1-Math.exp(-22*dt);c.vy=(_b.y-q.y)*e/dt;c.v=hyp(_b.x-q.x,_b.z-q.z)*e/dt;q.lerp(_b,e)}
  // he faces where he climbs to; in the hatch he faces the way the turret points
  const dx=c.P[N].x-c.P[0].x,dz=c.P[N].z-c.P[0].z;let w=Math.atan2(dx,dz)+t.yaw;if(sink)w=c.ty;c.yaw+=Math.atan2(Math.sin(w-c.yaw),Math.cos(w-c.yaw))*(dt?1-Math.exp(-14*dt):1);
  if(!c.m)return;c.m.position.copy(q);c.m.rotation.set(0,c.yaw,0);
@@ -63,7 +63,7 @@ function place(c,dt){const t=c.t,N=c.D.length-1,L=c.D[N],h=c.dir==='in'?c.P[N]:c
  else{const p0=c.ph;c.ph+=dt*(3+(c.v||0)*2.2);const s=Math.sin(c.ph)*Math.min(1,(c.v||0)/2);A.setPose(c.m,0.8,0.22,s*0.7,-s*0.7,-s*0.7,s*0.7);if(Math.floor(p0/Math.PI)!==Math.floor(c.ph/Math.PI))noise(c.s,0.45)}
  if((c.vy>0.9)!==c.up){c.up=c.vy>0.9;noise(c.s,0.7)}}
 function ground(s,c){free1(c);s.pos.set(c.side.x,A.H(c.side.x,c.side.z),c.side.z);s.floor=s.pos.y;s.vel.set(0,0,0);s.ground=true;s.eye=1.3;s.land=0.08}
-function done(c){const s=c.s,t=c.t;if(c.dir==='out'){ground(s,c);s.yaw=c.look;s.pitch=0;s.sqOn=false;s.sqYaw=s.yaw;return} // sqOn: the squad forms up again
+function done(c){const s=c.s,t=c.t;if(c.roof){free1(c);A.RG.mount(s,t);return}if(c.dir==='out'){ground(s,c);s.yaw=c.look;s.pitch=0;s.sqOn=false;s.sqYaw=s.yaw;return} // sqOn: the squad forms up again
  cam={p:A._cam?A._cam.position.clone():null,q:A._cam?A._cam.quaternion.clone():null,k:0,t};free1(c);take(s,t)}
 // ---------- the tank changes hands ----------
 let man=null; // you, while you sit in the tank: gun, ammunition, satchels already set
@@ -128,5 +128,5 @@ A.climbCam=function(cm){if(!cam)return;if(!cam.p||A.player!==cam.t){cam=null;ret
  for(let i=old.length-1;i>=0;i--){const s=old[i];if(s.mapM!==A.M){for(const c of s.charges.slice())s.removeCharge(c)}else s.tickCharges(dt);if(!s.charges.length)old.splice(i,1)}
  for(const t of A.tanks)if(t.held){if(!t.heldBy){if(p&&p.foot&&!p.fly)t.heldBy=p;else t.held=0}else if(t.heldBy!==p||!p.alive)t.held=0,t.heldBy=null; // heldBy is empty after a reload (resume.js keeps held)
   else if(hyp(p.pos.x-t.pos.x,p.pos.z-t.pos.z)>C.far){if((t.farT=(t.farT||0)+dt)>C.farFor){t.held=0;t.heldBy=null;A.flash('Your crew takes the tank into the fight','good')}}else t.farT=0}}}
-C.now=()=>act;C.ready=true;
+C.now=()=>act;C.way=way;C.toGun=(s,t)=>{const c=enter(s,t);c.roof=true;return c};if(A.RG)A.RG.foot(S,C);C.ready=true;
 })(window.AH);

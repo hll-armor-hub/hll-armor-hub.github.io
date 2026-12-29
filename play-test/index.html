@@ -102,7 +102,7 @@ body.touch #touchzone{display:block}
 .veh.lock{opacity:.5;cursor:not-allowed}.veh .cost{color:#e9d58a}
 #pts2{color:#e9d58a}
 #bMap{right:calc(min(34vh,210px) + 18px);top:8px;width:56px;height:44px;border-radius:8px}
-#bInside{right:calc(min(34vh,210px) + 146px);top:8px;width:64px;height:44px;border-radius:8px;font-size:13px}#bHatch{right:calc(min(34vh,210px) + 150px);top:58px;width:60px;height:44px;border-radius:8px;font-size:13px}#bOut{right:calc(min(34vh,210px) + 84px);top:58px;width:60px;height:44px;border-radius:8px;font-size:13px}body.foot #bOut{display:none}body.climb #guide{visibility:hidden}#bLight{right:calc(min(34vh,210px) + 150px);top:106px;width:60px;height:34px;border-radius:8px;font-size:12px}#bNV{right:calc(min(34vh,210px) + 84px);top:106px;width:60px;height:34px;border-radius:8px;font-size:12px}#bLight.hide,#bNV.hide{display:none}#bNV.on,#bLight.on,#bHatch.on,#bInside.on{background:rgba(120,100,50,.75)}
+#bInside{right:calc(min(34vh,210px) + 146px);top:8px;width:64px;height:44px;border-radius:8px;font-size:13px}#bHatch{right:calc(min(34vh,210px) + 150px);top:58px;width:60px;height:44px;border-radius:8px;font-size:13px}#bOut{right:calc(min(34vh,210px) + 84px);top:58px;width:60px;height:44px;border-radius:8px;font-size:13px}#bRoof{right:calc(min(34vh,210px) + 150px);top:106px;width:60px;height:36px;border-radius:8px;font-size:12px;line-height:1}#bLight:not(.hide)~#bRoof{top:144px}#bRoof.hide{display:none}#bRoof.on{background:rgba(120,100,50,.75)}body.foot #bOut{display:none}body.climb #guide{visibility:hidden}#bLight{right:calc(min(34vh,210px) + 150px);top:106px;width:60px;height:34px;border-radius:8px;font-size:12px}#bNV{right:calc(min(34vh,210px) + 84px);top:106px;width:60px;height:34px;border-radius:8px;font-size:12px}#bLight.hide,#bNV.hide{display:none}#bNV.on,#bLight.on,#bHatch.on,#bInside.on{background:rgba(120,100,50,.75)}
 /* BINOCS: outer ring of the thumb cluster, above REPAIR and left of SMOKE; top edge 220px above the bottom stays under the minimap at 360px tall */
 #bBino{right:196px;bottom:166px;width:54px;height:54px;font-size:11px}#bBino.on{background:rgba(120,100,50,.75)}
 #bFire.mark{background:rgba(170,40,30,.8);border-color:#ffb3a0}
@@ -367,7 +367,7 @@ body.vn .mcol .tbtn.main{background:#a9c26a}body.vn .mcol .tbtn.main:hover,body.
  <div id="msg" class="msg"></div><div id="aimhint" aria-live="polite"></div><div id="prompt" aria-live="polite"></div><div id="guide" class="hide"></div><div id="brief"></div><button id="rpBtn" class="hide">▶ REPLAY</button><div id="aiminfo"></div>
  <div id="sightui" class="hide"><div id="milsread"></div><div id="spa" class="hide"><button id="mMode">MILS</button><button id="mDn10">−10</button><button id="mDn">−1</button><button id="mUp">+1</button><button id="mUp10">+10</button></div></div>
  <button id="cfg">&#9776; Menu <kbd>Esc</kbd></button><button id="fs" class="fsb">&#x26F6;<span> Full screen</span> <kbd></kbd></button>
- <div id="tbtn"><button class="tb" id="bFire">FIRE</button><button class="tb" id="bInside">INSIDE</button><button class="tb" id="bHatch">HATCH</button><button class="tb" id="bOut">OUT</button><button class="tb hide" id="bLight">LIGHT</button><button class="tb hide" id="bNV">NIGHT</button><button class="tb" id="bMG">MG</button><button class="tb" id="bSight">SIGHT</button><button class="tb" id="bAmmo">AP</button><button class="tb" id="bZoom">ZOOM 1</button><button class="tb" id="bRepair">REPAIR</button><button class="tb" id="bSmoke">SMOKE 2</button><button class="tb" id="bMap">MAP</button><button class="tb" id="bBino">BINOCS</button></div><button class="tb hide" id="bExt">EXTINGUISH</button>
+ <div id="tbtn"><button class="tb" id="bFire">FIRE</button><button class="tb" id="bInside">INSIDE</button><button class="tb" id="bHatch">HATCH</button><button class="tb" id="bOut">OUT</button><button class="tb hide" id="bLight">LIGHT</button><button class="tb hide" id="bNV">NIGHT</button><button class="tb hide" id="bRoof">ROOF GUN</button><button class="tb" id="bMG">MG</button><button class="tb" id="bSight">SIGHT</button><button class="tb" id="bAmmo">AP</button><button class="tb" id="bZoom">ZOOM 1</button><button class="tb" id="bRepair">REPAIR</button><button class="tb" id="bSmoke">SMOKE 2</button><button class="tb" id="bMap">MAP</button><button class="tb" id="bBino">BINOCS</button></div><button class="tb hide" id="bExt">EXTINGUISH</button>
 </div>
 <div id="bigmap" class="hide"><canvas id="mapcv"></canvas><div id="mapbar"><span id="range">Tap the map to range a spot</span><button id="closemap">Close</button></div></div>
 <div id="mbg" class="hide" aria-hidden="true"></div>
@@ -421,6 +421,7 @@ body.vn .mcol .tbtn.main{background:#a9c26a}body.vn .mcol .tbtn.main:hover,body.
  <div class="dossier cred"><b>Screams</b><ul><li><b>Man Screaming (extended)</b> by iainmccurdy, <a href="https://freesound.org/s/644399/" target="_blank" rel="noopener">freesound.org/s/644399</a></li><li><b>male_Thijs_loud_scream</b> by thanvannispen, <a href="https://freesound.org/s/9432/" target="_blank" rel="noopener">freesound.org/s/9432</a></li><li><b>Long male scream 2</b> by jorickhoofd, <a href="https://freesound.org/s/180348/" target="_blank" rel="noopener">freesound.org/s/180348</a></li></ul>Used under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Shortened and level-matched for the game.</div>
  <div class="dossier cred"><b>Helicopters</b><ul><li><b>UH-1 Huey recording</b> by OroborosNZ, <a href="https://freesound.org/s/157722/" target="_blank" rel="noopener">freesound.org/s/157722</a>, used under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Shortened and reworked into the blade and going-down sounds.</li></ul></div>
  <div class="dossier cred"><b>Maps</b><p>The streets and buildings of Carentan, Sainte-Mère-Église, Foy, Driel, Sainte-Marie-du-Mont, Purple Heart Lane, Utah Beach, Omaha Beach, Hürtgen Forest, Stalingrad, Tobruk, Kursk, Kharkov and Smolensk are based on map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>.</p></div>
+ <div class="dossier cred"><b>Landing calls</b><ul><li>Computer voices made with Piper from <b>LibriTTS</b> by Heiga Zen and others, <a href="https://www.openslr.org/60/" target="_blank" rel="noopener">openslr.org/60</a>, used under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; changed to sound shouted</li></ul></div>
  <div class="dossier cred"><b>Bullets on armour</b><ul><li><b>rifle_steel plate.mp3</b> by gezortenplotz, <a href="https://freesound.org/s/43379/" target="_blank" rel="noopener">freesound.org/s/43379</a>, used under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Shortened to the hit and level-matched.</li></ul></div>
  <div class="dossier cred"><b>Thanks</b><p>Many other battle sounds are public domain (CC0) recordings shared on freesound.org. The 3D graphics run on three.js (MIT license).</p></div>
 </div></div>
@@ -442,6 +443,7 @@ body.vn .mcol .tbtn.main{background:#a9c26a}body.vn .mcol .tbtn.main:hover,body.
  <div class="opts">
   <div class="grp"><div class="row">Era</div><div class="chips" id="eras"></div></div>
   <div class="grp"><div class="row">Soldiers <b id="menV"></b></div><div class="chips" style="align-items:center;gap:12px"><input id="men" type="range" min="4" max="200" step="2" aria-label="Soldiers on each side" style="width:min(44vw,300px);height:40px;accent-color:#d8c27a"><button class="chip" id="menA">Automatic</button></div></div>
+  <div class="grp"><div class="row">Match</div><label class="wxrow">Tickets a side <select id="tixsel"></select></label><label class="wxrow">Time limit <select id="minsel"></select></label></div>
   <div class="grp"><div class="row">Map</div><div class="chips" id="maps"></div><div class="wxrow hide" id="todrow">Time <span class="chips" id="tods"></span></div><label class="wxrow">Weather <select id="wxsel"></select></label></div>
   <div class="grp"><div class="row">Side</div><div class="chips" id="teams"></div></div>
  </div>
@@ -467,31 +469,33 @@ body.vn .mcol .tbtn.main{background:#a9c26a}body.vn .mcol .tbtn.main:hover,body.
 <script src="maps/manifest.js?v=f449ae49"></script>
 <script src="maps.js?v=069cf59a"></script>
 <script src="maploader.js?v=35777a24"></script>
-<script src="data.js?v=d8827930"></script>
+<script src="data.js?v=612c551b"></script>
 <script src="sounds.js?v=6950293f"></script>
 <script src="sndpack.js?v=a8eb685a"></script>
 <script src="clean.js?v=f7ab09d4"></script><!-- no-cursing switch: before every file with voice lines -->
-<script src="audio.js?v=64e3a9b8"></script>
+<script src="audio.js?v=816be0c9"></script>
+<script src="roofsnd.js?v=9e25b575"></script><!-- light machine guns and the .50 -->
 <script src="snd/shell.js?v=56c374d9"></script>
 <script src="snd/steel.js?v=9a781b1d"></script>
 <script src="snd/net.js?v=b42327cd"></script>
 <script src="snd/scream.js?v=64c82672"></script>
-<script src="world.js?v=a5c699c2"></script>
-<script src="crumble.js?v=508c2739"></script>
+<script src="world.js?v=7b047b80"></script>
+<script src="crumble.js?v=b46940ef"></script><script src="hitshape.js?v=1dd27ed8"></script>
 <script src="edge.js?v=296c5843"></script>
-<script src="realtown.js?v=b3fa201d"></script>
+<script src="realtown.js?v=76a70804"></script>
 <script src="realmarks.js?v=42b57d17"></script>
 <script src="cover.js?v=ba865241"></script>
 <script src="nav.js?v=6a9c8c90"></script>
 <script src="retro.js?v=690772e6"></script>
-<script src="models.js?v=11c25fe5"></script>
-<script src="units.js?v=aa1b101c"></script>
+<script src="models.js?v=9cbc8558"></script>
+<script src="units.js?v=cfd443ae"></script>
 <script src="sniper-ai.js?v=1d0a6f91"></script>
-<script src="tickets.js?v=96f926e1"></script>
-<script src="iwo.js?v=8ed91d55"></script>
+<script src="tickets.js?v=c6940458"></script>
+<script src="iwo.js?v=5529cddc"></script>
 <script src="gore.js?v=f6f8a528"></script>
 <script src="tracers.js?v=07b0cc26"></script>
-<script src="commander.js?v=55b62a8b"></script>
+<script src="commander.js?v=da7d424d"></script>
+<script src="roofgun.js?v=12fe780b"></script>
 <script src="night.js?v=52593afc"></script>
 <script src="searchlight.js?v=27828734"></script>
 <script src="snd/cook.js?v=16bd2a73"></script>
@@ -522,15 +526,20 @@ body.vn .mcol .tbtn.main{background:#a9c26a}body.vn .mcol .tbtn.main:hover,body.
 <script src="camos.js?v=be4e4fa7"></script>
 <script src="tanknames.js?v=077316a8"></script>
 <script src="heli-paint.js?v=530b30a7"></script>
-<script src="range.js?v=50a12ca7"></script>
+<script src="range.js?v=6d4807de"></script>
 <script src="ac130.js?v=7260c850"></script>
-<script src="crowd.js?v=6075232a"></script>
+<script src="crowd.js?v=d8e6e641"></script>
+<script src="matchset.js?v=c4683463"></script>
 <script src="tactics.js?v=5710bc12"></script>
 <script src="gait.js?v=1b766b3a"></script>
-<script src="dday.js?v=32288a6d"></script>
+<script src="dday.js?v=e2d73ade"></script>
+<script src="entrance.js?v=1a0d1886"></script>
+<script src="chute.js?v=33e6b662"></script>
+<script src="together.js?v=3f1d9793"></script>
 <script src="bunkers.js?v=bfe0dfef"></script>
 <script src="hits.js?v=71c685aa"></script><!-- which part a hit hurt -->
-<script src="ui.js?v=789053f7"></script>
+<script src="spawns.js?v=6e19e40e"></script><!-- where men come from: doors, trenches, trucks -->
+<script src="ui.js?v=7ac7934b"></script>
 <script src="menu.js?v=eb02e0be"></script>
 <script src="manvoice.js?v=43440972"></script>
 <script src="loader.js?v=c6b1fe3d"></script>
@@ -539,10 +548,10 @@ body.vn .mcol .tbtn.main{background:#a9c26a}body.vn .mcol .tbtn.main:hover,body.
 <script src="faces.js?v=34ff851c"></script>
 <script src="portraits.js?v=81a365ed"></script>
 <script src="ragdoll.js?v=354a7eb3"></script>
-<script src="medic.js?v=617ea313"></script>
-<script src="resume.js?v=0cbedbf2"></script>
+<script src="medic.js?v=cdbed712"></script>
+<script src="resume.js?v=efd02459"></script>
 <script>window.AH_INVITE_URL="https://armorhub-invites.tiny-breeze-5321.workers.dev"</script>
-<script src="net.js?v=85dd72df"></script>
+<script src="net.js?v=66bfa579"></script>
 <script src="talkbox.js?v=5a7d9d1a"></script>
 </body>
 </html>

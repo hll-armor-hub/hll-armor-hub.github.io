@@ -9,7 +9,7 @@ const FP=A.FP={fps:16,boil:1,flash:0.055,hand:.95};
 const U={uN:{value:null},uKey:{value:new T.Color(1.7,1.47,1.14)},uAmb:{value:new T.Color(1,1,1)},uFl:{value:0},uFlP:{value:new V3()},uBoil:{value:0},uSh:{value:null},uShM:{value:new T.Matrix4()},uShOn:{value:0},uTx:{value:1/1024},uGr:{value:new T.Matrix3()}};
 const L=new V3(-0.55,0.72,0.55).normalize();
 const VS=`attribute vec3 aC;attribute vec2 aK;uniform mat4 uShM;varying vec3 vP,vV,vN,vO,vC,vS;varying vec2 vK;
-void main(){vP=position;vO=normal;vC=aC;vK=aK;vec4 m=modelMatrix*vec4(position,1.);vec4 v=viewMatrix*m;vV=v.xyz;vN=normalize(normalMatrix*normal);vS=(uShM*m).xyz;gl_Position=projectionMatrix*v;}`;
+void main(){vP=position;vO=normal;vC=aC;vK=aK;vec4 m=modelMatrix*vec4(position,1.);vec4 v=viewMatrix*m;vV=v.xyz;vN=normalize(normalMatrix*normal);vS=(uShM*(m+vec4(mat3(modelMatrix)*normal*.0025,0.))).xyz;gl_Position=projectionMatrix*v;}`;
 const FS=`precision highp float;precision highp sampler2D;uniform sampler2D uN,uSh;uniform vec3 uKey,uAmb,uFlP;uniform float uFl,uBoil,uShOn,uTx;uniform mat3 uGr;varying vec3 vP,vV,vN,vO,vC,vS;varying vec2 vK;
 
 #ifdef LOW

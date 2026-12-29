@@ -205,11 +205,11 @@ window.PH={
  autoRicochetDeg:60,ricoBandDeg:5, // impact this oblique (deg from the plate normal) always bounces
  skipDeg:12,         // AP hitting the ground flatter than this skips back up
  heVel:0.85,         // HE muzzle velocity vs AP
- matchMin:15,        // match length
+ matchMin:10,        // match length
  holdAll:120,        // seconds one side must hold A, B and C to win early (starts over when a point is lost)
- // Tickets, tickets.js. start: by era, for a match begun in a tank or on foot (more men fall there). perMin: what the side holding fewer points loses
+ // Tickets, tickets.js. start: by era, for a match begun in a tank or on foot (more men fall there). burn: every loss below times this, so 100 last about 10 minutes. perMin: what the side holding fewer points loses
  // a minute while the other holds 1, 2 or 3. cost: what one death costs its own side. warn: messages at these shares of the start
- tickets:{start:{ww2:{tank:300,foot:500},vn:{tank:360,foot:550}},perMin:{1:6,2:12,3:30},cost:{man:1,apc:3,tank:5,heli:10,plane:15},warn:[0.25,0.1]},
+ tickets:{start:{ww2:{tank:100,foot:100},vn:{tank:100,foot:100}},burn:{ww2:{tank:0.5,foot:0.3},vn:{tank:0.45,foot:0.3}},perMin:{1:6,2:12,3:30},cost:{man:1,apc:3,tank:5,heli:10,plane:15},warn:[0.25,0.1]},
  respawn:12,         // seconds
  repairTime:10,      // seconds to repair, standing still
  botRepairWait:10,   // computer vehicles: seconds without being shot before they may repair (players are free)

@@ -112,7 +112,6 @@ function shermanTur(t,v,c,jumbo,uk){const w=v.tur.w,h=v.tur.h,l=v.tur.l,dk=shade
  // cast turret: tucked in at the ring, fullest at mid height, domed roof, bustle at the back
  t.loft([[0,0.84,0.86],[0.1,0.93,0.94],[0.28,0.99,1],[0.5,1,1],[0.68,0.95,0.96],[0.82,0.85,0.88],[0.92,0.69,0.74],[0.98,0.46,0.52]].map(([f,a,b])=>sring(24,w/2*a,(l/2-0.06)*b,jumbo?2.9:2.45,(x,z)=>[x,h*f,z],(l/2+0.16)*(f<0.2?b*0.9:b))),c)
  t.cyl(0.36,0.4,8,dk,-0.35,h+0.045,-0.2);t.cyl(0.3,0.2,12,dk,0.36,h-0.02,-0.1); // cupola, loader hatch
- if(!uk){t.cyl(0.03,0.3,5,STEEL,-0.35,h+0.36,0.02);t.box(0.1,0.15,0.5,STEEL,-0.35,h+0.55,0.0);t.cyl(0.026,0.85,6,STEEL,-0.35,h+0.57,0.65,H0,0,0);t.box(0.12,0.17,0.26,dk,-0.2,h+0.53,0.05)} // .50 cal, ammo box (US only)
  t.cyl(0.05,0.12,6,STEEL,0.42,h-0.02,-0.7);t.cyl(0.012,1.5,4,STEEL,0.42,h+0.75,-0.7); // antenna base
  if(!uk)for(const s of[-1,1])star(t,s*(w/2+0.002),h*0.5,0,0,0.4)}
 function gunParts(g,v,c,len,cal,brake,mant){const r=Math.max(0.045,cal/1000*0.98),dk=shade(c,0.7);
@@ -133,14 +132,14 @@ MK.m5=(v,c)=>{const h=new GB(),t=new GB(),g=new GB();const L=v.dim.L,W=v.dim.W,h
  h.box(W-0.05,hh*0.5,L*0.7,c,0,y+hh*0.72,-L*0.06,0,0,0);h.box(W-0.4,0.1,L*0.25,dk,0,y+hh+0.05,-L*0.35);
  h.box(0.3,0.2,0.3,dk,-0.4,y+hh+0.1,L*0.12);h.box(0.3,0.2,0.3,dk,0.4,y+hh+0.1,L*0.12);star(h,-(W/2+0.01),y+hh*0.7,0);star(h,(W/2+0.01),y+hh*0.7,0);
  const tw=v.tur.w,th=v.tur.h,tl=v.tur.l;t.box(tw,th,tl,c,0,th/2,0);t.box(tw*0.8,th*0.85,0.5,c,0,th*0.45,-tl/2-0.2);t.box(0.45,0.08,0.45,dk,0.25,th+0.04,-0.1);
- t.cyl(0.04,0.8,5,STEEL,-0.3,th+0.4,-0.3,Math.PI/2,0,0);t.cyl(0.03,0.42,5,STEEL,-0.3,th+0.2,-0.4);star(t,tw/2+0.01,th*0.5,0);star(t,-tw/2-0.01,th*0.5,0);
+ star(t,tw/2+0.01,th*0.5,0);star(t,-tw/2-0.01,th*0.5,0);
  gunParts(g,v,c,v.gunL,37,0,[0.6,0.4,0.3]);return {h,t,g}};
 MK.grey=(v,c)=>{const h=new GB(),t=new GB(),g=new GB();const L=v.dim.L,W=v.dim.W,hh=v.dim.H-0.7,dk=shade(c,0.75),y=0.7;
  wheels(h,L,W,3,0.48,0);h.box(W-0.5,hh,L*0.6,c,0,y+hh/2,-L*0.12);h.wedge(W-0.5,hh,L*0.3,c,0,y+hh/2,L*0.33);
  h.box(W,0.08,L*0.95,dk,0,y+0.05,0);for(const x of[-1,1])h.box(0.12,0.5,L*0.75,dk,x*(W/2-0.06),y+0.35,-0.05); // fenders, side bins
  h.box(0.7,0.12,0.3,dk,0,y+hh,L*0.28);star(h,-(W/2-0.2),y+hh*0.55,0);star(h,(W/2-0.2),y+hh*0.55,0);
  const tw=v.tur.w,th=v.tur.h;t.cyl(tw/2,th,8,c,0,th/2,0);t.cyl(tw/2-0.08,0.05,8,0x1e1d1a,0,th+0.01,0); // open top
- t.cyl(0.04,0.9,5,STEEL,0.35,th+0.3,-0.2,Math.PI/2,0,0);t.cyl(0.03,0.32,5,STEEL,0.35,th+0.15,-0.3);star(t,tw/2+0.01,th*0.5,0);
+ star(t,tw/2+0.01,th*0.5,0);
  gunParts(g,v,c,v.gunL,37,0,[0.55,0.35,0.3]);return {h,t,g}};
 function pz4Hull(h,v,c,skirts){const L=v.dim.L,W=v.dim.W,hh=v.dim.H-0.72,dk=shade(c,0.75),y=0.55;
  tracks(h,L,W,v.dim.tw,0,8,0.24,{returns:4});
@@ -329,8 +328,6 @@ MK.m48=(v,c)=>{const h=new GB(),t=new GB(),g=new GB();const L=v.dim.L,W=v.dim.W,
  for(let i=0;i<4;i++)t.box(0.24,0.2,0.36,AMMO,-0.66+i*0.36,0.42,bz+0.06);t.cyl(0.13,w*0.7,7,CANVAS,0,0.6,bz-0.12,0,0,H);t.box(0.18,0.3,0.12,OD_DK,w*0.3,0.47,bz-0.22);
  // M1 commander's cupola (right rear) with vision blocks, its .50 cal poking out the front, loader's hatch on the left
  const cx=0.55,cz=-0.45;t.cyl(0.43,0.42,10,c,cx,0.95,cz);t.cyl(0.4,0.06,10,dk,cx,1.19,cz);vports(t,8,0.43,cx,0.95,cz);
- t.box(0.2,0.2,0.24,dk,cx,1.0,cz+0.43);t.cyl(0.035,0.95,5,STEEL,cx,1.0,cz+0.9,H,0,0);t.cyl(0.055,0.16,6,STEEL,cx,1.0,cz+1.38,H,0,0);
- t.box(0.12,0.12,0.5,STEEL,cx,1.25,cz,0,0,0); // external MG ammo chute cover
  t.box(0.55,0.06,0.55,dk,-0.6,0.84,-0.35);t.box(0.08,0.1,0.1,STEEL,-0.35,0.9,-0.35);
  scope(t,dk,-0.25,0.86,0.55);t.cyl(0.02,2.2,4,STEEL,-0.75,1.85,-0.95);t.cyl(0.02,1.8,4,STEEL,0.9,1.65,-1.1); // gunner's periscope, antennas
  for(const s of[-1,1])t.box(0.04,0.04,1.2,STEEL,s*(w/2-0.22),0.8,-0.25); // hand rails
@@ -383,10 +380,7 @@ MK.t54=(v,c)=>{const h=new GB(),t=new GB(),g=new GB();const L=v.dim.L,W=v.dim.W,
  t.cyl(0.33,0.2,9,dk,-0.45,th-0.02,-0.25);vports(t,6,0.33,-0.45,th,-0.25);t.cyl(0.31,0.05,9,dk,-0.45,th+0.1,-0.25);
  t.box(0.1,0.12,0.14,STEEL,-0.45,th+0.17,-0.02);t.cyl(0.07,0.14,6,LENS,-0.45,th+0.17,0.07,H,0,0);   // commander's IR spot
  t.cyl(0.3,0.05,9,dk,0.5,th-0.08,-0.3);                                                              // loader's hatch
- const dx=0.5,dz=-0.3,dy=th+0.1;t.cyl(0.36,0.04,10,STEEL,dx,dy,dz);t.box(0.06,0.32,0.06,STEEL,dx,dy+0.16,dz+0.1);
- t.box(0.12,0.15,0.72,STEEL,dx,dy+0.36,dz+0.1);t.box(0.08,0.2,0.1,STEEL,dx,dy+0.32,dz-0.32);           // DShK receiver, spade grips
- t.cyl(0.04,1.0,6,STEEL,dx,dy+0.38,dz+0.92,H,0,0);for(let k=0;k<4;k++)t.cyl(0.055,0.05,6,STEEL,dx,dy+0.38,dz+0.55+k*0.08,H,0,0); // finned barrel
- t.box(0.09,0.09,0.12,STEEL,dx,dy+0.38,dz+1.45);t.box(0.16,0.18,0.24,AMMO,dx-0.15,dy+0.3,dz+0.1);    // muzzle brake, ammo can
+ const dx=0.5,dz=-0.3,dy=th+0.1;t.cyl(0.36,0.04,10,STEEL,dx,dy,dz);
  t.cyl(0.1,1.6,7,dk,0,0.32,-l/2+0.05,0,0,H);for(const s of[-1,1])t.box(0.05,0.18,0.05,STEEL,s*0.6,0.28,-l/2+0.12); // snorkel tube on the turret rear
  t.box(0.36,0.06,0.14,STEEL,0.62,0.6,-0.65);t.cyl(0.02,1.9,4,STEEL,-0.75,th+0.9,-0.65);           // ventilator dome, antenna
  // 100 mm D-10T: narrow mantlet with canvas cover, bore evacuator near the muzzle (T-54B); L-2 IR searchlight on the right
@@ -793,5 +787,5 @@ MK.fsv=(v,c)=>{const p=m113(v,c,0);const t=new GB(),g=new GB(),dk=shade(c,0.75),
 A.buildTank=function(key,v){CUR=v.col;const mk=MK[key];const parts=mk(v,v.col);if(DT[key])DT[key](parts);if(A.ddStacks)A.ddStacks(parts.h,key,v);dirt(parts.h,0.55+(v.dim.H-0.75)*0.5+(v.cls==='Recon'?0.15:0));const root=new T.Group();root.add(parts.h.mesh());
  const hh=v.dim.H-0.75;const tu=new T.Group();tu.position.set(v.tur.x||0,0.55+hh,v.tur.z);root.add(tu);tu.add(parts.t.mesh());
  const gp=new T.Group();gp.position.set(0,v.tur.h*0.5,v.casemate?v.tur.l/2+0.1:v.tur.l/2);tu.add(gp);gp.add(parts.g.mesh());
- const muzzle=new T.Object3D();muzzle.position.z=v.gunL+0.2;gp.add(muzzle);return {g:root,tu,gp,muzzle}};
+ const muzzle=new T.Object3D();muzzle.position.z=v.gunL+0.2;gp.add(muzzle);if(A.RG)A.RG.build(key,v,tu,GB);return {g:root,tu,gp,muzzle}};
 })(window.AH);

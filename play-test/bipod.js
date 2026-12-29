@@ -28,10 +28,10 @@ function spot(p,only){const g=of(p);if(!g)return null;const s=(F.GUN[p.gun.key]|
   best={cost,x:qx,y:a.t+up,z:qz,top:a.t,o:a.o,lie,slope:lie?clamp(Math.atan2(h,r),-.3,.3):0}};
  for(let d=Math.max(.2,r-C.reach);d<=r+C.reach*.8;d+=.06)test(d,false);if(!best&&!only)for(const d of[.55,.4,.75,.2,.95,0,-.2])test(d,true);return best}
 // ---------- down and up ----------
-S.canBipod=function(){return !!(this.alive&&!this.ride&&!this.entry&&this.cur==='gun'&&!this.next&&!this.car&&!this.climb&&!this.inTank&&!this.fly&&of(this))};
+S.canBipod=function(){return !!(this.alive&&!this.roof&&!this.ride&&!this.entry&&this.cur==='gun'&&!this.next&&!this.car&&!this.climb&&!this.inTank&&!this.fly&&of(this))};
 S.mount=function(o){if(!this.alive||!this.gun)return false;const rad=(v,d)=>(v===undefined?d:v)*D2R;this.bp={...o,arc:rad(o.arc,45),up:rad(o.up,22),down:rad(o.down,24),mid:o.mid||0,k:0,T:o.lie?C.lie:C.rest,gun:this.gun,was:this.crouched,mv:0,c:.2,e:0,from:new V3(this.pos.x,this.pos.y+this.eye,this.pos.z)};this.vel.set(0,0,0);this.slideT=0;this.sprT=0;this.ground=true;return true};
 S.unmount=function(stand){const b=this.bp;if(!b)return;this.bp=null;this.crouched=stand?false:b.lie?true:b.was;this.eye=clamp(this.eye,.2,1.75);if(b.sound!==false&&F.snd&&this.alive)F.snd('tap:1.15:.5',this)};
-S.bipod=function(){if(!this.alive||this.ride||this.entry||this.car||this.climb||this.inTank||this.fly)return;if(this.bp)return this.unmount();if(this.cur!=='gun'||this.next||this.swT>0){return}
+S.bipod=function(){if(!this.alive||this.roof||this.ride||this.entry||this.car||this.climb||this.inTank||this.fly)return;if(this.bp)return this.unmount();if(this.cur!=='gun'||this.next||this.swT>0){return}
  if(!of(this)){if(this.gun)this.say(`The ${this.gun.name} has no bipod`,'bad');return}if(this.plant||!this.ground||this.slideT>0)return;const s=spot(this);if(!s){this.say('No place for the bipod here','bad');return}
  const top=s.top,x=s.x,z=s.z;this.mount({x,y:s.y,z,yaw:this.yaw,lie:s.lie,arc:s.lie?C.arcLie:C.arcRest,up:s.lie?C.upLie:C.upRest,down:s.lie?C.downLie:C.downRest,mid:s.slope,why:s.lie?'ground':'rest',ok:()=>Math.abs(topAt(x,z,top-.8,2).t-top)<.15});
  if(F.snd)F.snd('rattle:.85:.6',this)};

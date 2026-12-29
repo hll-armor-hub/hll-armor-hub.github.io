@@ -46,7 +46,7 @@ function heap(o,h0){const r=rnd({x:o.x+3,z:o.z}),b=new A.GB(),wc=wallCol(o),hx=o
 function flat(o){o.collapsing=0;if(o.mesh){A.scene.remove(o.mesh);o.mesh=null}if(o.geo&&!A.HEADLESS){o.geo=heap(o,o.h0);o.wv=null}o.rubble=true;W.dirty(o)}
 let busy=0;
 function crumple(o,quiet){const h0=o.h0=o.h0||o.hy,base=o.y-o.hy;o.stage=2;o.hp=0;o.alive=false;
- if(!A.tropical&&h0>1.2&&o.hx*o.hz>3){const r=A.addSolid({x:o.x,y:base+0.65,z:o.z,hx:o.hx*0.96,hy:0.65,hz:o.hz*0.96,yaw:o.yaw,kind:'rubble',hp:1,max:1});r.rubble=true;o.heap=r} // low enough to shoot and climb over, too high to drive over
+ {const r=A.addSolid({x:o.x,y:base+0.65,z:o.z,hx:o.hx*0.96,hy:0.65,hz:o.hz*0.96,yaw:o.yaw,kind:'rubble',hp:1,max:1});r.rubble=true;if(A.tropical||h0<=1.2||o.hx*o.hz<=3)r.soft=true;r.src=o;o.heap=r} // low enough to shoot and climb over, too high to drive over
  if(quiet||A.HEADLESS||!o.geo){flat(o);return}
  A.burst('collapse',o.x,base,o.z);for(let i=0;i<10;i++)A.fx('dust',o.x+A.rand(-1,1)*o.hx*1.3,base+A.rand(0,2),o.z+A.rand(-1,1)*o.hz*1.3,A.rand(-4,4),A.rand(.5,2.5),A.rand(-4,4),6,2.2,1.6);
  if(window.SFX)SFX.crumble(o);const c=A.camPos;A.shake=Math.max(A.shake||0,c?0.9*Math.max(0.05,1-Math.hypot(c.x-o.x,c.z-o.z)/170):0.3);if(A.onCollapse)A.onCollapse(o);

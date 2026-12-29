@@ -63,7 +63,7 @@ function makeCraft(lcm,men){const F=A.fleet,L=lcm?15.2:10.9,mt=A.mat(0xffffff,{v
  let m=null;if(men){m=new T.Mesh(geo('men'+men,()=>F.menGeo(men)),mt);m.scale.y=.8;m.position.y=.05;g.add(m)}g.rotation.order='YXZ';A.scene.add(g);return{g,h,r,men:m,lcm,L,W:lcm?4.4:3.25,ph:Math.random()*6}}
 function placeCraft(c,x,z,wave,land,sink){const t=S.time+c.ph;c.x=x;c.z=z;c.y=C.sea+(land?.06:0)+Math.sin(t*1.25)*.16*wave-(sink||0)*2.6;c.g.position.set(x,c.y-.05,z);c.g.rotation.set(Math.sin(t*1.1)*.035*wave-.025*wave+(sink||0)*.22,0,Math.sin(t*.83+1)*.04*wave+(sink||0)*.35)}
 const landZ=(x,L,wade)=>shore(x)-wade-L/2+.7; // the middle of a boat whose bow rests in shin-deep water
-const clock=()=>window.PH.matchMin*60-A.timeLeft; // the host sends the time left, so this is the same for everybody
+const clock=()=>(A.matchLen||window.PH.matchMin)*60-A.timeLeft; // the host sends the time left, so this is the same for everybody
 const T1=C.run/C.speed,CYC=T1+C.stay+C.back+C.rest;
 // where boat i is at time t. Nothing is stored, so it is right after a reload and on a friend's screen
 function boatAt(i,n,t){const u0=t+T1-1.2-i*CYC/n,k=Math.floor(u0/CYC),u=u0-k*CYC,x=SX[i]+(h1(i,k,1)-.5)*(Math.abs(SX[i]-20)<100?3:16),z1=landZ(x,10.9,6),hit=k>=0&&h1(i,k,7)<C.hit,hu=T1*(.62+.26*h1(i,k,8));let s=0,st='sail',ramp=.1;
@@ -76,23 +76,24 @@ const usCap=()=>{let n=Math.min(C.usMax,Math.round(A.infCap/2*C.us));if(A.NET&&A
 A.ddCap=()=>on()&&S?usCap():A.infCap/2; // crowd.js thins the crowd down to this on a slow computer
 function unload(c,x,z,n,first){const g={t:-99,at:null},M=[];for(let i=0;i<n;i++){const s=A.spawnInf('US',0),r=(i/3|0),q=i%3-1;s.grp=g;s.gi=i;s.sq=null;s.x=x+q*.82;s.z=z+3.9-r*1.02;s.y=c?c.y+.3:C.sea+.3;s.yaw=0;s.hold=0;s.dd={x,z,bow:z+10.9/2-.7,y:C.sea+.32,w:r*.3+R(0,.16)+(first||0),v:R(3.3,4.1),dx:q*R(.35,.9)};if(s.mesh){s.mesh.position.set(s.x,s.y,s.z);s.mesh.rotation.set(0,0,0)}M.push(s)}return M}
 // true while the man is still on the boat, on the ramp or in the first shallow water; units.js leaves him alone meanwhile
-A.ddMan=function(s,dt){const d=s.dd;if(!s.alive)return false;if(d.w>0)d.w-=dt;else{const out=s.z-d.bow;s.z+=d.v*(out>2.5?.75:1)*dt;if(out>1)s.x+=d.dx*dt;if(out>7){s.dd=null;s.lift=0;s.goal=[s.x+d.dx*18+R(-5,5),shore(s.x)+R(95,150)];s.wp=null;s.trail=[];s.y=A.H(s.x,s.z);return false}if(out>2&&!A.HEADLESS&&Math.random()<dt*6)A.fx('splash',s.x,C.sea+.1,s.z,R(-.7,.7),R(.6,1.7),R(-.4,.8),.5,.2,.6,6)}
+A.ddMan=function(s,dt){const d=s.dd;if(!s.alive)return false;if(d.boat)return A.ENT.man(s,dt);if(d.w>0)d.w-=dt;else{const out=s.z-d.bow;s.z+=d.v*(out>2.5?.75:1)*dt;if(out>1)s.x+=d.dx*dt;if(out>7){s.dd=null;s.lift=0;s.goal=[s.x+d.dx*18+R(-5,5),shore(s.x)+R(95,150)];s.wp=null;s.trail=[];s.y=A.H(s.x,s.z);return false}if(out>2&&!A.HEADLESS&&Math.random()<dt*6)A.fx('splash',s.x,C.sea+.1,s.z,R(-.7,.7),R(.6,1.7),R(-.4,.8),.5,.2,.6,6)}
  const o=s.z-d.bow,g=A.H(s.x,s.z);s.y=o<0?d.y:Math.max(g,d.y+(g-d.y)*cl(o/2.6,0,1));s.lift=s.y-g;s.bob+=dt*10;s.engT=0;s.cov=null;if(s.mesh){s.mesh.position.set(s.x,s.y+(d.w>0?0:Math.abs(Math.sin(s.bob))*.08),s.z);s.mesh.rotation.set(0,Math.atan2(d.w>0?0:o>1?d.dx:0,d.v),0);s.mesh.scale.setScalar(1.1)}return true};
 // ---------- your own landing: tank or on foot ----------
 let rides=[];
 const eta=s=>(s>C.brake?(s-C.brake)/C.ride:0)+2*Math.min(s,C.brake)/C.ride,deck=r=>r.foot?-1.9:.6;
-function board(p,far,lane,at){if(A.HEADLESS||!S)return null;const foot=!!p.foot,x=at==null?A.M.hq.US[0]+(lane||0):at,c=makeCraft(!foot,foot?9:0);const r={p,c,x,z1:landZ(x,c.L,foot?3.5:1),s:far,st:0,foot,said:0};p.ride=r;rides.push(r);p.yaw=0;p.tur=0;if(foot)p.pitch=0;else{p.speed=0;p.aimYaw=0}carry(r,0);if(p.isPlayer||p===A.player){A.ddRide=r;if(p.sync)p.sync()}return r}
+function board(p,far,lane,at){if(A.HEADLESS||!S)return null;const foot=!!p.foot,x=at==null?A.M.hq.US[0]+(lane||0):at,c=makeCraft(!foot,foot?9:0);const r={p,c,x,z1:landZ(x,c.L,foot?3.5:1),s:far,st:0,foot,said:0};p.ride=r;rides.push(r);p.yaw=0;p.tur=0;if(foot)p.pitch=0;else{p.speed=0;p.aimYaw=0}carry(r,0);if(p.isPlayer||p===A.player){A.ddRide=r;if(p.sync)p.sync()}offDoor(p);return r}
+const offDoor=p=>{if(!p.foot)return;if(p.entry&&A.ENTRY)A.ENTRY.stopPlayer(p);p.from=null};
 function drop(r){if(r.p.ride===r)r.p.ride=null;if(A.ddRide===r)A.ddRide=null;r.st=3;r.ot=0;r.out=true}
 // r.see: a friend's screen. The host moves the tank, here only the boat is drawn around it
 function carry(r,dt){const p=r.p,c=r.c,me=p===A.player;
- if(r.st<2){if(!p.alive||!r.foot&&r.lz!=null&&A.tanks.indexOf(p)<0||r.foot&&!me)drop(r);else if(r.lz!=null&&!r.see&&hyp(p.pos.x-r.x,p.pos.z-r.lz)>8)drop(r)} // someone set the tank down elsewhere
- if(r.st===0){if(r.see)r.s=Math.max(0,r.z1+deck(r)-p.pos.z);else{r.s-=dt*(r.s>C.brake?C.ride:Math.max(.6,C.ride*Math.sqrt(Math.max(0,r.s)/C.brake)));if(r.s<.05)r.s=0}}
+ if(r.st<2){if(!p.alive||!r.foot&&r.lz!=null&&A.tanks.indexOf(p)<0||r.foot&&!me&&!p.dummy)drop(r);else if(r.lz!=null&&!r.see&&hyp(p.pos.x-r.x,p.pos.z-r.lz)>8)drop(r)} // someone set the tank down elsewhere
+ if(r.st===0){if(r.clk)r.s=r.clk();else if(r.see)r.s=Math.max(0,r.z1+deck(r)-p.pos.z);else{r.s-=dt*(r.s>C.brake?r.ent?A.ENT.boat.speed:C.ride:Math.max(.6,C.ride*Math.sqrt(Math.max(0,r.s)/C.brake)));if(r.s<.05)r.s=0}}
  const z=r.z1-r.s,land=r.st>0||r.s<(r.see?.4:.01);if(r.st<3)placeCraft(c,r.x,z,ss(1,18,r.s),land);
- if(r.st<2){if(!r.see){p.pos.x=r.x;r.lz=p.pos.z=z+deck(r);p.speed=0}p.pos.y=c.y+.32;if(r.foot){p.vel.set(0,0,0);p.ground=true;p.floor=p.pos.y}else{if(!r.see)p.yaw=0;p.pitchH=-c.g.rotation.x;p.rollH=-c.g.rotation.z;p.sync()}}
+ if(r.st<2){if(!r.see){p.pos.x=r.x+(r.foot&&r.sx||0);r.lz=p.pos.z=z+deck(r)+(r.foot&&r.sz||0);p.speed=0}p.pos.y=c.y+.32;if(r.foot){p.vel.set(0,0,0);p.ground=true;p.floor=p.pos.y}else{if(!r.see)p.yaw=0;p.pitchH=-c.g.rotation.x;p.rollH=-c.g.rotation.z;p.sync()}}
  if(me&&r.st===0){c.sp=(c.sp||0)-dt;if(c.sp<=0){c.sp=.045;for(const s of[-1,1])A.fx('splash',r.x+s*R(1.4,2.5),C.sea+.3,z+c.L/2-R(0,1.5),s*R(1,3.2),R(1.2,3.6),-R(0,3),.6,R(.12,.3),.4,8)}
-  if(!r.said){r.said=1;if(A.flash)A.flash(A.clean&&A.clean.on()?'Coxswain: "Ramp goin\' down! Get on that beach!"':'Coxswain: "Ramp goin\' down! Get your asses on that beach!"','good')}}
+  if(!r.said&&!r.ent){r.said=1;if(A.flash)A.flash(A.clean&&A.clean.on()?'Coxswain: "Ramp goin\' down! Get on that beach!"':'Coxswain: "Ramp goin\' down! Get your asses on that beach!"','good')}}
  if(land&&r.st===0){r.st=1;r.rt=0;if(me&&window.SFX)SFX.heBurst({x:r.x,y:1,z:z+8},.25)}
- if(r.st===1){r.rt+=dt;const a=cl(r.rt/.6,0,1);c.r.rotation.x=.1+a*a*1.42;if(a>=1){r.st=2;r.ot=0;if(p.ride===r)p.ride=null;if(me){A.ddRide=null;if(r.foot){if(c.men)c.men.visible=false;if(host()){const M=unload(c,r.x,z,9);if(A.squadForm&&!A.inf.some(s=>s.alive&&s.sq)){A.squadForm(p,null);p.sqOn=true}}}}}}
+ if(r.st===1){r.rt+=dt;const a=cl(r.rt/.6,0,1);c.r.rotation.x=.1+a*a*1.42;if(a>=1){r.st=2;r.ot=0;if(p.ride===r)p.ride=null;if(!me&&r.grp&&r.crew&&host()){if(c.men)c.men.visible=false;A.ENT.out(r,z)}if(me){A.ddRide=null;if(r.foot){if(c.men)c.men.visible=false;if(host()){const M=r.crew?A.ENT.out(r,z):unload(c,r.x,z,9);if(A.ENT)A.ENT.ddRampAgain(r,M);if(A.squadForm&&!A.inf.some(s=>s.alive&&s.sq)){A.squadForm(p,null);p.sqOn=true}}}}}}
  else if(r.st===2){r.ot+=dt;const front=z+c.L/2-.75,d=front-p.pos.z,inside=p.alive&&Math.abs(p.pos.x-r.x)<c.W/2+1&&d>-(r.foot?.4:2.8)&&d<c.L,y=c.y+.3*cl(1+d/3,0,1);
   if(inside&&!r.out){if(!r.see){const w=c.W/2-(c.lcm?.3:.2)-(r.foot?.35:p.v.dim.W/2);p.pos.x=cl(p.pos.x,r.x-Math.max(.05,w),r.x+Math.max(.05,w));p.pos.z=Math.max(p.pos.z,z-c.L/2+(r.foot?2.9:2.9+p.v.dim.L/2));if(!r.foot)p.yaw=cl(Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw)),-.1,.1)}
    if(p.pos.y<y)p.pos.y=y;if(r.foot){p.floor=Math.max(p.floor,y);p.ground=true}else p.sync()}
@@ -107,8 +108,8 @@ const freeLane=()=>[...LANE.slice(1),102,-102].find(l=>!rides.some(r=>r.st<3&&Ma
 function hookFoot(){if(!A.toFoot||!A.toTank||A.toFoot.dd)return;
 {const f=A.toTank;A.toTank=function(){const d=A.player.alive===false,n=f.apply(this,arguments);if(on()&&S&&d&&n&&n.team==='US')board(n,C.again,0);return n}}
 // on foot: off a boat as long as the fight is still on the beach or the bluff
-const atBeach=()=>{const f=A.footFrontPoint('US');return f===A.M.points[0]||f===A.M.points[1]};
-{const f=A.toFoot;A.toFoot=function(g,i){const o=A.player,d=o.alive===false&&!o.fly,n=f.apply(this,arguments);if(on()&&S&&d&&n&&n.foot&&!n.fly&&n.team==='US'&&!(i>=0)&&atBeach())board(n,C.again,9);return n};A.toFoot.dd=1}}
+const atBeach=()=>{const f=A.footFrontPoint('US');return f===A.M.points[0]||f===A.M.points[1]};A.ddBeach=atBeach;
+{const f=A.toFoot;A.toFoot=function(g,i){const o=A.player,d=o.alive===false&&!o.fly&&!o.net,n=f.apply(this,arguments);if(on()&&S&&d&&n&&n!==o&&n.foot&&!n.fly&&n.team==='US'&&!(i>=0)&&atBeach()){const r=board(n,A.ENT?A.ENT.again:C.again,9);if(r&&A.ENT)A.ENT.ddAgain(r)}return n};A.toFoot.dd=1}}
 {const f=A.iwoSkipRide;A.iwoSkipRide=function(){f.apply(this,arguments);for(const r of rides)if(r.st<2){r.p.ride=null;r.st=3;if(S)S.back=true;r.ot=0;r.out=true}A.ddRide=null}}
 // ---------- crowd: Americans come by boat only, and the bluff keeps its gunners ----------
 {const X=A.crowd,o0=X.open,r0=X.refill;
@@ -136,7 +137,8 @@ A.ddInit=function(scene,cam,quality){rides=[];CG=null;S=null;A.ddRide=null;if(A.
  const sm=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,fog:false}),fc=scene.fog?scene.fog.color:new T.Color(0xb9c8d2),tone=(b,k)=>{const g=b.mesh().geometry,c=g.attributes.color.array;for(let i=0;i<c.length;i+=3){c[i]+=(fc.r-c[i])*k;c[i+1]+=(fc.g-c[i+1])*k;c[i+2]+=(fc.b-c[i+2])*k}return g},add=(g,x,z,yaw,kind)=>{const m=new T.Mesh(g,sm);m.position.set(x,C.sea-.4,z);m.rotation.y=yaw;scene.add(m);S.ships.push({m,x,z,yaw,kind,t:R(2,11),ph:R(0,6)})};
  const bb=tone(F.battleship(),.34),ca=tone(F.cruiser(),.36),ls=tone(F.lst(),.24);add(bb,360,-1240,PI/2+.1,'bb');add(bb,-420,-1330,-PI/2+.12,'bb');add(ca,-60,-1090,PI/2-.08,'ca');add(ca,720,-1020,PI/2+.2,'ca');add(ca,-820,-1060,-PI/2-.2,'ca');for(const[x,z,y]of[[-210,-960,.1],[190,-930,-.1],[60,-1010,0],[-520,-930,.15],[560,-900,-.1]])add(ls,x,z,y,'ls');
  S.imS=F.cloud(S.cap,false);S.imF=F.cloud(40,true);S.imT=new T.InstancedMesh(new T.BoxGeometry(.7,.7,12),new T.MeshBasicMaterial({color:0xff8a3a,fog:false}),16);S.imT.count=0;for(const m of[S.imS,S.imF,S.imT]){m.frustumCulled=false;scene.add(m)}
- if(host()&&!A.resuming){let k=1;for(const t of A.tanks)if(t.team==='US'&&!t.v.apc)board(t,t===A.player||t.net?C.first:C.first-6+k*5,t===A.player?0:LANE[k++%5]||102);const p=A.player;if(p&&p.foot&&!p.fly&&p.team==='US')board(p,C.first,9)}};
+ A.ddKit={board,makeCraft,placeCraft,plume,puff,flash,heard,landZ,unload};const F0=A.ENT?A.ENT.ddFar():0,me1=r=>{if(F0&&r)A.ENT.ddFirst(r)};
+ if(host()&&!A.resuming){let k=1;for(const t of A.tanks)if(t.team==='US'&&!t.v.apc){const r=board(t,F0?F0+(t===A.player?0:k*4-6):t===A.player||t.net?C.first:C.first-6+k*5,t===A.player?0:LANE[k++%5]||102);if(F0&&r)r.ent=true;if(t===A.player)me1(r)}const p=A.player;if(p&&p.foot&&!p.fly&&p.team==='US')me1(board(p,F0||C.first,9))}};
 A.ddEnd=function(){S=null;sea=null;surf(0)};
 // surf: soft breaking waves, louder near the water. Noise shaped by slow swells, on the ambience slider
 let SU=null;

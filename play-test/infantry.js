@@ -31,7 +31,7 @@ A.rocketAt=function(s,best,hp){const own=s.owner,k=own.kit;s.alive=false;s.p.cop
  const glance=c.can&&z!=='track'&&!c.soft&&(c.ob>=P.autoRicochetDeg||c.ob>P.autoRicochetDeg-P.ricoBandDeg&&Math.random()<(c.ob-(P.autoRicochetDeg-P.ricoBandDeg))/P.ricoBandDeg);
  if(c.can&&!glance){
   if(c.VN){r.dmg=A.vnHit(t,z,c.face,own,r.scale,'ROCKET');if(t.bot)t.bot.shotT=A.time;r.split=t.lastVN;r.pct=true;if(z==='turret')r.spill=t.lastVN.hull>0}
-  else{r.dmg=Math.round(k.ap*(1-c.res/100));r.spill=D.applyDamage(t,z,r.dmg,own)>0}
+  else{r.dmg=Math.round(k.ap*(1-c.res/100));r.spill=D.applyDamage(t,z,r.dmg,own)||0}
   A.burst(z==='track'?'spark':'pen',hp.x,hp.y,hp.z);if(window.SFX){z==='track'?SFX.trackHit(hp):SFX.pen(hp);SFX.own('pen',hp)}D.addMark(t,hit,hp,z==='track'?'track':'pen',s.v);
   if(z!=='track'&&t.alive&&!t.engineFire&&Math.random()<(z==='engine'?P.fireChanceEngine:P.fireChanceOther)){t.startFire(own);r.fire=true}
   r.pen=true;r.kind=z==='track'?'track hit':'penetration'}

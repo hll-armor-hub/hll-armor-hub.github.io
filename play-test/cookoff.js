@@ -121,7 +121,7 @@ function pop(B,big){const V=B.V,o=V[Math.random()*V.length|0],p=o.p,d=camD(p.x,p
  const n=big?22:5+(Math.random()*7|0);for(let i=0;i<n;i++)spark(p.x,p.y+0.2,p.z,o.n.x*5+R(-5,5),R(4,big?16:11),o.n.z*5+R(-5,5),R(0.4,1.1),R(0.09,0.16));
  add(0,p.x,p.y+0.5,p.z,0,2,0,0.09,1.1,1.7,0.9,1,0.85,0.55,1);
  if(Math.random()<C.tracer){const a=R(0,6.283),e=R(0.25,1.3),s=R(35,70);add(2,p.x,p.y+0.3,p.z,Math.cos(a)*Math.cos(e)*s,Math.sin(e)*s,Math.sin(a)*Math.cos(e)*s,R(0.7,1.5),0.16,0.12,1,1,0.6,0.25,1,9,9)}}
-function bang(B){st.bangs++;const o=B.V[0],p=o.p;B.surge=1.5;B.surgeT=R(0.6,1.1);for(let i=0;i<3;i++)clip('cook_pop',p,1.25,500,R(0.7,0.85));for(let i=0;i<3;i++)pop(B,i===0);if(camD(p.x,p.z)<Q.far){for(let i=0;i<9;i++)fire(p.x,p.y+0.4,p.z,R(-4,4),R(3,9),R(-4,4),R(0.4,0.75),0.8,R(2.2,3.6)*B.pow,0.8);for(let i=0;i<4;i++)smoke(p.x,p.y+1.5,p.z,R(-2,2),R(2,5),R(-2,2),R(3,4.5),1.2,3.8,0.6,0.09)}
+function bang(B){st.bangs++;const o=B.V[0],p=o.p;B.surge=1.5;B.surgeT=R(0.6,1.1);for(let i=0;i<3;i++)clip('cook_pop',p,1.25,500,R(0.7,0.85));for(let i=0;i<3;i++)pop(B,i===0);if(camD(p.x,p.z)<Q.far){if(A.fireball)A.fireball.ball(p.x,p.y+0.9,p.z,A.BOOM.bang*B.pow);for(let i=0;i<(A.fireball?3:9);i++)fire(p.x,p.y+0.4,p.z,R(-4,4),R(3,9),R(-4,4),R(0.4,0.75),0.8,R(2.2,3.6)*B.pow,0.8);for(let i=0;i<4;i++)smoke(p.x,p.y+1.5,p.z,R(-2,2),R(2,5),R(-2,2),R(3,4.5),1.2,3.8,0.6,0.09)}
  A.shake=Math.max(A.shake||0,0.25*Math.max(0,1-camD(p.x,p.z)/70))}
 function step(B,dt,share){B.T+=dt;const t=B.t,far=Q.far;if(!B.V)B.V=vents(t);const V=B.V,c=V[0].p,d=camD(c.x,c.z),lod=d>far?0:share*(d>far*0.45?0.55:1),x=B.T-B.delay;
  const G=B.glow;

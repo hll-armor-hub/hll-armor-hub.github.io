@@ -15,7 +15,7 @@ function snap(){return {v:1,at:Date.now(),map:A.sel.map,team:A.sel.team,veh:A.se
  tanks:A.tanks.map(t=>({key:t.key,team:t.team,me:t.isPlayer?1:0,slot:t.slot,alive:t.alive,x:r2(t.pos.x),z:r2(t.pos.z),yaw:r2(t.yaw),hp:t.hp,s:pick(t,TANK)})),
  foot:A.player.foot?footSnap(A.player):null,
  ruins:A.ruins&&A.ruins(),
- inf:A.inf.filter(s=>s.alive&&!s.ride).map(s=>({team:s.team,s:pick(s,INF)}))}}
+ inf:A.inf.filter(s=>s.alive&&!s.ride&&!s.gp).map(s=>({team:s.team,s:pick(s,INF)}))}}
 A.saveMatch=()=>{if(A.NET&&(A.NET.mode==='guest'||A.NET.joined===A.M)||!A.isRunning||!A.isRunning()||A.range||A.ended||!A.M||!A.player||!(A.timeLeft>0))return false;try{localStorage.setItem(KEY,JSON.stringify(snap()));return true}catch(e){return false}};
 A.dropMatch=()=>{try{localStorage.removeItem(KEY)}catch(e){}};
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.v===1&&d.left>5&&Date.now()-d.at<MAXAGE&&window.VEH[d.veh]&&(window.MAP_LIST||[]).some(m=>m.key===d.map)&&Array.isArray(d.tanks)&&(d.foot||d.tanks.some(t=>t.me))&&d.tanks.every(t=>window.VEH[t.key]))return d}catch(e){}return null}

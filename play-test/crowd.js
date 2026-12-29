@@ -23,7 +23,7 @@ X.ticket=()=>A.range?1:Math.min(1,Math.pow(base()*2/Math.max(1,A.infCap),0.86));
 X.set=function(n,now){if(n)A.sel.men=n;else delete A.sel.men;X.live=null;if(A.isRunning&&A.isRunning()&&!A.range)X.apply(now)};
 X.apply=function(now){if(A.NET&&A.NET.mode==='guest')return;const o=A.infCap;A.infCap=X.cap();if(A.infCap<o)trim();else if(now)fill()};
 const alive=t=>{let n=0;for(const s of A.inf)if(s.alive&&s.team===t&&!s.sq)n++;return n};
-function trim(){for(const t of['US','GER']){let n=alive(t)-(t==='US'&&A.ddCap?A.ddCap():A.infCap/2);if(n<=0)continue;const L=A.inf.filter(s=>s.alive&&s.team===t&&!s.sq&&!s.ride&&!s.car&&!s.amb&&!s.wpFire).map(s=>[seen(s.x,s.z,1e9)?1:0,A.camPos?-hyp(s.x-A.camPos.x,s.z-A.camPos.z):0,s]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+function trim(){for(const t of['US','GER']){let n=alive(t)-(t==='US'&&A.ddCap?A.ddCap():A.infCap/2);if(n<=0)continue;const L=A.inf.filter(s=>s.alive&&s.team===t&&!s.sq&&!s.ride&&!s.car&&!s.amb&&!s.wpFire&&!s.nest&&!s.entry&&!s.pc&&!s.dd&&!s.gh).map(s=>[seen(s.x,s.z,1e9)?1:0,A.camPos?-hyp(s.x-A.camPos.x,s.z-A.camPos.z):0,s]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  for(const q of L){if(n--<=0)break;q[2].alive=false;q[2].deadT=99}}} // out of sight first, then the farthest; updateInf clears them away
 function fill(){for(const t of['US','GER']){let n=A.infCap/2-alive(t);while(n>0){squad(t,Math.min(n,C.squad),A.player&&A.player.foot?0:R(0.15,0.42));n-=C.squad}}}
 // frames a second, about twice a second from ui.js. Resolution goes down first (ui.js), then men; they come back slowly

@@ -10,10 +10,10 @@ window.AH=window.AH||{};
 const cfg={odds:0.3,oddsVoiced:0.5,crewOdds:0.25,near:25,far:300,gap:60,max:4};
 const VOICED=['Eddie','Murph','Kowalski','Tex','Sully','Rocco'];
 const N={
- US:VOICED.concat(['Red','Mac','Lefty','Hank','Smitty','Frankie','Walt','Duke','Vince','Shorty','Sal','Buck','Gus','Norm','Leo','Roy','Earl','Chuck','Benny','Hal','Artie','Dutch','Clem','Louie','Irv']),
- VUS:VOICED.concat(['Motown','Hollywood','Stretch','Preacher','Gator','Cal','Ricky','Boston','Lucky','Deke','Tito','Rusty','Doc','Marvin','Luther','Wes','Curtis','Dale','Hector','Skip','Leon','Travis','Ozzie','Clay','Nate','Vic']),
- UK:['Alfie','Bert','Stan','Wilf','Sid','Arthur','Nobby','Smudge','Dusty','Tug','Harry','Len','Reg','George','Ernie','Ted','Ron','Percy','Cyril','Fred','Wally','Jock','Taff','Ginger','Norman','Frank','Albert','Dennis','Ken','Syd'],
- AUS:['Davo','Baz','Macca','Robbo','Thommo','Johnno','Kev','Stretch','Shane','Wozza','Gaz','Bluey','Snow','Trev','Darryl','Col','Merv','Barry','Nev','Ross','Wal','Lindsay','Clive','Des','Mick','Jacko','Simmo','Kelvin','Graeme','Doug'],
+ US:VOICED.concat(['Ray','Mike','Lou','Hank','Stanley','Frankie','Walt','Dean','Vince','Sam','Sal','Bob','Gus','Norm','Leo','Roy','Earl','Chuck','Benny','Hal','Artie','Don','Clem','Louie','Irv']),
+ VUS:VOICED.concat(['Marcus','Howard','Steve','Pete','Gary','Cal','Ricky','Bobby','Larry','Dennis','Tito','Randy','Danny','Marvin','Luther','Wes','Curtis','Dale','Hector','Scott','Leon','Travis','Ozzie','Clay','Nate','Vic']),
+ UK:['Alfie','Bert','Stan','Wilf','Sid','Arthur','Neville','Sam','Douglas','Tom','Harry','Len','Reg','George','Ernie','Ted','Ron','Percy','Cyril','Fred','Wally','Jack','Tommy','Gilbert','Norman','Frank','Albert','Dennis','Ken','Syd'],
+ AUS:['Davo','Baz','Malcolm','Robbo','Thommo','Johnno','Keith','Steve','Shane','Warren','Gaz','Bruce','Scott','Trev','Darryl','Col','Merv','Barry','Nev','Ross','Wal','Lindsay','Clive','Des','Mick','Jacko','Simmo','Kelvin','Graeme','Doug'],
  GER:['Karl','Heinz','Willi','Otto','Jupp','Emil','Rudi','Hannes','Kurt','Paule','Ernst','Max','Franz','Günther','Fritz','Horst','Werner','Helmut','Walter','Gerd','Erwin','Bruno','Alfred','Josef','Hermann','Dieter','Ludwig','Anton','Georg','Theo'],
  SOV:['Ваня','Лёха','Саня','Мишка','Гриша','Федя','Серёга','Степан','Коля','Петя','Егор','Витя','Паша','Борис','Андрей','Юра','Никита','Толя','Семён','Захар','Костя','Игнат','Слава','Гена','Тимоха','Аркаша','Игорь','Матвей','Родион','Денис'],
  NVA:['Hùng','Dũng','Tuấn','Minh','Sơn','Bình','Nam','Long','Cường','Hải','Phúc','Thắng','Quang','Đức','Khánh','Toàn','Vinh','Tâm','Lâm','Thành','Hiếu','Trung','Kiên','Bảo','Tiến','Đạt','Hòa','Lộc','Thịnh','Nghĩa'],
@@ -79,5 +79,5 @@ function wrapGame(){
 const pressName=()=>PR[mine()].n;
 wrapGame();wrapChatter();
 setInterval(wake,200);
-A.names={of,has:s=>who.has(s),get crew(){crewSet(mine());return crew},pressName,clipThat,stats,cfg,lists:N};
+A.names={of,set:(s,x)=>who.set(s,x),has:s=>who.has(s),get crew(){crewSet(mine());return crew},pressName,clipThat,stats,cfg,lists:N};
 })(window.AH);

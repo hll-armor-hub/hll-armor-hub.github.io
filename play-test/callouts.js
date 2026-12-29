@@ -27,7 +27,7 @@ window.AH=window.AH||{};
 const HEADLESS=()=>!!(window.__HEADLESS||A.HEADLESS);
 // priority: 4 critical damage, 3 info, 2 results, 1 flavour
 const PRIO={track_out:4,engine_out:4,on_fire:4,low_health:4,spotted:3,hit_taken:3,kill:2,pen_given:2,friendly_lost:2,repaired:2,fire_out:2,spam:3,bestjob:3,civilians:4,ambush:3,trap:3,shaken:1,ricochet_given:1,ricochet_taken:1,reloaded:1,miss:1,near_miss:1,
- turret_out:4,cap:2,cap_lost:2,last_one:2,big_cat:2,ammo_low:2,repairing:2,start:1,newtank:1,friend_kill:1,inf_kill:1,restocked:1,panic:1,fight:1,talk:0};
+ turret_out:4,tk:3,cap:2,cap_lost:2,last_one:2,big_cat:2,ammo_low:2,repairing:2,start:1,newtank:1,friend_kill:1,inf_kill:1,restocked:1,panic:1,fight:1,talk:0};
 const TTL={4:4,3:3,2:2.5,1:1.2,0:1};         // seconds a queued line stays fresh; an event can bring its own (data.ttl), and wait first (data.delay)
 const COOL={civilians:9,ambush:20,trap:15,shaken:25,spam:3.5,spotted:4,hit_taken:5,ricochet_given:7,ricochet_taken:7,reloaded:16,miss:9,near_miss:11,low_health:20,friendly_lost:20,pen_given:7,
  cap:10,cap_lost:15,last_one:90,big_cat:45,ammo_low:60,repairing:15,friend_kill:30,inf_kill:25,restocked:30,panic:9,fight:12}; // min seconds between two lines of a kind
@@ -412,14 +412,14 @@ function pump(){if(!queue.length)return;
  queue.splice(queue.indexOf(q),1);say(q)}
 
 function pick(key,mood,data){let set=(L[side][key]||{})[mood];if(set&&A.pacLines)set=A.pacLines(side,key,set);set=A.clean.list(set);if(!set||!set.length)return null;
- let mute=false,ok=set.map((s,i)=>i).filter(i=>fill(set[i],data)!==null);{const v=ok.filter(i=>voiced(fill(set[i],data),mood==='scared',set[i]));mute=!v.length&&(!!CAST[side]||A.clean.on());ok=v.length?v:ok.filter(i=>side!=='GER'||!unread(key,set[i]))}if(!ok.length)return null;
+ let mute=false,ok=set.map((s,i)=>i).filter(i=>fill(set[i],data)!==null);{const v=ok.filter(i=>voiced(fill(set[i],data),mood==='scared',set[i]));const tk=/^tk\d/.test(key);mute=!v.length&&(!!CAST[side]||A.clean.on());ok=tk?ok:v.length?v:ok.filter(i=>side!=='GER'||!unread(key,set[i]))}if(!ok.length)return null;
  if(key==='bestjob'&&side==='US'&&A.takes){const r=ok.filter(i=>kev(set[i]));if(r.length)ok=r} // Kevin picked the gunner for this one
  // every line of a kind is said once before any comes round again
  const bk=side+'/'+key+'/'+mood+A.clean.tag();let bag=bags[bk];
  if(!bag||!bag.left.filter(i=>ok.includes(i)).length){const n=ok.slice();for(let i=n.length-1;i>0;i--){const j=Math.floor(api._rng()*(i+1));[n[i],n[j]]=[n[j],n[i]]}
   if(n.length>1&&bag&&n[0]===bag.last)n.push(n.shift());bag=bags[bk]={left:n,last:bag?bag.last:-1}}
  let cand=bag.left.filter(i=>ok.includes(i));let idx=cand.find(i=>!recent.includes(fill(set[i],data).sub));if(idx==null)idx=cand.find(i=>fill(set[i],data).sub!==lastText);if(idx==null)idx=cand[0];
- bag.left.splice(bag.left.indexOf(idx),1);bag.last=idx;const out=withTake(fill(set[idx],data),set[idx]);if(mute)out.mute=true;out.nw=isNew(set[idx]);return out}
+ bag.left.splice(bag.left.indexOf(idx),1);bag.last=idx;const out=withTake(fill(set[idx],data),set[idx]);if(/^tk\d/.test(key)?!voiced(out,mood==='scared',set[idx]):mute)out.mute=true;out.nw=isNew(set[idx]);return out}
 // adds a recorded take where there is one, not the same take twice running; the subtitle shows what was really said
 const lastTake={};
 function withTake(line,key){const T=kev(key)&&A.takes[key].filter(x=>A.clean.ok(x[1]));if(!T||!T.length)return line;let i=Math.floor(Math.random()*T.length);if(T.length>1&&i===lastTake[key])i=(i+1)%T.length;lastTake[key]=i;line.take=T[i][0];if(T[i][1])line.sub=T[i][1];return line}
@@ -458,7 +458,7 @@ function ukSay(x){for(const [re,w] of UK_SAY)x=x.replace(re,w);return x}
 function say(q){const scared=q.scared!=null?!!q.scared:isScared(lastUnderFire);const mood=scared?'scared':'calm';
  let key=q.kind;const d=q.data;
  if(key==='spotted'&&d.veh==='infantry')key='spotted_inf';else if(key==='spotted'&&(d.veh==='at_gun'||d.veh==='AT gun'))key='spotted_gun';
- const sub=key==='hit_taken'&&d.zone?'hit_taken:'+d.zone:key==='miss'&&d.dir?'miss:'+d.dir:key==='repaired'&&d.what?'repaired:'+d.what:null;
+ const sub=key==='hit_taken'&&d.zone?'hit_taken:'+d.zone:key==='miss'&&d.dir?'miss:'+d.dir:key==='repaired'&&d.what?'repaired:'+d.what:null;if(key==='tk')key='tk'+(d.level||1);
  let line=null;if(sub&&L[side][sub]&&api._rng()<(q.kind==='miss'?0.75:0.55))line=pick(sub,mood,d);if(!line)line=pick(key,mood,d)||(sub&&pick(sub,mood,d));if(!line&&scared&&A.clean.on())line=(sub&&pick(sub,'calm',d))||pick(key,'calm',d);if(!line)return;
  put(q.kind,q.prio,line,scared,d)}
 function put(kind,prio,line,scared,d){if(!A.clean.ok(line.sub)||!A.clean.ok(line.say)||!A.clean.ok(line.en))return;d=d||{};const q={kind,prio},mood=scared?'scared':'calm';

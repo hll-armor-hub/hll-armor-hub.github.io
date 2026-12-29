@@ -14,7 +14,7 @@ function recruit(p,k,d){const at=behind(p,k,d);if(!at)return false;const s=A.spa
 const slotFree=p=>{const u=list(p).map(s=>s.slot);for(let k=0;k<F.size;k++)if(!u.includes(k))return k;return -1};
 // a new life: whoever is left of the old squad comes along, friends close by join, the rest are fresh
 A.squadForm=function(p,old){let k=0;for(const s of A.inf)if(s.sq&&s.sq!==p)if(s.alive&&s.sq===old&&k<F.size&&!s.ride){const at=behind(p,k,5);if(at)put(s,at,p);join(s,p,k++)}else s.sq=null;
- for(const s of A.inf){if(k>=F.size)break;if(s.alive&&!s.sq&&!s.ride&&s.team===p.team&&hyp(s.x-p.pos.x,s.z-p.pos.z)<18)join(s,p,k++)}
+ for(const s of A.inf){if(k>=F.size)break;if(s.alive&&!s.sq&&!s.ride&&!s.nest&&!s.pc&&s.team===p.team&&hyp(s.x-p.pos.x,s.z-p.pos.z)<18)join(s,p,k++)}
  for(;k<F.size;k++)recruit(p,k,5);p.sqHold=null};
 A.squadDrop=()=>{for(const s of A.inf)s.sq=null};
 S.order=function(){if(!this.alive||this.rng||!list(this).length)return;if(this.sqHold)this.sqHold=null;else this.sqHold={x:this.pos.x,z:this.pos.z,yaw:this.yaw};this.say(this.sqHold?'Squad: hold here':'Squad: on me','good');if(window.SFX)SFX.ui(this.sqHold?0:1);for(const s of list(this))s.sqT=Math.random()*0.35};

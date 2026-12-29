@@ -54,7 +54,7 @@ function hurt(g,man,stage,dead){const im=g.getImageData(0,0,FW,FH),d=im.data,mas
  g.putImageData(im,0,0)}
 // the Retro look: half the size, few colours and an ordered dither, like a picture of that time
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
-function picture(sd,foot,man,frame,stage){const re=retro(),k=[sd,foot,man,frame,stage,blood()?1:0,re?1:0].join();let c=done.get(k);if(c)return c;const s=sheet(sd),gs=frame>=GA?sheet(sd+'-gore'):null;if(!s)return null;if(frame>=GA&&!gs)return picture(sd,foot,man,frame>=ALL||frame<TORN?DEAD:TEETH,stage);
+function picture(sd,foot,man,frame,stage){if(man===XM&&sd==='US'){sd='USX';man=0}const re=retro(),k=[sd,foot,man,frame,stage,blood()?1:0,re?1:0].join();let c=done.get(k);if(c)return c;const s=sheet(sd),gs=frame>=GA?sheet(sd+'-gore'):null;if(!s)return null;if(frame>=GA&&!gs)return picture(sd,foot,man,frame>=ALL||frame<TORN?DEAD:TEETH,stage);
  const n=s.naturalHeight/FH/2;c=document.createElement('canvas');c.width=FW;c.height=FH;let g=c.getContext('2d',{willReadFrequently:true});{const y=(man%n+(foot?n:0))*FH,part=(im,f,y)=>{const[x0,y0,w,h,a,b]=PART[f];g.drawImage(im,a,y+b,w,h,x0,y0,w,h)};
   if(frame>=ALL){const j=frame-ALL+(foot?7:0);g.drawImage(gs,j%3*FW,(gs.naturalHeight/FH-5+(j/3|0))*FH,FW,FH,0,0,FW,FH)}else{if(frame!==DEAD&&frame!==GA&&frame!==GB)part(s,CALM,y);if(frame!==CALM)part(frame>=GA?gs:s,frame,y)}}g.setTransform(1,0,0,1,0,0);
  if(frame===TORN||frame===TORNS)stage=1;if(frame<GA&&stage>0||frame===DEAD||frame===TORN||frame===TORNS)hurt(g,man,stage,frame===DEAD);
@@ -102,7 +102,7 @@ function deathOf(o,foot){let d=end.get(o);if(d!=null)return d;const k=how.get(o)
 // and nobody who died comes back until all thirty have been used. A new tank, a new soldier in your squad and you (or a friend) after dying are new men;
 // climbing out of a tank and back in is still the same man. With friends the host deals for tanks and players and sends the list ('Y' in net.js), so
 // everybody sees the same face on the same man. Squad soldiers are only ever seen by their own player.
-const MEN=30;let deck={},dealtTo={},face=new WeakMap(),me={},pal=new Map(),table=null,sentK='',sentT=0,dealt=null;
+const MEN=30,XM=30,ODDNAME='Kevin';let ODD=.012,oddSeen=false;let deck={},dealtTo={},face=new WeakMap(),me={},pal=new Map(),table=null,sentK='',sentT=0,dealt=null;
 const mp=()=>{const N=A.NET;return N&&N.mode&&N.phase==='play'?N.mode:''};
 function inUse(team){const u=new Set();for(const s of A.inf||[])if(s.team===team&&s.alive&&face.has(s))u.add(face.get(s));const p=A.player;if(p&&p.team===team&&me.n!=null)u.add(me.n);for(const t of A.tanks)if(t.team===team&&face.has(t))u.add(face.get(t));for(const q of squad)if(q&&p&&p.team===team)u.add(face.get(q.s));for(const q of pal.values())if(q.team===team)u.add(q.n);if(table&&mp()==='guest')for(const k in table)if(table[k][1]===(team==='US'?0:1))u.add(table[k][0]);return u}
 const bury=(team,n)=>{if(n!=null)(dealtTo[team]=(dealtTo[team]||[]).filter(x=>x!==n)).push(n)}; // dealt or died last: at the end of the list
@@ -113,7 +113,9 @@ function next(team,name){let d=deck[team];const u=inUse(team),tag=n=>team+n+'|'+
  return Math.random()*MEN|0}
 // a player lives through a change of body (tank, on foot, helicopter); only dying makes the next one a new man
 function life(q,o,name){if(q.n==null||q.team!==o.team||q.dead&&o.alive!==false){q.n=next(o.team,name);q.team=o.team;q.dead=false}if(o.alive===false&&!q.dead){q.dead=true;bury(o.team,q.n)}return q.n}
-function body(o){let n=face.get(o);if(n==null){face.set(o,n=next(o.team,nameOf(o)))}return n}
+// the odd one out: a WWII American who seldom turns up, once a match at most. His name is always the same
+const odd=o=>!oddSeen&&o.team==='US'&&A.era!=='vn'&&A.allies!=='UK'&&A.allies!=='SOV'&&A.names&&A.names.set&&!A.names.has(o)&&Math.random()<ODD;
+function body(o){let n=face.get(o);if(n==null&&o.alive!==false&&odd(o)){oddSeen=true;face.set(o,n=XM);A.names.set(o,ODDNAME)}if(n==null){face.set(o,n=next(o.team,nameOf(o)))}return n}
 const keyOf=o=>o.nid!=null&&!o.foot&&!o.v?'S'+o.nid:o.foot||o.fly?'P'+(o.gid==null?'':o.gid):'T'+o.gen;
 const seen={}; // guest: the last face known in a place, kept for the moment until the host's list has the new man
 function manOf(o,place){if(mp()==='guest'){const N=A.NET,k=o===A.player?'P'+N.id:keyOf(o),t=table&&table[k];if(t)return seen[place]=t[0];return seen[place]!=null?seen[place]:seen[place]=body(o)}
@@ -126,14 +128,14 @@ function host(){const N=A.NET,T={},put=(k,o,named)=>{T[k]=[manOf(o,k),o.team==='
  for(const s of A.inf||[])if(room>0&&s.nid&&s.alive&&!T['S'+s.nid]&&A.names&&A.names.has&&A.names.has(s)){T['S'+s.nid]=[0,s.team==='US'?0:1,nameOf(s)];room--}
  const k=JSON.stringify(T);if(k!==sentK&&performance.now()-sentT>300||performance.now()-sentT>4000){sentK=k;sentT=performance.now();if((N.peers||[]).length)N.ev.push(['Y',Object.keys(T).map(k=>[k,...T[k]])])}}
 // guest: the host's list. Everything in it is checked, a friend's computer sent it
-function told(L){if(mp()!=='guest'||!Array.isArray(L)||L.length>140)return;const T={};for(const q of L){if(!Array.isArray(q)||!/^(?:[PT]\d{1,3}|S\d{1,5})$/.test(q[0])||!Number.isInteger(q[1])||q[1]<0||q[1]>=MEN)return;T[q[0]]=[q[1],q[2]?1:0,typeof q[3]==='string'&&/^[\p{L} .'-]{1,16}$/u.test(q[3])?q[3]:'']}table=T}
+function told(L){if(mp()!=='guest'||!Array.isArray(L)||L.length>140)return;const T={};for(const q of L){if(!Array.isArray(q)||!/^(?:[PT]\d{1,3}|S\d{1,5})$/.test(q[0])||!Number.isInteger(q[1])||q[1]<0||q[1]>=MEN&&!(q[1]===XM&&!q[2]))return;T[q[0]]=[q[1],q[2]?1:0,typeof q[3]==='string'&&/^[\p{L} .'-]{1,16}$/u.test(q[3])?q[3]:'']}table=T}
 // guest: the host's name for this man, when it has sent one (names.js asks)
 if(A.names)A.names.from=o=>{if(!table||mp()!=='guest')return '';const t=table[keyOf(o)];return t&&t[2]||''};
-function deal(){pairs.clear();deck={};dealtTo={};face=new WeakMap();me={};pal=new Map();sentK='';for(const k in seen)delete seen[k];if(mp()!=='guest')table=null}
+function deal(){pairs.clear();oddSeen=false;deck={};dealtTo={};face=new WeakMap();me={};pal=new Map();sentK='';for(const k in seen)delete seen[k];if(mp()!=='guest')table=null}
 let row=null,solo=null,cells=[],match=null,squad=[],lay='';
 function cell(){const e=document.createElement('div'),c=document.createElement('canvas'),b=document.createElement('b'),g=document.createElement('div'),q=document.createElement('canvas');e.className='pf';g.className='g';g.appendChild(q);e.append(c,b,g);return {e,c,b,q,look:CALM,lookT:rnd(1,4),hitT:0,hull:null,key:'',cls:'',lab:'',ga:''}}
 function build(){const bar=id=>{const d=document.createElement('div');d.id=id;d.className='off';d.setAttribute('aria-hidden','true');$('hudwrap').appendChild(d);return d};stack=bar('pfst');const top=document.createElement('div');top.id='pftop';crew=document.createElement('div');crew.id='pfcrew';crew.appendChild(document.createElement('div'));line=document.createElement('div');line.id='pfline';line.append(document.createElement('span'),document.createElement('span'));top.appendChild(crew);stack.append(top,line);row=bar('pf');solo=bar('pfme');for(let i=0;i<5;i++){cells.push(cell());(i?row:solo).appendChild(cells[i].e)}}
-const signOf=(sd,o)=>{const n=o.slot||0,S=A.radio&&A.radio.signs,l=S&&(S[sd]||(sd==='VUS'?S.US:null));return sd==='NVA'?'XE '+n:sd==='JPN'?n+'号車':((l&&l[1]?l[1].split(/[ -]/)[0]:'TANK')+' '+n).toUpperCase()}; // no radio call signs yet for the last two: vehicle 1, 2 ...
+const signOf=(sd,o)=>{const n=o.slot||6,S=A.radio&&A.radio.signs,l=S&&(S[sd]||(sd==='VUS'?S.US:null));return sd==='NVA'?'XE '+n:sd==='JPN'?n+'号車':((l&&l[1]?l[1].split(/[ -]/)[0]:'TANK')+' '+n).toUpperCase()}; // no radio call signs yet for the last two: vehicle 1, 2 ...
 const frac=o=>o.foot?clamp(o.hp.hull/100,0,1):clamp(o.hp.hull/((o.v&&o.v.hp&&o.v.hp.hull)||o.hp.hull||1),0,1);
 const kindOf=o=>o.fly?'heli':o.foot?'man':o.v&&o.v.casemate?'gun':'tank';
 function people(){const p=A.player,sd=side(),out=[],N=A.NET,pals=new Map();if(N&&N.mode&&N.players)try{for(const[n,t,mine]of N.players())if(mine)pals.set(t,n)}catch(e){}
@@ -145,7 +147,7 @@ function people(){const p=A.player,sd=side(),out=[],N=A.NET,pals=new Map();if(N&
   own();rest.slice(0,4).forEach(f=>f());return out}
  const by=[];for(const t of A.tanks){if(t===p||t.team!==p.team||t.v&&t.v.apc||t.foot)continue;const k=t.slot||0;if(!by[k]||!by[k].alive&&t.alive)by[k]=t}
  const T=by.filter((t,k)=>t&&k<9).slice(0,4);for(const[t,n]of pals)if(!T.includes(t)){if(T.length<4)T.push(t);else{let i=T.findIndex(x=>!pals.has(x)&&!x.alive);if(i<0)for(let k=3;k>=0&&i<0;k--)if(!pals.has(T[k]))i=k;if(i>=0)T[i]=t}}
- const put=t=>add(t,{pal:pals.has(t)?1:0,man:manOf(t,'t'+(pals.has(t)?pals.get(t):t.slot||0)),lab:pals.has(t)?pals.get(t):String(nameOf(t)||signOf(sd,t)).toUpperCase(),tag:t.foot||t.fly||!(t.slot>0)?'':String(t.slot),slot:t.slot||0});own();T.forEach(put);return out}
+ const put=t=>{const m=manOf(t,'t'+(pals.has(t)?pals.get(t):t.slot||0)),x=m===XM&&!pals.has(t);add(t,{pal:pals.has(t)?1:0,man:m,lab:pals.has(t)?pals.get(t):x?ODDNAME.toUpperCase():signOf(sd,t),tag:x&&t.slot>0?String(t.slot):'',slot:t.slot||0})};own();T.forEach(put);return out}
 function show(c,q,now,sp){c.e.style.display='';const talk=q.me?sp.crew&&(seat==='C'||q.foot)||sp.slot===q.slot&&!sp.crew||!!sp.s&&sp.s===q.o:q.s?sp.s===q.s:sp.slot===q.slot&&!q.o.foot;
  if(c.who!==(q.s||q.slot+'|'+q.me)){c.who=q.s||q.slot+'|'+q.me;c.hull=null}if(c.hull!=null&&q.f<c.hull-.004)c.hitT=now+850;c.hull=q.f;
  if((c.lookT-=.1)<=0){if(c.look===CALM){c.look=Math.random()<.006?DERP:Math.random()<.5?LEFT:RIGHT;c.lookT=rnd(.5,1.1)+(c.look===DERP?.8:0)}else{c.look=CALM;c.lookT=rnd(2.5,7)}}
@@ -154,7 +156,7 @@ function show(c,q,now,sp){c.e.style.display='';const talk=q.me?sp.crew&&(seat===
  const k=[q.sd,q.foot?1:0,q.man,fr,q.alive?stage:3,blood(),retro()].join();if(k!==c.key){const im=picture(q.sd,q.foot,q.man,fr,q.alive?stage:3);if(im){c.key=k;if(c.c.width!==im.width){c.c.width=im.width;c.c.height=im.height}c.c.getContext('2d').drawImage(im,0,0);c.c.className=im.width<FW?'px':''}}
  const cl='pf'+(q.me?' me':'')+(q.pal?' pal':'')+(q.alive?'':fr>=GA?' dead gore':' dead')+(q.fire&&q.alive?' fire':'')+(talk&&q.alive?' on':'');if(cl!==c.cls)c.e.className=c.cls=cl;
  // your own crew: the name plate says which of them is talking
- let lab=q.lab;if(q.me&&talk&&sp.crew&&q.foot)lab=crewT||lab;const ls=lab+size;if(ls!==c.ls){c.ls=ls;tall=true;c.b.textContent=c.lab=lab;const w=(q.me?(joined?1.24:size[1]/size[0]):1)*size[0]-6;let u=0;for(const ch of lab)u+=ch<'\u0250'||ch>='\u1e00'&&ch<'\u2000'?.41:ch<'\u2e80'?.61:1;const fs=w/Math.max(u,.1),two=(fs<8.6||lab.length>10)&&!q.me;c.b.className=two?'two':'';c.b.style.fontSize=(two?clamp(w/(u*.5+.45),7.5,13):clamp(fs,8,q.me&&!joined?20:16)).toFixed(1)+'px'}
+ let lab=q.lab;if(q.me&&talk&&sp.crew&&q.foot)lab=crewT||lab;const ls=lab+size+(document.fonts?document.fonts.status:'');if(ls!==c.ls){c.ls=ls;tall=true;c.b.textContent=c.lab=lab;const w=(q.me?(joined?1.24:size[1]/size[0]):1)*size[0]-6;let u=0;for(const ch of lab)u+=ch<'\u0250'||ch>='\u1e00'&&ch<'\u2000'?.41:ch<'\u2e80'?.61:1;const fs=w/Math.max(u,.1),two=(fs<8.6||lab.length>10)&&!q.me;c.b.className=two?'two':'';c.b.style.fontSize=(two?clamp(w/(u*.5+.45),7.5,13):clamp(fs,8,q.me&&!joined?20:16)).toFixed(1)+'px';if(!two&&c.b.clientWidth&&c.b.scrollWidth>c.b.clientWidth)c.b.style.fontSize=Math.max(7,parseFloat(c.b.style.fontSize)*c.b.clientWidth/c.b.scrollWidth-.2).toFixed(1)+'px'}
  if((q.tag||'')!==c.tag){c.tag=q.tag||'';if(c.tag)c.e.dataset.n=c.tag;else delete c.e.dataset.n}
  const f=q.alive?Math.max(.04,Math.round(q.f*40)/40):0,ga=q.kind+f;if(ga!==c.ga){c.ga=ga;gauge(c.q,q.kind,f)}return talk&&q.alive}
 // where they sit: the group at the bottom left with the tank panel moved up above it. In a tank you are on top of it, a third larger, so your own tank
@@ -180,7 +182,7 @@ function place(){const b=document.body.classList,W=innerWidth,H=innerHeight,touc
 let shown=false;function vis(v){if(v===shown)return;shown=v;row.classList.toggle('off',!v);solo.classList.toggle('off',!v);if(!v)stack.classList.add('off');document.body.classList.toggle('pfon',v);lay=''}
 function tick(){listen();const p=A.player;if(mp()==='host'&&A.isRunning&&A.isRunning()&&A.tanks&&p){if(dealt!==A.M){dealt=A.M;deal()}if(!on()||A.range||A.ac130&&A.ac130.on)host()}
  if(!on()||!A.isRunning||!A.isRunning()||!p||!p.hp||A.range||A.ac130&&A.ac130.on||!A.tanks){if(row)vis(false);return}
- if(!row)build();if(match!==A.M||art!==side()){match=A.M;art=side();if(dealt!==A.M){dealt=A.M;deal()}done=new Map();squad=[];man=null;for(const k in sheets)if(k.split('-')[0]!==art)delete sheets[k];sheet(art);if(blood())sheet(art+'-gore');for(const c of cells)c.key=c.ga=''}
+ if(!row)build();if(match!==A.M||art!==side()){match=A.M;art=side();if(dealt!==A.M){dealt=A.M;deal()}done=new Map();squad=[];man=null;for(const k in sheets)if(k.split('-')[0].replace('USX','US')!==art)delete sheets[k];sheet(art);if(blood())sheet(art+'-gore');for(const c of cells)c.key=c.ga=''}
  if(mp()==='host')host();else if(!mp())table=null;
  vis(true);place();const now=performance.now(),sp=speaker(),L=people();
  if(sp.crew)readCrew();if(!p.foot)crewBox(p,sp);
@@ -190,5 +192,5 @@ setInterval(()=>{if(document.hidden)return;try{tick()}catch(e){if(!tick.err){tic
 // ---------- the switch in Settings ----------
 {const g=$('goreBtn'),box=g&&g.closest('.sgrid');if(box){const d=document.createElement('div');d.innerHTML='<div class="row">Team portraits</div><div class="chips"><button class="chip" id="pfBtn"></button></div><div class="hint">The faces of your team, or your squad on foot. Whoever is talking lights up.</div>';g.closest('.sgrid > div').after(d);const b=d.querySelector('button'),up=()=>{b.classList.toggle('on',on());b.textContent=on()?'On':'Off'};up();
  b.onclick=()=>{A.sel.portraits=!on();try{const s=JSON.parse(localStorage.getItem('ahtank')||'{}');s.portraits=A.sel.portraits;localStorage.setItem('ahtank',JSON.stringify(s))}catch(e){}up()}}}
-A.portraits={tick,people,picture,speaker,told,manOf,deathOf,how,end,cells,get table(){return table},_man:()=>man};
+A.portraits={set odd(x){ODD=x},tick,people,picture,speaker,told,manOf,deathOf,how,end,cells,get table(){return table},_man:()=>man};
 })(window.AH=window.AH||{});

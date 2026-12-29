@@ -334,7 +334,7 @@ function hitTank(s,t,hit,hp){if(s.flame){s.alive=false;A.flameHit(s,hp,t);return
  const report={shooter:own,target:t,zone:hit.zone,face:FACES[face],res:v.res[face],dmg:0,pen:false,kind:''};
  if(A.range)Object.assign(report,{type:s.type,shell:s,hp0:{...t.hp},at:hp.clone(),dist:Math.round(own.pos.distanceTo(hp)),base:Math.round(own.v.ap*(s.type==='HE'?window.PH.heDmgFrac:1))});
  if(s.type==='HE'){s.alive=false;
-  if(t.v.cls==='Recon'){const dmg=Math.round(own.v.ap*window.PH.heDmgFrac*(1-res));applyDamage(t,hit.zone==='hull'&&hit.lp.z<t.Z.engZ?'engine':hit.zone,dmg,own);report.dmg=dmg;report.kind='HE hit';report.pen=true}
+  if(t.v.cls==='Recon'){const dmg=Math.round(own.v.ap*window.PH.heDmgFrac*(1-res));report.spill=applyDamage(t,hit.zone==='hull'&&hit.lp.z<t.Z.engZ?'engine':hit.zone,dmg,own)||0;report.dmg=dmg;report.kind='HE hit';report.pen=true}
   else report.kind='HE burst, no damage';
   addMark(t,hit,hp,'he',s.v);
   explode(s,hp);if(window.SFX)SFX.heBurst(hp,0.8);A.report(report);return}
@@ -350,7 +350,7 @@ function hitTank(s,t,hit,hp){if(s.flame){s.alive=false;A.flameHit(s,hp,t);return
  if(zone==='track'&&window.PH.trackNoPenCheck){s.alive=false;const dmg=VN?vnHit(t,'track',face,own):Math.round(dmgBase*(1-res));if(!VN)applyDamage(t,'track',dmg,own);A.burst('spark',hp.x,hp.y,hp.z);if(window.SFX)SFX.trackHit(hp);if(window.SFX&&own.isPlayer)SFX.own('pen',hp);addMark(t,hit,hp,'track',s.v);
   report.dmg=dmg;report.pen=true;report.kind='track hit';if(VN){report.pct=true;report.split=t.lastVN}A.report(report);return}
  const R0=window.PH.autoRicochetDeg,RB=window.PH.ricoBandDeg||0;const glance=!(VN&&zone==='turret')&&(ob>=R0||(ob>R0-RB&&Math.random()<(ob-(R0-RB))/RB)); // Vietnam: the turret takes shells from any angle, only the hull bounces them (Kevin's video)
- if(canPen&&!glance){s.alive=false;const dmg=VN?vnHit(t,zone,face,own):Math.round(dmgBase*(1-res));if(!VN)report.spill=applyDamage(t,zone,dmg,own)>0;
+ if(canPen&&!glance){s.alive=false;const dmg=VN?vnHit(t,zone,face,own):Math.round(dmgBase*(1-res));if(!VN)report.spill=applyDamage(t,zone,dmg,own)||0;
   A.burst('pen',hp.x,hp.y,hp.z);if(window.SFX)SFX.pen(hp);if(window.SFX&&own.isPlayer)SFX.own('pen',hp);addMark(t,hit,hp,'pen',s.v);if(t.rider&&Math.random()<window.PH.riderPenKill)A.killInf(t.rider,own,'shell');
   if(t.alive&&!t.engineFire&&Math.random()<(zone==='engine'?window.PH.fireChanceEngine:window.PH.fireChanceOther))t.startFire(own);report.fire=t.engineFire&&t.fireT===0;report.dmg=dmg;report.pen=true;report.kind='penetration';report.zone=zone;if(VN){if(zone==='turret')report.spill=t.lastVN.hull>0;report.pct=true;report.split=t.lastVN}A.report(report);return}
  // non-pen: sparks and a ricochet that keeps flying
@@ -547,10 +547,10 @@ function infShot(s,o){if(A.time-(s.seeT||-9)>0.3||s.seeO!==o){s.seeT=A.time;s.se
  if(A.time-_ffSec>1){_ffSec=A.time;_ffSnd=0;_ffTr=0}
  const st=s.engT>0&&!s.cov?s.stance:0,mh=eyeH(s),fx=Math.sin(s.yaw),fz=Math.cos(s.yaw),mx=s.x+fx*(st===2?1.9:0.9),mz=s.z+fz*(st===2?1.9:0.9),my=s.y+mh;
  const os=o.engT>0&&!o.cov?o.stance:0,cover=o.inCov&&o.engT>0;
- const p=(s.nest?0.17:s.mg?0.05:0.08)*(o.nest?0.4:1)*Math.max(0.35,1.3-d/FF_RANGE)*(os===2?0.45:os===1?0.7:1)*(cover?0.5:1)*(o.sq?0.24:1)*A.crowd.k();const me=o.foot,hit=me?A.footShot(s,o,d):Math.random()<p; // me: the player on foot, footmatch.js decides
+ const p=(s.nest?0.17:s.mg?0.05:0.08)*(o.nest?0.4:1)*Math.max(0.35,1.3-d/FF_RANGE)*(os===2?0.45:os===1?0.7:1)*(cover?0.5:1)*(o.sq?0.24:1)*A.crowd.k()*(A.tac?A.tac.aim(s):1);const me=o.foot,hit=me?A.footShot(s,o,d):Math.random()<p; // me: the player on foot, footmatch.js decides
  const th=os===2?0.25:os===1?0.9:1.25;let ix=o.x,iy=o.y+th,iz=o.z;
  if(hit&&me)iy=o.y+o.eye*0.7;else if(hit){A.ffStats.kills++;A.killInf(o,null,s.mg?'MG':'rifle');if(A.wound)A.wound(o,s.mg?'MG':'rifle',{x:ix,y:iy,z:iz},{x:dx,y:0,z:dz})}
- else{const sp=1+d*0.02;ix+=A.rand(-sp,sp)+dx/d*A.rand(0,6);iz+=A.rand(-sp,sp)+dz/d*A.rand(0,6);iy=A.H(ix,iz)+A.rand(0,0.6)}
+ else{if(A.tac)A.tac.miss(s,o);const sp=1+d*0.02;ix+=A.rand(-sp,sp)+dx/d*A.rand(0,6);iz+=A.rand(-sp,sp)+dz/d*A.rand(0,6);iy=A.H(ix,iz)+A.rand(0,0.6)}
  if(window.SFX&&_ffSnd<16&&A.crowd.shot(s)&&(!A.camPos||Math.hypot(A.camPos.x-s.x,A.camPos.z-s.z)<700)){_ffSnd++;const sp={x:mx,y:my,z:mz};if(s.mg)SFX.infMg(sp,s,s.burst);else SFX.rifle(sp,s)}
  if(A.HEADLESS)return;
  const mq=A.gait&&A.gait.muzzle(s);if(mq)A.fx('flash',mq[0],mq[1],mq[2],0,0,0,0.05,s.mg?0.5:0.38);else A.fx('flash',mx,my,mz,0,0,0,0.05,s.mg?0.5:0.38);let wall=false;
@@ -567,7 +567,7 @@ A.updateInf=function(dt){
   if(s.alive&&!s.ride){s.rideT=(s.rideT??A.rand(0,2))-dt;if(s.rideT<=0){s.rideT=2;riderTry(s)}}
   if(!s.alive){s.deadT+=dt;if(s.lie)A.lieDown(s,dt);else if(s.mesh){if(s.stance){s.pr=s.stance===2&&s.engT>0;s.stance=0;s.mesh.scale.setScalar(1.1)}s.mesh.rotation.x=s.pr?1.55:Math.min(Math.PI/2,s.deadT*4);s.mesh.position.y=s.y+0.1}
    if(s.deadT>14+(s.keep||0)){if(s.mesh){if(s.mesh.userData&&s.mesh.userData.pool)freeMesh(s.mesh);else A.scene.remove(s.mesh)}A.inf.splice(i,1)}continue}
-  if(!s.goal||!s.sq&&Math.random()<dt*0.05){const pts=A.M.points.filter(p=>p.owner!==s.team);let p=pts.length?pts[Math.floor(Math.random()*pts.length)]:A.M.points[1];
+  if(s.tac?!A.tac.goal(s):!s.goal||!s.sq&&Math.random()<dt*0.05){const pts=A.M.points.filter(p=>p.owner!==s.team);let p=pts.length?pts[Math.floor(Math.random()*pts.length)]:A.M.points[1];
    if(Math.random()<0.6){const o=A.homeIdx[s.team]===0?[0,1,2]:[2,1,0];for(const i of o)if(A.M.points[i].owner!==s.team){p=A.M.points[i];break}}
    let ex=null;if(Math.random()<0.45){const en=A.inf.filter(o=>o.alive&&o.team!==s.team&&!o.ride);if(en.length){const o=en[Math.floor(Math.random()*en.length)],k=A.rand(0.55,0.8);ex=[s.x+(o.x-s.x)*k,s.z+(o.z-s.z)*k]}} // push toward the enemy so the lines meet
    if(A.footGoal){const g=Math.random()<0.6&&A.footGoal();if(g){p=g;ex=null}}
@@ -580,12 +580,12 @@ A.updateInf=function(dt){
    if(tgt&&!A.seesMan(s,tgt,true)){const q=A.seenMan(s,tgt);tgt=q?q[1]:null;bd=q?q[0]:FF_RANGE}
    if(A.footTarget){const m=A.footTarget(s,bd);if(m){tgt=m.o;bd=m.d}}
    if(tgt&&!(s.advT>0&&bd>60)){s.ft=tgt;s.yaw=Math.atan2(tgt.x-s.x,tgt.z-s.z);
-    if(!(s.engT>0)){s.engT=A.rand(5,10);s.cov=null;s.inCov=false;
+    if(!(s.engT>0)&&!s.tac){s.engT=A.rand(5,10);s.cov=null;s.inCov=false;
      A.solidsNear(s.x,s.z,14,_near);let bc=1e9;for(const o of _near){if(o.hy<0.5)continue;const ex=o.x-tgt.x,ez=o.z-tgt.z,el=Math.hypot(ex,ez)||1,n=o.r>1.6?2:0;
       for(let k=-n;k<=n;k++){const cx=o.x+ex/el*(o.r+1.1)-ez/el*k*1.4,cz=o.z+ez/el*(o.r+1.1)+ex/el*k*1.4,cd=Math.hypot(cx-s.x,cz-s.z);if(cd<bc&&cd<16&&!A.indoors(cx,cz,0.4)&&!A.isWater(cx,cz)&&!A.crowd.taken(cx,cz,s)){bc=cd;s.cov=[cx,cz]}}}
      if(s.cov)s.cov=corner(s,tgt.foot?{x:tgt.x,z:tgt.z,y:tgt.pos.y,pos:tgt.pos,eye:tgt.eye,foot:true}:tgt);
      s.stance=s.cov?1:(Math.random()<(bd<170?0.6:0.4)?2:1)}
-    s.burst=s.mg?6+Math.floor(Math.random()*7):2+Math.floor(Math.random()*4);s.bT=A.rand(0.05,0.4);if(!s.cov)s.hold=Math.max(s.hold||0,1.6)}
+    s.burst=s.mg?6+Math.floor(Math.random()*7):2+Math.floor(Math.random()*4);s.bT=A.rand(0.05,0.4);if(!s.cov&&!s.tac)s.hold=Math.max(s.hold||0,1.6)}
    else{s.ft=null; // ping enemy tanks nearby with small arms
     for(const t of A.tanks){if(!t.alive||t.team===s.team)continue;const d=Math.hypot(t.pos.x-s.x,t.pos.z-s.z);if(d<90&&Math.random()<0.4&&A.wallHit(s.x,s.y+1.4,s.z,t.pos.x,t.pos.y+1.6,t.pos.z)<0&&A.crowd.ok('ping')){if(window.SFX){SFX.rifle({x:s.x,y:s.y+1.4,z:s.z},s);setTimeout(()=>SFX.ping(t.pos),d/0.8)}A.burst('ping',t.pos.x+A.rand(-1,1),t.pos.y+1.4,t.pos.z+A.rand(-1,1));break}}}}
   const wade=A.wading(s.x,s.z);if(wade){s.engT=0;s.stance=0;s.hold=0;s.cov=null;s.inCov=false} // no lying down or stopping in the river
@@ -594,7 +594,7 @@ A.updateInf=function(dt){
   if(s.cov){const cx=s.cov[0]-s.x,cz=s.cov[1]-s.z,cd=Math.hypot(cx,cz);if(cd<0.7||!(s.engT>0)){s.cov=null;s.inCov=s.engT>0;s.hold=Math.max(s.hold||0,0.3)}
    else{const up=A.gait?A.gait.k(s):1,nx=s.x+cx/cd*5.2*up*dt,nz=s.z+cz/cd*5.2*up*dt;if(A.walk(s,nx,nz))s.cov=null;s.yaw=Math.atan2(cx,cz);s.hold=0.01}}
   else   if(s.hold>0){s.hold-=dt}else{
-   const to=s.wp||(A.nav?A.nav.toward(s,s.goal):s.goal),dx=to[0]-s.x,dz=to[1]-s.z,d=Math.hypot(dx,dz);if(s.wp&&d<0.8)s.wp=null;else if(d>(s.wp?0.1:2)){const sk=(A.gait?A.gait.k(s):1)*(wade?0.55:1)*(s.shock>A.time?0.62:1)*(s.team==='US'&&A.vnMoraleK||1)*(s.sq?s.sqV||1:1);let vx=dx/d*4.2*sk,vz=dz/d*4.2*sk; // Vietnam: shaken men move slow
+   const to=s.wp||(A.nav?A.nav.toward(s,s.goal):s.goal),dx=to[0]-s.x,dz=to[1]-s.z,d=Math.hypot(dx,dz);if(s.wp&&d<0.8)s.wp=null;else if(d>(s.wp?0.1:2)){const sk=(A.gait?A.gait.k(s):1)*(wade?0.55:1)*(s.shock>A.time?0.62:1)*(s.team==='US'&&A.vnMoraleK||1)*(s.sq?s.sqV||1:s.tac?s.tacV||1:1);let vx=dx/d*4.2*sk,vz=dz/d*4.2*sk; // Vietnam: shaken men move slow
 
     // step aside from tanks
     for(const t of A.tanks){const ex=s.x-t.pos.x,ez=s.z-t.pos.z,e=Math.hypot(ex,ez);if(e<12&&e>0.1){vx+=ex/e*5;vz+=ez/e*5}}
@@ -762,7 +762,7 @@ function passMgr(dt){const t=A.player;if(!t||t.foot)return;if(!t.pass)t.pass=[];
  if(t.enemySeen&&t.pass.length)A.engage(t);
  if(t.enemySeen||t.v.casemate||t.stopT<1.5||(t.passCd||0)>A.time||A.time-(t.engT??-99)<10||t.pass.length>=A.passCap)return;
  const used=t.pass.map(s=>s.ride.seat);const free=[0,1,2].filter(i=>used.indexOf(i)<0);if(!free.length)return;
- let best=null,bd=35;for(const s of A.inf){if(!s.alive||s.ride||s.team!==t.team||s.hold>0.6)continue;const d=Math.hypot(s.x-t.pos.x,s.z-t.pos.z);if(d<bd){bd=d;best=s}}
+ let best=null,bd=35;for(const s of A.inf){if(!s.alive||s.ride||s.team!==t.team||s.hold>0.6||s.nest||s.entry||s.pc||s.dd||s.gh)continue;const d=Math.hypot(s.x-t.pos.x,s.z-t.pos.z);if(d<bd){bd=d;best=s}}
  if(!best)return;let seat=free[0],sd=1e9;for(const i of free){const q=passSeats(t)[i];const g=toWorld(t.pos.x,t.pos.z,t.yaw,q.x+q.ox*(q.e+0.45),q.z+q.oz*(q.e+0.45));const d=Math.hypot(g[0]-best.x,g[1]-best.z);if(d<sd){sd=d;seat=i}}
  best.ride={t,st:'approach',k:0,pas:true,seat,quiet:t.pass.length>0};best.goal=null;best.hold=0;t.pass.push(best)}
 function rearPt(t){const L=t.v.dim.L;return toWorld(t.pos.x,t.pos.z,t.yaw,0.3,-L*0.47-0.5)}
@@ -1221,7 +1221,7 @@ function emerge(t,tg){const s=A.spawnInf('GER');if(!s)return;const a=rr(0,6.283)
 function ambStep(dt){for(const s of A.inf){if(!s.amb||!s.alive||s.emT==null||s.emT>=1.4)continue;s.emT+=dt;const k=Math.min(1,s.emT/1.4),dy=-1.7*(1-k);if(s.mesh){s.mesh.position.y=A.H(s.x,s.z)+dy;s.mesh.rotation.x=0}}} // rises out of the hole
 // ---- booby traps: invisible until one goes. Punji pit, tripwire grenade, bouncing mine, swinging spike trap ----
 function trap(){const P=A.camPos,hq=A.M.hq.US;let c=null,bd=1e9;
- for(const s of A.inf){if(!s.alive||s.ride||s.car||s.team!=='US'||s.engT>0||s.hold>0||s.vm||s.amb)continue;if(Math.hypot(s.x-hq[0],s.z-hq[1])<80||A.indoors(s.x,s.z,0.6))continue;const d=P?Math.hypot(P.x-s.x,P.z-s.z):rr(0,100);if(d<bd){bd=d;c=s}}
+ for(const s of A.inf){if(!s.alive||s.ride||s.car||s.team!=='US'||s.engT>0||s.hold>0||s.vm||s.amb||s.entry)continue;if(Math.hypot(s.x-hq[0],s.z-hq[1])<80||A.indoors(s.x,s.z,0.6))continue;const d=P?Math.hypot(P.x-s.x,P.z-s.z):rr(0,100);if(d<bd){bd=d;c=s}}
  if(!c||(P&&bd>160&&Math.random()<0.6))return false;const r=Math.random(),kind=r<0.4?'punji':r<0.65?'wire':r<0.85?'betty':'swing';A.vnStats.traps++;A.vnStats.kinds[kind]=(A.vnStats.kinds[kind]||0)+1;
  const x=c.x,z=c.z,y=A.H(x,z),g=goreOn(),fw={x:Math.sin(c.yaw),y:0,z:Math.cos(c.yaw)};
  if(kind==='punji'){A.killInf(c,null,'trap');c.keep=6;if(window.SFX&&SFX.thud){SFX.thud({x,y,z},1.2);SFX.clip&&SFX.clip('trap',{x,y,z},1.3,220)}pitMesh(c,x,z,y,g);

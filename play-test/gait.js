@@ -130,7 +130,7 @@ G.k=s=>{const q=s.mv?s.mv.q:0;return q<.2?1:q>1.4?.1:mix(1,.35,(q-.2)/1.2)};
 // how low he really is at this moment, for the player's bullets (guns.js)
 G.st=s=>{const q=s.mv?s.mv.q:-1;return q<0?stanceOf(s):q>2.1?2:q>.5?1:0};
 // ---------- the pose of one man now ----------
-function pose(s,m,now,near){let p=blend(P,m,m.v);
+function pose(s,m,now,near){let p=blend(P,m,m.v);if(s.gp&&s.alive&&A.gunPose)A.gunPose(p,s,m); // a gunner's hands are on his gun (bunkers.js)
  if(s.alive){if(m.q<2.5){const b=sin(now*1.7+m.id*40),w=1-ss(.2,1,m.v);p[6]+=.012*b*w;p[29]+=.006*b*w;if(m.q<.5&&m.aim<.3)p[10]+=.45*w*ss(.3,.8,abs(sin(now*.23+m.id*30)))*sin(now*.31+m.id*50)} // breathing, a look around
   if(m.kick>.02){p[30]-=.045*m.kick;p[31]-=.05*m.kick;p[6]-=.03*m.kick}
   if(abs(m.ap)>.01){const w=max(m.aim,cl(m.q,0,1));p[31]+=m.ap*w;p[6]+=m.ap*.5*w*(m.q<2?1:.3);p[9]+=m.ap*.7*w;if(m.q<2)p[29]-=sin(m.ap)*.12*w}

@@ -104,7 +104,7 @@ S.gunPose=function(h,rl){const G=this.gun,n=h.gun;if(!n.fp)return old.call(this,
  return [g[0]+kr*.003*i,g[1]+k*.006*i,g[2]+K[0]*k*(1-.35*a),g[3]+w[0]*i*(1-sp)+K[1]*k*(1-.86*a),g[4]+w[1]*i*(1-sp)+kr*.02*i,g[5]+w[2]*i*(1-sp)+kr*.05*(1-.6*a)]};
 // arms last, once the gun stands where it stands
 const EL=[new V3(.24,-.46,.16),new V3(-.20,-.50,-.02)],inv=new T.Matrix4(),e1=new V3();
-F.arms=function(p){const h=p.hands,n=h.gun;if(!n||!n.fp||p.cur!=='gun')return;const g=h.g;g.updateMatrix();inv.copy(g.matrix).invert();const q=n.rl&&n.tl&&n.tl.elL;n.eq=(n.eq||0)+((q?1:0)-(n.eq||0))*.3;if(q)n.eV=q;const e=n.eq>.01&&n.eV?[EL[0],EL[1].clone().lerp(n.eV,n.eq)]:EL;for(let i=0;i<2;i++){e1.copy(e[i]);e1.x+=g.position.x*.5;e1.y+=(g.position.y+.12)*.6;e1.z+=(g.position.z+.3)*.6;if(i===0)putArm(n.R,n.r,e1,inv);else putArm(n.Lh,n.l,e1,inv)}};
+F.arms=function(p){const h=p.hands,n=h.gun;if(!n||!n.fp||p.cur!=='gun')return;const g=h.g;g.updateMatrix();inv.copy(g.matrix).invert();const q=n.rl&&n.tl&&n.tl.elL||!n.rl&&n.elB;n.eq=(n.eq||0)+((q?1:0)-(n.eq||0))*.3;if(q)n.eV=q;const e=n.eq>.01&&n.eV?[n.eR?EL[0].clone().lerp(n.eR,n.eq):EL[0],EL[1].clone().lerp(n.eV,n.eq)]:EL;for(let i=0;i<2;i++){e1.copy(e[i]);e1.x+=g.position.x*.5;e1.y+=(g.position.y+.12)*.6;e1.z+=(g.position.z+.3)*.6;if(i===0)putArm(n.R,n.r,e1,inv);else putArm(n.Lh,n.l,e1,inv)}};
 // ---------- reloads in the rules of the match: how long, and single rounds that count one by one ----------
 const R0=S.gunReload,T0=S.gunTick,TR=S.gunTrigger;
 S.gunReload=function(){const was=this.gRl,G=this.gun,d=F.GUN[G.key]||F.GUN[G.shape];R0.call(this);if(was>0||!(this.gRl>0))return;const part=this.gMag>0;let t=G.reload;this.gOne=0;

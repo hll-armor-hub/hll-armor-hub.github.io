@@ -37,7 +37,7 @@ A.ddBuild=function(scene,M){const W=A._w;nests=[];smokers=[];const fl=A.fleet;
  // machine gun nests: sandbags in a half ring on the face of the bluff, looking down the beach
  const NX=[-372,-300,-232,-150,-78,-10,72,150,235,330,410,-430];for(const x0 of NX){if(nests.length>=C.nests)break;let at=null;for(let k=0;k<14&&!at;k++){const x=x0+(k%2?1:-1)*Math.ceil(k/2)*4,z=-268+Math.floor(k/5)*7;if(W.free(x,z,3.2)&&!M.roads.some(r=>A.polyDist(x,z,r)<8))at=[x,z]}if(!at)continue;const[x,z]=at;
   for(const[ox,oz,yw,w] of[[0,-1.5,0,3.6],[-2.1,-.3,1.15,2.3],[2.1,-.3,-1.15,2.3]])W.tchunk(x+ox,z+oz,yw,w,.85,.75,'bunker',700,(b,w,h,d,y0)=>{const n=Math.round(w/.62);for(let r=0;r<4;r++)for(let i=0;i<n;i++)b.box(w/n*.97,.23,.62-r*.05,[0x8f7c55,0x84724e,0x978560][(i+r)%3],-w/2+(i+.5+(r%2?.2:-.1))*w/n,y0+.1+r*.23,(h1(i,r,w)-.5)*.1);b.box(w,1.2,.7,0x6a5a40,0,y0-.6,0)});
-  if(!A.HEADLESS){const b=new A.GB(),D=0x22231f;b.cyl(.045,1.05,8,D,0,.98,-1.75,PI/2,0,0);b.box(.11,.14,.55,D,0,.98,-1.05);b.box(.05,.2,.22,0x3a2c20,0,.93,-.72);for(const s of[-1,1])b.box(.05,.9,.05,D,s*.22,.55,-1.2,.3,0,s*.35);const m=b.mesh();m.position.set(x,A.H(x,z),z);scene.add(m)}
+  if(!A.HEADLESS&&!A.BUNK){const b=new A.GB(),D=0x22231f;b.cyl(.045,1.05,8,D,0,.98,-1.75,PI/2,0,0);b.box(.11,.14,.55,D,0,.98,-1.05);b.box(.05,.2,.22,0x3a2c20,0,.93,-.72);for(const s of[-1,1])b.box(.05,.9,.05,D,s*.22,.55,-1.2,.3,0,s*.35);const m=b.mesh();m.position.set(x,A.H(x,z),z);scene.add(m)}
   nests.push({x,z,man:null,t:0})}};
 // the landing craft that stood on the sand in front of the start line look like the real thing
 A.ddHulk=function(b,w,h,d){const g=A.fleet.craftGeo(true,0,true);b.parts.push(...g.parts);for(const p of g.parts){p.scale(w/4.4,h/2.6,d/15.2);p.translate(0,-h/2+.2,0)}};
@@ -156,7 +156,7 @@ A.ddStep=function(dt){if(!on()||!S||!sea||A.HEADLESS)return;const c=A.camPos||{x
  const cam=A._cam,F=A.fleet;u.t.value=S.time;if(fg){u.fogC.value.copy(fg.color);u.fn.value=fg.near;u.ff.value=fg.far*1.35}u.sun.value=/dusk|night/.test(A.weather&&A.weather.name||'')?.68:1;
  if(guest()&&A.NET.up)for(const t of A.tanks){if(t.team!=='US'||t.v.apc||!t.alive)continue;if(t.ddT==null)t.ddT=S.time;if(t.ddR||S.time-t.ddT>1.5)continue;const z1=landZ(t.pos.x,15.2,1);if(z1+deck({})-t.pos.z>4){t.ddR=true;const r=board(t,z1+deck({})-t.pos.z,0,t.pos.x);if(r){r.see=true;if(t!==A.player)t.ride=null}}}
  for(const r of rides)if(r.st<4)carry(r,dt);if(rides.length>14)rides=rides.filter(r=>r.st<4);
- if(!A.ended||S.time<2)boats(dt,c);if(host()&&!A.ended)man(dt);
+ if(!A.ended||S.time<2)boats(dt,c);if(host()&&!A.ended&&!A.BUNK)man(dt);
  // shells into the water and onto the sand around the boats. For show: they hurt nobody
  if((S.near-=dt)<=0){S.near=R(.7,2);const x=cl(c.x,-460,460)+R(-190,190),z=shore(x)-R(14,120);if(hyp(x-c.x,z-c.z)>12){plume(x,z,R(9,17));heard(x,1,z,p=>SFX.heBurst(p,.35))}}
  for(const s of smokers){if((s[3]-=dt)<=0){s[3]=R(.35,.7);puff(s[0]+R(-1,1),s[1],s[2]+R(-1,1),R(-.3,.6),R(1.6,3),R(-.3,.3),R(7,11),1.1,R(6,10),0x2b2826)}}

@@ -325,7 +325,7 @@ const _gm=new T.Matrix4(),_gq=new T.Quaternion(),_gs=new T.Vector3(),_gp=new T.V
 function updGrass(){if(!grass)return;const c=camera.position;const R=grass.R,S=R*2;if(Math.hypot(c.x-grass.cx,c.z-grass.cz)<0.8)return;grass.cx=c.x;grass.cz=c.z;let k=0;
  // each tuft has a fixed spot on a repeating 2R tile, so tufts stay put as you move and only wrap at the far edge, where they've already shrunk to nothing
  for(const [u,v,r,s] of grass.pts){let x=u*S,z=v*S;x=c.x+(((x-c.x)%S+S*1.5)%S)-R;z=c.z+(((z-c.z)%S+S*1.5)%S)-R;const d=Math.hypot(x-c.x,z-c.z);if(d>R)continue;
-  const f=Math.min(1,(R-d)/(R*0.35));const sc=s*f*f*(3-2*f);if(sc<0.05||A.isWater(x,z)||A.iwo&&A.iwoGrass(x,z))continue;
+  const f=Math.min(1,(R-d)/(R*0.35));const sc=s*f*f*(3-2*f);if(sc<0.05||A.isWater(x,z)||A.iwo&&A.iwoGrass(x,z)||A.beachOn&&A.beachOn(A.M.real,x,z))continue;
   _gp.set(x,A.H(x,z),z);_gq.setFromAxisAngle(_gy,r);_gs.set(sc,sc*(A.isMarsh(x,z)?1.4:1),sc);_gm.compose(_gp,_gq,_gs);grass.im.setMatrixAt(k++,_gm)}grass.im.count=k;grass.im.instanceMatrix.needsUpdate=true}
 A.onMuzzle=(p,cal)=>{if(!flashL||!A.camPos||p.distanceTo(A.camPos)>220)return;flashL.position.copy(p);flashL.intensity=Math.min(4,cal/22);flashT2=0.09;A.nv.kick(cal/140*Math.max(0,1-p.distanceTo(A.camPos)/60))};
 function smoke(){const p=A.player;if(!running||!p.alive)return;if(p.fireSmoke())flash('Smoke out','good');else flash('No smoke left')}

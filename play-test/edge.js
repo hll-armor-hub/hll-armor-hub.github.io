@@ -14,7 +14,7 @@ A.edgeLand=function(scene,M){let s=2166136261;for(const ch of A.mapKey)s=Math.im
  const ring=[];for(let q=0;q<4;q++)for(let k=0;k<K;k++){const t=-H+k*A.SIZE/K;ring.push(q===0?[t,-H]:q===1?[H,t]:q===2?[-t,H]:[-H,-t])}
  // colours of the real ground close to the edge, so the seam disappears
  const col=A.terrain.geometry.attributes.color,GN=Math.round(Math.sqrt(col.count)),at=(x,z)=>{const i=A.clamp(Math.round((x+H)/A.SIZE*(GN-1)),0,GN-1),j=A.clamp(Math.round((z+H)/A.SIZE*(GN-1)),0,GN-1),n=j*GN+i;return[col.getX(n),col.getY(n),col.getZ(n)]};
- const wet=ring.map(p=>A.isWater(p[0]*.995,p[1]*.995)),pal=[];for(let i=0;i<400&&pal.length<26;i++){const p=ring[Math.floor(R(0,NC))],k=R(.86,.97),x=p[0]*k,z=p[1]*k;if(A.isWater(x,z)||A.isMarsh(x,z)||M.roads.some(r=>r.some(q=>Math.hypot(q[0]-x,q[1]-z)<25)))continue;pal.push(at(x,z))}if(!pal.length)pal.push([.4,.42,.25]);
+ const wet=ring.map(p=>A.isWater(p[0]*.995,p[1]*.995)||!!(A.beachOn&&A.beachOn(M.real,p[0]*.995,p[1]*.995))),pal=[];for(let i=0;i<400&&pal.length<26;i++){const p=ring[Math.floor(R(0,NC))],k=R(.86,.97),x=p[0]*k,z=p[1]*k;if(A.isWater(x,z)||A.isMarsh(x,z)||M.roads.some(r=>r.some(q=>Math.hypot(q[0]-x,q[1]-z)<25)))continue;pal.push(at(x,z))}if(!pal.length)pal.push([.4,.42,.25]);
  const WATER=A.desert?0x3d6a70:A.tropical?0x5a5338:0x4b5a5a;c.setHex(WATER);const wc=[c.r,c.g,c.b];
  let base=0,bn=0;ring.forEach((p,i)=>{if(!wet[i]){base+=A.H(p[0],p[1]);bn++}});base=bn?base/bn:0;
  // land that has the sea on one side keeps it: long runs of water at the edge stay flat, and the hills rise only away from them

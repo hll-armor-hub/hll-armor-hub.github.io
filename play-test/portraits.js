@@ -49,7 +49,7 @@ function hurt(g,man,stage,dead){const im=g.getImageData(0,0,FW,FH),d=im.data,mas
 // the Retro look: half the size, few colours and an ordered dither, like a picture of that time
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 function picture(sd,foot,man,frame,stage){const re=retro(),k=[sd,foot,man,frame,stage,blood()?1:0,re?1:0].join();let c=done.get(k);if(c)return c;const s=sheet(sd);if(!s)return null;
- const flip=man>=5,m=man%5;c=document.createElement('canvas');c.width=FW;c.height=FH;let g=c.getContext('2d',{willReadFrequently:true});if(flip){g.translate(FW,0);g.scale(-1,1)}g.drawImage(s,frame*FW,(m+(foot?5:0))*FH,FW,FH,0,0,FW,FH);g.setTransform(1,0,0,1,0,0);
+ const n=s.naturalHeight/FH/2;c=document.createElement('canvas');c.width=FW;c.height=FH;let g=c.getContext('2d',{willReadFrequently:true});g.drawImage(s,frame*FW,(man%n+(foot?n:0))*FH,FW,FH,0,0,FW,FH);g.setTransform(1,0,0,1,0,0);
  if(stage>0||frame===DEAD)hurt(g,man,stage,frame===DEAD);
  if(re){const w=FW/2,h=FH/2,b=document.createElement('canvas');b.width=w;b.height=h;g=b.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(c,0,0,w,h);const im=g.getImageData(0,0,w,h),d=im.data;for(let i=0;i<w*h;i++){const t=(BAY[(i%w&3)+((i/w|0)&3)*4]/16-.47)*17;for(let j=0;j<3;j++)d[i*4+j]=Math.round(clamp(d[i*4+j]*1.06+t,0,255)/17)*17}g.putImageData(im,0,0);c=b}
  done.set(k,c);return c}
@@ -82,6 +82,8 @@ function crewBox(p,sp){const v=p.v,V=v.hp,kind=v.casemate?'gun':v.wheels?'car':'
  // the line under it: name and points, or what is wrong with the tank right now (how to fix it stands in the big prompt at the top)
  const bad=($('status').textContent||'').split(' · ')[0],w=4*size[0]+9,n=v.name,P=A.myPoints||0,room=w/6.6-2,pts=n.length+13+String(P).length<=room?'Tank points '+P:P+' pts',lk=bad||n+pts;if(lk!==lineK){lineK=lk;line.className=bad?'bad':'';line.children[0].textContent=bad||n;line.children[1].textContent=bad?'':pts}}
 // ---------- the row ----------
+// ten men a side, dealt out anew every match, so nobody meets the same row of faces twice in a row. 0 is always you
+const MEN=10;let cast=[];const deal=()=>{cast=[...Array(MEN).keys()];for(let i=MEN;i--;){const j=Math.random()*(i+1)|0;[cast[i],cast[j]]=[cast[j],cast[i]]}};deal();
 let row=null,solo=null,cells=[],match=null,ids=new Map(),nextId=1,squad=[],lay='';
 function cell(){const e=document.createElement('div'),c=document.createElement('canvas'),b=document.createElement('b'),g=document.createElement('div'),q=document.createElement('canvas');e.className='pf';g.className='g';g.appendChild(q);e.append(c,b,g);return {e,c,b,q,look:CALM,lookT:rnd(1,4),hitT:0,hull:null,key:'',cls:'',lab:'',ga:''}}
 function build(){const bar=id=>{const d=document.createElement('div');d.id=id;d.className='off';d.setAttribute('aria-hidden','true');$('hudwrap').appendChild(d);return d};stack=bar('pfst');const top=document.createElement('div');top.id='pftop';crew=document.createElement('div');crew.id='pfcrew';crew.appendChild(document.createElement('div'));line=document.createElement('div');line.id='pfline';line.append(document.createElement('span'),document.createElement('span'));top.appendChild(crew);stack.append(top,line);row=bar('pf');solo=bar('pfme');for(let i=0;i<5;i++){cells.push(cell());(i?row:solo).appendChild(cells[i].e)}}
@@ -89,15 +91,17 @@ const signOf=(sd,o)=>{const n=o.slot||0,S=A.radio&&A.radio.signs,l=S&&(S[sd]||(s
 const frac=o=>o.foot?clamp(o.hp.hull/100,0,1):clamp(o.hp.hull/((o.v&&o.v.hp&&o.v.hp.hull)||o.hp.hull||1),0,1);
 const kindOf=o=>o.fly?'heli':o.foot?'man':o.v&&o.v.casemate?'gun':'tank';
 function people(){const p=A.player,sd=side(),out=[],N=A.NET,pals=new Map();if(N&&N.mode&&N.players)try{for(const[n,t,mine]of N.players())if(mine)pals.set(t,n)}catch(e){}
- const add=(o,x)=>out.push(Object.assign({o,sd,f:frac(o),alive:o.alive!==false,kind:kindOf(o),foot:!!o.foot,fire:!!o.engineFire},x)),me=()=>add(p,{me:1,man:p.slot>0&&p.slot<5?p.slot:0,lab:'YOU',slot:p.foot?-2:p.slot||0});
- if(p.foot){const rest=[];for(const[t,n]of pals)rest.push(()=>add(t,{pal:1,man:(t.slot||rest.length)%5,lab:n,slot:t.foot?-2:t.slot||0}));
+ const add=(o,x)=>out.push(Object.assign({o,sd,f:frac(o),alive:o.alive!==false,kind:kindOf(o),foot:!!o.foot,fire:!!o.engineFire},x)),me=()=>add(p,{me:1,man:0,lab:'YOU',slot:p.foot?-2:p.slot||0});
+ if(p.foot){const rest=[];for(const[t,n]of pals)rest.push(()=>add(t,{pal:1,man:5+rest.length,lab:n,slot:t.foot?-2:t.slot||0}));
   const L=A.squadOf?A.squadOf(p):[];for(const s of L){if(!ids.has(s)){const d=squad[s.slot];ids.set(s,{n:nextId++,face:(1+s.slot%4)+(d&&d.s!==s&&d.face<5?5:0)})}squad[s.slot]={s,face:ids.get(s).face}}
   for(let k=0;k<4;k++){const q=squad[k];if(!q)continue;const s=q.s;let nm='';try{nm=A.names?A.names.of(s):''}catch(e){}if(s.sq!==p&&s.alive){squad[k]=null;continue}
    rest.push(()=>out.push({s,sd,man:q.face,lab:String(nm||'').toUpperCase(),f:s.alive?1:0,alive:s.alive,kind:'man',foot:true,busy:s.engT>0}))}
-  me();rest.slice(0,4).forEach(f=>f());return out}
+  me();rest.slice(0,4).forEach(f=>f());return faces(out)}
  const by=[];for(const t of A.tanks){if(t===p||t.team!==p.team||t.v&&t.v.apc||t.foot)continue;const k=t.slot||0;if(!by[k]||!by[k].alive&&t.alive)by[k]=t}
  const T=by.filter((t,k)=>t&&k<9).slice(0,4);for(const[t,n]of pals)if(!T.includes(t)){if(T.length<4)T.push(t);else{let i=T.findIndex(x=>!pals.has(x)&&!x.alive);if(i<0)for(let k=3;k>=0&&i<0;k--)if(!pals.has(T[k]))i=k;if(i>=0)T[i]=t}}
- const put=t=>add(t,{pal:pals.has(t)?1:0,man:(t.slot||0)%5,lab:pals.has(t)?pals.get(t):signOf(sd,t),slot:t.slot||0});me();T.forEach(put);return out}
+ const put=t=>add(t,{pal:pals.has(t)?1:0,man:1+(+t.slot||0)%9,lab:pals.has(t)?pals.get(t):signOf(sd,t),slot:t.slot||0});me();T.forEach(put);return faces(out)}
+// no two men in the row with one face
+function faces(L){const u=new Set();for(const q of L){let i=(q.man|0)%MEN;while(u.has(i)&&u.size<MEN)i=(i+1)%MEN;u.add(i);q.man=cast[i]}return L}
 function show(c,q,now,sp){c.e.style.display='';const talk=q.me?sp.crew&&(seat==='C'||q.foot)||sp.slot===q.slot&&!sp.crew||!!sp.s&&sp.s===q.o:q.s?sp.s===q.s:sp.slot===q.slot&&!q.o.foot;
  if(c.who!==(q.s||q.slot+'|'+q.me)){c.who=q.s||q.slot+'|'+q.me;c.hull=null}if(c.hull!=null&&q.f<c.hull-.004)c.hitT=now+850;c.hull=q.f;
  if((c.lookT-=.1)<=0){if(c.look===CALM){c.look=Math.random()<.5?LEFT:RIGHT;c.lookT=rnd(.5,1.1)}else{c.look=CALM;c.lookT=rnd(2.5,7)}}
@@ -130,7 +134,7 @@ function place(){const b=document.body.classList,W=innerWidth,H=innerHeight,touc
  const ph=side?0:Math.round((left&&!foot&&4*s+37<(touch?215:245)?big:s*(joined?1.24:1))*FH/FW+44),pm=joined||left||tank?0:Math.round(big*FH/FW+56),R=document.documentElement.style;R.setProperty('--pfh',(tank?stack.offsetHeight:ph)+'px');R.setProperty('--pfr',Math.max(140,free)+'px');R.setProperty('--pfm',Math.max(pm,70)+'px')}
 let shown=false;function vis(v){if(v===shown)return;shown=v;row.classList.toggle('off',!v);solo.classList.toggle('off',!v);if(!v)stack.classList.add('off');document.body.classList.toggle('pfon',v);lay=''}
 function tick(){listen();const p=A.player;if(!on()||!A.isRunning||!A.isRunning()||!p||!p.hp||A.range||A.ac130&&A.ac130.on||!A.tanks){if(row)vis(false);return}
- if(!row)build();if(match!==A.M||art!==side()){match=A.M;art=side();done=new Map();ids=new Map();squad=[];nextId=1;man=null;for(const k in sheets)if(k!==art)delete sheets[k];sheet(art);for(const c of cells)c.key=c.ga=''}
+ if(!row)build();if(match!==A.M||art!==side()){match=A.M;art=side();deal();done=new Map();ids=new Map();squad=[];nextId=1;man=null;for(const k in sheets)if(k!==art)delete sheets[k];sheet(art);for(const c of cells)c.key=c.ga=''}
  vis(true);place();const now=performance.now(),sp=speaker(),L=people();
  if(sp.crew)readCrew();if(!p.foot)crewBox(p,sp);
  let any=false;cells.forEach((c,i)=>{if(L[i])any=show(c,L[i],now,sp)||any;else{c.e.style.display='none';c.who=null}});row.classList.toggle('pft',any);solo.classList.toggle('pft',any);

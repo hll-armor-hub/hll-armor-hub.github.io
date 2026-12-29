@@ -300,7 +300,7 @@ function buildTerrainMesh(scene,M){
  if(!A.tropical&&M.flood.length){const v=[],ix=[],at=new Map(),inF=(i,j)=>{const x=-HALF+i*GS,z=-HALF+j*GS;return MG[j*GN+i]===1&&!WG[j*GN+i]&&!A.onBridge(x,z)};
   const vert=(i,j)=>{const k=j*GN+i;let n=at.get(k);if(n===undefined){n=v.length/3;at.set(k,n);v.push(-HALF+i*GS,HG[k]+(inF(i,j)?0.15:-0.25),-HALF+j*GS)}return n};
   for(let j=0;j<GN-1;j++)for(let i=0;i<GN-1;i++)if(inF(i,j)||inF(i+1,j)||inF(i,j+1)||inF(i+1,j+1)){const a=vert(i,j),b=vert(i+1,j),c=vert(i,j+1),d=vert(i+1,j+1);ix.push(a,c,b,c,d,b)}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);scene.add(new T.Mesh(g,A.mat(0x56604a,{basic:1,op:0.55})))}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);scene.add(new T.Mesh(g,A.mat(M.real?0x74858a:0x56604a,{basic:1,op:M.real?0.62:0.55})))}
  // land beyond the map: a frame around it, never under it. One big plane at -3 m used to cover every valley deeper than that, and tanks drove below it
  if(A.iwo)A.iwoRing(scene);else if(A.edgeLand)A.edgeLand(scene,M);else{const K=62,ring=[],v=[],ix=[];for(let s=0;s<4;s++)for(let k=0;k<K;k++){const t=-HALF+k*A.SIZE/K;ring.push(s===0?[t,-HALF]:s===1?[HALF,t]:s===2?[-t,HALF]:[-HALF,-t])}
   let low=-3;for(const p of ring)low=Math.min(low,A.H(p[0],p[1])-0.2);const n=ring.length;
@@ -494,7 +494,7 @@ function buildTowns(scene,M){
 // spawn cover: a row of solid farm buildings and a wall in front of each HQ, so the far side can't see into the spawn
 function buildSpawnCover(scene,M){for(const k of['US','GER']){const h=M.hq[k],e=M.hq[k==='US'?'GER':'US'];const a=Math.atan2(e[0]-h[0],e[1]-h[1]);const fx=Math.sin(a),fz=Math.cos(a),rx=Math.cos(a),rz=-Math.sin(a);
   // two staggered rows with 13 m lanes: tanks drive out between them, but nothing far away can see straight in
-  const spots=[[58,-26],[58,0],[58,26],[76,-13],[76,13]];spots.forEach(([dist,lat],n)=>{const x=h[0]+fx*dist+rx*lat,z=h[1]+fz*dist+rz*lat;if(A.isWater(x,z))return;
+  const spots=[[58,-26],[58,0],[58,26],[76,-13],[76,13]];spots.forEach(([dist,lat],n)=>{const x=h[0]+fx*dist+rx*lat,z=h[1]+fz*dist+rz*lat;if(A.isWater(x,z))return;if(A.beachOn&&A.beachOn(M.real,x,z)){A.realFeats.craft(x,z,a+Math.PI/2+(n%2?.12:-.08),1);return}
    if(A.desert){const c=addChunk(scene,x,z,a,12,n<3?6:5.5,8,DSPAWN[n%3],'landmark',99999,undefined,{extra:(b,w,h,d)=>flatTop(b,w,h,d,0xd8c8a6)});c.chip=true;return}
    const c=addChunk(scene,x,z,a,12,n<3?6:5.5,8,(A.tropical?[0x7d6a4a,0x6a6646,0x86724f]:[0x8f7e66,0x7c6d58,0x9a8a70])[n%3],'landmark',99999,(A.tropical?[0x7c7b74,0x6f5843]:[0x5a5550,0x6b4236])[n%2],{door:0,noWin:1});c.chip=true})}}
 // ---------- tropical buildings (Khe Sanh): stilt houses, tin-roof huts, base hooches, sandbag and log bunkers, the control tower, a wrecked transport ----------
@@ -811,7 +811,7 @@ function buildPoles(scene,M){ // telegraph poles along the country roads: thin b
    addChunk(scene,x,z,yaw,0.3,7.5,0.3,0x4b3c2c,'wall',40,undefined,{extra:(b,w,h,d)=>{b.box(0.12,0.12,1.7,0x3f3326,0,h/2-0.5,0);b.box(0.1,0.18,0.1,0x9a958a,0,h/2-0.38,0.65);b.box(0.1,0.18,0.1,0x9a958a,0,h/2-0.38,-0.65)}});n++}
   acc-=L}}}
 // ---------- vegetation: instanced trees and bushes; tanks knock trees down and flatten bushes ----------
-function okVeg(x,z,M){if(M.real&&(A.indoors(x,z,3)||M.real.sq.some(P=>inPoly(x,z,P))))return false;if(M.lane&&Math.abs(x)<M.lane)return false;if(wetOrIce(x,z))return false;if(A.tropical&&!okTrop(x,z,M))return false;for(const r of M.roads)if(polyDist(x,z,r)<7)return false;for(const r of M.rails)if(polyDist(x,z,r)<5)return false;
+function okVeg(x,z,M){if(M.real&&(A.beachOn&&A.beachOn(M.real,x,z)||A.indoors(x,z,3)||M.real.sq.some(P=>inPoly(x,z,P))))return false;if(M.lane&&Math.abs(x)<M.lane)return false;if(wetOrIce(x,z))return false;if(A.tropical&&!okTrop(x,z,M))return false;for(const r of M.roads)if(polyDist(x,z,r)<7)return false;for(const r of M.rails)if(polyDist(x,z,r)<5)return false;
  for(const t of M.towns)if(Math.hypot(x-t[0],z-t[1])<t[2]*0.8)return false;for(const p of M.points)if(Math.hypot(x-p.x,z-p.z)<18)return false;
  if(Math.abs(x)>HALF-4||Math.abs(z)>HALF-4)return false;for(const k in M.hq){const h=M.hq[k];if(Math.hypot(x-h[0],z-h[1])<55)return false}return true}
 function okTrop(x,z,M){if(busyTrop(x,z,M))return false;for(const q of M.clearings)if(Math.hypot(x-q[0],z-q[1])<q[2]*0.8)return false;return true}
@@ -856,6 +856,7 @@ function buildVegetation(scene,M){
   if(A.sr()<hp)hedge(fx,fz,0,1,58);
   if(A.sr()<hp)hedge(fx,fz,1,0,68)}
  for(let i=0;i<90;i++){const x=A.rand(-HALF,HALF),z=A.rand(-HALF,HALF);if(okVeg(x,z,M))T0.push([x,z,A.rand(0.8,1.2)])}
+ if(M.real&&A.realHedges)A.realHedges(M.real,(x,z)=>okVeg(x,z,M),T0,B0);
  if(M.real)for(const t of M.real.trees||[])T0.push([t[0]-HALF,t[1]-HALF,t[2]]);
  return buildVegFrom(scene,M,T0,B0)}
 function buildVegFrom(scene,M,T0,B0){const wi=A.winter,tr=A.tropical;
@@ -867,19 +868,19 @@ function buildVegFrom(scene,M,T0,B0){const wi=A.winter,tr=A.tropical;
  let bushG=new T.IcosahedronGeometry(1.25,0);bushG.scale(1,0.8,1);bushG.translate(0,0.8,0);
  // near-white materials of their own: the colour comes from cols alone (a green material on top of it turned them black)
  let cols=[new T.Color(0x42592e),new T.Color(0x4d6336),new T.Color(0x3b502a),new T.Color(0x56623b)];let canM=A.mat(0xfffff1),bushM=A.mat(0xfffff0),trunkM=A.mat(0x4a3c2c);
- if(wi){ // pines/firs: three dark-green tiers, each capped with snow; one vertex-coloured geometry so it stays one instanced draw per tile
-  const b=new A.GB(),G=0x27382a,G2=0x2f4231,S=0xdfe4e8;const tiers=[[2.6,4.4,3.7,G],[1.75,3.8,6.6,G2]];
+ if(wi||M.firs){ // pines/firs: three dark-green tiers, each capped with snow; one vertex-coloured geometry so it stays one instanced draw per tile
+  const b=new A.GB(),G=0x27382a,G2=0x2f4231,S=wi?0xdfe4e8:0x3a5038;const tiers=[[2.6,4.4,3.7,G],[1.75,3.8,6.6,G2]];
   for(const [r,h,y,c] of tiers){const cg=new T.ConeGeometry(1,1,6,1,true);b.add(cg,c,0,y,0,0,0,0,r,h,r);b.add(cg,S,0,y+h*0.26,0,0,0.45,0,r*0.62,h*0.5,r*0.62)}
   canG.dispose();canG=b.mesh().geometry;canM=A.mat(0xffffff,{vc:1});trunkM=A.mat(0x3b2f24);trunkG.dispose();trunkG=new T.CylinderGeometry(0.22,0.32,4,4,1,true);trunkG.translate(0,2,0);
   cols=[new T.Color(0xffffff),new T.Color(0xe8ece9),new T.Color(0xd8ddd9),new T.Color(0xf2f2f0)];
-  bushG.dispose();bushG=new T.IcosahedronGeometry(1.25,0);bushG.scale(1,0.75,1);bushG.translate(0,0.7,0);bushM=A.mat(0xffffff)}
+  bushG.dispose();bushG=new T.IcosahedronGeometry(1.25,0);bushG.scale(1,0.75,1);bushG.translate(0,0.7,0);if(wi)bushM=A.mat(0xffffff)}
  if(A.east){ // birches: tall thin white trunks with black flecks, a narrow light-green crown (bare purple-brown twigs in winter, with a little snow)
   trunkG.dispose();{const b=new A.GB();b.add(new T.CylinderGeometry(0.13,0.21,7.4,5,1,true),0xe0dcd2,0,3.7,0);for(let k=0;k<4;k++)b.box(0.3,0.12,0.3,0x2a2622,0,1.2+k*1.5,0,0,k*0.8,0);trunkG=b.mesh().geometry}trunkM=A.mat(0xfffffc,{vc:1});
   canG.dispose();canG=new T.IcosahedronGeometry(1.8,0);canG.scale(0.85,1.6,0.85);canG.translate(0,7.6,0);
   if(wi){canM=A.mat(0xfffffd);cols=[new T.Color(0x6e5c56),new T.Color(0x7c6a62),new T.Color(0x9a9290),new T.Color(0x62544e)]}
   else{canM=A.mat(0xfffffd);cols=[new T.Color(0x6f8a3e),new T.Color(0x7d9446),new T.Color(0x5f7a36),new T.Color(0x8a9a4c)]}}
- if(A.ps){for(const g of[canG,bushG])g.dispose();canG=A.ps.veg[A.east?wi?'bare':'birch':wi?'pine':'crown']();bushG=A.ps.veg.bush();canM=A.mat(A.east?0xfffffd:wi?0xffffff:0xfffff1,{vc:1,leaf:1});bushM=A.mat(0xfffff0,{vc:1,leaf:1})}
- const bcols=wi?[new T.Color(0xc9ced2),new T.Color(0x56604c),new T.Color(0xb3bab9),new T.Color(0x6b7360)]:cols;
+ if(A.ps){for(const g of[canG,bushG])g.dispose();canG=A.ps.veg[A.east?wi?'bare':'birch':wi||M.firs?'pine':'crown']();bushG=A.ps.veg.bush();canM=A.mat(A.east?0xfffffd:wi||M.firs?0xffffff:0xfffff1,{vc:1,leaf:1});bushM=A.mat(0xfffff0,{vc:1,leaf:1})}
+ const bcols=wi?[new T.Color(0xc9ced2),new T.Color(0x56604c),new T.Color(0xb3bab9),new T.Color(0x6b7360)]:M.firs?[new T.Color(0x42592e),new T.Color(0x4d6336),new T.Color(0x5b5a38),new T.Color(0x56623b)]:cols;
  if(tr)return tropInstances(scene,trunkG,canG,bushG);if(A.desert)return desertInstances(scene,trunkG,canG,bushG);
  // one instanced set per 155 m tile, culled by hand (instanced meshes don't cull per instance)
  A.vegTiles=new Map();const tileOf=(x,z)=>{const k=tileKey(x,z);let t=A.vegTiles.get(k);if(!t){t={k,trees:[],bushes:[],cx:0,cz:0};A.vegTiles.set(k,t)}return t};
@@ -1265,7 +1266,7 @@ A.updateSolids=function(dt){for(let i=A.towerDown.length-1;i>=0;i--)if(updateTow
 // Eight fixed arrangements per map, the same eight as in the Unreal version. A.rand sets house sizes and spacing, so it runs from one of these seeds
 // while a map is built; adding or removing an A.rand call in the map building changes every arrangement. A new match never gets the one that map had last;
 // a resumed match gets its own back (A.resumeLay, resume.js). The shooting range always uses the first.
-A._w={addChunk,wallLine,fallable,buildSpawnCover,bgeo,geoVerts,vertsGeo,cutVerts,dirty,free,tchunk,ribbon,stripInto,mergedStrips,visMesh}; // for iwo.js
+A._w={featureFor,wreckTank,roofGeoW,gunPit,farm,cemetery,foxholes,bunker,windmill,checkpoint,ferry,railBridge,factory,dugoutBarn,addChunk,wallLine,fallable,buildSpawnCover,bgeo,geoVerts,vertsGeo,cutVerts,dirty,free,tchunk,ribbon,stripInto,mergedStrips,visMesh}; // for iwo.js
 A.LAYOUTS=[2654435761,29,22,53,55,36,32,49];
 {const build=A.buildMap,KEY='ahlay';A.buildMap=function(key,scene){const keep=A.rand,N=A.LAYOUTS.length;let last={},i=A.resumeLay;A.resumeLay=null;
  try{last=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}

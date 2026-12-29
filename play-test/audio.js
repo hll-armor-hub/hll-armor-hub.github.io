@@ -57,7 +57,7 @@ window.SFX=(function(){
  function loadSmp(){const L=window.AH&&AH.snd;if(!L||smp.cannon)return;for(const k in L){smp[k]=[];for(const s0 of L[k]){const s=atob(s0),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
   ctx.decodeAudioData(u.buffer,b=>smp[k].push(k==='barrage'||k==='drone'||k.startsWith('engine')?seamless(b):b),()=>{})}}}
  // era packs (sndpack.js): decoded when a match of that era starts, dropped when the other era is played
- let packWant=null,packOn=null,packRaw={};const LAZY={jungle_day:1,jungle_night:1},LOOPS={huey_loop:1,jungle_day:1,jungle_night:1,m60_loop:1,tracks:1,turret_electric:1,turret_heavy:1};
+ let packWant=null,packOn=null,packRaw={};const LAZY={jungle_day:1,jungle_night:1},LOOPS={huey_loop:1,jungle_day:1,jungle_night:1,m60_loop:1,net_bed:1,tracks:1,turret_electric:1,turret_heavy:1};
  function usePack(era){if(era&&era!==packWant){for(const k in packRaw)delete smp[k];packRaw={};packOn=null;packWant=era}
   const D=packWant&&window.AH&&AH.sndPacks&&AH.sndPacks[packWant];if(!ctx||!D||packOn===packWant)return;packOn=packWant;packRaw={...D};for(const k in D)if(!LAZY[k])unpack(k)}
  // extra sounds that stay whatever the era (snd/inf.js)
@@ -79,6 +79,32 @@ window.SFX=(function(){
   for(let i=0;i<x.length;i++){const y=x[i];if(y>pk)pk=y;else if(-y>pk)pk=-y;const v=p[0]*y+u1;u1=p[1]*y-p[3]*v+u2;u2=p[2]*y-p[4]*v;const z=q[0]*v+v1;v1=q[1]*v-q[3]*z+v2;v2=q[2]*v-q[4]*z;s+=z*z;if(++k===n){E.push(s/n);s=0;k=0}}
   const avg=l=>l.reduce((a,c)=>a+c,0)/l.length;let L=E.filter(e=>e>1e-7);if(L.length){const m=avg(L)*0.1;L=L.filter(e=>e>m);const db=VOICE_LUFS-(-0.691+10*Math.log10(avg(L)));g=Math.pow(10,Math.max(-14,Math.min(9,db))/20);if(pk*g>1.8)g=1.8/pk}}catch(e){}
   if(!Number.isFinite(g))g=1;vgain.set(b,g);return g}
+ // ---- the tank radio (Kevin, Dec 29: "an actual radio sound and proper radio filter"). Real recordings in snd/net.js: the static of a tube-era receiver, a talk button and a
+ // squelch. Every line on the net goes through a link made by radio(): click, voice squeezed flat like an old set does it, static that sinks under the voice and swells up
+ // in the pauses, squelch at the end. The intercom inside the tank is the same, much lighter. SFX.netSet(0 light, 1 medium, 2 strong); netFx below is the older, plain filter
+ // hp/lp: the band; mid: lift where the consonants sit; push: how hard the squeeze works; grit: overdrive; bed: static; sink: how far the voice pushes it down; fade: signal fading
+ const NETS=[ // out: brings a line back to its clean loudness (measured, radio/test/levels.js)
+  {net:{hp:300,lp:3600,mid:4,push:-26,grit:1.4,bed:0.013,sink:0.6,click:0.18,tail:0.16,fade:0,out:0.58},crew:{hp:220,lp:4600,mid:2,push:-14,grit:1,bed:0.003,sink:0.5,click:0.05,tail:0,fade:0,out:0.53}},
+  {net:{hp:420,lp:3000,mid:6,push:-32,grit:2.6,bed:0.026,sink:0.6,click:0.3,tail:0.28,fade:0.12,out:0.41},crew:{hp:300,lp:3900,mid:4,push:-18,grit:1.2,bed:0.006,sink:0.6,click:0.09,tail:0,fade:0,out:0.53}},
+  {net:{hp:520,lp:2600,mid:8,push:-38,grit:4.5,bed:0.05,sink:0.6,click:0.42,tail:0.4,fade:0.3,out:0.26},crew:{hp:380,lp:3300,mid:5,push:-22,grit:1.8,bed:0.011,sink:0.6,click:0.14,tail:0.05,fade:0,out:0.45}}];
+ let netLv=2;const links=new Set(),netCv={};
+ function gritCurve(k){if(netCv[k])return netCv[k];const c=new Float32Array(2049);for(let i=0;i<2049;i++){const x=i/1024-1,y=x>0?x:x*0.82;c[i]=Math.tanh(y*k)/Math.tanh(k)}return netCv[k]=c} // uneven, like a carbon microphone
+ // max: about how long the line lasts; kind 'net' or 'crew'; vol: the voice's volume. Returns the function that ends it, with .input for the voice and .t0 for when it may start
+ function radio(max,kind,vol){if(!ctx||ctx.state!=='running'||!enabled||kind!=='crew'&&!(mix.radio>0))return null;kind=kind==='crew'?'crew':'net';const P=NETS[netLv][kind],C=ctx,v=vol===undefined?mix.radio*mix.master:vol,nz=kind==='crew'?mix.radio:1,t=C.currentTime+0.005;
+  const G=x=>{const g=C.createGain();g.gain.value=x;return g},F=(type,hz,q,db)=>{const n=C.createBiquadFilter();n.type=type;n.frequency.value=hz;n.Q.value=q;if(db)n.gain.value=db;return n},chain=(...a)=>a.reduce((x,n)=>(x.connect(n),n));
+  const out=G(v),input=G(1),cp=C.createDynamicsCompressor(),w=C.createWaveShaper(),sig=G(P.out),all=[out,input,sig];cp.threshold.value=P.push;cp.knee.value=8;cp.ratio.value=10;cp.attack.value=0.003;cp.release.value=0.09;w.curve=gritCurve(P.grit);w.oversample='2x';
+  chain(input,F('highpass',P.hp,0.8),F('highpass',P.hp*0.85,0.7),F('peaking',1900,0.9,P.mid),cp,w,F('lowpass',P.lp,0.9),F('lowpass',P.lp*1.1,0.7),sig,out);out.connect(voiceOut);
+  // static
+  const s=C.createBufferSource(),bed=sample('net_bed'),bg=G(P.bed*nz*(bed?10:2.2)),b2=G(0),end=t+Math.max(4,max*2)+3;s.buffer=bed||noiseBuf;s.loop=true;chain(s,F('highpass',Math.min(400,P.hp),0.7),F('lowpass',P.lp,0.7),bg,b2,out);all.push(b2);b2.gain.setValueAtTime(0,t);b2.gain.linearRampToValueAtTime(1,t+(kind==='net'?0.05:0.12));
+  const rect=C.createWaveShaper(),lo=F('lowpass',7,0.5),k=G(-P.sink*P.bed*nz*(bed?10:2.2)*5);{const c=new Float32Array(1025);for(let i=0;i<1025;i++)c[i]=Math.min(0.2,Math.abs(i/512-1));rect.curve=c}chain(w,rect,lo,k);k.connect(bg.gain); // rectified voice, 0 to 0.2, sinks the static
+  if(P.fade){const l=C.createBufferSource(),d=G(P.fade);l.buffer=noiseBuf;l.loop=true;l.playbackRate.value=0.02;chain(l,F('lowpass',5,0.5),d);d.connect(sig.gain);l.start(t,Math.random());l.stop(end)} // the signal wavers
+  s.start(t,Math.random()*(s.buffer.duration-0.1));s.stop(end);
+  const one=(n,x,at)=>{const b=x>0&&sample(n);if(!b)return 0;const q=C.createBufferSource();q.buffer=b;q.playbackRate.value=0.95+Math.random()*0.1;chain(q,F('highpass',Math.min(400,P.hp),0.7),F('lowpass',P.lp*1.15,0.7),G(x*nz),out);q.start(at);return b.duration};
+  one('net_click',P.click,t);let done=false;const L={v,out};links.add(L);
+  const fin=()=>{if(done)return;done=true;links.delete(L);if(ctx!==C)return;const n=C.currentTime;b2.gain.cancelScheduledValues(n);const d=one(kind==='net'||P.tail?'net_tail':'net_click',kind==='net'||P.tail?P.tail:P.click*0.7,n+0.03);b2.gain.setValueAtTime(1,n);b2.gain.setTargetAtTime(0,n+0.02,0.012);try{s.stop(n+0.3)}catch(e){}setTimeout(()=>{for(const x of all)try{x.disconnect()}catch(e){}},(d||0.1)*1000+500)};
+  s.onended=()=>{if(!done)fin()};fin.input=input;fin.t0=t+(kind==='net'?0.13:0.03);return fin}
+ // the net steps back while the loader calls, so neither covers the other
+ function netDip(on){if(ctx)for(const L of links)L.out.gain.setTargetAtTime(L.v*(on?0.4:1),ctx.currentTime,0.05)}
  // the sound of a tank's radio and intercom: a narrow band, a lift where the consonants sit and a little grit from the headset. It is done
  // live, so the recordings stay clean. NETGAIN brings a line back to its clean loudness. NETFX=0 turns the effect off
  const NETFX=1,NETGAIN=0.2;let netCurve=null;
@@ -87,7 +113,7 @@ window.SFX=(function(){
   const w=ctx.createWaveShaper(),o=ctx.createGain();w.curve=netCurve;o.gain.value=NETGAIN;
   return [f('highpass',400,0.8),f('highpass',320,0.7),f('peaking',1900,0.9,6),w,f('lowpass',3300,0.9),f('lowpass',3700,0.7),o].reduce((a,n)=>(a.connect(n),n),src)}
  function voice(b64,vol,done,onNet,rate){if(!ctx||ctx.state!=='running'||!enabled)return null;let src=null,dead=false;const end=()=>{if(!dead){dead=true;talking.delete(end);done&&done()}};talking.add(end);
-  const play=b=>{if(dead)return;src=ctx.createBufferSource();src.buffer=b;src.playbackRate.value=(0.985+Math.random()*0.03)*(rate||1);const g=ctx.createGain();if(onNet&&NETFX){const e=ctx.createGain();e.gain.value=evenGain(b);src.connect(e);g.gain.value=vol;netFx(e).connect(g)}else{g.gain.value=vol*evenGain(b);src.connect(g)}g.connect(voiceOut);src.onended=()=>{g.disconnect();end()};src.start()};
+  const play=b=>{if(dead)return;src=ctx.createBufferSource();src.buffer=b;src.playbackRate.value=(0.985+Math.random()*0.03)*(rate||1);const g=ctx.createGain();if(onNet&&onNet.input&&NETFX){g.gain.value=evenGain(b);src.connect(g);g.connect(onNet.input);src.onended=()=>{g.disconnect();end()};src.start(Math.max(ctx.currentTime,onNet.t0));return}if(onNet&&NETFX){const e=ctx.createGain();e.gain.value=evenGain(b);src.connect(e);g.gain.value=vol;netFx(e).connect(g)}else{g.gain.value=vol*evenGain(b);src.connect(g)}g.connect(voiceOut);src.onended=()=>{g.disconnect();end()};src.start()};
   if(takes.has(b64))play(takes.get(b64));else{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);ctx.decodeAudioData(u.buffer,b=>{takes.set(b64,b);play(b)},end)}
   return ()=>{if(src&&!dead)try{src.stop()}catch(e){}end()}}
  // ---------- shells in flight (Kevin's picks, snd/shell.js): what you hear is worked out from the shell you see ----------
@@ -155,12 +181,6 @@ window.SFX=(function(){
   noise(g,t,0.55,900,180,0.8,0.55,'lowpass');noise(g,t+0.05,0.35,2400,600,1.2,0.25,'bandpass');t+=0.7;for(let i=0;i<2;i++){noise(g,t,0.45,1100,700,1.5,0.12,'bandpass');t+=0.6}return t-b.t}
  // a body dropping onto stakes or a spring snapping: a dull thud with a wet crack
  function thud(p,vol){if(!ctx||ctx.state!=='running'||!enabled)return;const b=bus(p,1.4*(vol||1),220);if(!b)return;const t=b.t;tone(b.g,t,0.22,95,40,0.7,'sine');noise(b.g,t,0.18,1600,300,1,0.6,'lowpass');noise(b.g,t+0.02,0.09,3200,1800,2,0.35,'bandpass')}
- // tank radio: a squelch click, crackling static under the voice, a click off. Returns a function that ends it
- function radio(max,lv){if(!ctx||ctx.state!=='running'||!enabled||!(mix.radio>0))return null;const t=ctx.currentTime+0.01,g=ctx.createGain(),b=ctx.createBiquadFilter(),h=ctx.createBiquadFilter(),s=ctx.createBufferSource(),a=ctx.createGain();
-  g.gain.value=mix.radio*1.5*(lv||1);g.connect(SFXpre);b.type='bandpass';b.frequency.value=1900;b.Q.value=0.9;h.type='highpass';h.frequency.value=500;s.buffer=noiseBuf;s.loop=true;s.connect(b);b.connect(h);h.connect(a);a.connect(g);
-  const v=a.gain;v.setValueAtTime(0,t);v.linearRampToValueAtTime(0.55,t+0.01);v.linearRampToValueAtTime(0.05,t+0.13);let x=t+0.2;const end=t+Math.max(1,max*2);while(x<end){v.setValueAtTime(0.03+Math.random()*0.03,x);if(Math.random()<0.3){v.setValueAtTime(0.1+Math.random()*0.12,x+0.02);v.setValueAtTime(0.06,x+0.03+Math.random()*0.03)}x+=0.07+Math.random()*0.16}
-  s.start(t,Math.random());s.stop(end+0.3);s.onended=()=>g.disconnect();let done=false;
-  return ()=>{if(done||!ctx)return;done=true;const n=ctx.currentTime;v.cancelScheduledValues(n);v.setValueAtTime(0.5,n);v.linearRampToValueAtTime(0.35,n+0.07);v.linearRampToValueAtTime(0,n+0.1);try{s.stop(n+0.15)}catch(e){}}}
  function setListener(p,cam){listener={x:p.x,y:p.y,z:p.z,cam:cam||null}}
  function dist(p){if(!p)return 0;const dx=p.x-listener.x,dy=p.y-listener.y,dz=p.z-listener.z;return Math.sqrt(dx*dx+dy*dy+dz*dz)}
  // a spatial bus: gain by distance, lowpass with distance, arrival delayed at 343 m/s for far sounds
@@ -465,5 +485,5 @@ window.SFX=(function(){
  // one sound that fails is skipped; it never stops the game step or the sounds after it
  const safe=(n,f)=>(...a)=>{try{return f(...a)}catch(e){if(!safe[n]){safe[n]=1;console.warn('[audio] '+n,e)}return null}};
  const api={usePack,addPack,clip,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,setMix,duck,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
- return Object.defineProperties(api,Object.getOwnPropertyDescriptors({get ctx(){return ctx},get ambOut(){return ambOut},get musOut(){return musOut},get menuOut(){return menuOut},get preOut(){return SFXpre},get ownOut(){return ownOut},get footOut(){return footOut},punch:safe('punch',punch),ui:safe('ui',ui),radio:safe('radio',radio),evenGain,get health(){return {nsrc,live:live.length,own:mine.length,rebuilds,state:ctx&&ctx.state}},set enabled(v){enabled=v}}));
+ return Object.defineProperties(api,Object.getOwnPropertyDescriptors({get ctx(){return ctx},get ambOut(){return ambOut},get musOut(){return musOut},get menuOut(){return menuOut},get preOut(){return SFXpre},get ownOut(){return ownOut},get footOut(){return footOut},punch:safe('punch',punch),ui:safe('ui',ui),radio:safe('radio',radio),netDip:safe('netDip',netDip),netSet(n){if(NETS[n])netLv=n;return netLv},netLevels:NETS,evenGain,get health(){return {nsrc,live:live.length,own:mine.length,rebuilds,state:ctx&&ctx.state}},set enabled(v){enabled=v}}));
 })();

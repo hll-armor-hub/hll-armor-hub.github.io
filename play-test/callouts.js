@@ -19,7 +19,7 @@
 //   track_out, engine_out, on_fire, fire_out, low_health, repaired {what?:'track'|'engine'}
 //   talk.js adds: start, newtank, cap, cap_lost, friend_kill, last_one, big_cat, inf_kill, ammo_low, restocked, repairing, turret_out, panic, fight
 //   any event: delay (s before it may be said), ttl (s it stays fresh)
-//   reloaded {ammo?}                ammo: 'AP'|'HE'|'smoke' etc.
+//   reloaded {ammo?}                ammo: 'AP'|'HE'|'WP': said after every reload, see loaderUp()
 // Any event may pass {scared:true|false} to force the mood.
 window.AH=window.AH||{};
 (function(A){
@@ -337,18 +337,25 @@ return String(Math.max(50,Math.round(u/50)*50))}
 // ---- state
 let conv=null,talkAt=0,tenseAt=0,started=false,recent=[],told={},lastKind='';// bags, told and recent live on from match to match, so a new match does not start the same lines over
 let t=0,side='US',queue=[],cur=null,lastStart=-1e9,lastText='',scaredUntil=-1,bags={},kindAt={},spotAt={},el=null,txtEl=null,roleEl=null,enEl=null;
-const api={hush,vehName,cfg,log:[],mute:false,reset,event,update,busy,clockWord,clockFromAngle,_rng:Math.random,
+const api={get upStats(){return upStats},hush,vehName,cfg,log:[],mute:false,reset,event,update,busy,clockWord,clockFromAngle,_rng:Math.random,
  lines:L,clockDe,clockVi,rangeWord,voChunks,side:()=>side,_fill:(s,d)=>fill(s,d),_state:()=>({t,side,queue:queue.slice(),cur,scared:isScared(false)})};
 
 function isScared(underFire){return !!underFire||t<scaredUntil}
 let lastUnderFire=false;
-function reset(){t=0;queue=[];cur=null;lastStart=-1e9;lastText='';scaredUntil=-1;conv=null;started=false;lastKind='';talkAt=rnd(cfg.talkEvery)*0.7;tenseAt=8;kindAt={};spotAt={};lastUnderFire=false;api.log.length=0;hide();
+function reset(){t=0;queue=[];cur=null;upCall=null;hold=false;Object.assign(upStats,{due:0,said:0,late:0,wait:0});lastStart=-1e9;lastText='';scaredUntil=-1;conv=null;started=false;lastKind='';talkAt=rnd(cfg.talkEvery)*0.7;tenseAt=8;kindAt={};spotAt={};lastUnderFire=false;api.log.length=0;hide();
  if(!HEADLESS()){try{if(window.speechSynthesis&&spokeOurs)window.speechSynthesis.cancel()}catch(e){}if(stopTake)stopTake()}spokeOurs=false}
 const rnd=a=>a[0]+Math.random()*(a[1]-a[0]);
 const radioOn=()=>{try{return !!(A.radio&&A.radio._state().cur)}catch(e){return false}};
 function busy(){return !!(cur&&t<cur.until)}
 
-function event(kind,data){data=data||{};const p=PRIO[kind];if(!p)return false;
+// The loader calls every reload, short and with the shell's name (loader.js). It has its own place next to the queue: no odds, no cooldown. He waits for a line that is being
+// said and for an urgent report on the net (a tank lost, a warning to you), small stuff doesn't start just before he is due, and nobody cuts him off. Fired again before he got a word in: too late, he drops it
+let upCall=null;const upStats={due:0,said:0,late:0,wait:0},holdFor=pl=>{const r=pl&&pl.reloadT;return r>0&&pl.v&&!(pl.v.flame)&&r<Math.min(2.4,pl.v.reload*0.45)};let hold=false;
+function loaderUp(pl){if(!upCall)return;if(pl&&pl.reloadT>0.05){upCall=null;upStats.late++;return}if(t-upCall.t>4){upCall=null;upStats.late++;return}
+ if(cur&&t<cur.end)return;let R=null;try{R=A.radio&&A.radio._state().cur}catch(e){}if(R&&/^(warn|down|leaddown)$/.test(R.kind))return;
+ const d=upCall.data,sc=isScared(lastUnderFire),at=t-upCall.t;let line=null;for(const m of sc?['scared','calm']:['calm']){const a=d.ammo&&pick('reloaded:'+d.ammo,m,d);line=a&&!a.mute?a:pick('reloaded',m,d)||a;if(line&&!line.mute)break}
+ upCall=null;if(!line)return;upStats.said++;upStats.wait+=at;put('reloaded',3,line,sc,d)}
+function event(kind,data){data=data||{};const p=PRIO[kind];if(!p)return false;if(kind==='reloaded'){upCall={data,t};upStats.due++;return true}
  if(kind==='civilians')scaredUntil=Math.max(scaredUntil,t+75); // the crew stays rattled long after
  if(kind==='hit_taken'||kind==='track_out'||kind==='engine_out'||kind==='on_fire'||kind==='near_miss')scaredUntil=Math.max(scaredUntil,t+cfg.scaredHold);
  const scared=data.scared!=null?!!data.scared:isScared(lastUnderFire);
@@ -365,10 +372,10 @@ function event(kind,data){data=data||{};const p=PRIO[kind];if(!p)return false;
 function update(dt,ctx){dt=Math.min(Math.max(+dt||0,0),0.5);t+=dt;ctx=ctx||{};const pl=ctx.player;
  if(pl&&pl.team){const vn=A.era==='vn';side=pl.team==='GER'?(vn?'NVA':A.axis==='JPN'&&L.JPN?'JPN':'GER'):(vn?(A.allies==='AUS'?'AUS':'VUS'):A.allies==='UK'?'UK':A.allies==='SOV'?'SOV':'US')} // UK / SOV: the British or Soviet crew (map allies)
  lastUnderFire=!!ctx.underFire;if(lastUnderFire)scaredUntil=Math.max(scaredUntil,t+cfg.scaredHold*0.5);
- if(pl&&pl.alive===false){queue.length=0;if(cur&&t>=cur.until){cur=null;hide()}return}
+ if(pl&&pl.alive===false){queue.length=0;upCall=null;if(cur&&t>=cur.until){cur=null;hide()}return}
  if(cur&&t>=cur.until){cur=null;hide()}
  if(!started&&t>3.5){started=true;if(!A.range&&L[side].start)event('start',{ttl:5})}
- pump();chatter(ctx)}
+ hold=holdFor(pl);pump();loaderUp(pl);if(!hold&&!upCall)chatter(ctx)}
 // fills the quiet: short talks between the crew (talk.js) while nothing happens, nerves and orders while under fire
 function chatter(ctx){const free=!queue.length&&(!cur||t>=cur.end+cfg.pause[0]);
  if(conv){if(queue.some(q=>q.t<=t)||isScared(false)){conv=null;return}if(!free||radioOn())return;
@@ -385,6 +392,10 @@ function chatter(ctx){const free=!queue.length&&(!cur||t>=cur.end+cfg.pause[0]);
 // To give a seat to another voice, change its letter: {C:'K',G:'K',...}. Lines the seat's voice doesn't have are left out; if a moment has none at all, only its subtitle shows
 const CAST=A.crewCast=A.crewCast||{US:{C:'T',G:'T',L:'T',D:'MT'},VUS:{C:'M',G:'M',L:'T',D:'M'}},newSet={};
 function isNew(key){let n=newSet[side];if(!n){n=newSet[side]=new Set();const N=(A.crewNew||{})[side]||{},W=(A.crewTalk||{})[side]||{};for(const k in N)for(const m of['calm','scared'])for(const x of N[k][m]||[])n.add(x);for(const k in W)for(const c of W[k])for(const x of c)n.add(x)}return n.has(key)}
+// playback speed for the older sets' panicked clips. They were made about 7% lower than the same man's calm voice, so he sounded like someone else (measured with a speaker model);
+// this puts them about 5% above it, like the newer clips. The British ones had no difference at all
+const HOTR=A.crewHot=A.crewHot||{US:{D:1.12},VUS:{C:1.12,G:1.12,D:1.12},UK:{C:1.05,G:1.05,D:1.05,L:1.05}};
+const hotRate=(line,clips,kind)=>kind!=='reloaded'&&!line.nw&&clips.every(c=>c.k[1]==='!')&&(HOTR[side]||{})[line.role]||1;
 const kev=key=>!!(side==='US'&&A.takes&&A.takes[key]&&CAST.US[key[0]].includes('K'));
 function voiced(line,scared,key){if(!A.vo||!A.vo.packs[side.toLowerCase()])return true;if(kev(key))return true;const c=CAST[side];if(c&&key&&!c[line.role].includes(isNew(key)?'T':'M'))return false;return !!clipsFor(line,scared)}
 const unread=(key,x)=>{const n=((A.crewNew||{}).GER||{})[key];return !!n&&(n.calm.includes(x)||n.scared.includes(x))}; // new German lines wait for their recording
@@ -392,7 +403,7 @@ const usable=c=>A.clean.list(c).length===c.length&&c.every(s=>{const l=fill(s,{}
 function clipsFor(line,scared){if(!line.vo||!A.vo)return null;const p=side.toLowerCase(),a=line.role+'|',b=line.role+'!|',get=k=>A.vo.clips(p,line.vo.map(x=>k+x));return get(scared?b:a)||get(scared?a:b)}
 
 function pump(){if(!queue.length)return;
- queue=queue.filter(q=>t-q.t<=(q.data.ttl||TTL[q.prio]));const radio=radioOn(),due=queue.filter(q=>q.t<=t&&!(radio&&(q.prio<2||q.data.ttl)));if(!due.length)return; // small stuff waits for the radio to finish
+ queue=queue.filter(q=>t-q.t<=(q.data.ttl||TTL[q.prio]));if(cur&&cur.kind==='reloaded'&&t<cur.end)return;const radio=radioOn(),due=queue.filter(q=>q.t<=t&&!((hold||upCall)&&q.prio<2)&&!(upCall&&q.prio<(t-upCall.t>0.8?4:3))&&!(radio&&(q.prio<2||q.data.ttl)));if(!due.length)return; // small stuff waits for the radio to finish
  due.sort((a,b)=>b.prio-a.prio||b.t-a.t);const q=due[0];const since=t-lastStart;
  const showing=cur&&t<cur.until;
  let need=cfg.gap;if(q.prio>=4&&!(showing&&cur.prio>=4))need=cfg.critGap;else if(showing&&q.prio>cur.prio)need=cfg.interruptGap;
@@ -408,7 +419,7 @@ function pick(key,mood,data){let set=(L[side][key]||{})[mood];if(set&&A.pacLines
  if(!bag||!bag.left.filter(i=>ok.includes(i)).length){const n=ok.slice();for(let i=n.length-1;i>0;i--){const j=Math.floor(api._rng()*(i+1));[n[i],n[j]]=[n[j],n[i]]}
   if(n.length>1&&bag&&n[0]===bag.last)n.push(n.shift());bag=bags[bk]={left:n,last:bag?bag.last:-1}}
  let cand=bag.left.filter(i=>ok.includes(i));let idx=cand.find(i=>!recent.includes(fill(set[i],data).sub));if(idx==null)idx=cand.find(i=>fill(set[i],data).sub!==lastText);if(idx==null)idx=cand[0];
- bag.left.splice(bag.left.indexOf(idx),1);bag.last=idx;const out=withTake(fill(set[idx],data),set[idx]);if(mute)out.mute=true;return out}
+ bag.left.splice(bag.left.indexOf(idx),1);bag.last=idx;const out=withTake(fill(set[idx],data),set[idx]);if(mute)out.mute=true;out.nw=isNew(set[idx]);return out}
 // adds a recorded take where there is one, not the same take twice running; the subtitle shows what was really said
 const lastTake={};
 function withTake(line,key){const T=kev(key)&&A.takes[key].filter(x=>A.clean.ok(x[1]));if(!T||!T.length)return line;let i=Math.floor(Math.random()*T.length);if(T.length>1&&i===lastTake[key])i=(i+1)%T.length;lastTake[key]=i;line.take=T[i][0];if(T[i][1])line.sub=T[i][1];return line}
@@ -452,10 +463,10 @@ function say(q){const scared=q.scared!=null?!!q.scared:isScared(lastUnderFire);c
  put(q.kind,q.prio,line,scared,d)}
 function put(kind,prio,line,scared,d){if(!A.clean.ok(line.sub)||!A.clean.ok(line.say)||!A.clean.ok(line.en))return;d=d||{};const q={kind,prio},mood=scared?'scared':'calm';
  const interrupt=!!(cur&&t<cur.until),dur=0.5+line.sub.length/(scared?17:14); // about how long it takes to say; a clip that ends sooner corrects it
- cur={kind,prio,start:t,end:t+dur,until:t+Math.max(cfg.show,dur+0.5),text:line.sub,scared};lastStart=t;lastText=line.sub;lastKind=kind;kindAt[kind]=t;recent.push(line.sub);if(recent.length>14)recent.shift();
+ const up=kind==='reloaded';cur={kind,prio,start:t,end:t+dur,until:t+(up?Math.max(1.5,dur+0.4):Math.max(cfg.show,dur+0.5)),text:line.sub,scared};if(!up){lastStart=t;lastText=line.sub;lastKind=kind;kindAt[kind]=t;recent.push(line.sub);if(recent.length>14)recent.shift()}
  if(q.kind==='spotted')spotAt[(d.veh||'')+'|'+d.clock]=t;
  api.log.push({t:+t.toFixed(3),kind:q.kind,role:line.role,text:line.sub,mood,prio:q.prio,interrupt});if(api.log.length>200)api.log.shift();
- if(HEADLESS())return;show(A.crewLine?A.crewLine(line):line,scared);speak(line,scared,interrupt,cur)}
+ if(HEADLESS())return;show(A.crewLine&&!up?A.crewLine(line):line,scared);speak(line,scared,interrupt,cur)}
 
 // ---- subtitle
 function ensureEl(){if(el||typeof document==='undefined'||!document.body)return el;
@@ -481,19 +492,19 @@ function pickVoice(role){const ss=window.speechSynthesis;let vs=[];try{vs=ss.get
 function speak(line,scared,interrupt,me){const over=()=>{if(me&&me===cur)me.end=Math.min(me.end,t)};if(me)me.end=Math.max(me.end,t);if(A.voiceOn===false||(typeof A.voiceOn==='function'&&!A.voiceOn())||api.mute||line.mute)return;
  try{const ss=window.speechSynthesis;if(stopTake)stopTake();
   // the crew talk over the intercom, with a faint hiss (the Radio slider); a commander out of the hatch is heard plainly
-  const onNet=!(line.role==='C'&&A.hatchHead);let hiss=null;const quiet=()=>{if(hiss){hiss();hiss=null}},tune=()=>{if(onNet&&SFX.radio)hiss=SFX.radio(6,0.3)};
+  const onNet=!(line.role==='C'&&A.hatchHead);let hiss=null;const quiet=()=>{if(hiss){hiss();hiss=null}},tune=v=>{hiss=onNet&&SFX.radio?SFX.radio(6,'crew',v):null;return hiss||onNet};
   if(line.take&&window.SFX&&SFX.voice){const v=A.voiceVol?A.voiceVol('crew'):1;if(!(v>0))return;if(ss)ss.cancel();
-   const stop=SFX.voice(line.take,v,()=>{if(stopTake===stop)stopTake=null;quiet();SFX.duck('crew',null);over()},onNet);if(stop){stopTake=stop;tune();SFX.duck('crew',0.4);if(me)me.end=t+8;return}}
+   const stop=SFX.voice(line.take,v,()=>{if(stopTake===stop)stopTake=null;quiet();SFX.duck('crew',null);over()},tune(v));if(stop){stopTake=stop;SFX.duck('crew',0.4);if(me)me.end=t+8;return}quiet()}
   // a generated clip for this line (vopack.js), in this crew member's voice; else the phone's own voice below
   if(line.vo&&A.vo&&window.SFX&&SFX.voice){const clips=clipsFor(line,scared);
-   if(clips){const v=A.voiceVol?A.voiceVol('crew'):1;if(!(v>0))return;if(ss)ss.cancel();const stop=A.vo.play(clips,v,()=>{if(stopTake===stop)stopTake=null;quiet();SFX.duck('crew',null);over()},onNet);if(stop){stopTake=stop;tune();SFX.duck('crew',0.4);if(me)me.end=t+8;return}}}
+   if(clips){const v=A.voiceVol?A.voiceVol('crew'):1;if(!(v>0))return;if(ss)ss.cancel();const up=!!me&&me.kind==='reloaded',stop=A.vo.play(clips,v,()=>{if(stopTake===stop)stopTake=null;quiet();if(up)SFX.netDip(false);SFX.duck('crew',null);over()},tune(v),hotRate(line,clips,me&&me.kind));if(stop){stopTake=stop;if(up)SFX.netDip(true);SFX.duck('crew',0.4);if(me)me.end=t+(up?3:8);return}quiet()}}
   if(!ss||typeof window.SpeechSynthesisUtterance!=='function')return;
   if(interrupt||ss.pending)ss.cancel(); // otherwise let the line being spoken finish
   const v=pickVoice(line.role);if(!v&&(side==='NVA'||side==='JPN'))return;// no Vietnamese voice on this device: subtitle only
   let nv=0;try{nv=(ss.getVoices()||[]).length}catch(e){}// no German voice listed: still spoken, with the language set to German so the phone's speech engine uses its German voice
   const gb=v&&/gb/i.test(v.lang||''),txt=line.sayUS&&!gb?line.sayUS:line.say; // British crew: phonetic spellings unless a British voice reads it
   const u=new window.SpeechSynthesisUtterance(txt);if(v){u.voice=v;u.lang=v.lang}else u.lang=side==='GER'?'de-DE':side==='UK'?'en-GB':side==='SOV'?'ru-RU':'en-US';
-  const rv=ROLEVOICE[line.role];u.rate=scared?1.3:1.0;u.pitch=Math.min(1,rv.p);u.volume=A.voiceVol?A.voiceVol('crew'):1;if(A.voiceDuck)A.voiceDuck(u,'crew',0.4); // full voice; the rest of the mix dips a little while they talk
+  const rv=ROLEVOICE[line.role];u.rate=scared?1.3:1.0;u.pitch=Math.min(1,rv.p);u.volume=A.voiceVol?A.voiceVol('crew'):1;if(A.voiceDuck)A.voiceDuck(u,'crew',0.4);{const a=u.onstart,b=u.onend;u.onstart=e=>{tune(u.volume);a&&a(e)};u.onend=u.onerror=e=>{quiet();over();b&&b(e)}} // the device's voice can't be filtered, but it gets the click and hiss. Full voice; the rest of the mix dips a little while they talk
   ss.speak(u);spokeOurs=true}catch(e){}}
 
 A.callouts=api;

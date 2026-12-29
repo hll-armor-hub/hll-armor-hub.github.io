@@ -351,7 +351,8 @@ let bubDt=0;function drawBubbles(c,W,H){if(!bubbles.length||A.rangeOpen)return;c
   for(const g of binos?[{x:0,y:0}]:[{x:0,y:0},gunM]){const gap=sight||binos?0.2:0.1;if(Math.abs(_bb.x-g.x)<hw+0.06&&Math.abs(_bb.y-g.y)<hh+gap+0.02)up=Math.max(up,g.y+gap+hh-_bb.y)}
   o.up=o.up===undefined?up:o.up+(up-o.up)*(1-Math.exp(-bubDt/0.08));
   const x=Math.round((_bb.x+1)/2*W-w/2);let y=Math.round((1-_bb.y-o.up)/2*H-h/2);for(const q of put)if(x<q[0]+q[2]&&q[0]<x+w&&y<q[1]+q[3]&&q[1]<y+h)y=q[1]-h-3;put.push([x,y,w,h]); // two men talking: one box above the other
-  c.fillStyle='rgba(235,232,220,.94)';c.fillRect(x,y,w,h);c.fillStyle=o.team==='US'?'#6f7a3a':'#566a72';c.fillRect(x,y,4,h);c.fillStyle='#1b1b16';o.lines.forEach((l,i)=>c.fillText(l,x+pad+4,y+pad+lh*(i+0.5)))}c.restore()}
+  // see-through, so the battle shows behind it: a dark pane with light, dark-edged letters stays readable on snow, sand and night alike
+  c.fillStyle='rgba(18,18,13,.42)';c.fillRect(x,y,w,h);c.fillStyle=o.team==='US'?'rgba(150,166,84,.75)':'rgba(122,150,164,.75)';c.fillRect(x,y,4,h);c.lineJoin='round';c.lineWidth=Math.max(2.5,fs*0.2);c.strokeStyle='rgba(0,0,0,.72)';c.fillStyle='#f4efdc';o.lines.forEach((l,i)=>{const X=x+pad+4,Y=y+pad+lh*(i+0.5);c.strokeText(l,X,Y);c.fillText(l,X,Y)})}c.restore()}
 const _bb=new T.Vector3(),gunM={x:0,y:0};
 // health bar over an enemy tank you hit: shows for a few seconds, then fades
 const _bp=new T.Vector3();function drawBars(c,W,H,dt){for(const t of A.tanks){if(!(t.barT>0))continue;t.barT-=dt;if(!t.alive){t.barT=Math.min(t.barT,0.6)}
@@ -881,7 +882,7 @@ function watchShots(p){for(const s of A.shells)if(s.owner===p&&s.type!=='MG'&&s.
  mine=mine.filter(m=>!m.done)}
 function gameTick(dt){const p=A.player;if(!ST||!p)return;
  for(const s of A.shells){if(!s.alive||s.type==='MG'||!s.owner||s.owner.team===p.team)continue;const dx=s.p.x-p.pos.x,dy=s.p.y-p.pos.y,dz=s.p.z-p.pos.z;if(dx*dx+dy*dy+dz*dz<225){lastThreat=A.time;if(!s.near){s.near=1;co('near_miss')}break}}
- if(p.alive){if(p.reloadT>prevRel+0.3)relMax=p.reloadT;if(prevRel>0&&p.reloadT<=0&&relMax>=1.5){co('reloaded');relMax=0}prevRel=p.reloadT;
+ if(p.alive){if(p.reloadT>prevRel+0.3)relMax=p.reloadT;if(prevRel>0&&p.reloadT<=0&&relMax>=1.5){co('reloaded',{ammo:p.v.flame?undefined:p.ammo});relMax=0}prevRel=p.reloadT;
   const tr=p.hp.track>0,en=p.hp.engine>0;if(wasTrack&&!tr)co('track_out');if(wasEng&&!en)co('engine_out');wasTrack=tr;wasEng=en;
   const low=p.hp.hull<p.v.hp.hull*0.3;if(low&&!wasLow){co('low_health');if(A.radio)A.radio.event('warn')}wasLow=low;
   const fi=!!p.engineFire;if(fi&&!wasFire)co('on_fire');if(!fi&&wasFire)co('fire_out');wasFire=fi;

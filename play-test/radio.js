@@ -76,35 +76,47 @@ const L={US:{
  nice:['Guter Schuss, Sechs.'],warn:['Sechs, zurück! Los!'],alone:['Ist da draußen noch jemand? Hallo?'],
  chat:[['Funkprobe.','Laut und klar, leider.'],['Wer hat in meiner Hecke geparkt?','Das ist meine Hecke, du Idiot.'],['Noch Kaffee übrig?','Das war nie Kaffee.'],['Mein Motor macht ein Geräusch.','Es ist ein Panther. Das ist normal.'],['Wie sieht es bei euch aus?','Hecken. Verdammt viele Hecken.'],['Abstand halten, Männer.','Gerne. Da steht eine Kuh in meinem Abstand.']]
 }};
+// More for the four busiest reports. Lines without a clip stay silent as long as the side's voice pack is loaded; clips: radio-lines-new.md
+const MORE={"US":{"xhit":["{x}! You're hit! Talk to me!","{x}! That one went right into you! You still with us?","{x}! They're chewing you up! Get behind something!","{x}! You're taking hits! Back up, back up!","{x}! Saw that one hit you! You good?","{x}! They got your range! Move your ass!"],"hit":["Taking fire! Anybody see him?!","That one rang our bell! Still rolling!","Jesus! That came right through the front!","Hit again! Somebody get this bastard off us!","We're hit! Everybody's breathing, keep going!","He's got us zeroed! Backing up!","Took one in the side! We're still in it!","Holy shit, that one hurt! Keep her moving!"],"contact":["Tank! Tank out front.","Enemy armor, moving.","Got one in my sights.","Heads up, we got company.","I see him. Enemy tank.","Trouble up ahead."],"down":["{x}! Get out! Get out of there!","{x}! Answer me! Ah, shit, they're gone!","One of ours just blew! Oh, Jesus!","There goes one of ours! Anybody see hatches open?","That was one of ours! Goddamn it!","We just lost a tank! Watch that angle!"]},"GER":{"xhit":["{x}! Du hast einen abgekriegt! Lebt ihr noch?","{x}! Die schießen sich auf dich ein! Weg da!","{x}! Treffer bei dir! Melde dich!","{x}! Zurück, zurück! Die haben dich!","{x}! Das war ein Volltreffer! Alles klar bei euch?","{x}! Fahr in Deckung, verdammt!"],"hit":["Das ging voll in die Front! Wir fahren noch!","Schon wieder einer! Wo steht der Hund?!","Treffer! Alle leben noch, weiter!","Verdammt, der hat uns im Visier!","Mir klingeln die Ohren! Der saß!","Das hat gesessen! Weiterfahren, weiterfahren!","Treffer in die Seite! Wir gehen zurück!","Wir kassieren hier ordentlich! Wer sieht ihn?!"],"contact":["Panzer voraus.","Feindpanzer in Sicht.","Achtung, da kommt einer.","Ich habe einen im Visier.","Wir kriegen Besuch.","Da vorne bewegt sich was."],"down":["{x}! Raus da! Raus aus dem Kasten!","{x}! Antworte! Verdammt, die sind weg!","Einer von uns ist hochgegangen! Mein Gott!","Wir haben einen verloren! Verdammt!","Einer von uns steht und qualmt! Sieht jemand die Besatzung?","Die haben einen von uns abgeschossen! Passt auf die Flanke auf!"]}};
+for(const sd in MORE)for(const k in MORE[sd])L[sd][k].push(...MORE[sd][k]);
 const POINTS=['Near point A.','Near point B.','Near point C.'],POINTS_DE=['Bei Punkt A.','Bei Punkt B.','Bei Punkt C.'],POINTS_RU=['У точки А.','У точки Б.','У точки В.'];
 const SHOUT={down:1,xhit:1,leaddown:1,hit:1,track:1,fire:1,low:1,warn:1,alone:1,lost:1};
-const PRIO={down:3,leaddown:3,fire:2,track:2,hit:2,low:2,warn:2,xhit:2,contact:1,alone:1},GAP={hit:9,xhit:9,contact:9,kill:4,nice:12,warn:25,low:20,alone:60,track:8,fire:8};
+const PRIO={down:3,leaddown:3,fire:2,track:2,hit:2,low:2,warn:2,xhit:2,contact:1,alone:1},GAP={hit:14,xhit:14,contact:14,kill:10,down:6,cap:8,back:12,nice:12,warn:25,low:20,alone:60,track:12,fire:10};
+// The same report again and again (Kevin's player feedback: lines "recycle pretty quickly"): the pause before a kind of report comes back grows with how often it was said in the last
+// 90 s, and one line never returns within AGAIN seconds. When every line this tank could say was just heard, the net stays silent. A hit on you or on a mate counts as one kind
+const AGAIN={hit:90,xhit:90,contact:75,kill:75,back:90,down:50,track:75,fire:60,low:60,nice:75,warn:45,cap:45,lost:45,leaddown:40,alone:60},KIND=k=>k==='xhit'?'hit':k;
+let heard={},times={};
 let q=[],cur=null,t=0,last={},bag={},seen=[],chatT=25,scanT=0,side='US',box=null,reply=null;
 const lk=()=>side==='US'&&A.era==='vn'&&A.allies==='AUS'&&L.AUS?'AUS':side==='US'&&A.era!=='vn'&&(A.allies==='UK'||A.allies==='SOV')?A.allies:side; // line set: 'UK' / 'SOV' for the British or Soviet side
 // has the generated voice of tank o a clip of this text? null when this side has no pack loaded
 const rpack=()=>A.vo&&A.vo.packs&&A.vo.packs[lk().toLowerCase()+'_radio']||null;
 // two recorded voices on the net. Each tank keeps its own; the crew that takes a lost tank's place has the other one
 const rvOf=new WeakMap(),rvAt={},rv=o=>{let v=rvOf.get(o);if(v===undefined){const k=(o.team||'')+(o.slot||0);v=rvAt[k]=k in rvAt?1-rvAt[k]:(o.slot||0)%2;rvOf.set(o,v)}return v};
-const clipOf=(o,x)=>{const p=rpack();return p?!!p['R'+rv(o)+'|'+x]:null};
+// "Eagle Two! You're smoking!" may also be two clips, the name and the rest, so one recording serves every tank
+const parts=(o,x)=>{const p=rpack(),k='R'+rv(o)+'|';if(!p)return null;if(p[k+x])return [x];const n=/^((?:Eagle|Adler) \S+!) (.+)$/.exec(x);return n&&p[k+n[1]]&&p[k+n[2]]?[n[1],n[2]]:null};
+const clipOf=(o,x)=>rpack()?!!parts(o,x):null;
 // ok(line): only lines this speaker has a clip for, as long as there is one
-const pick=(k,a,ok)=>{if(A.pacLines)a=A.pacLines(side,k,a);a=A.clean.list(a);if(!a.length)return null;const key=lk()+k+A.clean.tag();let b=bag[key];if(!b||!b.length)b=bag[key]=a.map((_,i)=>i).sort(()=>Math.random()-0.5);if(ok&&rpack()&&a.some(ok)){const f=()=>{for(let i=b.length;i--;)if(a[b[i]]!==undefined&&ok(a[b[i]]))return i;return -1};let i=f();if(i<0){b.unshift(...a.map((_,j)=>j).filter(j=>ok(a[j])).sort(()=>Math.random()-0.5));i=f()}return a[b.splice(i,1)[0]]}
+const pick=(k,a,ok)=>{if(A.pacLines)a=A.pacLines(side,k,a);a=A.clean.list(a);if(!a.length)return null;const key=lk()+k+A.clean.tag();let b=bag[key];if(!b||!b.length)b=bag[key]=a.map((_,i)=>i).sort(()=>Math.random()-0.5);if(ok&&a.some(ok)){const f=()=>{for(let i=b.length;i--;)if(a[b[i]]!==undefined&&ok(a[b[i]]))return i;return -1};let i=f();if(i<0){b.unshift(...a.map((_,j)=>j).filter(j=>ok(a[j])).sort(()=>Math.random()-0.5));i=f()}return a[b.splice(i,1)[0]]}
  return a[b.pop()]};
 const mates=()=>A.tanks.filter(o=>o.team===side&&!o.isPlayer&&o.alive);
 const sign=o=>SIGN[lk()][o.slot||0]||SIGN[lk()][0];
-function push(o,kind,text,vo,hot){if(q.length>4){q.sort((a,b)=>b.p-a.p);q.pop()}q.push({slot:o.slot||0,rv:rv(o),kind,text,vo,p:PRIO[kind]||0,at:t,shout:!!SHOUT[kind],hot:!!hot});q.sort((a,b)=>b.p-a.p||a.at-b.at)}
+function push(o,kind,text,vo,hot){if(q.length>4){q.sort((a,b)=>b.p-a.p);q.pop()}q.push({slot:o.slot||0,rv:rv(o),kind,text,vo,p:PRIO[kind]||0,at:t,shout:!!SHOUT[kind],hot:!!hot,sc:!!(A.underFire&&A.underFire(o))});q.sort((a,b)=>b.p-a.p||a.at-b.at)}
 // kind, the tank it is about, and extras
 function event(kind,o,d){side=A.playerTeam||'US';if((A.era==='vn'||A.axis==='JPN')&&side==='GER')return false;// NVA tanks: no radio chatter yet (no Vietnamese radio lines)
- const S=L[lk()],m=mates();if(GAP[kind]&&t-(last[kind]||-99)<GAP[kind])return false;
- let who=o;if(kind==='down'||kind==='xhit'||!o||o.isPlayer||!o.alive){const near=m.filter(x=>x!==o),p=(o||A.player).pos;if(!near.length)return false;who=near.sort((a,b)=>a.pos.distanceTo(p)-b.pos.distanceTo(p))[0]}
+ const S=L[lk()],m=mates(),g=KIND(kind),tm=times[g]=(times[g]||[]).filter(x=>t-x<90);if(tm.length&&t-tm[tm.length-1]<(GAP[kind]||0)*Math.max(1,tm.length))return kind==='contact'&&tm.length>1?null:false; // null: heard enough of these, let it go
+ // who can say it: the tank itself, or for news about another tank (or you) any mate, nearest first
+ let who=[o];if(kind==='down'||kind==='xhit'||!o||o.isPlayer||!o.alive){const p=(o||A.player).pos;who=m.filter(x=>x!==o).sort((a,b)=>a.pos.distanceTo(p)-b.pos.distanceTo(p));if(!who.length)return false}
  // under fire: small reports go to a tank that is not being shot at, or wait; a contact or a kill is said faster and higher
- let hot=!SHOUT[kind]&&!!(A.underFire&&A.underFire(who));if(hot&&(kind==='nice'||kind==='cap'||kind==='back')){const c=m.find(x=>!A.underFire(x));if(!c||kind==='back')return false;who=c;hot=false}
- last[kind]=t;const nm=o?sign(o):'';let s=pick(kind,S[kind],x=>{x=x.replace('{x}',nm);return clipOf(who,d&&d.veh?x.replace(/\.$/,','):x)});if(!s)return false;s=s.replace('{x}',nm);
- let vo=null;if(d&&d.veh){const pt=d.point!=null?(side==='GER'?POINTS_DE:lk()==='SOV'?POINTS_RU:POINTS)[d.point]:'';vo=[s.replace(/\.$/,',').trim(),d.veh+'.'].concat(pt?[pt]:[]);s=s.replace(/\.$/,', ')+d.veh+'. '+pt}push(who,kind,s.trim(),vo,hot);return true} // vo: the pieces of a generated clip (vopack.js)
+ let hot=!SHOUT[kind]&&!!(A.underFire&&A.underFire(who[0]));if(hot&&(kind==='nice'||kind==='cap'||kind==='back')){who=m.filter(x=>!A.underFire(x));if(!who.length||kind==='back')return false;hot=false}
+ const nm=o?sign(o):'',full=x=>{x=x.replace('{x}',nm);return d&&d.veh?x.replace(/\.$/,','):x},id=x=>lk()+g+x,all=A.clean.list(A.pacLines?A.pacLines(side,kind,S[kind]):S[kind]),voiced=!!rpack()&&all.some(x=>m.some(w=>clipOf(w,full(x))));
+ const by=x=>voiced?who.find(w=>clipOf(w,full(x))):who[0],fresh=x=>!!by(x)&&t-(heard[id(x)]??-999)>=(AGAIN[kind]||0);if(!all.some(fresh))return null;
+ let s=pick(kind,S[kind],fresh);if(!s||!fresh(s))return null;heard[id(s)]=t;tm.push(t);last[kind]=t;who=by(s);s=s.replace('{x}',nm);
+ let vo=null;if(d&&d.veh){const pt=d.point!=null?(side==='GER'?POINTS_DE:lk()==='SOV'?POINTS_RU:POINTS)[d.point]:'';vo=[s.replace(/\.$/,',').trim(),d.veh+'.'].concat(pt?[pt]:[]);s=s.replace(/\.$/,', ')+d.veh+'. '+pt}else if(voiced)vo=parts(who,s);push(who,kind,s.trim(),vo,hot);return true} // vo: the pieces of a generated clip (vopack.js)
 function say(m){if(!A.clean.ok(m.text))return;cur=m;const name=SIGN[lk()][m.slot],voice=Math.random()<0.65&&!/^(Eagle|Brumby|Adler|Sunray|Baker|Сокол)/.test(m.text);m.dur=Math.max(1.6,m.text.split(' ').length/2.6+(voice?0.9:0.3));m.end=t+m.dur;show(name,m);
- const stop=window.SFX&&SFX.radio?SFX.radio(m.dur):null;let spoke=false;
+ const stop=window.SFX&&SFX.radio?SFX.radio(m.dur,'net',A.voiceVol?A.voiceVol('radio'):undefined):null;let spoke=false;
  // a generated clip in this tank's voice (two voices on the net, by slot); else the phone's own voice below
- try{if(A.vo&&A.voiceOn&&A.voiceOn()&&SFX.voice){const k='R'+(m.rv===undefined?(m.slot||0)%2:m.rv)+'|',rp=lk().toLowerCase()+'_radio',tx=(m.vo||[m.text]).map(x=>k+x),c=(voice?A.vo.clips(rp,[k+name+(m.shout?'!':',')].concat(tx)):null)||A.vo.clips(rp,tx)||(m.vo&&A.vo.has(rp,tx[0])?A.vo.clips(rp,tx.filter(x=>A.vo.has(rp,x))):null); // a vehicle without a clip is left out of the spoken line
-  const vol=A.voiceVol('radio');if(c&&vol>0){SFX.duck('radio',0.32);const st=A.vo.play(c,vol,()=>{SFX.duck('radio',null);if(cur===m)m.end=Math.min(m.end,t+0.05);if(stop)stop()},true,m.hot?1.12:1);if(st){m.end=t+m.dur*1.8;spoke=true}else SFX.duck('radio',null)}}}catch(e){}
+ try{if(A.vo&&A.voiceOn&&A.voiceOn()&&SFX.voice){const k='R'+(m.rv===undefined?(m.slot||0)%2:m.rv)+'|',rp=lk().toLowerCase()+'_radio',kp=k.replace('|','!|'),tx=(m.vo||[m.text]).map(x=>m.sc&&A.vo.has(rp,kp+x)?kp+x:k+x),c=(voice?A.vo.clips(rp,[k+name+(m.shout?'!':',')].concat(tx)):null)||A.vo.clips(rp,tx)||(m.vo&&A.vo.has(rp,tx[0])?A.vo.clips(rp,tx.filter(x=>A.vo.has(rp,x))):null); // a vehicle without a clip is left out of the spoken line
+  const vol=A.voiceVol('radio');if(c&&vol>0){SFX.duck('radio',0.32);const st=A.vo.play(c,vol,()=>{SFX.duck('radio',null);if(cur===m)m.end=Math.min(m.end,t+0.05);if(stop)stop()},stop||true,m.hot&&!tx.some(x=>x[2]==='!')?1.12:1);if(st){m.end=t+m.dur*1.8;spoke=true}else SFX.duck('radio',null)}}}catch(e){}
  if(!spoke)try{const ss=window.speechSynthesis;if(ss&&A.voiceOn&&A.voiceOn()&&!ss.speaking&&!ss.pending&&typeof SpeechSynthesisUtterance==='function'){const u=new SpeechSynthesisUtterance((voice?name+(m.shout?'! ':', '):'')+m.text),all=ss.getVoices()||[],ger=side==='GER',ru=lk()==='SOV',v=all.filter(x=>(ger?/^de/i:ru?/^ru/i:/^en/i).test(x.lang)),uk=lk()==='UK',pref=v.filter(x=>ger?/DE/i.test(x.lang):ru?/RU/i.test(x.lang):uk?/GB/i.test(x.lang):/US/i.test(x.lang)),V=pref.length?pref:v;
   if(!V.length&&(ger||ru)&&all.length)throw 0; // never German or Russian in an English voice
   if(V.length){u.voice=V[(m.slot+1)%V.length];u.lang=u.voice.lang}else u.lang=ger?'de-DE':ru?'ru-RU':uk?'en-GB':'en-US';u.pitch=[0.95,0.75,1.0,0.85,0.9][m.slot];u.rate=m.shout?1.3:1.1;u.volume=A.voiceVol('radio');
@@ -123,12 +135,12 @@ function update(dt){t+=dt;side=A.playerTeam||'US';if(A.era==='vn'&&side==='GER')
   if(!s||s.o!==o){seen[i]={o,tr:o.hp.track>0,low:false,fi:false};return}if(!o.alive)return;
   const tr=o.hp.track>0,low=o.hp.hull<o.v.hp.hull*0.3,fi=!!o.engineFire;if(s.tr&&!tr)event('track',o);if(!s.fi&&fi)event('fire',o);if(!s.low&&low)event('low',o);s.tr=tr;s.low=low;s.fi=fi;
   const g=o.bot&&o.bot.target;if(g&&g.alive&&!g._called&&t>6){const P=A.M.points;let bi=null,bd=90;P.forEach((p,k)=>{const d=Math.hypot(p.x-g.pos.x,p.z-g.pos.z);if(d<bd&&k<3){bd=d;bi=k}});
-   if(event('contact',o,{veh:A.callouts&&A.callouts.vehName?A.callouts.vehName(g.v.name,lk()==='SOV'?'SOV':side)[0]:g.v.name,point:bi}))g._called=true}});
+   if(event('contact',o,{veh:A.callouts&&A.callouts.vehName?A.callouts.vehName(g.v.name,lk()==='SOV'?'SOV':side)[0]:g.v.name,point:bi})!==false)g._called=true}});
  const m=mates();if(m.length===1&&A.player.alive===false)event('alone',m[0]);
  if((chatT-=0.5)<=0){chatT=22+Math.random()*25;const calm=m.filter(o=>!(o.bot&&o.bot.target)&&!(A.underFire&&A.underFire(o)));if(!q.length&&!cur&&calm.length>1){calm.sort(()=>Math.random()-0.5);const C=L[lk()].chat,two=(x,y)=>c=>clipOf(x,c[0])&&clipOf(y,c[1]);let y=calm[1];if(rpack()&&!C.some(two(calm[0],y)))y=calm.find(o=>o!==calm[0]&&C.some(two(calm[0],o))); // asker and answer in two different voices
   if(y){const c=pick('chat',C,two(calm[0],y));if(!c)return;push(calm[0],'chat',c[0]);q[q.length-1].at=t+0;reply={at:t+4.5,o:y,s:c[1]}}}}
  if(reply&&t>reply.at&&!cur){if(reply.o.alive&&!q.some(x=>x.p>1)&&!(A.underFire&&A.underFire(reply.o)))push(reply.o,'chat',reply.s);reply=null}}
-function reset(){q=[];cur=null;reply=null;last={};seen=[];t=0;chatT=18+Math.random()*10;box=document.getElementById('radio');if(box)box.textContent=''}
+function reset(){q=[];cur=null;reply=null;last={};heard={};times={};seen=[];t=0;chatT=18+Math.random()*10;box=document.getElementById('radio');if(box)box.textContent=''}
 // the switch was turned off: curses leave the log and the queue
 function hush(){q=q.filter(m=>A.clean.ok(m.text));if(reply&&!A.clean.ok(reply.s))reply=null;if(box)for(const d of[...box.children])if(!A.clean.ok(d.textContent))d.remove()}
 A.radio={hush,event,update,reset,lines:L,signs:SIGN,points:POINTS,pointsDe:POINTS_DE,_state:()=>({q,cur,t})};

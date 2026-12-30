@@ -11,7 +11,7 @@ const H=1/120,K=1.1; // time step, size of a soldier's mesh
 const HD=0,SL=1,SR=2,W=3,PL=4,PR=5,EL=6,ER=7,AL=8,AR=9,KL=10,KR=11,FL=12,FR=13,PK=14,G0=15,G1=16,N=17;
 // where the joints of a standing man are (mesh units), how thick he is there, how easily each part is pushed about
 const REST=[[0,1.70,0],[-.33,1.38,.02],[.33,1.38,.02],[0,1.02,0],[-.12,.82,0],[.12,.82,0],[-.33,1.08,.03],[.33,1.08,.03],[-.33,.78,.04],[.33,.78,.04],[-.12,.41,0],[.12,.41,0],[-.12,.06,0],[.12,.06,0],[0,1.2,-.2],[.14,.65,-.24],[.14,1.6,-.24]];
-const RAD=[.13,.105,.105,.15,.12,.12,.06,.06,.05,.05,.08,.08,.07,.07,.07,.03,.03];
+const RAD=[.21,.115,.115,.17,.14,.14,.11,.11,.13,.13,.09,.09,.15,.15,.08,.03,.03];
 const SLIP=[1,1,1,1,1,1,1,1,1,1,.45,.45,.3,.3,1,1,1]; // boots and knees slide out from under him
 const INV=[1,.7,.7,.5,.6,.6,1.4,1.4,2,2,1,1,1.4,1.4,.9,2,1.4];
 const dist=(a,b)=>K*Math.hypot(REST[a][0]-REST[b][0],REST[a][1]-REST[b][1],REST[a][2]-REST[b][2]);
@@ -148,7 +148,8 @@ A.dollTick=function(d,dt){const q=d.q,m=d.m,L=q.lie;if(q.gone||q.mesh!==m||!m.pa
  if(!d.sleep){d.t+=dt;d.acc=Math.min(d.acc+dt,H*6);let n=0;if(--d.sT<=0)around(d);const w=W*3,nn=A.normalAt(d.X[w],d.X[w+2]);d.nx=nn.x;d.ny=nn.y;d.nz=nn.z;
   while(d.acc>=H){d.acc-=H;step(d);n++}if(n&&R.bodies)pile(d);
   if(!isFinite(d.X[0]+d.X[W*3+1])){A.dollStop(d);m.visible=false;return}
-  skin(m,d.X);if(!d.pin&&!d.keep&&(d.still>.35||d.t>R.awake&&d.v<1.2||d.t>R.awake*2))d.sleep=true}
+  if(!d.pin&&!d.keep&&(d.still>.35||d.t>R.awake&&d.v<1.2||d.t>R.awake*2))d.sleep=true;
+  const sp=A.CLAY&&A.CLAY.step?A.CLAY.step():0,f=sp?Math.floor(A.time*sp+d.tx):0;if(!sp||d.sleep||d.pin||d.keep||f!==d.sf||m.tor.geometry===m.geo.hole){d.sf=f;skin(m,d.X)}} // stop motion: a falling man moves in the same steps
  else if(!m.rag||m.tor.geometry===m.geo.hole)skin(m,d.X);
  else if(!m.rag.bake&&baked!==A.time&&!d.keep){baked=A.time;bake(d)}
  q.x=d.X[W*3];q.z=d.X[W*3+2];q.y=A.floorAt?A.floorAt(q.x,q.z,d.X[W*3+1]):A.H(q.x,q.z);if(L){L.y=Math.max(0,d.X[W*3+1]-q.y-.3);L.dir=0}};

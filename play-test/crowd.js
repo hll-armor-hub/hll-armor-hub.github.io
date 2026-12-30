@@ -4,14 +4,14 @@
 (function(A){
 const T=window.THREE,hyp=Math.hypot,R=(a,b)=>a+Math.random()*(b-a);
 const C=A.CROWD={min:4,max:300,phoneMax:80,step:2,base:8,baseFoot:13, // base: soldiers a side the tickets and the rifles were balanced for
- phone:8,low:12,med:60,high:100,weak:20, // where the slider starts: phone, then PC by quality; weak = PC with 4 cores or fewer
+ phone:8,pc:200, // where the slider starts (Kevin, 12-30: "default should be 200 v 200"). A slow PC thins the crowd by itself, X.fps below
  friends:30, // most a side with friends: net.js sends at most 76 men in one packet
  squad:6,bodies:36,bodiesLow:12,far:110,plain:90}; // plain: past this a man is drawn as his simple box shape, a seventh of the triangles. bodies: jointed bodies (8 draw calls each) lying about at once; far: past this a rifle kill just drops
 const X=A.crowd={live:null};
 const phone=()=>A.CTRL.phone,sel=()=>A.sel||{};
 // ---------- how many ----------
 X.max=()=>phone()?C.phoneMax:C.max;
-X.auto=()=>phone()?C.phone:sel().q==='low'?C.low:(navigator.hardwareConcurrency||8)<=4?C.weak:sel().q==='high'?C.high:C.med;
+X.auto=()=>phone()?C.phone:C.pc;
 X.want=()=>{const n=Number(sel().men);return n>0?Math.min(X.max(),Math.max(C.min,Math.round(n))):X.auto()};
 X.side=()=>{let n=X.want();if(X.live!==null)n=Math.min(n,X.live);if(A.NET&&A.NET.mode)n=Math.min(n,C.friends);return n};
 X.cap=()=>2*X.side(); // what A.infCap becomes
@@ -46,8 +46,8 @@ function squad(team,n,fwd,side){const s=A.spawnInf(team,fwd);if(!s)return [];if(
  if(onMe(x,z)){const p=about(x,z,12);if(p){x=p[0];z=p[1]}}const g={t:-99,at:null},M=[s];put(s,x,z);for(let i=1;i<n;i++)M.push(A.spawnInf(team,fwd));M.forEach((m,i)=>{m.grp=g;m.gi=i;if(i){const p=about(x,z,3+n*0.8);if(p)put(m,p[0],p[1]);else put(m,x,z)}});return M}
 X.squad=squad;
 // the opening wave, spread along the front. muster (Vietnam) puts part of your platoon around your tank
-X.open=function(team,muster){const n=A.infCap/2,foot=A.player.foot,w=n<=12?0:Math.min(170,16*Math.sqrt(n));let m=0;
- for(const t of['US','GER'])for(let k=n;k>0;k-=C.squad)for(const s of squad(t,Math.min(k,C.squad),foot?0:R(0.2,0.38),w&&R(-w,w)))if(muster&&t===team&&m<Math.min(20,n*0.75))muster(s,2*m++)};
+X.open=function(team,muster){const n=A.infCap/2,foot=A.player.foot,w=n<=12?0:Math.min(210,16*Math.sqrt(n));let m=0; // big sides: squads evenly along the front, in lines one behind the other
+ for(const t of['US','GER'])for(let k=n;k>0;k-=C.squad)for(const s of squad(t,Math.min(k,C.squad),foot?0:0.18+0.05*(((n-k)/C.squad|0)%4)+R(0,0.03),w&&w*(((n-k)/C.squad*0.618+0.5)%1*2-1)))if(muster&&t===team&&m<Math.min(20,n*0.75))muster(s,2*m++)};
 // reinforcements: today's pace for a small crowd, faster the more men are missing
 const due={US:0,GER:0};X.refill=function(cnt,par,dt){for(const t of['US','GER']){const miss=par[t]-cnt[t];if(miss<=0){due[t]=0;continue}due[t]+=dt*Math.max(0.5,miss/7);const n=par[t]>12?Math.min(C.squad,Math.ceil(miss)):1;if(due[t]>=n||due[t]>0&&n===1&&Math.random()<dt*0.5){due[t]=0;const g={t:-99,at:null};let i=0;A.ENTRY.bring(t,n,s=>{s.grp=g;s.gi=i++})}}};
 // s just picked s.goal: his squad keeps the one it has for a while, each man with his own spot
@@ -56,13 +56,13 @@ X.goal=function(s){const g=s.grp;if(!g||s.sq)return;if(!g.at||A.time-g.t>22){g.a
 // is a spot behind cover already somebody's?
 X.taken=function(x,z,s){for(const o of around(x,z))if(o!==s&&o.alive&&(o.cov?hyp(o.cov[0]-x,o.cov[1]-z)<1.15:o.engT>0&&hyp(o.x-x,o.z-z)<1.15))return true;return false};
 // ---------- elbow room: nobody stands inside anybody else ----------
-const G=new Map(),CELL=3,key=(x,z)=>Math.floor(x/CELL)*8192+Math.floor(z/CELL),out=[];let turn=0,gt=0;
+const G=new Map(),CELL=4.5,key=(x,z)=>Math.floor(x/CELL)*8192+Math.floor(z/CELL),out=[];let turn=0,gt=0;
 function around(x,z){out.length=0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const a=G.get(key(x+i*CELL,z+j*CELL));if(a)for(const s of a)out.push(s)}return out}
 X.around=around;
 // men on the move under squad orders keep a few metres between them (tactics.js)
 const marching=s=>{const o=s.tac&&s.or;return !!o&&o.k==='go'&&hyp(o.x-s.x,o.z-s.z)>4};
 function space(dt){if((gt-=dt)<=0){gt=0.12;G.clear();for(const s of A.inf){if(!s.alive||s.ride||s.car)continue;const k=key(s.x,s.z),a=G.get(k);if(a)a.push(s);else G.set(k,[s])}}
- turn=(turn+1)%4;const L=A.inf;for(let i=turn;i<L.length;i+=4){const s=L[i];if(!s.alive||s.ride||s.car||s.gh||s.entry||s.tun||s.hs&&s.hs.st!=='come')continue;let x=0,z=0;const wide=marching(s);for(const o of around(s.x,s.z)){if(o===s||!o.alive||Math.abs((o.y||0)-(s.y||0))>1.8)continue;const dx=s.x-o.x,dz=s.z-o.z,d=hyp(dx,dz);if(d>1.25&&wide&&o.team===s.team&&d<3.6){const k=(3.6-d)/d*0.35;x+=dx*k;z+=dz*k;continue}if(d>1.25)continue;if(d<0.02){const a=i;x+=Math.sin(a);z+=Math.cos(a)}else{const k=(1.25-d)/d;x+=dx*k;z+=dz*k}}
+ turn=(turn+1)%4;const L=A.inf;for(let i=turn;i<L.length;i+=4){const s=L[i];if(!s.alive||s.ride||s.car||s.gh||s.entry||s.tun||s.hs&&s.hs.st!=='come')continue;let x=0,z=0;const wide=marching(s);for(const o of around(s.x,s.z)){if(o===s||!o.alive||Math.abs((o.y||0)-(s.y||0))>1.8)continue;const dx=s.x-o.x,dz=s.z-o.z,d=hyp(dx,dz);if(d>1.25&&wide&&o.team===s.team&&d<4.5){const k=(4.5-d)/d*0.35;x+=dx*k;z+=dz*k;continue}if(d>1.25)continue;if(d<0.02){const a=i;x+=Math.sin(a);z+=Math.cos(a)}else{const k=(1.25-d)/d;x+=dx*k;z+=dz*k}}
   if(x||z){const l=hyp(x,z),m=Math.min(l,1.6*dt*4)/l;A.walk(s,s.x+x*m,s.z+z*m);s.y=A.H(s.x,s.z)+(s.lift||0);if(s.mesh&&s.mesh.isMesh){s.mesh.position.x=s.x;s.mesh.position.z=s.z}}}}
 // ---------- limits on noise and smoke: what is near you goes first ----------
 const used={},lim={shotFar:7,dust:45,ping:7};let sec=-1;

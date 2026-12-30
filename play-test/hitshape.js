@@ -1,49 +1,103 @@
-// What you see is what stops a shot. Boxes and plain roofs are exact already; this adds what a box can't say: torn walls, corners and heaps of ruined houses, eaves,
-// chimneys, wings, and the air under things on legs. The shape is read from the asset's own mesh the first time a shot comes near it, so new assets get theirs by themselves.
-// Shots, blasts and sight all ask A.rayBox, so all of them use it. Walking and driving keep the plain boxes.
+// What you see is what stops a shot. Every asset is asked with its own mesh, triangle by triangle: walls, fences with gaps, torn houses, bunkers, rocks, wrecks,
+// sandbags. New assets get theirs by themselves, from o.geo, the first time a shot comes near. Also here: trees (trunks stop bullets, leaves don't) and
+// everything that is only drawn and has no solid of its own (landing craft, tents, poles, signs): A.softHit.
+// Shots, blasts and sight ask A.rayBox, A.wallHit and A.softHit. Walking and driving keep the plain boxes.
 (function(A){
-const T=THREE,floor=Math.floor,BEAM=new Set([0x4a3826,0x5a4630,0x3a2d20]),col=new T.Color(),box0=A.rayBox;
-// columns of the mesh: for every cell the filled heights [y0,y1,...]. top: a ruin, filled from the ground up to what stands there
-function columns(geo,cell,top,o){const P=geo.attributes.position,C=geo.attributes.color,I=geo.index,n=I?I.count:P.count;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,b0=1e9,b1=-1e9;
- for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z;if(y<b0)b0=y;if(y>b1)b1=y}
- cell=Math.max(cell,Math.max(x1-x0,z1-z0)/110);const nx=Math.max(1,Math.ceil((x1-x0)/cell)),nz=Math.max(1,Math.ceil((z1-z0)/cell)),L=new Array(nx*nz);
- for(let i=0;i<n;i+=3){const a=I?I.getX(i):i,b=I?I.getX(i+1):i+1,c=I?I.getX(i+2):i+2;if(top&&C&&BEAM.has(col.setRGB(C.getX(a),C.getY(a),C.getZ(a)).getHex()))continue;
-  const ax=P.getX(a),az=P.getZ(a),ay=P.getY(a),bx=P.getX(b)-ax,bz=P.getZ(b)-az,by=P.getY(b)-ay,cx=P.getX(c)-ax,cz=P.getZ(c)-az,cy=P.getY(c)-ay,D=bx*cz-bz*cx;if(Math.abs(D)<1e-7)continue; // upright: no column crosses it
-  const i0=Math.max(0,floor((ax+Math.min(0,bx,cx)-x0)/cell)),i1=Math.min(nx-1,floor((ax+Math.max(0,bx,cx)-x0)/cell)),j0=Math.max(0,floor((az+Math.min(0,bz,cz)-z0)/cell)),j1=Math.min(nz-1,floor((az+Math.max(0,bz,cz)-z0)/cell));
-  for(let j=j0;j<=j1;j++)for(let k=i0;k<=i1;k++){const px=x0+(k+.5)*cell-ax,pz=z0+(j+.4983)*cell-az,u=(px*cz-pz*cx)/D,v=(bx*pz-bz*px)/D;if(u<0||v<0||u+v>1)continue;const q=j*nx+k,y=ay+u*by+v*cy;
-   if(top){if(L[q]===undefined)L[q]=[y-.05,y];else if(y>L[q][1])L[q][1]=y;else if(y<L[q][0])L[q][0]=y-.05}else(L[q]=L[q]||[]).push(y,D<0?1:-1)}} // D<0: this face looks up
- if(top)for(let q=0;q<L.length;q++){const s=L[q];if(s&&(s[0]<b0+1.2||Math.abs(x0+(q%nx+.5)*cell)<o.hx&&Math.abs(z0+(floor(q/nx)+.5)*cell)<o.hz))s[0]=o.gap?Math.min(s[1],o.gap-o.hy):b0-.3} // awnings of a broken shop stay open underneath
- else for(let q=0;q<L.length;q++){const s=L[q];if(!s)continue;const e=[];for(let i=0;i<s.length;i+=2)e.push([s[i],s[i+1]]);e.sort((a,b)=>b[0]-a[0]);const out=[],open=[]; // from the sky down: a pair of faces is a body; a sheet with no other side stops nothing
-  for(const [y,d] of e){if(open.length&&open[open.length-1][1]!==d){const t=open.pop();if(t[0]-y>.04)out.push([y,t[0]])}else open.push([y,d])}
-  out.sort((a,b)=>a[0]-b[0]);const m=[];for(const r of out){if(m.length&&r[0]<=m[m.length-1]+.08)m[m.length-1]=Math.max(m[m.length-1],r[1]);else m.push(r[0],r[1])}L[q]=m.length?m:undefined}
- return {x0,z0,cell,nx,nz,L,b0,b1}}
-// is this point of the asset (its own frame) inside its plain box or roof?
-function inBox(o,x,y,z){if(Math.abs(x)<=o.hx+.02&&Math.abs(z)<=o.hz+.02&&y>=-o.hy+(o.gap||0)-.4&&y<=o.hy+.02)return true;const R=o.roof;if(!R)return false;const u=R.x?z:x,w=R.x?x:z,t=y-o.hy;return t>=0&&Math.abs(w)<=R.b&&t<=R.h-Math.abs(u)*R.h/R.a+.03}
-function build(o,g,top,dy){const V=columns(g,.3,top,o);V.dy=dy;V.own=!!o.src||top&&!!o.gap;if(top)return V;
- let hole=0,tot=0;for(let j=0;j<V.nz;j++)for(let i=0;i<V.nx;i++){const x=V.x0+(i+.5)*V.cell,z=V.z0+(j+.5)*V.cell;if(Math.abs(x)>o.hx||Math.abs(z)>o.hz)continue;const s=V.L[j*V.nx+i];for(let y=-o.hy+.6;y<o.hy-.2;y+=.5){tot++;let f=false;if(s)for(let k=0;k<s.length;k+=2)if(y+(-dy)>=s[k]-.05&&y-dy<=s[k+1]+.05)f=true;if(!f)hole++}}
- if(tot&&hole/tot>.22&&o.kind!=='wall'&&o.kind!=='bunker'){V.own=true;return V} // mostly air inside its box (stilts, a wreck's wings): the mesh alone counts
- // else keep only what sticks out of the box
- let any=0;for(let j=0;j<V.nz;j++)for(let i=0;i<V.nx;i++){const q=j*V.nx+i,s=V.L[q];if(!s)continue;const x=V.x0+(i+.5)*V.cell,z=V.z0+(j+.5)*V.cell,m=[];for(let k=0;k<s.length;k+=2){let a=s[k],b=s[k+1];while(b-a>.05&&inBox(o,x,a+dy+.03,z))a+=.1;while(b-a>.05&&inBox(o,x,b+dy-.03,z))b-=.1;if(b-a>.12){m.push(a,b);any++}}V.L[q]=m.length?m:undefined}
- return any?V:null}
-function shapeOf(o){const st=o.stage|0,src=o.src||o;if(o.vk===st&&o.vy===o.hy&&o.vs===src.geo0)return o.vox;o.vk=st;o.vy=o.hy;src.geo0=src.geo0||src.geo;o.vs=src.geo0;o.vox=null;const g=src.geo;
- if(!g||o.tower&&o.tower.t!==undefined||o.collapsing&&!o.src||!src.m4)return null;const dy=src.m4.elements[13]-o.y;
- if(o.kind==='wall'&&Math.min(o.hx,o.hz)<.3)return null;return o.vox=build(o,g,!!o.src||st===1,dy)}
-// a ray through the columns, in the asset's own frame
-function rayVox(V,px,py,pz,dx,dy,dz,maxT,nOut,deep){const X1=V.x0+V.nx*V.cell,Z1=V.z0+V.nz*V.cell;let t0=0,t1=maxT,ax=1,a,b;
- if(Math.abs(dx)<1e-9){if(px<V.x0||px>X1)return -1}else{a=(V.x0-px)/dx;b=(X1-px)/dx;if(a>b){const t=a;a=b;b=t}if(a>t0){t0=a;ax=0}if(b<t1)t1=b}
- if(Math.abs(dz)<1e-9){if(pz<V.z0||pz>Z1)return -1}else{a=(V.z0-pz)/dz;b=(Z1-pz)/dz;if(a>b){const t=a;a=b;b=t}if(a>t0){t0=a;ax=2}if(b<t1)t1=b}
- if(Math.abs(dy)<1e-9){if(py<V.b0||py>V.b1)return -1}else{a=(V.b0-py)/dy;b=(V.b1-py)/dy;if(a>b){const t=a;a=b;b=t}if(a>t0){t0=a;ax=1}if(b<t1)t1=b}
- if(t0>t1)return -1;const c=V.cell;let i=floor((px+dx*(t0+1e-5)-V.x0)/c),j=floor((pz+dz*(t0+1e-5)-V.z0)/c);if(i<0)i=0;else if(i>=V.nx)i=V.nx-1;if(j<0)j=0;else if(j>=V.nz)j=V.nz-1;
- const si=dx>0?1:-1,sj=dz>0?1:-1,tx=Math.abs(dx)>1e-9?c/Math.abs(dx):1e9,tz=Math.abs(dz)>1e-9?c/Math.abs(dz):1e9;let nx=tx<1e9?(V.x0+(i+(si>0?1:0))*c-px)/dx:1e9,nz=tz<1e9?(V.z0+(j+(sj>0?1:0))*c-pz)/dz:1e9,t=t0,inside=t0<=0;
- for(;;){const e=Math.min(nx,nz,t1),s=V.L[j*V.nx+i];let filled=false;
-  if(s){let best=-1;const y=py+dy*t;for(let k=0;k<s.length;k+=2){if(y>=s[k]&&y<=s[k+1]){best=t;break}if(Math.abs(dy)>1e-9){const q=((dy>0?s[k]:s[k+1])-py)/dy;if(q>=t&&q<=e&&(best<0||q<best)){best=q}}}
-   if(best>=0){filled=true;if(!inside){if(nOut){nOut.set(0,0,0);if(best>t)nOut.y=dy>0?-1:1;else if(ax===0)nOut.x=-si;else if(ax===2)nOut.z=-sj;else nOut.y=dy>0?-1:1}return best}
-    if(e>=deep&&y+dy*(e-t)>=s[0]){if(nOut){if(ax===0)nOut.set(-si,0,0);else nOut.set(0,0,-sj)}return Math.min(deep,maxT)}}} // started in the skin of a wall (cells are 0.3 m): out again is free, through it is not
-  if(!filled)inside=false;if(e>=t1)return -1;t=e;if(nx<nz){i+=si;nx+=tx;ax=0;if(i<0||i>=V.nx)return -1}else{j+=sj;nz+=tz;ax=2;if(j<0||j>=V.nz)return -1}}}
-A.rayBox=function(px,py,pz,dx,dy,dz,o,maxT,nOut){if(o.room||!o.geo&&!o.src)return box0(px,py,pz,dx,dy,dz,o,maxT,nOut);
- const V=shapeOf(o);if(!V)return box0(px,py,pz,dx,dy,dz,o,maxT,nOut);const t=V.own?-1:box0(px,py,pz,dx,dy,dz,o,maxT,nOut),rx=px-o.x,rz=pz-o.z;
- const r=rayVox(V,rx*o.c-rz*o.s,py-o.y-V.dy,rx*o.s+rz*o.c,dx*o.c-dz*o.s,dy,dx*o.s+dz*o.c,t>=0?t:maxT,nOut,V.own&&!o.soft?.45:1e9);return r>=0?r:t};
-// soft: stops shots, never men or tanks (heaps of bamboo huts, boats)
+const T=THREE,abs=Math.abs,min=Math.min,max=Math.max,hyp=Math.hypot,sqrt=Math.sqrt,box0=A.rayBox;
+const THIN=.052,LEAF=6; // metres: wire, string and the edges of boards stop nothing; triangles per leaf of the tree. Torn houses are cut into slivers, there every piece counts
+// ---------- one mesh: triangles in a tree of boxes ----------
+const cache=new WeakMap();
+function shape(geo,thin){let S=cache.get(geo);if(S!==undefined)return S;S=make(geo,thin||THIN);cache.set(geo,S);return S}
+function make(geo,thin){const P=geo.attributes.position,I=geo.index,n=I?I.count:P.count,a=P.array,st=P.isInterleavedBufferAttribute?0:P.itemSize;if(!st)return null;const V=new Float32Array(n*3);let k=0;
+ for(let i=0;i+2<n;i+=3){const p=(I?I.getX(i):i)*st,q=(I?I.getX(i+1):i+1)*st,r=(I?I.getX(i+2):i+2)*st,ax=a[p],ay=a[p+1],az=a[p+2],bx=a[q]-ax,by=a[q+1]-ay,bz=a[q+2]-az,cx=a[r]-ax,cy=a[r+1]-ay,cz=a[r+2]-az;
+  const nx=by*cz-bz*cy,ny=bz*cx-bx*cz,nz=bx*cy-by*cx,e=max(hyp(bx,by,bz),hyp(cx,cy,cz),hyp(cx-bx,cy-by,cz-bz));if(!(e>0)||hyp(nx,ny,nz)/e<thin)continue; // its height over its longest side
+  V[k++]=ax;V[k++]=ay;V[k++]=az;V[k++]=bx;V[k++]=by;V[k++]=bz;V[k++]=cx;V[k++]=cy;V[k++]=cz}
+ const m=k/9;if(!m)return null;const id=new Uint32Array(m),C=new Float32Array(m*3),L=new Float32Array(m*6);
+ for(let i=0;i<m;i++){id[i]=i;const o=i*9;for(let d=0;d<3;d++){const v=V[o+d],b=v+V[o+3+d],c=v+V[o+6+d];L[i*6+d]=min(v,b,c);L[i*6+3+d]=max(v,b,c);C[i*3+d]=(L[i*6+d]+L[i*6+3+d])/2}}
+ const B=[],N=[]; // B: six numbers per node; N: first,count (leaf) or right child,-1
+ const node=(s,e)=>{const me=N.length/2;N.push(0,0);const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9],c=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=s;i<e;i++){const t=id[i];for(let d=0;d<3;d++){const l=L[t*6+d],h=L[t*6+3+d],q=C[t*3+d];if(l<b[d])b[d]=l;if(h>b[3+d])b[3+d]=h;if(q<c[d])c[d]=q;if(q>c[3+d])c[3+d]=q}}
+  B.push(...b);let ax=0;for(let d=1;d<3;d++)if(c[3+d]-c[d]>c[3+ax]-c[ax])ax=d;if(e-s<=LEAF||c[3+ax]-c[ax]<1e-4){N[me*2]=s;N[me*2+1]=e-s;return}
+  const mid=(c[ax]+c[3+ax])/2;let i=s,j=e-1;while(i<=j){if(C[id[i]*3+ax]<mid)i++;else{const t=id[i];id[i]=id[j];id[j]=t;j--}}if(i===s||i===e)i=(s+e)>>1;
+  node(s,i);N[me*2]=N.length/2;N[me*2+1]=-1;node(i,e)};
+ node(0,m);const W=new Float32Array(k);for(let i=0;i<m;i++)W.set(V.subarray(id[i]*9,id[i]*9+9),i*9);
+ return {V:W,B:new Float32Array(B),N:new Int32Array(N),r:hyp(max(abs(B[0]),abs(B[3])),max(abs(B[2]),abs(B[5]))),b:B.slice(0,6)}}
+const st=new Int32Array(64);let hitT=0; // hitT: which triangle was struck
+function ray(S,px,py,pz,dx,dy,dz,maxT){const V=S.V,B=S.B,N=S.N,ix=1/(abs(dx)<1e-9?1e-9:dx),iy=1/(abs(dy)<1e-9?1e-9:dy),iz=1/(abs(dz)<1e-9?1e-9:dz);let best=maxT,got=false,sp=0,n=0;
+ for(;;){const b=n*6;let u=(B[b]-px)*ix,w=(B[b+3]-px)*ix,t0=u<w?u:w,t1=u<w?w:u;u=(B[b+1]-py)*iy;w=(B[b+4]-py)*iy;if(u>w){const q=u;u=w;w=q}if(u>t0)t0=u;if(w<t1)t1=w;u=(B[b+2]-pz)*iz;w=(B[b+5]-pz)*iz;if(u>w){const q=u;u=w;w=q}if(u>t0)t0=u;if(w<t1)t1=w;
+  if(t0<=t1+1e-5&&t1>=0&&t0<=best){const c=N[n*2+1];if(c<0){st[sp++]=N[n*2];n++;continue}
+   for(let i=N[n*2],e=i+c;i<e;i++){const o=i*9,ex=V[o+3],ey=V[o+4],ez=V[o+5],fx=V[o+6],fy=V[o+7],fz=V[o+8],qx=dy*fz-dz*fy,qy=dz*fx-dx*fz,qz=dx*fy-dy*fx,det=ex*qx+ey*qy+ez*qz;if(det<1e-9&&det>-1e-9)continue;const iv=1/det,sx=px-V[o],sy=py-V[o+1],sz=pz-V[o+2],a=(sx*qx+sy*qy+sz*qz)*iv;if(a<-1e-5||a>1.00001)continue;
+    const rx=sy*ez-sz*ey,ry=sz*ex-sx*ez,rz=sx*ey-sy*ex,g=(dx*rx+dy*ry+dz*rz)*iv;if(g<-1e-5||a+g>1.00001)continue;const t=(fx*rx+fy*ry+fz*rz)*iv;if(t>=0&&t<=best){best=t;hitT=o;got=true}}}
+  if(!sp)return got?best:-1;n=st[--sp]}}
+function normal(S,dx,dy,dz,out){const V=S.V,o=hitT,x=V[o+4]*V[o+8]-V[o+5]*V[o+7],y=V[o+5]*V[o+6]-V[o+3]*V[o+8],z=V[o+3]*V[o+7]-V[o+4]*V[o+6],k=(x*dx+y*dy+z*dz>0?-1:1)/(hyp(x,y,z)||1);return out.set(x*k,y*k,z*k)}
+// ---------- the assets in the grid ----------
+// the mesh that stands for o now, or null: then its box counts (no picture, rooms you can enter, a tower while it falls)
+function of(o){const s=o.src||o;if(o._hg===s.geo&&o._hk!==undefined)return o._hk;o._hg=s.geo;const S=s.geo&&s.m4?shape(s.geo,s.stage||s.rubble?.008:0):null;o._hk=S;if(S&&A.reach){const e=s.m4.elements;A.reach(o,S.r+hyp(e[12]-o.x,e[14]-o.z))}return S}
+A.rayBox=function(px,py,pz,dx,dy,dz,o,maxT,nOut){const s=o.src||o;if(!s.geo||!s.m4)return o.fwd&&o.fwd.geo&&!o.room&&!(o.fwd.tower&&o.fwd.tower.t!==undefined)?-1:box0(px,py,pz,dx,dy,dz,o,maxT,nOut); // a wall of a bunker, or one side of a bridge: the whole mesh hangs on o.fwd
+ if(o.tower&&o.tower.t!==undefined||o.collapsing&&!o.src)return box0(px,py,pz,dx,dy,dz,o,maxT,nOut);
+ const S=of(o);if(!S)return -1;const e=s.m4.elements,rx=px-e[12],rz=pz-e[14],ex=dx*o.c-dz*o.s,ez=dx*o.s+dz*o.c,t=ray(S,rx*o.c-rz*o.s,py-e[13],rx*o.s+rz*o.c,ex,dy,ez,maxT);if(t>=0&&nOut)normal(S,ex,dy,ez,nOut);return t};
+// ---------- things that are only drawn ----------
+let P=[],mk=0;const M=new T.Matrix4();
+const PROP=A.PROP={kind:'prop',alive:false,fwd:null},TREE={kind:'tree',alive:false,fwd:null,i:-1};A.isSoft=o=>o===PROP||o===TREE;
+function solidLook(m){const t=Array.isArray(m.material)?m.material[0]:m.material,g=m.geometry;if(!m.isMesh||m.isInstancedMesh||!t||t.transparent||t.opacity<1||t.polygonOffset||t.alphaTest||!g.attributes.position||g.isInstancedBufferGeometry)return false;
+ if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,x=b.max.x-b.min.x,y=b.max.y-b.min.y,z=b.max.z-b.min.z;return y>.25&&(max(x,z)<90||!!g.attributes.color)&&!(!g.attributes.color&&(min(x,z)<.12&&y>.5&&max(x,z)>1))} // not the ground, water, roads, the far country or a flag's cloth
+A.propsScan=function(skip){P=[];if(A.HEADLESS||!A.scene)return;const known=new Set([A.terrain,...(A.edgeMeshes||[])]);for(const l of[A.tanks,A.jeeps,A.inf,A.crew,A.civ,A.flyers])for(const q of l||[])if(q.mesh)known.add(q.mesh);if(skip)for(const m of skip)known.add(m);
+ for(const c of A.scene.children)if(!known.has(c)&&c.name!=='ambience'&&!A.isTile(c))put(c);fresh()};
+function put(c){c.traverse(m=>{if(!solidLook(m))return;const s=new T.Box3().copy(m.geometry.boundingBox).getBoundingSphere(new T.Sphere());P.push({m,c:s.center,r:s.radius,S:undefined,x:0,y:0,z:0,k:1,f:-1,q:new T.Matrix4(),on:false})})}
+A.propAdd=c=>{if(!A.HEADLESS&&c&&!P.some(p=>p.m===c||p.m.parent===c))put(c)}; // anything put into the scene later: boats, guns, a turret that was blown off
+function fresh(){mk++;const up=new Set();for(let i=P.length-1;i>=0;i--){const p=P[i];let r=p.m;while(r.parent&&r.parent!==A.scene)r=r.parent;p.on=r.parent===A.scene;if(!p.on){P.splice(i,1);continue}if(!up.has(r)){up.add(r);r.updateMatrixWorld()}for(let q=p.m;q;q=q.parent)if(q.visible===false&&q!==r)p.on=false;
+  const e=p.m.matrixWorld.elements,c=p.c;p.x=e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12];p.y=e[1]*c.x+e[5]*c.y+e[9]*c.z+e[13];p.z=e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14];p.k=hyp(e[0],e[1],e[2]);p.f=-1}}
+A.props=()=>P;
+function propRay(px,py,pz,dx,dy,dz,maxT,nOut){let best=-1;for(let i=0;i<P.length;i++){const p=P[i];if(!p.on)continue;const cx=p.x-px,cy=p.y-py,cz=p.z-pz,a=cx*dx+cy*dy+cz*dz,r=p.r*p.k*1.01;if(a<-r||a>(best<0?maxT:best)+r||cx*cx+cy*cy+cz*cz-a*a>r*r)continue;
+  if(p.S===undefined)p.S=shape(p.m.geometry);if(!p.S)continue;if(p.f!==mk){p.f=mk;p.q.copy(p.m.matrixWorld).invert()}
+  const e=p.q.elements,lx=e[0]*dx+e[4]*dy+e[8]*dz,ly=e[1]*dx+e[5]*dy+e[9]*dz,lz=e[2]*dx+e[6]*dy+e[10]*dz,l=hyp(lx,ly,lz),t=ray(p.S,e[0]*px+e[4]*py+e[8]*pz+e[12],e[1]*px+e[5]*py+e[9]*pz+e[13],e[2]*px+e[6]*py+e[10]*pz+e[14],lx/l,ly/l,lz/l,(best<0?maxT:best)*l);
+  if(t>=0){best=t/l;if(nOut){normal(p.S,lx/l,ly/l,lz/l,nOut);const w=p.m.matrixWorld.elements,x=nOut.x,y=nOut.y,z=nOut.z;nOut.set(w[0]*x+w[4]*y+w[8]*z,w[1]*x+w[5]*y+w[9]*z,w[2]*x+w[6]*y+w[10]*z).normalize()}}}
+ return best}
+// ---------- tanks: the model itself, hull, turret and gun as they stand now; which part it was tells units.js the armour zone ----------
+const _a=new T.Matrix4(),_b=new T.Matrix4(),_c=new T.Matrix4(),ONE=new T.Vector3(1,1,1),EU=new T.Euler(0,0,0,'YXZ'),QU=new T.Quaternion();
+function gather(t){const men=[t.marker,t.cdr&&t.cdr.mesh,t._rgM],L=[];const go=(o,part)=>{if(men.includes(o)||o.userData.mark||o.userData.pool||o.hips)return;if(o===t.gp)part='gun';else if(o===t.tu)part='tur';
+  if(o.isMesh&&!o.isInstancedMesh&&!([].concat(o.material)[0]||{}).transparent){const S=shape(o.geometry);if(S){let q=o,n=0;while(q&&q!==t.mesh&&q!==t.tu&&q!==t.gp){q=q.parent;n++}L.push({o,S,part,top:q,n,g:o.geometry,m:new T.Matrix4()})}}for(const c of o.children)go(c,part)};go(t.mesh,'hull');return L}
+const chain=(o,top,m)=>{o.updateMatrix();m.copy(o.matrix);for(let q=o.parent;q&&q!==top;q=q.parent){q.updateMatrix();m.premultiply(q.matrix)}return m};
+// {t,part,n} of the first piece of the model along the line, null when it passes, undefined without a model. barrel: ask only for the gun barrel, in front of the turret
+A.tankMesh=function(t,px,py,pz,dx,dy,dz,maxT,barrel){if(!t.mesh||!t.tu)return undefined;let H=t._hs;if(!H||H.of!==t.mesh){H=t._hs={of:t.mesh,L:null,k:[],inv:[new T.Matrix4(),new T.Matrix4(),new T.Matrix4()],at:-9};}
+ if(!H.L||H.at!==mk&&H.L.some(p=>p.o.geometry!==p.g)){H.L=gather(t);H.k.length=0}H.at=mk;
+ const k=H.k,p=t.pos;if(k[0]!==p.x||k[1]!==p.y||k[2]!==p.z||k[3]!==t.yaw||k[4]!==t.tur||k[5]!==t.pitch||k[6]!==t.pitchH||k[7]!==t.rollH){k[0]=p.x;k[1]=p.y;k[2]=p.z;k[3]=t.yaw;k[4]=t.tur;k[5]=t.pitch;k[6]=t.pitchH;k[7]=t.rollH;
+  EU.set(-t.pitchH,t.yaw,t.rollH);_a.compose(p,QU.setFromEuler(EU),ONE);H.inv[0].copy(_a).invert();EU.set(0,t.tur,0);_b.compose(t.tu.position,QU.setFromEuler(EU),t.tu.scale).premultiply(_a);H.inv[1].copy(_b).invert();
+  if(t.gp){EU.set(-t.pitch,0,0);_c.compose(t.gp.position,QU.setFromEuler(EU),t.gp.scale).premultiply(_b);H.inv[2].copy(_c).invert()}
+  for(const q of H.L)q.i=chain(q.o,q.top,q.m).clone().invert().multiply(H.inv[q.part==='hull'?0:q.part==='tur'?1:2]).elements}
+ const off=t.tu.parent!==t.mesh,front=t.Z.tur.z+t.Z.tur.hz+.3-(t.gp?t.gp.position.z:0);let best=-1,part='';
+ for(const q of H.L){if(q.part!=='hull'&&off||barrel&&q.part!=='gun')continue;const e=q.i,lx=e[0]*dx+e[4]*dy+e[8]*dz,ly=e[1]*dx+e[5]*dy+e[9]*dz,lz=e[2]*dx+e[6]*dy+e[10]*dz,l=hyp(lx,ly,lz),r=ray(q.S,e[0]*px+e[4]*py+e[8]*pz+e[12],e[1]*px+e[5]*py+e[9]*pz+e[13],e[2]*px+e[6]*py+e[10]*pz+e[14],lx/l,ly/l,lz/l,(best<0?maxT:best)*l);if(r<0)continue;
+  if(q.part==='gun'){const g=H.inv[2].elements,u=r/l,z=g[2]*(px+dx*u)+g[6]*(py+dy*u)+g[10]*(pz+dz*u)+g[14];if(z>front!==!!barrel)continue}best=r/l;part=q.part}
+ return best<0?null:{t:best,part}};
+// ---------- trees: a leaning, tapering trunk; the leaves let everything through ----------
+// per kind of tree: radius at the foot and at the top, height, lean per metre in x and z, at size 1. The same numbers as the trunks in world.js and retro.js
+A.TRUNK={leaf:[[.33,.23,4,0,0]],fir:[[.29,.2,4,0,0]],birch:[[.2,.13,7.4,0,0]],desert:[[.25,.13,4.2,.12,0],[.26,.145,8.4,.07,0]],jungle:[[.39,.21,8.5,0,0],[.23,.125,7.6,.08,0],[0,0,-9,0,0],[.21,.145,7.2,0,0]]};
+const kinds=()=>A.TRUNK[A.treeKind()];
+// a felled trunk: a tapering round log with two flat ends
+const _lw=new T.Vector3();function logRay(L,px,py,pz,dx,dy,dz,maxT,nOut){const a=L.a,b=L.b;let ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];const l=hyp(ux,uy,uz);ux/=l;uy/=l;uz/=l;const wx=px-a[0],wy=py-a[1],wz=pz-a[2],m=wx*ux+wy*uy+wz*uz,n=dx*ux+dy*uy+dz*uz,k=(L.r1-L.r0)/l,q=L.r0+k*m;
+ const DD=1-n*n-k*k*n*n,WD=wx*dx+wy*dy+wz*dz-m*n-k*n*q,WW=wx*wx+wy*wy+wz*wz-m*m-q*q;let t=-1,cap=0;const D=WD*WD-DD*WW;
+ if(DD>1e-7&&D>=0){const e=(-WD-sqrt(D))/DD,at=m+n*e;if(e>=0&&at>=0&&at<=l)t=e}
+ if(abs(n)>1e-6){const up=n>0,e=up?-m/n:(l-m)/n,r=up?L.r0:L.r1;if(e>=0&&(t<0||e<t)){const x=wx+dx*e-(up?0:ux*l),y=wy+dy*e-(up?0:uy*l),z=wz+dz*e-(up?0:uz*l);if(x*x+y*y+z*z<=r*r){t=e;cap=up?-1:1}}}
+ if(t<0||t>maxT)return -1;if(nOut){if(cap)nOut.set(ux*cap,uy*cap,uz*cap);else{const at=m+n*t;nOut.set(wx+dx*t-ux*at,wy+dy*t-uy*at,wz+dz*t-uz*at).normalize()}}return t}
+function treeRay(px,py,pz,dx,dy,dz,maxT,nOut){if(!A.tb||!A.trees.length)return -1;const K=kinds();let best=-1;TREE.i=-1;
+ // walk the 24 m squares the shot crosses
+ const C=24,H=A.HALF;let i=Math.floor((px+H)/C),j=Math.floor((pz+H)/C);const si=dx>0?1:-1,sj=dz>0?1:-1,tx=abs(dx)>1e-9?C/abs(dx):1e9,tz=abs(dz)>1e-9?C/abs(dz):1e9;let nx=tx<1e9?((i+(si>0?1:0))*C-H-px)/dx:1e9,nz=tz<1e9?((j+(sj>0?1:0))*C-H-pz)/dz:1e9;
+ for(let g=0;g<80;g++){const L=A.tb.get(i*4096+j);if(L)for(let q=0;q<L.length;q++){const t=A.trees[L[q]];if(t.down&&!t.cut)continue;const top=t.down?A.stumpH(t)/t.s:1e9,k=K[t.ty]||K[K.length-1],s=t.s,R=k[0]*s,ux=t.x-px,uz=t.z-pz,f=dx*dx+dz*dz;if(f<1e-9)continue;const m=(ux*dx+uz*dz)/f;if(m<-1||m>(best<0?maxT:best)+1)continue;
+   const h=(py+dy*m-t.y)/s;if(!t.down&&(h<-.3||h>k[2]+.3))continue;const hh=min(max(h,0),k[2]),r=(k[0]+(k[1]-k[0])*hh/k[2])*s,X=ux+k[3]*hh*s,Z=uz+k[4]*hh*s,n=(X*dx+Z*dz)/f,d2=X*X+Z*Z-n*n*f;if(d2>=r*r||h<0&&!t.down||h>k[2])continue;const g=sqrt((r*r-d2)/f);let e=n-g,up=0;
+   if(t.down){const hy=(py+dy*e-t.y)/s;if(e<0||hy>top){if(dy>=0)continue;const c=(t.y+top*s-py)/dy;if(c<n-g||c>n+g)continue;e=c;up=1}else if(hy<-.3)continue} // a stump: its side, or its top from above
+   if(e<0||e>(best<0?maxT:best))continue;best=e;TREE.i=L[q];if(nOut)up?nOut.set(0,1,0):nOut.set(px+dx*e-t.x,0,pz+dz*e-t.z).normalize()}
+  const F=A.lb&&A.lb.size&&A.lb.get(i*4096+j);if(F)for(const q of F){const e=logRay(A.treeLog(A.trees[q]),px,py,pz,dx,dy,dz,best<0?maxT:best,nOut);if(e>=0){best=e;TREE.i=q}}
+  const lim=best>=0?min(best,maxT):maxT;if(min(nx,nz)>lim)break;if(nx<nz){nx+=tx;i+=si}else{nz+=tz;j+=sj}}
+ return best}
+// along a line of length len: {t,o} of the first tree trunk or drawn thing, or null. big: only what is wide enough to stop a blast or a tank's view
+const R={t:0,o:null},_n=new T.Vector3();
+A.softHit=function(px,py,pz,dx,dy,dz,len,nOut,big){let t=propRay(px,py,pz,dx,dy,dz,len,nOut);R.o=null;if(t>=0){R.t=t;R.o=PROP}if(!big){const q=treeRay(px,py,pz,dx,dy,dz,t<0?len:t,_n);if(q>=0){R.t=q;R.o=TREE;if(nOut)nOut.copy(_n)}}return R.o?R:null};
+{const w0=A.wallHit;A.wallHit=function(ax,ay,az,bx,by,bz){const w=w0(ax,ay,az,bx,by,bz),dx=bx-ax,dy=by-ay,dz=bz-az,l=sqrt(dx*dx+dy*dy+dz*dz);if(l<1e-6)return w;const q=A.softHit(ax,ay,az,dx/l,dy/l,dz/l,w<0?l:w,null,A.bigOnly);return q?q.t:w}}
+const big=f=>function(){const b=A.bigOnly;A.bigOnly=true;try{return f.apply(this,arguments)}finally{A.bigOnly=b}};A.big=big;A.blastOpen=big(A.blastOpen);
+{const b0=A.buildMap;A.buildMap=function(){P=[];const r=b0.apply(this,arguments);if(!A.HEADLESS){A.propsScan();for(const o of A.solids){const s=o.src||o;if(!s.geo||!s.m4||o.room)continue;const g=s.geo;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,e=s.m4.elements;A.reach(o,hyp(max(-b.min.x,b.max.x),max(-b.min.z,b.max.z))+hyp(e[12]-o.x,e[14]-o.z))}}return r}}
+{const v0=A.updateVeg;A.updateVeg=function(){if(P.length)fresh();return v0.apply(this,arguments)}} // once a step: boats move
+// soft: stops shots, never men or tanks (heaps of bamboo huts)
 const circ0=A.circleBox;A.circleBox=function(x,z,r,y,o){return o.soft?null:circ0(x,z,r,y,o)};
-A.seenShape=shapeOf; // tests
+// for rooms.js: its boxes are the walls; frames, signs and shutters come from the picture
+A.meshRay=function(px,py,pz,dx,dy,dz,o,maxT,nOut){const S=o.geo&&o.m4?of(o):null;if(!S)return -1;const e=o.m4.elements,rx=px-e[12],rz=pz-e[14],ex=dx*o.c-dz*o.s,ez=dx*o.s+dz*o.c,t=ray(S,rx*o.c-rz*o.s,py-e[13],rx*o.s+rz*o.c,ex,dy,ez,maxT);if(t>=0&&nOut)normal(S,ex,dy,ez,nOut);return t};
+A.seenShape=of; // tests
 })(window.AH);

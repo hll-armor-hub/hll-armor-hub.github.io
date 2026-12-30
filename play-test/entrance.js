@@ -43,6 +43,8 @@ E.red=k=>{if(!A.sel||A.sel.blood===false)return;const u=ui();if(!u.rk)u.red.styl
 const pour=()=>{const c=ui().run.classList;c.remove('on');void UI.run.offsetWidth;c.add('on')};
 // one spoken line. who: '' or a name; en: the English under a line in another language; yell: bigger
 function sub(who,text,sec,en,yell){const u=ui(),d=document.createElement('div');if(yell)d.className='yell';if(who){const m=document.createElement('em');m.textContent=who+':';d.appendChild(m)}d.appendChild(document.createTextNode(text));if(en){const s=document.createElement('small');s.textContent=en;d.appendChild(s)}u.su.replaceChildren(d);u.e.classList.add('on');u.suT=sec||2.6}
+// a call without words on screen, from where that man stands
+E.call=(key,man,vol)=>play('entr',key,(A.voiceVol?A.voiceVol('inf'):1)*(vol||1),man);
 // lines nobody has recorded yet look for their recording first: pack 'entr', key = the text. Until then the words show without a voice
 const voiceOn=()=>A.sel&&A.sel.voice!==false&&A.vo&&window.SFX;
 let stopV=null;const play=(pack,key,vol,man)=>{if(!voiceOn()||!(vol>0))return false;const c=A.vo.clips(pack,[key]);if(!c)return false;if(stopV)stopV();if(man&&SFX.from)SFX.from(man);const st=A.vo.play(c,vol,()=>{if(stopV===st)stopV=null;SFX.duck('inf',null)});if(SFX.from)SFX.from();if(st){stopV=st;SFX.duck('inf',.55)}return !!st};
@@ -54,6 +56,7 @@ E.manSay=(men,L,sec)=>{for(const t of A.clean.list(L)){const s=(men||[]).find(q=
 let EN=null;
 E.engine=(kind,v)=>{E.hull(kind==='boat'?.75:0);const x=window.SFX&&SFX.ctx;if(!v||!x||x.state!=='running'||!SFX.ambOut){if(EN){const q=EN;EN=null;try{q.g.gain.setTargetAtTime(0,q.x.currentTime,.4);for(const s of q.s)s.stop(q.x.currentTime+2)}catch(e){}}return}
  if(EN&&EN.kind!==kind)E.engine(null,0);
+ if(kind==='plane'){const b=!EN&&SFX.sample('c47');if(b){const s=x.createBufferSource(),g=x.createGain();s.buffer=b;s.loop=true;s.loopStart=.3;s.loopEnd=.3+10;g.gain.value=0;s.connect(g);g.connect(SFX.ambOut);s.start(0,.3+Math.random()*9);EN={x,g,s:[s],kind}}if(!EN)return;EN.g.gain.setTargetAtTime(v*.85,x.currentTime,.3);return}
  if(!EN)try{const n=x.sampleRate*3|0,b=x.createBuffer(1,n,x.sampleRate),d=b.getChannelData(0),f=kind==='plane'?38:23;let lp=0,l2=0;for(let i=0;i<n;i++){const t=i/x.sampleRate,w=Math.random()*2-1,beat=kind==='plane'?.6+.25*Math.sin(6.283*f*t)+.15*Math.sin(6.283*(f+1)*t):Math.pow(.5+.5*Math.sin(6.283*f*t),3);lp+=.09*(w-lp);l2+=.012*(w-l2);d[i]=(lp*1.5*beat+l2*2.4+.22*Math.sin(6.283*f*2*t)*beat+.12*Math.sin(6.283*f*3*t))*.8}
   for(let i=0;i<2400;i++){const k=i/2400;d[i]=d[i]*k+d[n-2400+i]*(1-k)}const s=x.createBufferSource(),g=x.createGain();s.buffer=b;s.loop=true;s.loopEnd=(n-2400)/x.sampleRate;g.gain.value=0;s.connect(g);g.connect(SFX.ambOut);s.start();EN={x,g,s:[s],kind}}catch(e){EN=null;return}
  EN.g.gain.setTargetAtTime(v,x.currentTime,.3)};
@@ -186,7 +189,7 @@ E.crew=crew;E.amtrac=amtrac;E.opening=opening;
 // ---------- start, step, reload ----------
 let fresh=false;
 const need=f=>{if(typeof document==='undefined'||A.HEADLESS||need[f])return;need[f]=1;const s=document.createElement('script');s.src=f;s.async=true;s.onerror=()=>{need[f]=0};document.head.appendChild(s)}; // sounds and voices of this file; already there in the one-file game
-E.begin=function(){if(A.vo&&!A.vo.clips('entr',['Get ready!']))need('vo/entr.js');if(!A.seaIn&&/boat|amtrac/.test(E.kind('US')))need('snd/sea.js');hookResume();late.length=shots.length=0;TR=null;wings.length=0;if(D)E.stop();fresh=!back()&&!A.range&&!A.HEADLESS&&!guest()&&E.on};
+E.begin=function(){if(A.vo&&!A.vo.clips('entr',['Get ready!']))need('vo/entr.js');if(!A.seaIn&&/boat|amtrac/.test(E.kind('US')))need('snd/sea.js');if(!A.c47In&&E.kind('US')==='chute')need('snd/c47.js');hookResume();late.length=shots.length=0;TR=null;wings.length=0;if(D)E.stop();fresh=!back()&&!A.range&&!A.HEADLESS&&!guest()&&E.on};
 E.frame=function(dt){if(A.HEADLESS||A.range)return;if(fresh){fresh=false;if(!D){const k=E.kind(A.player.team);if(k==='amtrac'&&A.iwoRide)amtrac();else if(E.other&&E.other(k));else opening()}}
  E.step(dt);wait(dt);wing(dt);fly(dt);for(let i=late.length-1;i>=0;i--)if((late[i][0]-=dt)<=0){const f=late.splice(i,1)[0][1];try{f()}catch(e){if(!E.err){E.err=1;console.warn('entrance',e)}}}};
 {const f=A.step;A.step=function(dt){f.apply(this,arguments);E.frame(dt)}} // chute.js wraps E.frame, E.begin and E.other

@@ -21,7 +21,7 @@ const NONE=new T.BufferGeometry();
 const WN=18,WS=9,WR=[[0,.0290,.0175],[.010,.0312,.0205],[.020,.0308,.0212],[.028,.0296,.0207],[.036,.0282,.0200],[.044,.0271,.0195],[.052,.0265,.0193],[.060,.0262,.0194],[.068,.0262,.0197],[.076,.0263,.0201],[.092,.0266,.0208],[.112,.0270,.0215]],_t=new Q();FP.flex=1.2;FP.side=.5;
 const soft=(a,m)=>m*Math.tanh(a/m);
 const wristGeo=()=>{const g=new T.BufferGeometry(),n=WR.length*WN,k=new Float32Array(n*2),I=[];for(let i=0;i<n;i++){k[i*2]=2;k[i*2+1]=1-.45*clamp((WR[i/WN|0][0]-.064)/.012,0,1)}for(let r=0;r<WR.length-1;r++)for(let i=0;i<WN;i++){const j=(i+1)%WN,a=r*WN+i,b=r*WN+j;I.push(a,b,a+WN,b,b+WN,a+WN)}
- g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aC',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aK',new T.BufferAttribute(k,2));g.setIndex(I);return g};
+ g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aC',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('aK',new T.BufferAttribute(k,2));g.setIndex(I);const rp=[],rn=[];for(const [L,rx,ry]of WR)for(let i=0;i<WN;i++){const t=i/WN*6.28319;rp.push(Math.cos(t)*rx,Math.sin(t)*ry-.002,L-.012);rn.push(Math.cos(t),Math.sin(t),0)}F.rest(g,rp,rn);return g};
 function arm(g,left,skin,sleeve,lite){const o=new T.Group(),m=new T.Mesh(NONE,F.clay()),s=new T.Mesh(F.sleeveGeo(sleeve),F.clay());w=new T.Mesh(wristGeo(),F.clay());m.frustumCulled=s.frustumCulled=w.frustumCulled=false;m.scale.setScalar(FP.hand);w.scale.setScalar(FP.hand);o.add(m,s,w);g.add(o);o.h=m;o.w=w;o.s=s;o.left=left;o.skin=skin;return o}
 function putArm(o,h,elbow,inv){if(o.pose!==h.pose){o.pose=h.pose;o.h.geometry=F.handPart(h.pose,o.left,o.skin)}
  o.h.quaternion.copy(h.q);_p.copy(PALM);if(o.left)_p.x*=-1;o.h.position.copy(h.at).sub(_p.multiplyScalar(FP.hand).applyQuaternion(h.q));
@@ -48,7 +48,8 @@ let FM=null;const flashMat=()=>{F.clay();return FM=FM||new T.ShaderMaterial({ver
 // ---------- put together ----------
 const ready={};
 const prep=(n,def,G,skin)=>{const rk=skin+G.key;if(ready[rk])return;ready[rk]=1;for(const k in F.FIT||{}){const [a,b]=k.split('.');if(a===def.fit&&b[1]!=='g'&&b[1]!=='h'){fitH({pose:b.slice(1),at:n.r.at,q:n.r.q},def,b[0]);want(k,b[0]==='L',skin)}}};
-A.gunBuild=function(p){tone(p);const h=p.hands,N=new T.Group(),G=p.gun,def=(F.GUN[G.key]||F.GUN[G.shape]||F.GUN.garand),n=h.gun={def,fp:1},skin=skinOf(p);h.N=N;h.g.add(N);
+A.gunBuild=function(p){tone(p);const h=p.hands,N=new T.Group(),G=p.gun,o0=h.gun;if(o0&&o0.sh)for(const q of[...o0.sh,o0.clip,o0.clipf])if(q)h.scene.remove(q.m); // a clip still in the air stayed hanging there after a change of gun
+ const def=(F.GUN[G.key]||F.GUN[G.shape]||F.GUN.garand),n=h.gun={def,fp:1},skin=skinOf(p);h.N=N;h.g.add(N);
  const M=def._m||(def._m=def.make());n.pt={};for(const k in M){if(!(M[k]instanceof F.Part))continue;const m=n.pt[k]=M[k].mesh();N.add(m)}
  n.R=arm(N,false,skin,p.sleeve);n.Lh=arm(N,true,skin,p.sleeve);n.r={pose:'',at:new V3(),q:new Q()};n.l={pose:'',at:new V3(),q:new Q()};n.v={};n.g=[0,0,0,0,0,0];
  if(!def.fit)for(const k in F.GUN)if(F.GUN[k]===def)def.fit=k;n.dR=fitH(def.R,def,'R');n.dL=fitH(def.L,def,'L');
@@ -62,7 +63,7 @@ A.gunBuild=function(p){tone(p);const h=p.hands,N=new T.Group(),G=p.gun,def=(F.GU
 S.brass=function(q,at,v,big){const h=this.hands,n=h.gun;q.t=0;q.m.visible=true;q.m.position.set(...at).applyMatrix4(h.g.matrix);q.m.quaternion.setFromRotationMatrix(h.g.matrix);q.v.set(...v);q.w.set(A.rand(-14,14),A.rand(-9,9),A.rand(-14,14));if(big)q.w.set(9,2,7)};
 // ---------- rocket launchers and satchels: the old shapes in the same clay, with the new hands ----------
 let two=null;const kindOf=c=>c.r>c.g*1.25&&c.r>c.b*1.6?0:Math.max(c.r,c.g,c.b)-Math.min(c.r,c.g,c.b)>.06?1:c.r<.2?5:1;
-const clayify=(root,cloth)=>root.traverse(o=>{if(!o.isMesh||!o.material||!o.material.color||o.material.isMeshBasicMaterial)return;const c=o.material.color,g=o.geometry,n=g.attributes.position.count,a=new Float32Array(n*3),k=new Float32Array(n*2),kd=cloth?3:kindOf(c);for(let i=0;i<n;i++){a[i*3]=c.r*.44;a[i*3+1]=c.g*.44;a[i*3+2]=c.b*.44;k[i*2]=kd;k[i*2+1]=1}g.setAttribute('aC',new T.BufferAttribute(a,3));g.setAttribute('aK',new T.BufferAttribute(k,2));o.frustumCulled=false;if(o.material.side===T.DoubleSide){const m=F.clay();two=two||new T.ShaderMaterial({vertexShader:m.vertexShader,fragmentShader:m.fragmentShader,uniforms:m.uniforms,extensions:m.extensions,side:T.DoubleSide});o.material=two}else o.material=F.clay()});
+const clayify=(root,cloth)=>root.traverse(o=>{if(!o.isMesh||!o.material||!o.material.color||o.material.isMeshBasicMaterial)return;const c=o.material.color,g=o.geometry,n=g.attributes.position.count,a=new Float32Array(n*3),k=new Float32Array(n*2),kd=cloth?3:kindOf(c);for(let i=0;i<n;i++){a[i*3]=c.r*.44;a[i*3+1]=c.g*.44;a[i*3+2]=c.b*.44;k[i*2]=kd;k[i*2+1]=1}g.setAttribute('aC',new T.BufferAttribute(a,3));g.setAttribute('aK',new T.BufferAttribute(k,2));F.rest(g);o.frustumCulled=false;if(o.material.side===T.DoubleSide){const m=F.clay();two=two||new T.ShaderMaterial({vertexShader:m.vertexShader,fragmentShader:m.fragmentShader,uniforms:m.uniforms,extensions:m.extensions,side:T.DoubleSide});o.material=two}else o.material=F.clay()});
 F.launch=function(p){const h=p.hands;if(h.clay||!h.left)return;h.clay=1;const L=h.L,S=h.S,l=h.left.position.clone(),i=L.children.indexOf(h.left),R=L.children[i-1],r=R.position.clone();L.remove(h.left,R);S.remove(...S.children.slice(1));clayify(L);clayify(S,1);
  const sk=skinOf(p),put=(root,left,hd,el)=>{const w=new T.Group(),o=arm(w,left,sk,p.sleeve);root.add(w);putArm(o,hd,new V3(...el),_m.identity());return w},law=p.kit.shape==='law';
  put(L,false,law?H('hold',[r.x-.01,r.y-.045,r.z],[-.75,.20,-.62],[.10,-.98,-.10]):H('grip',[r.x+.018,r.y+.012,r.z+.030],[-.10,-.12,-1],[.97,.22,0]),[.24,-.46,.46]);
@@ -88,7 +89,7 @@ S.gunPose=function(h,rl){const G=this.gun,n=h.gun;if(!n.fp)return old.call(this,
  vec(tl&&tl.g,t,n.g);hnd(tl&&tl.R,t,n.dR,n.r);hnd(tl&&tl.L,t,n.dL,n.l);
  if(rl<0&&n.tt>0){n.tt-=dt;const k=1-ease(clamp(stp(n.tt)/n.tail,0,1));for(let i=0;i<6;i++)n.g[i]=mix(n.g0[i],n.g[i],k);n.r.at.lerpVectors(n.r0.at,n.r.at,k);n.r.q.slerpQuaternions(n.r0.q,n.r.q,k);n.l.at.lerpVectors(n.l0.at,n.l.at,k);n.l.q.slerpQuaternions(n.l0.q,n.l.q,k)}
  // the shot: the first frame is the full kick, no build-up
- if(n.shN!==this.gN){const first=n.shN===undefined;n.shN=this.gN;if(!first&&this.gN){n.fT=FP.flash;n.k=1;n.kr=A.rand(-1,1);n.boil=Math.random()*9;n.bT=G.bolt?0:Math.min(.07,G.gap*.55);n.flash.rotation.z=Math.random()*6.283;FM.uniforms.s.value=Math.random();
+ if(n.shN!==this.gN){const first=n.shN===undefined;n.shN=this.gN;if(!first&&this.gN){n.fT=FP.flash;n.k=1;n.kr=A.rand(-1,1);n.bT=G.bolt?0:Math.min(.07,G.gap*.55);n.flash.rotation.z=Math.random()*6.283;FM.uniforms.s.value=Math.random();
    if(!G.bolt&&!d.noShell){const q=n.sh[this.gN%n.sh.length],e=d.eject||[.02,.02,-.02];const w=d.ejv||[1.65,1.3,-.15];this.brass(q,e,[w[0]+A.rand(-.35,.35),w[1]+A.rand(-.3,.3),w[2]+A.rand(-.35,.35)])}
    if(n.clip&&this.gMag===0&&G.ping){this.brass(n.clip,d.eject,[.32,1.75,.12],1)}}}
  if(rl<0)n.eI=0;else if(tl&&tl.ejs)while((n.eI||0)<tl.ejs.length&&t>=tl.ejs[n.eI||0]){n.eI=(n.eI||0)+1;const c=n[tl.what];if(c)this.brass(c,d.eject,tl.fling,1)}
@@ -98,7 +99,6 @@ S.gunPose=function(h,rl){const G=this.gun,n=h.gun;if(!n.fp)return old.call(this,
  d.pose(n,v,this);if(d.R&&d.R.stock&&this.ads>0&&rl<0){const q=ease(this.ads)*(tl&&tl.R?ease(clamp(1-Math.min(t,1-t)/.13,0,1)):1);n.r.at.y-=.17*q;n.r.at.z+=.07*q} // cheek on the stock: the hand round it is below your eye, out of the picture
  
  for(const q of n.all||(n.all=n.sh.concat(n.clip||[],n.clipf||[]))){if(q.t>1){if(q.m.visible)q.m.visible=false;continue}q.t+=dt;q.v.y-=9.8*dt;q.m.position.addScaledVector(q.v,dt);q.m.rotateX(q.w.x*dt);q.m.rotateZ(q.w.z*dt);if(q.m.position.y<-.75)q.t=9}
- if(FP.boil&&(tl||n.tt>0)){const b=stp(now);if(n.bb!==b){n.bb=b;n.boil=(b*7.13)%9}}U.uBoil.value=n.boil||0; // the clay is touched between two frames
  // the gun jumps back in one frame and is steady again in an eighth of a second
  const a=ease(this.ads),w=n.lean,sp=ease(this.spr),g=n.g,i=1-a,K=d.kick||[.045,.11],k=n.k||0,kr=(n.kr||0)*k;n.k=k*Math.exp(-(d.back||15)*dt);if(n.k<.004)n.k=0;
  return [g[0]+kr*.003*i,g[1]+k*.006*i,g[2]+K[0]*k*(1-.35*a),g[3]+w[0]*i*(1-sp)+K[1]*k*(1-.86*a),g[4]+w[1]*i*(1-sp)+kr*.02*i,g[5]+w[2]*i*(1-sp)+kr*.05*(1-.6*a)]};
@@ -134,5 +134,5 @@ F.grade=function(el){if(performance.now()<gt)return;gt=performance.now()+700;day
   else if(k==='hue-rotate'){const c=Math.cos(x*D2R),s=Math.sin(x*D2R);q=[.213+c*.787-s*.213,.715-c*.715-s*.715,.072-c*.072+s*.928,.213-c*.213+s*.143,.715+c*.285+s*.140,.072-c*.072-s*.283,.213-c*.213-s*.787,.715-c*.715+s*.715,.072+c*.928+s*.072]}if(q)m=mul(q,m)}
  const k=FP.color,I=[1,0,0,0,1,0,0,0,1],b=m.map((v,i)=>mix(I[i],v,k));U.uGr.value.set(...b).invert()};
 // ---------- sounds of the hands: 'name:speed:loudness', names in fpg.js ----------
-F.snd=function(k,p){if(!window.SFX)return;const [n,r,g]=k.split(':');if(!SFX.clip('fp_'+n,p.eyePos(new V3()),1.5*(+g||1),30,+r||1)&&SFX.click)SFX.click()};
+F.snd=function(k,p){if(!window.SFX)return;const [n,r,g]=k.split(':');if(!SFX.hand('fp_'+n,p.eyePos(new V3()),1.5*(+g||1),+r||1)&&SFX.click)SFX.click()};
 })(window.AH);

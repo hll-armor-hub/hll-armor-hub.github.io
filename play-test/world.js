@@ -36,7 +36,7 @@ const HAZE='#ifdef USE_FOG\n float hz=smoothstep(fogNear,fogFar,vFogDepth)*0.18+
 // a corner that snaps sideways slides along its own wall, not off it. Otherwise wall and window tilt differently and the window sinks into the wall and out again
 const FLAT='\n#ifndef USE_INSTANCING\n if(abs(nd.x)<4.0&&abs(nd.y)<4.0){vec3 pn=normalMatrix*normal;vec2 nq=gl_Position.xy/gl_Position.w;float pd=dot(pn,vec3((nq.x+projectionMatrix[2][0])/projectionMatrix[0][0],(nq.y+projectionMatrix[2][1])/projectionMatrix[1][1],-1.0)),pt=abs(pd)>1e-5?dot(pn,mvPosition.xyz)/pd:0.0;if(pt>gl_Position.w*0.5&&pt<gl_Position.w*2.0)gl_Position=vec4(nq*pt,projectionMatrix[3][2]-projectionMatrix[2][2]*pt,pt);}\n#endif\n';
 const mats={};A.allMats=()=>Object.values(mats);
-A.mat=function(col,opt){opt=opt||{};const wg=A.winter&&col===0xffffff&&opt.vc&&opt.side&&!opt.basic&&!opt.clear;const key=col+'|'+(opt.basic?1:0)+'|'+(opt.vc?1:0)+'|'+(opt.add?1:0)+'|'+(opt.op||1)+'|'+(opt.side||0)+'|'+(opt.nosnap?1:0)+(opt.tank?'|t':'')+(opt.clear?'|c':'')+(opt.man?'|m':'')+(opt.steel?'|s':'')+(opt.leaf?'|l':'')+(opt.gnd?'|g':'')+(wg?'|w':'');
+A.mat=function(col,opt){opt=opt||{};const wg=A.winter&&col===0xffffff&&opt.vc&&opt.side&&!opt.basic&&!opt.clear;const key=col+'|'+(opt.basic?1:0)+'|'+(opt.vc?1:0)+'|'+(opt.add?1:0)+'|'+(opt.op||1)+'|'+(opt.side||0)+'|'+(opt.nosnap?1:0)+(opt.tank?'|t':'')+(opt.clear?'|c':'')+(opt.man?'|m':'')+(opt.steel?'|s':'')+(opt.leaf?'|l':'')+(opt.gnd?'|g':'')+(opt.road?'|r':'')+(wg?'|w':'');
  if(mats[key])return mats[key];
  if(wg){const m=A.mat(0xe0d0ac,{vc:1,side:1,nosnap:opt.nosnap});m.emissive.setHex(0x2e2c28);mats[key]=m;return m}
  let m;
@@ -46,9 +46,9 @@ A.mat=function(col,opt){opt=opt||{};const wg=A.winter&&col===0xffffff&&opt.vc&&o
  else m=new T.MeshLambertMaterial({color:col,vertexColors:!!opt.vc,flatShading:!opt.tank&&!opt.man&&!opt.leaf});
  if(opt.side)m.side=T.DoubleSide;if(opt.leaf)m.alphaToCoverage=true;
  if(!opt.nosnap)m.onBeforeCompile=sh=>{sh.uniforms.uSnap=A.snap;
-  sh.uniforms.uRetro=A.retro;sh.uniforms.uReal=A.real;sh.uniforms.uPs=A.psx;sh.uniforms.uPage=opt.man?A.psMan0:A.psTex;sh.uniforms.uNear=A.psNear;sh.uniforms.uStill=A.psStill;const nk=!opt.man&&!opt.tank&&!opt.steel&&!opt.leaf&&!opt.gnd&&!opt.basic;sh.vertexShader=PSV+(nk?'varying vec3 vNn;\n':'')+(opt.man?'attribute vec3 aT;\n':'')+'uniform vec2 uSnap;\nuniform float uRetro;\nvarying vec3 vWp;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n '+(nk?'vNn=normal;':'')+'{vec4 wq=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\n wq=instanceMatrix*wq;\n#endif\n vWp=(modelMatrix*wq).xyz;'+(opt.man?'vOb=aT;':'vec3 os=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));\n#ifdef USE_INSTANCING\n os*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));\n#endif\n vOb=transformed*os;')+'vAf=vec4(vOb,1.0)*gl_Position.w;}\n if('+(opt.gnd?'false':'uRetro>0.5')+'&&gl_Position.w>3.0&&uSnap.x>0.0&&uStill<0.5){float sw=gl_Position.w'+(opt.man||opt.tank?'*6.0':'')+';vec2 sn=uSnap*(sw<uNear.x?1.0:sw<uNear.y?2.0:uNear.z);vec2 nd=gl_Position.xy/gl_Position.w;if(abs(nd.x)<4.0&&abs(nd.y)<4.0)gl_Position.xy=floor(nd*sn+0.5)/sn*gl_Position.w;'+(opt.man||opt.tank||opt.leaf||opt.basic?'':FLAT)+'}');
+  sh.uniforms.uRetro=A.retro;sh.uniforms.uReal=A.real;sh.uniforms.uPs=A.psx;sh.uniforms.uPage=opt.man?A.psMan0:A.psTex;sh.uniforms.uNear=A.psNear;sh.uniforms.uStill=A.psStill;const nk=!opt.man&&!opt.tank&&!opt.steel&&!opt.leaf&&!opt.gnd&&!opt.basic;sh.vertexShader=PSV+(nk?'varying vec3 vNn;\n':'')+(opt.man?'attribute vec3 aT;\n':'')+'uniform vec2 uSnap;\nuniform float uRetro;\nvarying vec3 vWp;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n '+(nk?'vNn=normal;':'')+'{vec4 wq=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\n wq=instanceMatrix*wq;\n#endif\n vWp=(modelMatrix*wq).xyz;'+(opt.man?'vOb=aT;':'vec3 os=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));\n#ifdef USE_INSTANCING\n os*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));\n#endif\n vOb=transformed*os;')+'vAf=vec4(vOb,1.0)*gl_Position.w;}\n if('+(opt.gnd||opt.road?'false':'uRetro>0.5')+'&&gl_Position.w>3.0&&uSnap.x>0.0&&uStill<0.5){float sw=gl_Position.w'+(opt.man||opt.tank?'*6.0':'')+';vec2 sn=uSnap*(sw<uNear.x?1.0:sw<uNear.y?2.0:uNear.z);vec2 nd=gl_Position.xy/gl_Position.w;if(abs(nd.x)<4.0&&abs(nd.y)<4.0)gl_Position.xy=floor(nd*sn+0.5)/sn*gl_Position.w;'+(opt.man||opt.tank||opt.leaf||opt.basic?'':FLAT)+'}');
   sh.fragmentShader=PSF+(nk?'varying vec3 vNn;\n':'')+(opt.man?'const float uMz='+(A.CLAY&&A.CLAY.on?'2.0':'1.0')+';\n':'')+'uniform float uRetro;\nuniform float uReal;\nvarying vec3 vWp;\nfloat h3(vec3 p){p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n'+sh.fragmentShader.replace('#include <fog_fragment>',(opt.basic?'':PSTEX(opt.man?'man':opt.tank?'tank':opt.steel?'steel':opt.leaf?'leaf':opt.gnd?'gnd':''))+'if(uReal>0.5){vec3 p=mod(vWp,512.0);float n=vn(p*2.7)*0.5+(gl_FragCoord.w>0.016?vn(p*7.3):0.5)*0.3+vn(p*0.35)*0.6;float g=0.72+0.42*n;float wear=smoothstep(0.55,0.95,vn(p*1.1+7.0));gl_FragColor.rgb*=g;gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*vec3(0.78,0.72,0.62),wear*0.35);}\n'+(opt.tank||opt.clear?HAZE:'#include <fog_fragment>')+(opt.tank||opt.man||opt.steel?'\nif(uRetro>0.5)gl_FragColor.a=0.0;':opt.leaf?'\nif(uSoft>0.5)gl_FragColor.a=lfA;':''));};
- if(opt.clear)m.customProgramCacheKey=()=>'clear';if(opt.gnd)m.customProgramCacheKey=()=>'gnd';if(opt.man){const b1=m.onBeforeCompile;m.onBeforeCompile=sh=>{b1(sh);sh.fragmentShader=sh.fragmentShader.replace('if(uReal>0.5){vec3 p','if(false){vec3 p')};m.customProgramCacheKey=()=>'man'}if(opt.steel)m.customProgramCacheKey=()=>'steel';if(opt.leaf){const b0=m.onBeforeCompile;m.onBeforeCompile=sh=>{b0(sh);sh.uniforms.uLeaf=A.psLeaf;sh.uniforms.uCell=A.psCell;sh.uniforms.uSoft=A.psSoft;sh.vertexShader='attribute vec3 aL;\nvarying vec3 vL;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vL=aL;');sh.fragmentShader='uniform sampler2D uLeaf;\nuniform float uSoft;\nfloat lfA=1.0;\nuniform float uCell;\nvarying vec3 vL;\n'+sh.fragmentShader.replace('#include <color_fragment>',LEAF+'#include <color_fragment>').replace('if(uReal>0.5){vec3 p','if(false){vec3 p')};m.customProgramCacheKey=()=>'leaf'}
+ if(opt.clear)m.customProgramCacheKey=()=>'clear';if(opt.gnd)m.customProgramCacheKey=()=>'gnd';if(opt.road)m.customProgramCacheKey=()=>'road';if(opt.man){const b1=m.onBeforeCompile;m.onBeforeCompile=sh=>{b1(sh);sh.fragmentShader=sh.fragmentShader.replace('if(uReal>0.5){vec3 p','if(false){vec3 p')};m.customProgramCacheKey=()=>'man'}if(opt.steel)m.customProgramCacheKey=()=>'steel';if(opt.leaf){const b0=m.onBeforeCompile;m.onBeforeCompile=sh=>{b0(sh);sh.uniforms.uLeaf=A.psLeaf;sh.uniforms.uCell=A.psCell;sh.uniforms.uSoft=A.psSoft;sh.vertexShader='attribute vec3 aL;\nvarying vec3 vL;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vL=aL;');sh.fragmentShader='uniform sampler2D uLeaf;\nuniform float uSoft;\nfloat lfA=1.0;\nuniform float uCell;\nvarying vec3 vL;\n'+sh.fragmentShader.replace('#include <color_fragment>',LEAF+'#include <color_fragment>').replace('if(uReal>0.5){vec3 p','if(false){vec3 p')};m.customProgramCacheKey=()=>'leaf'}
  // tanks: patterns stick to the vehicle, and wear follows the shape. Rolled edges (tight curvature) lose paint, streaks run down the sides, dust settles on top
  if(opt.tank){const base=m.onBeforeCompile;m.onBeforeCompile=sh=>{base(sh);sh.vertexShader=sh.vertexShader.replace('varying vec3 vWp;','varying vec3 vWp;\nvarying vec3 vOp;\nvarying vec3 vOn;').replace('#include <project_vertex>','#include <project_vertex>\n vOp=position;vOn=normal;');
   sh.fragmentShader=sh.fragmentShader.replace('varying vec3 vWp;','varying vec3 vWp;\nvarying vec3 vOp;\nvarying vec3 vOn;').replace('vec3 p=mod(vWp,512.0);','vec3 p=vOp+40.0;').replace('float g=0.72+0.42*n;','float g=0.86+0.3*n;')
@@ -71,7 +71,8 @@ function baseH(x,z,M){let h=M.dem?demH(x,z,M.dem):0;for(const b of M.bumps){cons
 A.H=function(x,z){ // world coords
  const gx=(x+HALF)/GS,gz=(z+HALF)/GS;let ix=Math.floor(gx),iz=Math.floor(gz);
  if(ix<0)ix=0;if(iz<0)iz=0;if(ix>GN-2)ix=GN-2;if(iz>GN-2)iz=GN-2;const fx=A.clamp(gx-ix,0,1),fz=A.clamp(gz-iz,0,1);
- const i=iz*GN+ix;return HG[i]*(1-fx)*(1-fz)+HG[i+1]*fx*(1-fz)+HG[i+GN]*(1-fx)*fz+HG[i+GN+1]*fx*fz};
+ const i=iz*GN+ix,b=HG[i+1],c=HG[i+GN]; // the same two triangles the ground is drawn with
+ if(fx+fz<=1){const a=HG[i];return a+(b-a)*fx+(c-a)*fz}const e=HG[i+GN+1];return e+(c-e)*(1-fx)+(b-e)*(1-fz)};
 function gridAt(G,x,z){const ix=Math.round((x+HALF)/GS),iz=Math.round((z+HALF)/GS);if(ix<0||iz<0||ix>=GN||iz>=GN)return 0;return G[iz*GN+ix]}
 A.isWater=(x,z)=>gridAt(WG,x,z)===1;
 A.wading=(x,z)=>A.isWater(x,z)&&!A.onBridge(x,z); // rivers and shallows can be driven and walked through
@@ -87,6 +88,9 @@ A.addSolid=function(o){ // o:{x,y,z,hx,hy,hz,yaw,kind,hp,...}
  o.c=Math.cos(o.yaw||0);o.s=Math.sin(o.yaw||0);o.alive=true;o.r=Math.sqrt(o.hx*o.hx+o.hz*o.hz);A.solids.push(o);
  const x0=Math.floor((o.x-o.r+HALF)/CELL),x1=Math.floor((o.x+o.r+HALF)/CELL),z0=Math.floor((o.z-o.r+HALF)/CELL),z1=Math.floor((o.z+o.r+HALF)/CELL);
  for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const k=key(i,j);let a=grid.get(k);if(!a){a=[];grid.set(k,a)}a.push(o)}return o};
+// a mesh wider than its box: put it into every square it reaches
+A.reach=function(o,r){if(r<=(o.mr||o.r))return;o.mr=r;const f=v=>Math.floor((v+HALF)/CELL);for(let i=f(o.x-r);i<=f(o.x+r);i++)for(let j=f(o.z-r);j<=f(o.z+r);j++){const k=key(i,j);let a=grid.get(k);if(!a){a=[];grid.set(k,a)}if(a.indexOf(o)<0)a.push(o)}};
+A.isTile=m=>{for(const t of tiles.values())if(t.mesh===m)return true;return false};
 A.solidsNear=function(x,z,r,out){out.length=0;const x0=Math.floor((x-r+HALF)/CELL),x1=Math.floor((x+r+HALF)/CELL),z0=Math.floor((z-r+HALF)/CELL),z1=Math.floor((z+r+HALF)/CELL);
  A._stamp=(A._stamp||0)+1;const st=A._stamp;
  for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const a=grid.get(key(i,j));if(!a)continue;for(const o of a){if(o.alive&&o._st!==st){o._st=st;out.push(o)}}}return out};
@@ -115,7 +119,7 @@ A.wallHit=function(ax,ay,az,bx,by,bz){const dx=bx-ax,dy=by-ay,dz=bz-az,L=Math.sq
  const tx=Math.abs(ux)>1e-9?CELL/Math.abs(ux):1e9,tz=Math.abs(uz)>1e-9?CELL/Math.abs(uz):1e9;
  let nx=Math.abs(ux)>1e-9?((i+(si>0?1:0))*CELL-HALF-ax)/ux:1e9,nz=Math.abs(uz)>1e-9?((j+(sj>0?1:0))*CELL-HALF-az)/uz:1e9,best=-1;
  for(let n=Math.abs(i1-i)+Math.abs(j1-j)+1;n>0;n--){const a=grid.get(key(i,j));
-  if(a)for(let k=0;k<a.length;k++){const o=a[k];if(!o.alive||o._wq===_wq)continue;o._wq=_wq;const ex=o.x-ax,ez=o.z-az,cr=ex*uz-ez*ux,rr=o.r+3;if(cr>rr||cr<-rr)continue;const t=A.rayBox(ax,ay,az,ux,uy,uz,o,best<0?L:best,null);if(t>=0)best=t}
+  if(a)for(let k=0;k<a.length;k++){const o=a[k];if(!o.alive||o._wq===_wq)continue;o._wq=_wq;const ex=o.x-ax,ez=o.z-az,cr=ex*uz-ez*ux,rr=(o.mr||o.r)+3;if(cr>rr||cr<-rr)continue;const t=A.rayBox(ax,ay,az,ux,uy,uz,o,best<0?L:best,null);if(t>=0)best=t}
   if(best>=0&&best<=Math.min(nx,nz))return best;
   if(nx<nz){nx+=tx;i+=si}else{nz+=tz;j+=sj}}
  return best};
@@ -146,12 +150,15 @@ A.detour=function(s,g,o){const grp=o.link&&o.link.alive?[o,o.link]:[o];let best=
 // ---------- effects: pooled chunky particles ----------
 const FX=[];let fxMesh={};
 const FXTYPES={smoke:[0x9a9a92,{basic:1,op:0.45}],dark:[0x3b3a36,{basic:1,op:0.55}],fire:[0xff8a2a,{basic:1,add:1}],spark:[0xffe27a,{basic:1,add:1}],dirt:[0x5d4a33,{}],stone:[0x8d877a,{}],blood:[0x6b0f0a,{}],dust:[0xb0a68e,{basic:1,op:0.4}],flash:[0xfff0b0,{basic:1,add:1}],splash:[0xaebbb8,{basic:1,op:0.5}]};
+// smoke and dust are the soft puffs of cookoff.js, not cubes: colour, how thick
+const SOFT={smoke:[.66,.65,.61,.5],dark:[.13,.12,.11,.62],dust:[.70,.65,.55,.42]},DUST=SOFT.dust,ASH=[.36,.34,.31,.45];
 A.fxCap=260;
 A.initFX=function(scene){
- if(A.HEADLESS)return;const g=new T.BoxGeometry(1,1,1);
+ SOFT.dust=DUST;if(A.HEADLESS)return;const g=new T.BoxGeometry(1,1,1);
  for(const k in FXTYPES){const im=new T.InstancedMesh(g,A.mat(FXTYPES[k][0],FXTYPES[k][1]),A.fxCap);im.count=0;im.frustumCulled=false;scene.add(im);fxMesh[k]=im}};
-A.fxAsh=()=>{if(fxMesh.dust){fxMesh.dust.material=A.mat(0x57524c,FXTYPES.dust[1]);fxMesh.dirt.material=A.mat(0x35312d,FXTYPES.dirt[1])}}; // black volcanic sand
-A.fx=function(type,x,y,z,vx,vy,vz,life,size,grow,grav){if(FX.length>=A.fxCap)FX.shift();FX.push({type,x,y,z,vx,vy,vz,life,max:life,size,grow:grow||0,grav:grav||0})};
+A.fxAsh=()=>{SOFT.dust=ASH;if(fxMesh.dust){fxMesh.dust.material=A.mat(0x57524c,FXTYPES.dust[1]);fxMesh.dirt.material=A.mat(0x35312d,FXTYPES.dirt[1])}}; // black volcanic sand
+A.fx=function(type,x,y,z,vx,vy,vz,life,size,grow,grav){const q=SOFT[type];if(q&&A.fireFx&&A.fireFx.puff(x,y,z,vx,vy,vz,life,size*1.5,(size+(grow||0)*life)*1.6,q[3],q[0],q[1],q[2]))return;
+ if(FX.length>=A.fxCap)FX.shift();FX.push({type,x,y,z,vx,vy,vz,life,max:life,size,grow:grow||0,grav:grav||0})};
 A._lastFX=()=>FX[FX.length-1];A.fxCount=()=>FX.length;
 const _m=new T.Matrix4(),_q=new T.Quaternion(),_s=new T.Vector3(),_p=new T.Vector3(),_e=new T.Euler();
 A.updateFX=function(dt){
@@ -267,8 +274,8 @@ A.buildMap=function(key,scene){
  for(const b of A.bridges){for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const x=-HALF+i*GS,z=-HALF+j*GS;const d=Math.hypot(x-b[0],z-b[1]);if(d<13){HG[j*GN+i]=Math.max(HG[j*GN+i],baseH(x,z,M)-0.3);WG[j*GN+i]=0}}}
  gradeRoads(M);
  if(!A.HEADLESS)buildTerrainMesh(scene,M);
- if(A.iwo){A.iwoBuild(scene,M);if(A.coverUp)A.coverUp(scene,M);buildVegetation(scene,M);A.buildTiles();if(!A.HEADLESS)A.iwoRibbons(scene,M);return M}
- buildTowns(scene,M);buildCompounds(scene,M);if(A.coverUp)A.coverUp(scene,M);buildVegetation(scene,M);buildProps(scene,M);buildPoles(scene,M);if(A.dday)A.ddBuild(scene,M);A.buildTiles();
+ if(A.halls)A.halls.begin();if(A.iwo){A.iwoBuild(scene,M);if(A.coverUp)A.coverUp(scene,M);buildVegetation(scene,M);A.buildTiles();if(!A.HEADLESS)A.iwoRibbons(scene,M);return M}
+ buildTowns(scene,M);if(A.halls)A.halls.convert(M);buildCompounds(scene,M);if(A.coverUp)A.coverUp(scene,M);buildVegetation(scene,M);buildProps(scene,M);buildPoles(scene,M);if(A.dday)A.ddBuild(scene,M);A.buildTiles();
  if(!A.HEADLESS)buildRibbons(scene,M);
  return M};
 // field types: pasture greens, hay, ploughed earth, wheat stubble (muted, overcast Normandy)
@@ -332,7 +339,7 @@ function buildTerrainMesh(scene,M){
  geo.setAttribute('color',new T.BufferAttribute(col,3));geo.computeVertexNormals();
  const m=new T.Mesh(geo,A.mat(0xffffff,{vc:1,gnd:1}));m.receiveShadow=A.shadows;scene.add(m);A.terrain=m;if(A.drape)A.drape(m,'ground');
  // water surfaces
- if(!A.dday)for(const r of M.rivers){if(r.frozen)scene.add(ribbon(r.pts,r.w-1,(x,z)=>baseH(x,z,M)-0.62,A.mat(0xa9bcc7)));else scene.add(ribbon(r.pts,r.w+1,(x,z)=>RD&&gridAt(RD,x,z)?A.H(x,z)-0.5:Math.min(baseH(x,z,M)-1.1,Math.abs(x)<HALF&&Math.abs(z)<HALF?A.H(x,z)+0.9:1e9),A.mat(A.desert?0x3d6a70:A.tropical?0x5a5338:0x4b5a5a),8))}
+ if(!A.dday)for(const r of M.rivers){if(r.frozen)scene.add(ribbon(r.pts,r.w-1,(x,z)=>A.H(x,z)+0.05,A.mat(0xa9bcc7)));else scene.add(ribbon(r.pts,r.w+1,(x,z)=>RD&&gridAt(RD,x,z)?A.H(x,z)-0.5:Math.min(baseH(x,z,M)-1.1,Math.abs(x)<HALF&&Math.abs(z)<HALF?A.H(x,z)+0.9:1e9),A.mat(A.desert?0x3d6a70:A.tropical?0x5a5338:0x4b5a5a),8))}
  // flooded fields: a sheet that follows the ground cell by cell and dips under the dry edge, so it never hangs over a dip a tank can drive into
  if(!A.tropical&&M.flood.length){const v=[],ix=[],at=new Map(),inF=(i,j)=>{const x=-HALF+i*GS,z=-HALF+j*GS;return MG[j*GN+i]===1&&!WG[j*GN+i]&&!A.onBridge(x,z)};
   const vert=(i,j)=>{const k=j*GN+i;let n=at.get(k);if(n===undefined){n=v.length/3;at.set(k,n);v.push(-HALF+i*GS,HG[k]+(inF(i,j)?0.15:-0.25),-HALF+j*GS)}return n};
@@ -349,7 +356,20 @@ function buildTerrainMesh(scene,M){
 // Roads, kerbs, furrows and tracks lie flat on the ground and on each other. They are painted after everything solid, lowest first, and never fight over a dot
 function layer(m,V){m.material.depthWrite=false;m.renderOrder=20+(V.length?A.clamp(V[1]-A.H(V[0],V[2]),0,2):0);return m}
 function byHeight(V,I){const T3=[];for(let i=0;i<I.length;i+=3){let h=1e9;for(let j=0;j<3;j++){const k=I[i+j]*3;h=Math.min(h,V[k+1]-A.H(V[k],V[k+2]))}T3.push([Math.round(h*50),I[i],I[i+1],I[i+2]])}T3.sort((a,b)=>a[0]-b[0]);const o=[];for(const t of T3)o.push(t[1],t[2],t[3]);return o}
-function ribbon(pts,w,hf,mat,across){
+const LIFT=h=>0.012+0.035*A.clamp(h,0,0.6); // metres above the ground now, from the old height: keeps the order of the layers
+// cuts flat triangles along the ground's squares and diagonals, so they follow it exactly. V x,y,z; C colours or null; I triangles. Order is kept
+function drape(V,C,I){const oV=[],oC=C?[]:null,oI=[];let p=[],q=[];
+ const cut=(poly,d,out)=>{out.length=0;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=d(a),db=d(b);if(da>=0)out.push(a);if(da>0&&db<0||da<0&&db>0){const t=da/(da-db),r=[];for(let k=0;k<a.length;k++)r.push(a[k]+(b[k]-a[k])*t);out.push(r)}}return out};
+ const slice=(L,f)=>{const R=[];for(const P of L){let lo=1e9,hi=-1e9;for(const v of P){const s=f(v);if(s<lo)lo=s;if(s>hi)hi=s}const a=Math.floor(lo+1e-6),b=Math.ceil(hi-1e-6);if(b-a<=1){R.push(P);continue}for(let k=a;k<b;k++){const u=cut(cut(P,v=>f(v)-k,[]),v=>k+1-f(v),[]);if(u.length>2)R.push(u)}}return R};
+ const FS=[v=>v[0],v=>v[1],v=>v[0]+v[1]],off=(u,w)=>Math.abs(u[3]+w-A.H(u[0]*GS-HALF,u[1]*GS-HALF));
+ // is the ground under this piece as flat as the piece? looked at along its edges and in the middle
+ const flat=u=>{let mx=0,mz=0,mh=0;const n=u.length;for(let i=0;i<n;i++){const a=u[i],b=u[(i+1)%n],m=Math.max(1,Math.ceil(Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]))*2));mx+=a[0]/n;mz+=a[1]/n;mh+=a[3]/n;for(let k=0;k<m;k++){const t=k/m;if(off([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,0,a[3]+(b[3]-a[3])*t],0)>0.012)return false}}return off([mx,mz,0,mh],0)<0.012};
+ for(let i=0;i<I.length;i+=3){const P=[];for(let j=0;j<3;j++){const k=I[i+j]*3,x=V[k],z=V[k+2],h=A.H(x,z),v=[(x+HALF)/GS,(z+HALF)/GS,V[k+1]-h,h];if(C)v.push(C[k],C[k+1],C[k+2]);P.push(v)}
+  // pieces that lie flat anyway stay whole: a sixth of the triangles
+  let L=[P];const done=[];for(const f of FS){const next=L;L=[];for(const u of next){if(flat(u))done.push(u);else L.push(...slice([u],f))}}L.push(...done);
+  for(const u of L){const b=oV.length/3;for(const v of u){const x=v[0]*GS-HALF,z=v[1]*GS-HALF;oV.push(x,A.H(x,z)+LIFT(v[2]),z);if(C)oC.push(v[4],v[5],v[6])}for(let k=1;k<u.length-1;k++)oI.push(b,b+k,b+k+1)}}
+ return{V:oV,C:oC,I:oI}}
+function ribbon(pts,w,hf,mat,across,raw){
  if(across){const v=[],ix=[],e=w*0.25,nq=Math.max(1,Math.ceil(w/across)); // water: each leg is a fine grid that runs on a little past its ends, so bends have no gaps
   for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<0.01)continue;const dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,n=Math.max(1,Math.ceil((l+2*e)/across)),k0=v.length/3;
    for(let k=0;k<=n;k++)for(let c=0;c<=nq;c++){const t=-e+(l+2*e)*k/n,s=(0.5-c/nq)*w,x=a[0]+dx*t-dz*s,z=a[1]+dz*t+dx*s;v.push(x,hf(x,z),z);if(k<n&&c<nq){const o=k0+k*(nq+1)+c,p=o+nq+1;ix.push(o,p,o+1,o+1,p,p+1)}}}
@@ -360,14 +380,14 @@ function ribbon(pts,w,hf,mat,across){
   const ex=dx*w*0.25,ez=dz*w*0.25; // overlap a little so joints have no gaps
   const q=[[a[0]+nx-ex,a[1]+nz-ez],[a[0]-nx-ex,a[1]-nz-ez],[b[0]+nx+ex,b[1]+nz+ez],[b[0]-nx+ex,b[1]-nz+ez]];const k=v.length/3;
   for(const p of q)v.push(p[0],hf(p[0],p[1]),p[1]);idx.push(k,k+2,k+1,k+1,k+2,k+3)}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();
- const m=new T.Mesh(g,mat);m.material.polygonOffset=true;m.material.polygonOffsetFactor=-2;layer(m,v);if(A.drape)A.drape(m,'flat');return m}
+ const D=raw?{V:v,I:idx}:drape(v,null,idx);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(D.V,3));g.setIndex(D.I);g.computeVertexNormals();
+ if(!raw)mat=A.mat(mat.color.getHex(),{road:1});const m=new T.Mesh(g,mat);m.material.polygonOffset=true;m.material.polygonOffsetFactor=-2;m.material.polygonOffsetUnits=-4;layer(m,v);if(A.drape)A.drape(m,'flat');return m}
 // strip of quads along a polyline, offset sideways by off, pushed into shared arrays (merged later: one draw call)
 function stripInto(V,C,I,pts,w,off,y0,col,segL){const c=new T.Color(col);
  for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];let dx=b[0]-a[0],dz=b[1]-a[1];const L=Math.hypot(dx,dz);if(L<0.01)continue;dx/=L;dz/=L;const nx=-dz,nz=dx;const n=Math.max(1,Math.ceil(L/segL));
   for(let k=0;k<n;k++){const t0=k/n*L-(k?0.3:0),t1=(k+1)/n*L+0.3;const q=[];for(const t of[t0,t1])for(const sd of[1,-1]){const x=a[0]+dx*t+nx*(off+sd*w/2),z=a[1]+dz*t+nz*(off+sd*w/2);q.push(x,A.H(x,z)+y0,z)}
 const base=V.length/3;V.push(...q);const sh=0.85+A.sr()*0.3;for(let j=0;j<4;j++)C.push(c.r*sh,c.g*sh,c.b*sh);I.push(base,base+2,base+1,base+1,base+2,base+3)}}}
-function mergedStrips(V,C,I,factor){if(!V.length)return null;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(V,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I=byHeight(V,I));g.computeVertexNormals();
+function mergedStrips(V,C,I,factor,raw){if(!V.length)return null;const g=new T.BufferGeometry();I=byHeight(V,I);const D=raw?{V,C,I}:drape(V,C,I);g.setAttribute('position',new T.Float32BufferAttribute(D.V,3));g.setAttribute('color',new T.Float32BufferAttribute(D.C,3));g.setIndex(D.I);g.computeVertexNormals();
  const m=new T.Mesh(g,A.mat(factor<-3?0xfffffd:0xfffffe,{vc:1,gnd:1}));m.material.polygonOffset=true;m.material.polygonOffsetFactor=factor;m.material.polygonOffsetUnits=factor;m.receiveShadow=A.shadows;layer(m,V);if(A.drape)A.drape(m,'flat');return m}
 function farFromBusy(x,z,M,road){if(wetOrIce(x,z))return false;for(const r of M.roads)if(polyDist(x,z,r)<road)return false;for(const r of M.rails)if(polyDist(x,z,r)<road)return false;
  for(const t of M.towns)if(Math.hypot(x-t[0],z-t[1])<t[2]*0.85)return false;for(const p of M.points)if(Math.hypot(x-p.x,z-p.z)<26)return false;for(const k in M.hq){const h=M.hq[k];if(Math.hypot(x-h[0],z-h[1])<70)return false}return true}
@@ -399,7 +419,7 @@ function buildTropRibbons(scene,M){
    if((c.ci*7+c.cj*3)%4!==0){const col=(c.ci+c.cj)%3===0?0x8fae4a:0x6f9a3c;for(let zz=z0+1.6;zz<z1-1;zz+=1.5)stripInto(V,C,I,[[x0+1.2,zz],[x1-1.2,zz]],0.45,0,0.24,col,PX)}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();
   const wm=new T.Mesh(g,A.mat(0x66765e,{basic:1,op:0.72}));wm.material.polygonOffset=true;wm.material.polygonOffsetFactor=-1;scene.add(wm);
-  const m=mergedStrips(V,C,I,-2);if(m)scene.add(m)}
+  const m=mergedStrips(V,C,I,-2,1);if(m)scene.add(m)}
  buildTrails(scene,M);
  for(const b of A.bridges){const m=new T.Mesh(new T.BoxGeometry(9,0.8,24),A.mat(0x5e4e3a));m.position.set(b[0],A.H(b[0],b[1])-0.14,b[1]);m.rotation.y=b[2]||0;scene.add(m)}}
 function busyTrop(x,z,M){if(A.isMarsh(x,z))return true;for(const sp of M.airstrips)if(segDist(x,z,sp[0],sp[1],sp[2],sp[3])<sp[4]/2+6)return true;for(const t of M.trenches)if(polyDist(x,z,t)<4)return true;return false}
@@ -471,13 +491,13 @@ const hipG={};function hipGeo(e){const k=Math.round(e*50);if(hipG[k])return hipG
 function addChunk(scene,x,z,yaw,w,h,d,col,kind,hp,roof,opt){opt=opt||{};
  const y=A.H(x,z);const o=A.addSolid({x,y:y+h/2-0.3,z,hx:w/2,hy:h/2,hz:d/2,yaw,kind,hp,max:hp});
  if(roof!==undefined)o.roof={x:!!opt.ridgeX,a:(opt.ridgeX?d:w)*0.54,b:(opt.ridgeX?w:d)*0.53,h:opt.rise||h*(opt.flat?0.15:0.45)};if(opt.hip)o.roof.hip=opt.hip;
- if(!A.HEADLESS){const b=new A.GB();if(opt.plain)b.add(bgeo(),col,0,0,0,0,0,0,w,h,d);else if(!opt.bare)b.box(w,h,d,col,0,0,0);else b.add(bgeo(),col,0,0,0,0,0,0,w*.5,h*.9,d*.5);
+ if(!A.HEADLESS){const b=new A.GB();if(opt.plain)b.add(bgeo(),col,0,0,0,0,0,0,w,h,d);else if(!opt.bare)b.box(w,h,d,col,0,0,0);else b.add(bgeo(),col,0,0,0,0,0,0,w*.5,h*.9,d*.5);const n0=b.parts[0].attributes.position.count,m0=b.parts.length;
   if(roof!==undefined&&A.winter){const rw=(opt.ridgeX?d:w)*1.08,rd=(opt.ridgeX?w:d)*1.06;b.box((opt.ridgeX?rd:rw)+0.1,0.22,(opt.ridgeX?rw:rd)+0.1,0x3f3b38,0,h/2+0.06,0);roof=SNOWROOF[(Math.abs(Math.round(x*7+z*3)))%SNOWROOF.length]}
   if(roof!==undefined){rgw=rgw||roofGeoW();b.add(opt.hip?hipGeo(opt.hip/((opt.ridgeX?w:d)*1.06)):rgw,roof,0,h/2,0,0,opt.ridgeX?Math.PI/2:0,0,(opt.ridgeX?d:w)*1.08,opt.rise||h*(opt.flat?0.15:0.45),(opt.ridgeX?w:d)*1.06);if(opt.chimney)b.box(0.7,1.6,0.7,0x6e6660,w*0.25,h/2+h*0.3,d*0.2)}
-  if(kind==='house'&&!opt.noWin){const wc=0x2a2826;const fl=h>5.5?2:1;
+  const ex=b=>{if(kind==='house'&&!opt.noWin){const wc=0x2a2826;const fl=h>5.5?2:1;
    for(let f=0;f<fl;f++)for(let k=-1;k<=1;k+=2){b.box(w*0.2,h*0.15,0.06,wc,k*w*0.22,-h/2+h*(fl===2?0.3+f*0.4:0.45),d/2+0.02);b.box(w*0.2,h*0.15,0.06,wc,k*w*0.22,-h/2+h*(fl===2?0.3+f*0.4:0.45),-d/2-0.02)}
    if(opt.door)b.box(w*0.18,h*0.32,0.07,0x4a3a2a,0,-h/2+h*0.16,d/2+0.03)}
-  if(opt.extra)opt.extra(b,w,h,d);
+  if(opt.extra)opt.extra(b,w,h,d)};ex(b);if(!opt.bare&&(kind==='house'||kind==='landmark'))o.sk={col,n0,ex}; // halls.js: what is wall, roof and extra in this drawing
   o.geo=b.mesh().geometry;o.m4=new T.Matrix4().compose(new T.Vector3(x,y+h/2-0.3,z),new T.Quaternion().setFromEuler(new T.Euler(0,yaw,0)),new T.Vector3(1,1,1));tileAdd(o)}
  if(opt.plain&&kind==='house')o.hbx=opt.extra;
  if(opt.door&&kind==='house')o.door=[[0,d/2,Math.max(1,Math.min(1.5,w*0.18)),Math.max(2,Math.min(2.4,h*0.32)),0x4a3a2a]]; // spawns.js: men come out here
@@ -558,7 +578,7 @@ function buildSpawnCover(scene,M){for(const k of['US','GER']){const h=M.hq[k],e=
    const c=addChunk(scene,x,z,a,12,n<3?6:5.5,8,(A.tropical?[0x7d6a4a,0x6a6646,0x86724f]:[0x8f7e66,0x7c6d58,0x9a8a70])[n%3],'landmark',99999,(A.tropical?[0x7c7b74,0x6f5843]:[0x5a5550,0x6b4236])[n%2],{door:0,noWin:1});c.chip=true})}}
 // ---------- tropical buildings (Khe Sanh): stilt houses, tin-roof huts, base hooches, sandbag and log bunkers, the control tower, a wrecked transport ----------
 function tchunk(x,z,yaw,w,h,d,kind,hp,build,chip){const y=A.H(x,z);const o=A.addSolid({x,y:y+h/2,z,hx:w/2,hy:h/2,hz:d/2,yaw,kind,hp,max:hp});if(chip)o.chip=true;
- if(!A.HEADLESS){const b=new A.GB();build(b,w,h,d,-h/2);o.geo=b.mesh().geometry;o.m4=new T.Matrix4().compose(new T.Vector3(x,y+h/2-0.3,z),new T.Quaternion().setFromEuler(new T.Euler(0,yaw,0)),new T.Vector3(1,1,1));tileAdd(o)}return o}
+ if(!A.HEADLESS){if(kind==='house'||kind==='landmark')o.sk={ex:b=>build(b,w,h,d,-h/2)};const b=new A.GB();build(b,w,h,d,-h/2);o.geo=b.mesh().geometry;o.m4=new T.Matrix4().compose(new T.Vector3(x,y+h/2-0.3,z),new T.Quaternion().setFromEuler(new T.Euler(0,yaw,0)),new T.Vector3(1,1,1));tileAdd(o)}return o}
 const BAMBOO=[0x9a8455,0x8c7748,0xa38d5e,0x7d6a44],THATCH=[0x8d7746,0x9b844f,0x7f6c40],TIN=[0x7f7e78,0x86664a,0x6e6d68,0x7a5a40],PLASTER=[0xb7a786,0xa99a7c,0xc2b391,0x76603f];
 const BAGS=[0x8f7c55,0x6a6847,0x857150];let _ico=null,_oct=null;const ico=()=>_ico||(_ico=new T.IcosahedronGeometry(1,0)),oct=()=>_oct||(_oct=new T.OctahedronGeometry(1,0));
 function stiltHalf(b,w,h,d,y0,door,wc,rc){const P=1.7;rg=rgw=rgw||roofGeoW();
@@ -580,7 +600,7 @@ function hut(scene,x,z,yaw,style,ci){if(A.isMarsh(x,z))return null;const st=styl
  if(!free(x,z,Math.max(w,d)*0.55))return null;const ox=Math.cos(yaw)*w/4,oz=-Math.sin(yaw)*w/4;
  const wc=v==='stilt'?BAMBOO[ci%4]:PLASTER[ci%4],rc=v==='stilt'?(ci%3===2?TIN[ci%4]:THATCH[ci%3]):v==='hooch'?TIN[ci%2?2:0]:TIN[ci%4];const fn=v==='stilt'?stiltHalf:v==='tin'?tinHalf:hoochHalf;
  const a=tchunk(x-ox,z-oz,yaw,w/2,h,d,'house',v==='hooch'?800:600,(b,ww,hh,dd,y0)=>fn(b,ww,hh,dd,y0,true,wc,rc)),bb=tchunk(x+ox,z+oz,yaw,w/2,h,d,'house',v==='hooch'?800:600,(b,ww,hh,dd,y0)=>fn(b,ww,hh,dd,y0,false,wc,rc));
- a.link=bb;bb.link=a;if(v==='stilt')a.gap=bb.gap=1.7;a.door=[v==='stilt'?[w*0.1,d*0.44,0.9,1.7,0x5a4630,1.7]:v==='tin'?[w*0.09,d/2,1,2,0x3a2c1e]:[w*0.125,d*0.55,1,2,0x3a3226]];return [a,bb,w,d]}
+ a.link=bb;bb.link=a;if(v!=='stilt'){a.style=bb.style=v;a.half=-1;bb.half=1}if(v==='stilt')a.gap=bb.gap=1.7;a.door=[v==='stilt'?[w*0.1,d*0.44,0.9,1.7,0x5a4630,1.7]:v==='tin'?[w*0.09,d/2,1,2,0x3a2c1e]:[w*0.125,d*0.55,1,2,0x3a3226]];return [a,bb,w,d]}
 function tropWall(scene,x,z,yaw,kind){
  if(kind==='wall'){for(const t of A.M.towns)if(Math.hypot(x-t[0],z-t[1])<t[2])kind='fence'}
  if(kind==='fence')return addChunk(scene,x,z,yaw,4,1.1,0.15,0x8a7a4a,'wall',60,undefined,{extra:(b,w,h,d)=>{for(const k of[-0.5,0,0.5])b.box(0.12,h*1.25,0.18,0x5d4f30,k*w,0,0);b.box(w,0.08,0.2,0x6e5f38,0,h*0.3,0)}});
@@ -617,7 +637,7 @@ function tropMore(scene,n,x,z,M,ci,yaw){
  if(/citadel/.test(n)){// thick brick-faced wall along x with a gate gap where the road goes through
   for(let k=-6;k<=6;k++){if(Math.abs(k)<1)continue;const px=x+k*18;tchunk(px,z,0,18,6,6,'landmark',99999,(b,w,h,d,y0)=>{b.box(w,h,d,0x6e5a46,0,y0+h/2,0);b.box(w,0.8,d*0.4,0x584636,0,y0+h+0.4,-d*0.3);for(let i=-2;i<=2;i++)b.box(1.6,0.9,0.9,0x584636,i*3.6,y0+h+0.45,d*0.3)})}
   return true}
- if(/cathedral|church/.test(n)){addChunk(scene,x,z,0.05,14,11,26,0xc9bfae,'landmark',99999,0x6e3a2a,{door:1});fallable(tchunk(x,z-17,0.05,7,26,7,'landmark',99999,(b,w,h,d,y0)=>{b.box(w,h,d,0xc6bba8,0,y0+h/2,0);b.add(new T.ConeGeometry(0.68,1,4),0x6e3a2a,0,y0+h+3.4,0,0,Math.PI/4,0,7,7,7);for(const y of[8.5,17,25.6])b.box(w*1.06,0.45,d*1.06,0xaea38f,0,y0+y,0);for(const s of[-1,1]){b.box(1.8,4,0.1,0x2a2622,0,y0+21,s*(d/2+0.03));b.box(0.1,4,1.8,0x2a2622,s*(w/2+0.03),y0+21,0);b.box(1.3,3,0.1,0x2a2622,0,y0+12.5,s*(d/2+0.03))}b.box(0.16,2.4,0.16,0xd8cfb8,0,y0+h+8,0);b.box(1.2,0.16,0.16,0xd8cfb8,0,y0+h+8.3,0)}),{stump:9,cuts:[17,26],bell:1,col:0xc6bba8,avoid:[Math.sin(0.05),Math.cos(0.05)]});return true}
+ if(/cathedral|church/.test(n)){const n0=A.solids.length;addChunk(scene,x,z,0.05,14,11,26,0xc9bfae,'landmark',99999,0x6e3a2a,{door:1});fallable(tchunk(x,z-17,0.05,7,26,7,'landmark',99999,(b,w,h,d,y0)=>{b.box(w,h,d,0xc6bba8,0,y0+h/2,0);b.add(new T.ConeGeometry(0.68,1,4),0x6e3a2a,0,y0+h+3.4,0,0,Math.PI/4,0,7,7,7);for(const y of[8.5,17,25.6])b.box(w*1.06,0.45,d*1.06,0xaea38f,0,y0+y,0);for(const s of[-1,1]){b.box(1.8,4,0.1,0x2a2622,0,y0+21,s*(d/2+0.03));b.box(0.1,4,1.8,0x2a2622,s*(w/2+0.03),y0+21,0);b.box(1.3,3,0.1,0x2a2622,0,y0+12.5,s*(d/2+0.03))}b.box(0.16,2.4,0.16,0xd8cfb8,0,y0+h+8,0);b.box(1.2,0.16,0.16,0xd8cfb8,0,y0+h+8.3,0)}),{stump:9,cuts:[17,26],bell:1,col:0xc6bba8,avoid:[Math.sin(0.05),Math.cos(0.05)]});if(A.halls)A.halls.pend.push(['cath',A.solids.slice(n0)]);return true}
  if(/dragon|truss/.test(n)){let bb=null,bd=1e9;for(const b of A.bridges){const dd=Math.hypot(b[0]-x,b[1]-z);if(dd<bd){bd=dd;bb=b}}if(!bb)return true;
   const by=A.H(bb[0],bb[1])+0.7,br=bb[2]||0,G=0x4e524c;visMesh(scene,bb[0],by,bb[1],br,b=>{for(const sx of[-1,1])b.box(0.5,0.6,30,G,sx*5.2,0.3,0);for(const sz of[-1,1])b.box(12,9,3,0x6a665c,0,-4,sz*15.5)}); // piers and deck beams stay; the truss above them comes down
   {const mk=sx=>A.addSolid({x:bb[0]+Math.cos(br)*sx*5.2,y:by+6.6,z:bb[1]-Math.sin(br)*sx*5.2,hx:0.35,hy:3.7,hz:15,yaw:br,kind:'landmark',hp:99999,max:99999}),L=mk(-1),R=mk(1); // hung clear of the deck, so tanks still cross under it
@@ -922,7 +942,7 @@ function buildVegetation(scene,M){
 function buildVegFrom(scene,M,T0,B0){const wi=A.winter,tr=A.tropical;
  A.trees=T0.map(t=>({x:t[0],z:t[1],s:t[2],y:A.H(t[0],t[1]),fall:0,dir:0,down:false,ty:t[3]||0}));
  A.bushes=B0.map(b=>({x:b[0],z:b[1],y:A.H(b[0],b[1]),s:b[2]||1,flat:false}));
- if(A.HEADLESS)return;
+ A.lb=new Map();FALL.length=0;POOL={};if(A.HEADLESS)return;
  let trunkG=new T.CylinderGeometry(0.25,0.35,4,5);trunkG.translate(0,2,0);
  let canG=new T.IcosahedronGeometry(2.6,0);canG.scale(1,1.25,1);canG.translate(0,5.6,0);
  let bushG=new T.IcosahedronGeometry(1.25,0);bushG.scale(1,0.8,1);bushG.translate(0,0.8,0);
@@ -942,6 +962,7 @@ function buildVegFrom(scene,M,T0,B0){const wi=A.winter,tr=A.tropical;
  if(A.ps){for(const g of[canG,bushG])g.dispose();canG=A.ps.veg[A.east?wi?'bare':'birch':wi||M.firs?'pine':'crown']();bushG=A.ps.veg.bush();canM=A.mat(A.east?0xfffffd:wi||M.firs?0xffffff:0xfffff1,{vc:1,leaf:1});bushM=A.mat(0xfffff0,{vc:1,leaf:1})}
  const bcols=wi?[new T.Color(0xc9ced2),new T.Color(0x56604c),new T.Color(0xb3bab9),new T.Color(0x6b7360)]:M.firs?[new T.Color(0x42592e),new T.Color(0x4d6336),new T.Color(0x5b5a38),new T.Color(0x56623b)]:cols;
  if(tr)return tropInstances(scene,trunkG,canG,bushG);if(A.desert)return desertInstances(scene,trunkG,canG,bushG);
+ if(!A.east){const b=new A.GB();b.add(trunkG,trunkM.color.getHex(),0,0,0);trunkG.dispose();trunkG=b.mesh().geometry;trunkM=A.mat(0xffffef,{vc:1})}cutPool(scene,0,trunkG,trunkM,false);
  // one instanced set per 155 m tile, culled by hand (instanced meshes don't cull per instance)
  A.vegTiles=new Map();const tileOf=(x,z)=>{const k=tileKey(x,z);let t=A.vegTiles.get(k);if(!t){t={k,trees:[],bushes:[],cx:0,cz:0};A.vegTiles.set(k,t)}return t};
  A.trees.forEach((t,i)=>{const vt=tileOf(t.x,t.z);t.vt=vt;t.li=vt.trees.length;vt.trees.push(i)});A.bushes.forEach((b,i)=>{const vt=tileOf(b.x,b.z);b.vt=vt;b.li=vt.bushes.length;vt.bushes.push(i)});
@@ -952,6 +973,7 @@ function buildVegFrom(scene,M,T0,B0){const wi=A.winter,tr=A.tropical;
   for(const m of vt.ims){m.frustumCulled=false;m.instanceMatrix.needsUpdate=true;scene.add(m)}}}
 function tropInstances(scene,g0,g1,g2){g0.dispose();g1.dispose();g2.dispose();const G=A.ps?A.ps.trop():tropGeos(),lf=A.ps?1:0;
  const tm=[A.mat(0xfffffb,{vc:1,leaf:lf}),A.mat(0xfffffa,{vc:1,side:lf?0:1,leaf:lf}),A.mat(0xfffffb,{vc:1,leaf:lf}),A.mat(0xfffff8,{vc:1,leaf:lf})],bm=A.mat(0xfffff9,{vc:1,side:lf?0:1,leaf:lf}); // own materials: instance colours must not leak into other vc meshes
+ G.tree.forEach((g,ty)=>cutPool(scene,ty,g,tm[ty],true));
  const tc=[new T.Color(1,1,1),new T.Color(0.86,0.95,0.8),new T.Color(1.07,1.04,0.9),new T.Color(0.8,0.9,0.76)],bc=[new T.Color(1,1,1),new T.Color(0.9,0.96,0.82),new T.Color(1.08,1.02,0.86),new T.Color(0.82,0.9,0.74)];
  A.vegTiles=new Map();const tileOf=(x,z)=>{const k=tileKey(x,z);let t=A.vegTiles.get(k);if(!t){t={k,trees:[],bushes:[],cx:0,cz:0,byType:[[],[],[],[]]};A.vegTiles.set(k,t)}return t};
  A.trees.forEach((t,i)=>{const vt=tileOf(t.x,t.z);t.vt=vt;const L=vt.byType[t.ty];t.li=L.length;L.push(i);vt.trees.push(i)});A.bushes.forEach((b,i)=>{const vt=tileOf(b.x,b.z);b.vt=vt;b.li=vt.bushes.length;vt.bushes.push(i)});
@@ -963,11 +985,61 @@ const _fr=new T.Frustum(),_pm=new T.Matrix4();
 A.cullVeg=function(cam,far){if(!A.vegTiles)return;_pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);_fr.setFromProjectionMatrix(_pm);
  for(const vt of A.vegTiles.values()){const d=Math.hypot(vt.cx-cam.position.x,vt.cz-cam.position.z);const vis=d<far+TILE&&_fr.intersectsSphere(vt.sphere);for(const m of vt.ims){m.visible=vis;m.renderOrder=1+d} // nearest first, after the ground and houses: what they hide costs nothing\n
   if(vt.bush)vt.bush.visible=vis&&d<far*0.7+TILE*0.5}}
-function treeMatrix(i){const t=A.trees[i];_p.set(t.x,t.y,t.z);_e.set(Math.cos(t.dir)*t.fall,0,-Math.sin(t.dir)*t.fall,'XYZ');_q.setFromEuler(_e);_s.set(t.s,t.s,t.s);_m.compose(_p,_q,_s);if(t.vt.sets){t.vt.sets[t.ty].can.setMatrixAt(t.li,_m);return}t.vt.trunk.setMatrixAt(t.li,_m);t.vt.can.setMatrixAt(t.li,_m)}
+// ---------- a tree breaks at the trunk: the base stays, everything above falls ----------
+// Standing trees are drawn as before. When one breaks its own picture is hidden and two pieces of the same shape, cut at the break line, take its place in
+// instanced meshes shared by the whole map: nothing extra is drawn before the first tree falls, two or three draws per kind of tree after that.
+// t.cut: height of the stump (0: a shrub without a trunk, falls whole). t.lo 0 to 1: how far a tank has pressed the stump down. t.fe: the angle it comes to rest at.
+const CUT=1.05,LOW=0.3; // metres at size 1; metres left where a tank drove over
+// middle of the crown and how far it holds the trunk off the ground, at size 1
+const CROWN={leaf:[[5.6,1.3]],fir:[[5.2,.9]],birch:[[7.4,.8]],desert:[[5.2,.7],[8.3,.7]],jungle:[[9,1.9],[7.5,.7],[0,0],[7.9,1.1]]};
+const FALL=[];let POOL={};const _z0=new T.Matrix4().makeScale(0,0,0),_tax=new T.Vector3(),_c1=new T.Color();
+const trunkOf=t=>{const K=A.TRUNK&&A.TRUNK[A.treeKind()];return K?K[t.ty]||K[K.length-1]:null};
+A.treeKind=()=>A.tropical?'jungle':A.desert?'desert':A.east?'birch':A.winter||A.M&&A.M.firs?'fir':'leaf';
+// the shape above and below the line; leaves stay whole and go with the upper piece. Rough pale wood on both ends
+function cutShape(geo,k){const g=geo.index?geo.toNonIndexed():geo,at=['position','normal','color'].concat(g.attributes.aL?['aL']:[]),src=at.map(n=>g.attributes[n].array),O=[0,1].map(()=>at.map(()=>[])),n=src[0].length/9;
+ const put=(o,v)=>v.forEach((q,j)=>o[j].push(q[0],q[1],q[2])),mix=(p,q,t)=>p.map((u,j)=>u.map((x,d)=>x+(q[j][d]-x)*t));
+ for(let i=0;i<n;i++){const V=[0,1,2].map(c=>src.map(a=>[a[i*9+c*3],a[i*9+c*3+1],a[i*9+c*3+2]]));if(src[3]&&V[0][3][2]>-.5||!src[3]&&Math.min(...V.map(v=>v[0][1]))>CUT){V.forEach(v=>put(O[1],v));continue}
+  for(let s=0;s<2;s++){const q=[],inn=v=>s?v[0][1]>=CUT:v[0][1]<=CUT;for(let c=0;c<3;c++){const u=V[c],w=V[(c+1)%3];if(inn(u))q.push(u);if(inn(u)!==inn(w))q.push(mix(u,w,(CUT-u[0][1])/(w[0][1]-u[0][1])))}
+   for(let c=1;c+1<q.length;c++){put(O[s],q[0]);put(O[s],q[c]);put(O[s],q[c+1])}}}
+ const r=(k[0]+(k[1]-k[0])*CUT/k[2])*.98,cx=k[3]*CUT,cz=k[4]*CUT,W=[.52,.39,.23],D=[.36,.26,.15]; // linear colours: fresh wood, and its darker splinters
+ const tri=(o,a,b,c,K)=>{const u=b.map((x,j)=>x-a[j]),v=c.map((x,j)=>x-a[j]),m=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...m)||1;for(const p of[a,b,c])put(o,[p,m.map(x=>x/l),K,[0,0,-1]].slice(0,at.length))};
+ const S=[];for(let i=0,p=O[0][0];i<p.length;i+=3){if(Math.abs(p[i+1]-CUT)>1e-4)continue;const x=p[i]-cx,z=p[i+2]-cz,l=Math.hypot(x,z)/r;if(l<.95||l>1.16)continue;const a=Math.atan2(z,x);if(!S.some(q=>Math.abs(q.a-a)<.05||Math.abs(q.a-a)>6.23))S.push({a,x,z})} // the corners of the trunk where it is cut
+ S.sort((p,q)=>p.a-q.a);const n5=S.length;for(let i=0;i<n5;i++){const u=S[i],v=S[(i+1)%n5],A0=y=>[cx+u.x,CUT+y,cz+u.z],B0=y=>[cx+v.x,CUT+y,cz+v.z],M0=y=>[cx+(u.x+v.x)*.38,CUT+y,cz+(u.z+v.z)*.38],C0=y=>[cx,CUT+y,cz],h=[.2,.07,.27,.05,.15][i%5],d=[.06,.22,.04,.16,.09][i%5];
+  tri(O[0],B0(0),A0(0),M0(h),D);tri(O[0],A0(0),C0(-.03),M0(h),W);tri(O[0],C0(-.03),B0(0),M0(h),W); // the stump
+  tri(O[1],A0(0),B0(0),M0(-d),D);tri(O[1],C0(.03),A0(0),M0(-d),W);tri(O[1],B0(0),C0(.03),M0(-d),W)}
+ return O.map(o=>{const q=new T.BufferGeometry();at.forEach((nm,j)=>q.setAttribute(nm,new T.Float32BufferAttribute(o[j],3)));return q})}
+function cutPool(scene,ty,geo,mat,tinted){const K=A.TRUNK[A.treeKind()],k=K[ty]||K[K.length-1];if(k[2]>0)POOL[ty]={scene,geo,k,mat,tinted,n:0,cap:0,im:null}}
+function poolAdd(t){const p=POOL[t.ty];if(!p)return;if(!p.g)p.g=cutShape(p.geo,p.k);
+ if(p.n>=p.cap){const old=p.im;p.cap=p.cap?p.cap*2:32;p.im=p.g.map((g,j)=>{const m=new T.InstancedMesh(g,p.mat,p.cap);m.count=p.n;m.frustumCulled=false;m.renderOrder=1;m.castShadow=A.shadows;if(A.ps&&g.attributes.aL)A.ps.shade(m);
+   if(p.tinted)m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(p.cap*3).fill(1),3);if(old){m.instanceMatrix.array.set(old[j].instanceMatrix.array);if(p.tinted)m.instanceColor.array.set(old[j].instanceColor.array);p.scene.remove(old[j]);old[j].dispose()}p.scene.add(m);return m})}
+ t.pi=p.n++;for(const m of p.im)m.count=p.n;
+ const own=t.vt.sets?t.vt.sets[t.ty].can:t.vt.trunk;if(p.tinted){own.getColorAt(t.li,_c1);for(const m of p.im){m.setColorAt(t.pi,_c1);m.instanceColor.needsUpdate=true}}
+ own.setMatrixAt(t.li,_z0);own.instanceMatrix.needsUpdate=true}
+// where the upper piece is now: turned by t.fall round the edge of the stump
+function poseTree(t,q,p){const c=t.cut||0,k=c?trunkOf(t):null,r=c?(k[0]+(k[1]-k[0])*c/k[2])*t.s:0,h=c*t.s,bx=(c?k[3]*h:0)+t.dx*r,bz=(c?k[4]*h:0)+t.dz*r;
+ q.setFromAxisAngle(_tax.set(t.dz,0,-t.dx),t.fall);p.set(-bx,-h,-bz).applyQuaternion(q);p.x+=t.x+bx;p.y+=t.y+h-(t.lo||0)*Math.max(0,h-LOW);p.z+=t.z+bz}
+function treeMatrix(i){const t=A.trees[i];_s.set(t.s,t.s,t.s);if(t.down)poseTree(t,_q,_p);else{_p.set(t.x,t.y,t.z);_q.identity()}_m.compose(_p,_q,_s);const V=t.vt;
+ if(t.pi===undefined){if(V.sets){const m=V.sets[t.ty].can;m.setMatrixAt(t.li,_m);m.instanceMatrix.needsUpdate=true;return}V.trunk.setMatrixAt(t.li,_m);V.trunk.instanceMatrix.needsUpdate=true}
+ if(!V.sets){V.can.setMatrixAt(t.li,_m);V.can.instanceMatrix.needsUpdate=true}if(t.pi===undefined)return;
+ const P=POOL[t.ty].im,h=t.cut*t.s;P[1].setMatrixAt(t.pi,_m);_p.set(t.x,t.y,t.z);_q.identity();_s.y*=1-(t.lo||0)*Math.max(0,1-LOW/h);_m.compose(_p,_q,_s);P[0].setMatrixAt(t.pi,_m);P[0].instanceMatrix.needsUpdate=P[1].instanceMatrix.needsUpdate=true}
+// the trunk of a felled tree, for hitshape.js: foot, end and both radii, as it lies (or falls) now
+const _lq=new T.Quaternion(),_lp=new T.Vector3(),_la=new T.Vector3();
+A.treeLog=function(t){let L=t.log;if(L&&L.f===t.fall&&L.lo===t.lo)return L;if(!L)L=t.log={a:[0,0,0],b:[0,0,0]};const k=trunkOf(t),s=t.s;poseTree(t,_lq,_lp);L.f=t.fall;L.lo=t.lo;
+ for(const[o,y]of[[L.a,t.cut],[L.b,k[2]]]){_la.set(k[3]*y*s,y*s,k[4]*y*s).applyQuaternion(_lq).add(_lp);o[0]=_la.x;o[1]=_la.y;o[2]=_la.z}L.r0=(k[0]+(k[1]-k[0])*t.cut/k[2])*s;L.r1=k[1]*s;return L};
+A.stumpH=t=>{const h=t.cut*t.s;return h-(t.lo||0)*Math.max(0,h-LOW)};
+// it comes to rest with the crown (or, on a bank, the trunk) on the ground there, not flat through it
+function restAngle(t){if(!t.cut)return 1.45;const K=CROWN[A.treeKind()],q=K[t.ty]||K[K.length-1],k=trunkOf(t),s=t.s,y=t.y+(t.low?Math.min(LOW,t.cut*s):t.cut*s)+k[1]*s*.7;let a=2.1;
+ for(const[d,r]of[[(q[0]-t.cut)*s,q[1]*s],[(k[2]-t.cut)*s*.55,k[1]*s*.6]])a=Math.min(a,Math.PI/2+Math.asin(A.clamp((y-A.H(t.x+t.dx*d,t.z+t.dz*d)-r)/d,-.7,.5)));return a}
+function startFall(t,i){t.fe=restAngle(t);if(!t.falling){t.falling=true;FALL.push(i)}
+ if(!t.cut)return;const f=t.fall;t.fall=t.fe;const L=A.treeLog(t);for(const u of[0,.5,1])for(const ox of[-.5,.5])for(const oz of[-.5,.5]){const k=key(Math.floor((L.a[0]+(L.b[0]-L.a[0])*u+ox+HALF)/CELL),Math.floor((L.a[2]+(L.b[2]-L.a[2])*u+oz+HALF)/CELL));let c=A.lb.get(k);if(!c)A.lb.set(k,c=[]);if(!c.includes(i))c.push(i)}t.fall=f}
 function bushMatrix(i){const b=A.bushes[i];_p.set(b.x,b.y,b.z);_e.set(0,(b.x*1.7+b.z*0.9)%6.283,0);_q.setFromEuler(_e);const bs=b.s||1;_s.set(bs*(b.flat?1.4:1.3),bs*(b.flat?0.22:1.0),bs*(b.flat?1.4:1.3));_m.compose(_p,_q,_s);b.vt.bush.setMatrixAt(b.li,_m)}
-A.knockTree=function(i,dirX,dirZ){const t=A.trees[i];if(t.down)return;t.down=true;t.dir=Math.atan2(dirZ,-dirX);t.falling=true;if(window.SFX)SFX.tree({x:t.x,y:t.y,z:t.z})};
+// low: a vehicle pushed it over, the stump is pressed down so it doesn't stick up through the hull
+A.knockTree=function(i,dirX,dirZ,low){const t=A.trees[i];if(t.down)return;const l=Math.hypot(dirX,dirZ);t.dx=l>1e-6?dirX/l:1;t.dz=l>1e-6?dirZ/l:0;t.down=true;const k=trunkOf(t);t.cut=k&&k[2]>0?CUT:0;t.lo=0;t.low=!!low;if(!A.HEADLESS&&t.vt&&t.cut)poolAdd(t);startFall(t,i);if(!A.HEADLESS&&t.vt)treeMatrix(i);if(window.SFX)SFX.tree({x:t.x,y:t.y,z:t.z})};
+A.crushStump=function(i){const t=A.trees[i];if(t.down&&t.cut&&!t.low){t.low=true;startFall(t,i)}};
 A.flattenBush=function(i){const b=A.bushes[i];if(b.flat)return;b.flat=true;if(!A.HEADLESS&&b.vt){bushMatrix(i);b.vt.bush.instanceMatrix.needsUpdate=true}};
-A.updateVeg=function(dt){if(A.fires.length)A.updateFires(dt);for(let i=0;i<A.trees.length;i++){const t=A.trees[i];if(t.falling){t.fall=Math.min(1.45,t.fall+dt*(0.4+t.fall*2.2));if(t.fall>=1.45)t.falling=false;if(!A.HEADLESS&&t.vt){treeMatrix(i);if(t.vt.sets)t.vt.sets[t.ty].can.instanceMatrix.needsUpdate=true;else{t.vt.trunk.instanceMatrix.needsUpdate=true;t.vt.can.instanceMatrix.needsUpdate=true}}}}};
+A.updateVeg=function(dt){if(A.fires.length)A.updateFires(dt);for(let n=FALL.length-1;n>=0;n--){const i=FALL[n],t=A.trees[i],v=dt*(0.4+t.fall*2.2);
+  t.fall=t.fall<t.fe?Math.min(t.fe,t.fall+v):Math.max(t.fe,t.fall-dt);if(t.low&&t.lo<1)t.lo=Math.min(1,t.lo+dt*3);if(t.fall===t.fe&&(!t.low||t.lo>=1)){t.falling=false;FALL.splice(n,1)}
+  if(!A.HEADLESS&&t.vt)treeMatrix(i)}};
 // vegetation spatial lookup (simple buckets)
 A.vegIndex=function(){A.tb=new Map();A.bb=new Map();const add=(m,x,z,i)=>{const k=key(Math.floor((x+HALF)/CELL),Math.floor((z+HALF)/CELL));let a=m.get(k);if(!a){a=[];m.set(k,a)}a.push(i)};
  A.trees.forEach((t,i)=>add(A.tb,t.x,t.z,i));A.bushes.forEach((b,i)=>add(A.bb,b.x,b.z,i))};
@@ -979,10 +1051,10 @@ A.fires=[];A.fireCap=40;A.fireStats={lit:0,burnt:0};
 const _fc=new T.Color(),CHAR=new T.Color(0.07,0.065,0.06),SCORCH=new T.Color(0.42,0.27,0.12),_ft=[];
 function vegIm(k,o){if(!o.vt)return null;return k==='tree'?(o.vt.sets?(o.vt.sets[o.ty]&&o.vt.sets[o.ty].can):o.vt.can):o.vt.bush}
 function tint(k,o,f){if(A.HEADLESS)return;const im=vegIm(k,o);if(!im||!im.instanceColor)return;if(!o.c0){im.getColorAt(o.li,_fc);o.c0=_fc.clone()} // f: 0 own colour, 0.5 scorched, 1 charred
- _fc.copy(o.c0).lerp(SCORCH,Math.min(1,f*2)*0.75);if(f>0.5)_fc.lerp(CHAR,(f-0.5)*2);im.setColorAt(o.li,_fc);im.instanceColor.needsUpdate=true}
+ _fc.copy(o.c0).lerp(SCORCH,Math.min(1,f*2)*0.75);if(f>0.5)_fc.lerp(CHAR,(f-0.5)*2);im.setColorAt(o.li,_fc);im.instanceColor.needsUpdate=true;if(o.pi!==undefined&&POOL[o.ty].tinted)for(const m of POOL[o.ty].im){m.setColorAt(o.pi,_fc);m.instanceColor.needsUpdate=true}}
 function light(k,o,i,gen){if(o.burn||A.fires.length>=A.fireCap)return false;if(k==='hut'&&!o.alive)return false;
  const f={k,o,i,gen:gen||0,t:0,sp:A.rand(2,4.5),tt:0,x:o.x,z:o.z};
- if(k==='tree'){f.y=o.y;f.h=(o.down?1.6:6.5)*o.s;f.r=(o.down?3:2.2)*o.s;f.life=A.rand(24,42)}
+ if(k==='tree'){f.y=o.y;if(o.down&&o.cut){const L=A.treeLog(o);f.x=(L.a[0]+L.b[0])/2;f.z=(L.a[2]+L.b[2])/2;f.y=Math.min(L.a[1],L.b[1])-.5}f.h=(o.down?1.6:6.5)*o.s;f.r=(o.down?3:2.2)*o.s;f.life=A.rand(24,42)}
  else if(k==='bush'){const s=o.s||1;f.y=o.y;f.h=1.4*s;f.r=1.3*s;f.life=A.rand(7,14)}
  else{const hy=o.hy||2;f.y=o.y-hy;f.h=hy*2+1.2;f.r=Math.max(o.hx||3,o.hz||3)*0.75;f.life=A.tropical?A.rand(32,52):A.rand(12,20);f.dmgT=A.rand(3,5)}
  o.burn=1;A.fires.push(f);A.fireStats.lit++;return true}
@@ -1066,21 +1138,21 @@ function dhouse(scene,x,z,yaw,style,ci){const st=style||'town';for(const r of A.
    for(const s of[-1,1]){b.box(ww*0.2,hh*(fl===2?0.12:0.16),0.06,0x2a2622,s*ww*0.2,y,dd/2+0.02);b.box(ww*0.2,hh*(fl===2?0.12:0.16),0.06,0x2a2622,s*ww*0.2,y,-dd/2-0.02)}}
   if(door){b.box(1.0,2.0,0.07,dc,ww*0.1,-hh/2+1.0,dd/2+0.03);if(tank)b.cyl(0.55,1.1,8,0x6a6a62,ww*0.25,hh/2+0.75,-dd*0.2)}}; // water tank on some roofs
  const a=addChunk(scene,x-ox,z-oz,yaw,w/2,h,d,col,'house',st==='barn'?700:850,undefined,{extra:ex(true)}),b2=addChunk(scene,x+ox,z+oz,yaw,w/2,h,d,col,'house',st==='barn'?700:850,undefined,{extra:ex(false)});
- a.link=b2;b2.link=a;a.door=[[w*0.05,d/2,1,2,dc]];return [a,b2,w,d]}
+ a.link=b2;b2.link=a;a.style=b2.style='desert';a.half=-1;b2.half=1;a.door=[[w*0.05,d/2,1,2,dc]];return [a,b2,w,d]}
 function desertWall(scene,x,z,yaw,kind){
  if(kind==='sand')return addChunk(scene,x,z,yaw,3,1.1,1.0,0xb9a47a,'wall',420,undefined,{extra:(b,w,h,d)=>{for(let i=0;i<3;i++)b.box(w*1.02,0.04,d*1.02,0x9a855e,0,-h/2+h*(i+1)/3.3,0)}});
  if(kind==='fence')return addChunk(scene,x,z,yaw,4,0.8,0.7,0x9d907a,'wall',220,undefined,{extra:(b,w,h,d)=>{b.box(w*0.5,0.3,d*0.9,0x8a7e6a,-w*0.2,h/2+0.1,0,0,0.1,0);b.box(w*0.4,0.26,d*0.8,0xb0a28a,w*0.25,h/2+0.08,0)}}); // dry-stone field wall
  if(kind==='foxhole'||kind==='pit')return addChunk(scene,x,z,yaw,2.6,0.7,1.1,0xa39478,'wall',300,undefined,{extra:(b,w,h,d)=>{b.add(ico(),0x938670,-w*0.25,h/2,0,0.3,0.2,0,0.7,0.45,0.6);b.add(ico(),0xae9f84,w*0.2,h/2,0.1,0,0.6,0,0.6,0.4,0.55)}});
  const wh=A.M.whitewash;return addChunk(scene,x,z,yaw,4,1.7,0.6,wh?0xddd5c3:0xb09572,'wall',320,undefined,{extra:(b,w,h,d)=>b.box(w*1.03,0.14,d*1.15,wh?0xeee8da:0x9e8564,0,h/2,0)})}
 let _dome=null;const dome=()=>_dome||(_dome=new T.SphereGeometry(1,10,5,0,Math.PI*2,0,Math.PI/2));
-function desertLandmark(scene,x,z,name){const yaw=0.08;if(A.tobruk&&/church/i.test(name))return A.tobruk.church(scene,x,z);if(!/mosque/i.test(name)){dhouse(scene,x,z,yaw,'town',2);return}
+function desertLandmark(scene,x,z,name){const yaw=0.08,n0=A.solids.length;if(A.tobruk&&/church/i.test(name))return A.tobruk.church(scene,x,z);if(!/mosque/i.test(name)){dhouse(scene,x,z,yaw,'town',2);return}
  const C=0xebe5d7,P=0xf3efe5;const hall=addChunk(scene,x,z,yaw,15,7,15,C,'landmark',99999,undefined,{extra:(b,w,h,d)=>{flatTop(b,w,h,d,P);b.add(dome(),0xe4ddcc,0,h/2+0.15,0,0,0,0,4.8,4.4,4.8);b.cyl(0.06,1.2,4,0x8a7a50,0,h/2+5,0);
    for(let i=-1;i<=1;i++)for(const s of[-1,1]){b.box(1.5,3.2,0.08,0x3a342c,i*4.4,-h/2+2.6,s*(d/2+0.02));b.add(dome(),0x3a342c,i*4.4,-h/2+4.2,s*(d/2+0.02),Math.PI/2*s,0,0,0.75,0.08,0.75)}
    b.box(2.2,3.8,0.1,0x2e5a4a,0,-h/2+1.9,d/2+0.04)}});hall.chip=true;
  const ex=Math.cos(yaw),ez=-Math.sin(yaw),fx=Math.sin(yaw),fz=Math.cos(yaw);
  const mn=addChunk(scene,x+ex*10.6+fx*6,z+ez*10.6+fz*6,yaw,4.2,24,4.2,C,'landmark',99999,undefined,{extra:(b,w,h,d)=>{b.box(5.6,0.45,5.6,P,0,h*0.25,0);b.box(5,0.8,5,0xd8cfbb,0,h*0.25+0.6,0);
    for(const s of[-1,1])b.box(0.5,1.4,0.06,0x2a2622,0,h*0.05+s*3,d/2+0.02);b.cyl(1.5,2.6,8,C,0,h/2+1.3,0);b.add(dome(),0xdcd2bd,0,h/2+2.6,0,0,0,0,1.7,1.9,1.7);b.cyl(0.05,1.4,4,0x8a7a50,0,h/2+4.6,0)}});fallable(mn,{stump:6,cuts:[12,19],col:C,avoid:[(x-mn.x)/Math.hypot(x-mn.x,z-mn.z),(z-mn.z)/Math.hypot(x-mn.x,z-mn.z)]});
- for(const s of[-1,1])wallLine(scene,x-ex*12*s-fx*10,z-ez*12*s-fz*10,x-ex*12*s+fx*12,z-ez*12*s+fz*12,'wall',3)} // courtyard walls
+ for(const s of[-1,1])wallLine(scene,x-ex*12*s-fx*10,z-ez*12*s-fz*10,x-ex*12*s+fx*12,z-ez*12*s+fz*12,'wall',3);if(A.halls)A.halls.pend.push(['mosque',A.solids.slice(n0).filter(o=>o===hall)])} // courtyard walls
 function sangar(x,z,yaw){if(!free(x,z,4.5)||nearestRoad(x,z,A.M.roads)[0]<8||wetOrIce(x,z))return false;const R=3.4; // dry-stone ring, open at the back (yaw)
  for(let i=1;i<7;i++){const a=yaw+i/7*Math.PI*2,px=x+Math.sin(a)*R,pz=z+Math.cos(a)*R;
   addChunk(null,px,pz,a+Math.PI/2,3.1,0.95,1.1,STONE[(i+Math.abs(Math.round(x)))%3],'wall',380,undefined,{extra:(b,w,h,d)=>{b.add(ico(),0x9a8c74,-w*0.28,h*0.45,0,0.2,0.5,0,0.62,0.4,0.55);b.add(ico(),0xb3a487,w*0.22,h*0.4,0.05,0.4,0.1,0,0.7,0.36,0.6);b.add(oct(),0x8c806b,0,h*0.5,-0.1,0,0.8,0,0.5,0.3,0.5)}})}return true}
@@ -1201,6 +1273,7 @@ function desertGeos(){const ico1=new T.IcosahedronGeometry(1,0),oct1=new T.Octah
  return {tree:[g0,g1].map(b=>b.mesh().geometry),bush:gb.mesh().geometry}}
 function desertInstances(scene,g0,g1,g2){g0.dispose();g1.dispose();g2.dispose();const G=A.ps?A.ps.desert():desertGeos(),lf=A.ps?1:0;
  const tm=[A.mat(0xfffff4,{vc:1,leaf:lf}),A.mat(0xfffff3,{vc:1,side:lf?0:1,leaf:lf})],bm=A.mat(0xfffff2,{vc:1,leaf:lf}); // own materials, as in the tropics
+ G.tree.forEach((g,ty)=>cutPool(scene,ty,g,tm[ty],true));
  const tc=[new T.Color(1,1,1),new T.Color(0.92,0.92,0.84),new T.Color(1.05,1.02,0.9),new T.Color(0.86,0.88,0.8)],bc=[new T.Color(1,1,1),new T.Color(1.08,1.02,0.9),new T.Color(0.9,0.9,0.82),new T.Color(1.12,1.05,0.92)];
  A.vegTiles=new Map();const tileOf=(x,z)=>{const k=tileKey(x,z);let t=A.vegTiles.get(k);if(!t){t={k,trees:[],bushes:[],cx:0,cz:0,byType:[[],[]]};A.vegTiles.set(k,t)}return t};
  A.trees.forEach((t,i)=>{if(t.ty>1)t.ty=1;const vt=tileOf(t.x,t.z);t.vt=vt;const L=vt.byType[t.ty];t.li=L.length;L.push(i);vt.trees.push(i)});A.bushes.forEach((b,i)=>{const vt=tileOf(b.x,b.z);b.vt=vt;b.li=vt.bushes.length;vt.bushes.push(i)});
@@ -1231,7 +1304,7 @@ function cutVerts(v,ax,at,sg){if(!isFinite(at))return v;const out=[],mix=(a,b)=>
 function vertBox(v,ax,at){const b=[1e9,-1e9,1e9,-1e9,1e9,-1e9];for(const q of v)if(ax===undefined||Math.abs(q[ax]-at)<0.02)for(let k=0;k<3;k++){b[k*2]=Math.min(b[k*2],q[k]);b[k*2+1]=Math.max(b[k*2+1],q[k])}return b[0]>b[1]?null:b}
 // cut the solid and its mesh down to the stump, and hang the broken-off pieces above it
 function towerBreak(o){const w=o.tower,H=w.h,S=w.stump,D=0x4a463f,solid=w.mat==='stone';
- if(S){o.hy=S/2;o.y=w.base+S/2;o.roof=null}else{o.alive=false;if(w.also)w.also.alive=false}
+ if(S){const y0=o.y;o.hy=S/2;o.y=w.base+S/2;o.roof=null;if(o.room&&A.halls)A.halls.broke(o,y0)}else{o.alive=false;if(w.also)w.also.alive=false}
  for(let i=chips.length-1;i>=0;i--){const q=chips[i];if(q.position.y>w.base+S-0.5&&Math.hypot(q.position.x-w.x,q.position.z-w.z)<Math.hypot(w.ex,w.ez)+2){A.scene.remove(q);chips.splice(i,1)}}
  const q=new T.Quaternion().setFromEuler(new T.Euler(0,o.yaw,0)),V=o.geo?geoVerts(o.geo):null,ys=[S,...w.cuts,Infinity],band=(a,f)=>{const L=[-Infinity,...(a||[]),Infinity];for(let i=0;i<L.length-1;i++)f(L[i],L[i+1])};
  for(let i=0;i<ys.length-1;i++)band(w.xs,(x0,x1)=>band(w.zs,(z0,z1)=>{const last=i===ys.length-2,y0=ys[i]-H/2,y1=ys[i+1]-H/2;let v=null,cx=0,cy=(ys[i]+Math.min(ys[i+1],H))/2-H/2,cz=0,sy=Math.min(ys[i+1],H)-ys[i],r=Math.max(w.ex,w.ez);

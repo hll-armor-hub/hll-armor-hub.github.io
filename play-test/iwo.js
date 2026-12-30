@@ -138,7 +138,7 @@ function menGeo(n){const b=new A.GB();for(let i=0;i<n;i++){const c=i%3,r=(i/3)|0
 function rampGeo(lcm){const b=new A.GB(),Wd=lcm?4.2:3.0,h=lcm?3.2:2.5;b.box(Wd,h,0.16,NAVY,0,h/2,0);b.box(Wd-0.3,h-0.3,0.06,0x57605f,0,h/2,-0.1);for(let i=0;i<7;i++)b.box(Wd-0.4,0.06,0.08,0x3d4342,0,0.3+i*h*0.13,-0.14);b.box(Wd*0.62,0.26,0.05,DK,0,h*0.82,0.07);return b}
 const CR=[];let G=null;
 function makeCraft(lcm,men){if(!G)G={};const k=(lcm?'m':'p'),q=G[k]||(G[k]={h:craftGeo(lcm).mesh().geometry,r:rampGeo(lcm).mesh().geometry});const mt=A.mat(0xffffff,{vc:1,steel:1}),g=new T.Group(),h=new T.Mesh(q.h,mt),r=new T.Mesh(q.r,mt);g.add(h);r.position.set(0,0.15,(lcm?15.2:10.9)/2-0.75);r.rotation.x=0.1;g.add(r);
- if(A.shadows){h.castShadow=h.receiveShadow=true}let m=null;if(men){m=new T.Mesh(G.men||(G.men=menGeo(12).mesh().geometry),mt);m.scale.y=0.8;m.position.y=0.05;g.add(m)}g.rotation.order='YXZ';A.scene.add(g);const c={g,r,men:m,lcm,L:lcm?15.2:10.9,W:lcm?4.4:3.25,x:0,z:0,y:0,ph:Math.random()*6};CR.push(c);return c}
+ if(A.shadows){h.castShadow=h.receiveShadow=true}let m=null;if(men){m=new T.Mesh(G.men||(G.men=menGeo(12).mesh().geometry),mt);m.scale.y=0.8;m.position.y=0.05;g.add(m)}g.rotation.order='YXZ';A.scene.add(g);if(A.propAdd)A.propAdd(g);const c={g,r,men:m,lcm,L:lcm?15.2:10.9,W:lcm?4.4:3.25,x:0,z:0,y:0,ph:Math.random()*6};CR.push(c);return c}
 function placeCraft(c,x,z,yaw,wave,ground){const t=A.time+c.ph;c.x=x;c.z=z;c.yaw=yaw;c.y=(ground?0.02:0)+Math.sin(t*1.25)*0.13*wave;c.g.position.set(x,c.y-0.05,z);c.g.rotation.set(Math.sin(t*1.1)*0.028*wave-0.02*wave,yaw,Math.sin(t*0.83+1)*0.035*wave)}
 // ---- the ride: the tank or the rifleman stands on the deck until the ramp falls
 const LANE=[0,-34,34,-68,68],SPEED=9.2;let rides=[];
@@ -220,7 +220,7 @@ A.iwoInit=function(scene,cam,quality){rides=[];CR.length=0;G=null;ships=[];smoke
  for(const [x,z,y] of[[330,760,PI+0.1],[430,820,PI-0.1],[250,830,PI]])add(ls,x,z,y,1,'ls');
  S.shipMat=sm;
  // gun barrels, kept apart from the casemates so they turn and recoil
- {const b=new A.GB();b.cyl(0.42,8.4,14,0x34362f,0,0,3.2,PI/2,0,0,0.26);b.cyl(0.62,2.8,14,0x3b3d35,0,0,0.6,PI/2,0,0,0.5);b.box(2.8,2.4,0.28,0x43463b,0,0.1,-0.2);const g=b.mesh().geometry;for(const q of guns){q.m=new T.Mesh(g,mt);q.m.rotation.order='YXZ';scene.add(q.m)}}
+ {const b=new A.GB();b.cyl(0.42,8.4,14,0x34362f,0,0,3.2,PI/2,0,0,0.26);b.cyl(0.62,2.8,14,0x3b3d35,0,0,0.6,PI/2,0,0,0.5);b.box(2.8,2.4,0.28,0x43463b,0,0.1,-0.2);const g=b.mesh().geometry;for(const q of guns){q.m=new T.Mesh(g,mt);q.m.rotation.order='YXZ';scene.add(q.m);if(A.propAdd)A.propAdd(q.m)}}
  imS=cloud(S.cap,false);imF=cloud(40,true);
  imT=new T.InstancedMesh(new T.BoxGeometry(0.8,0.8,13),new T.MeshBasicMaterial({color:0xff7a22,fog:false}),24);
  imT.count=0;for(const m of[imS,imF,imT]){m.frustumCulled=false;scene.add(m)}

@@ -5,6 +5,8 @@
 const T=window.THREE,D=window.CLAYM;if(!T||!D||!A.gait||!A.ps||!A.ps.kitOf)return;
 const X=A.CLAY={on:true,far:48,farLow:26,heads:6,fps:12};
 const{abs,min,max,hypot,sqrt,floor}=Math;
+// stop motion: steps a second, 0 = off. X.hold: a man stands still between two steps too, instead of gliding (not for a guest in a friend's match: his hits are decided elsewhere)
+X.hold=true;X.step=()=>A.sel&&A.sel.stopmo?X.fps:0;X.holds=()=>X.hold&&X.step()>0&&!(A.NET&&A.NET.mode==='guest');
 // ---------- sides ----------
 const h=(m,o)=>Object.assign({},D.pal[m],o),CL=1,TR=2,WE=3,LE=4,BO=5,SK=7,PA=13,SH=14,CA=18;
 const TAN={[CL]:0x86835a,[TR]:0x7f7c56,[SH]:0x77744e,[WE]:0x8f8058,[LE]:0x6b4c2c,[CA]:0xa08e62,[PA]:0x9a8c66,[BO]:0x4a3422};

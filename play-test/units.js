@@ -78,7 +78,7 @@ TP.muzzleWorld=function(){ // position and direction of the bore, analytic (work
  const dir=new T.Vector3(Math.sin(ty)*Math.cos(pitch),Math.sin(pitch),Math.cos(ty)*Math.cos(pitch));
  const off=(v.casemate?v.tur.l/2+0.1:v.tur.l/2)+v.gunL+0.2;return {p:base.clone().addScaledVector(dir,off),d:dir}};
 TP.fireSmoke=function(){if(!this.alive||this.smokeLeft<=0)return false;this.smokeLeft--;const f=this.forward();const d=22;const x=this.pos.x+Math.sin(this.yaw+this.tur)*d,z=this.pos.z+Math.cos(this.yaw+this.tur)*d;
- A.addSmoke(x,z,11,30);for(let i=0;i<10;i++)A.fx('smoke',x+A.rand(-4,4),A.H(x,z)+1,z+A.rand(-4,4),A.rand(-1,1),A.rand(0.5,1.5),A.rand(-1,1),6,4,0.8);if(window.SFX)SFX.heBurst({x,y:this.pos.y,z},0.35);return true};
+ A.addSmoke(x,z,11,30);if(window.SFX)SFX.heBurst({x,y:this.pos.y,z},0.35);return true};
 TP.damaged=function(){const H=this.v.hp;return this.immobile||this.turretOut||this.hp.engine<H.engine||this.hp.track<H.track||this.hp.turret<H.turret||this.hp.hull<H.hull*window.PH.repairHullCap};
 // who repairs by the computer's rule: not you, not a friend's tank (t.net, net.js)
 const aiFix=t=>!t.isPlayer&&!t.net;
@@ -125,6 +125,17 @@ TP.updateFire=function(dt){if(!this.engineFire)return;const PH=window.PH;this.fi
  if(this.fireSpread&&Math.random()<dt*PH.fireCookoffRate&&!this.v.casemate){this._forceCook=true;H.hull=0;A.kill(this,this.fireBy)}};
 // ---------- movement ----------
 const tmpS=[];
+// ---------- driving: the hull as it is drawn, a turned rectangle (half width, half length). this.r stays for spawns and the AI's distances ----------
+const HULLX={churchill3:[1.85,4.1],churchill7:[1.85,4.1],avre:[1.85,4.1],firefly:[1.31,3.2],centurion:[1.75,3.95]}; // drawn bigger than dim says
+const hullOf=t=>t._hull&&t._hull.v===t.v?t._hull:(t._hull={v:t.v,w:HULLX[t.key]?HULLX[t.key][0]:t.v.dim.W/2+0.04,l:HULLX[t.key]?HULLX[t.key][1]:t.v.dim.L/2+0.08});
+// is a spot (dx,dz from the tank's middle) within m of the hull? s,c = sin and cos of its heading
+const inHull=(h,s,c,dx,dz,m)=>{const x=Math.max(0,Math.abs(dx*c-dz*s)-h.w),z=Math.max(0,Math.abs(dx*s+dz*c)-h.l);return x*x+z*z<=m*m};
+// two hulls: the shortest way for the first (middle at dx,dz from the second) out of the second, or null
+const _hp=[0,0];function hullPush(a,ya,b,yb,dx,dz){let best=1e9;const sa=Math.sin(ya),ca=Math.cos(ya),sb=Math.sin(yb),cb=Math.cos(yb),C=Math.abs(sa*sb+ca*cb),S=Math.abs(sa*cb-ca*sb);
+ for(let i=0;i<4;i++){const x=i===0?sa:i===1?ca:i===2?sb:cb,z=i===0?ca:i===1?-sa:i===2?cb:-sb;
+  const R=i===0?a.l+b.l*C+b.w*S:i===1?a.w+b.w*C+b.l*S:i===2?b.l+a.l*C+a.w*S:b.w+a.w*C+a.l*S,d=dx*x+dz*z,o=R-Math.abs(d);
+  if(o<=0)return null;if(o<best-1e-4){best=o;const k=d<0?-o:o;_hp[0]=x*k;_hp[1]=z*k}}return _hp}
+A.hull={of:hullOf,push:hullPush,has:inHull};
 // the part of an aim error to close this frame: hull motion (ff) is cancelled at once, the rest eases in over ~40 ms
 function glide(err,ff,dt){return ff+(err-ff)*(1-Math.exp(-dt/0.04))}
 TP.update=function(dt){
@@ -160,19 +171,24 @@ TP.update=function(dt){
  A.solidsNear(nx,nz,this.r+12,tmpS);
  // the hull is three circles in a row, each as wide as the tank, so it can park right against a wall
  const hw=v.dim.W*0.5,he=Math.max(0,v.dim.L*0.49-hw);
- for(const o of tmpS){let push=null;for(const k of[he,0,-he]){const q=A.circleBox(nx+f.x*k,nz+f.z*k,hw,this.pos.y,o);if(q&&(!push||q[0]*q[0]+q[1]*q[1]>push[0]*push[0]+push[1]*push[1]))push=q}if(!push)continue;
+ let nose=0;for(const o of tmpS){let push=null,pk=0;for(const k of[he,0,-he]){const q=A.circleBox(nx+f.x*k,nz+f.z*k,hw,this.pos.y,o);if(q&&(!push||q[0]*q[0]+q[1]*q[1]>push[0]*push[0]+push[1]*push[1])){push=q;pk=k}}if(!push)continue;
   if(o.kind==='wall'&&Math.abs(this.speed)>1.6){A.damageSolid(o,9999,o.x,o.y,o.z);this.speed*=0.75;continue}
-  const pl=Math.hypot(push[0],push[1])||1;nx+=push[0];nz+=push[1];this.speed*=1-0.4*Math.abs(push[0]*f.x+push[1]*f.z)/pl} // scraping along a wall slows it less than driving into one
+  const pl=Math.hypot(push[0],push[1])||1;nx+=push[0];nz+=push[1];if(pk)nose+=(push[0]*f.z-push[1]*f.x)/pk;this.speed*=1-0.4*((push[0]*f.x+push[1]*f.z)/pl)**2} // scraping along a wall slows it less than driving into one
+ if(nose&&this.throttle)this.yaw+=A.clamp(nose,-0.4*dt,0.4*dt);
+ const HB=hullOf(this); // trees, bushes, tanks and men meet the hull itself
  // trees and bushes
- for(const i of A.vegNear(A.tb,nx,nz)){const t=A.trees[i];if(t.down)continue;const dx=t.x-nx,dz=t.z-nz;if(dx*dx+dz*dz<(this.r+0.4)**2){if(Math.abs(this.speed)>0.8){A.knockTree(i,f.x*Math.sign(this.speed),f.z*Math.sign(this.speed));this.speed*=0.8}else{nx=this.pos.x;nz=this.pos.z}}}
- if(Math.abs(this.speed)>0.3)for(const i of A.vegNear(A.bb,nx,nz)){const b=A.bushes[i];if(b.flat)continue;const dx=b.x-nx,dz=b.z-nz;if(dx*dx+dz*dz<(this.r+0.6)**2){A.flattenBush(i);this.speed*=0.97}}
+ for(const i of A.vegNear(A.tb,nx,nz)){const t=A.trees[i];if(t.down&&(t.low||!t.cut))continue;const dx=t.x-nx,dz=t.z-nz;if(inHull(HB,f.x,f.z,dx,dz,0.3)){if(t.down)A.crushStump(i);else if(Math.abs(this.speed)>0.8){A.knockTree(i,f.x*Math.sign(this.speed),f.z*Math.sign(this.speed),true);this.speed*=0.8}else{nx=this.pos.x;nz=this.pos.z}}}
+ if(Math.abs(this.speed)>0.3)for(const i of A.vegNear(A.bb,nx,nz)){const b=A.bushes[i];if(b.flat)continue;const dx=b.x-nx,dz=b.z-nz;if(inHull(HB,f.x,f.z,dx,dz,0.4)){A.flattenBush(i);this.speed*=0.97}}
  // other tanks
- for(const o of A.tanks){if(o===this)continue;const dx=nx-o.pos.x,dz=nz-o.pos.z,d=Math.hypot(dx,dz),m=this.r+o.r;if(d<m&&d>0.01){const k=(m-d)/d*0.5;nx+=dx*k;nz+=dz*k;this.speed*=0.9}}
+ for(const o of A.tanks){if(o===this)continue;const dx=nx-o.pos.x,dz=nz-o.pos.z,d=Math.hypot(dx,dz);if(d>14||d<0.01)continue;
+  if(!o.v||!o.v.dim||o.foot||o.fly){const m=this.r+o.r;if(d<m){const k=(m-d)/d*0.5;nx+=dx*k;nz+=dz*k;this.speed*=0.9}continue}
+  const q=hullPush(HB,this.yaw,hullOf(o),o.yaw,dx,dz);if(!q)continue;const pl=Math.hypot(q[0],q[1])||1,k=o.alive?0.5:1; // two live tanks each give way by half, a wreck doesn't
+  nx+=q[0]*k;nz+=q[1]*k;this.speed*=1-0.4*((q[0]*f.x+q[1]*f.z)/pl)**2} // sliding along its side costs no speed, driving into it does
  // infantry under the tracks
  for(const s of A.inf){if(!s.alive||s.ride)continue;const dx=s.x-nx,dz=s.z-nz;if(!this.isPlayer&&!this.net&&s.team===this.team){const e=Math.hypot(dx,dz)||0.1,w=this.r*0.9+0.6;if(e<w&&Math.abs(this.speed)>0.5){const c=dx*f.z-dz*f.x>=0?1:-1;A.walk(s,s.x+f.z*c*5*dt,s.z-f.x*c*5*dt)}continue} // our own men jump clear of a computer tank
-  if(dx*dx+dz*dz<(this.r*0.9)**2&&Math.abs(this.speed)>1){A.killInf(s,this,'run over');if(A.wound)A.wound(s,'crush',s,null)}}
- if(this.isPlayer&&Math.abs(this.speed)>1)for(const c of A.civ){if(!c.alive)continue;const dx=c.x-nx,dz=c.z-nz;if(dx*dx+dz*dz<(this.r*0.9)**2)A.civKill(c,'crush',c,null,this)}
- if(Math.abs(this.speed)>1)for(const c of A.crew){if(!c.alive||c.st==='out'||c.st==='jump')continue;const dx=c.x-nx,dz=c.z-nz;if(dx*dx+dz*dz<(this.r*0.9)**2){A.killCrew(c);if(A.wound)A.wound(c,'crush',c,null)}}
+  if(inHull(HB,f.x,f.z,dx,dz,0)&&Math.abs(this.speed)>1){A.killInf(s,this,'run over');if(A.wound)A.wound(s,'crush',s,null)}}
+ if(this.isPlayer&&Math.abs(this.speed)>1)for(const c of A.civ){if(!c.alive)continue;const dx=c.x-nx,dz=c.z-nz;if(inHull(HB,f.x,f.z,dx,dz,0))A.civKill(c,'crush',c,null,this)}
+ if(Math.abs(this.speed)>1)for(const c of A.crew){if(!c.alive||c.st==='out'||c.st==='jump')continue;const dx=c.x-nx,dz=c.z-nz;if(inHull(HB,f.x,f.z,dx,dz,0)){A.killCrew(c);if(A.wound)A.wound(c,'crush',c,null)}}
  const lim=A.HALF-6+(this.ride&&this.ride.ent?900:0);nx=A.clamp(nx,-lim,lim);nz=A.clamp(nz,-lim,lim);
  this.pos.x=nx;this.pos.z=nz;
  const L=v.dim.L*0.45,Wd=v.dim.W*0.45,cy=Math.cos(this.yaw),sy=Math.sin(this.yaw);
@@ -216,7 +232,14 @@ A.updateTracks=function(dt){if(!TRK.born||!TRK.mesh)return;TRK.fadeT-=dt;if(TRK.
 // ---------- shells ----------
 A.spawnShell=function(owner,p,vel,type,cal){const s={owner,p:p.clone(),v:vel.clone(),type,cal,t:0,skips:0,rico:false,alive:true,trail:0,org:p.clone()};if(type!=='MG'&&owner&&owner.v&&owner.v.demo&&!s.rider)s.demo=1;/* AVRE demolition charge: bursts on whatever it hits */if(owner&&owner.Z&&owner.pos&&type!=='ROCKET'){const o=owner.pos,dx=p.x-o.x,dz=p.z-o.z,l=Math.hypot(dx,dz);if(l>0.5&&l<14&&Math.abs(p.y-o.y)<8){const w=A.wallHit(o.x,p.y,o.z,p.x,p.y,p.z);if(w>=0){const k=Math.max(0,w-0.05)/l;s.p.set(o.x+dx*k,p.y,o.z+dz*k);s.org=s.p.clone();s.v.set(dx/l,0,dz/l).multiplyScalar(vel.length())}}}A.shells.push(s);return s};
 const _n=new T.Vector3(),_d=new T.Vector3(),tmp2=[];
-function tankRay(t,px,py,pz,dx,dy,dz,maxT){ // test segment vs a tank's zones; returns {t,zone,face,normalLocal,dirLocal}
+// The model decides whether and where a shot meets the tank (A.tankMesh, hitshape.js); the boxes say which armour zone and which face that is
+function tankRay(t,px,py,pz,dx,dy,dz,maxT){const ax=t.pos.x-px,ay=t.pos.y+1-py,az=t.pos.z-pz,k=ax*dx+ay*dy+az*dz,rr=t.v.dim.L*0.75+2;if(k<-rr||k>maxT+rr||ax*ax+ay*ay+az*az-k*k>rr*rr)return null;
+ const m=A.tankMesh?A.tankMesh(t,px,py,pz,dx,dy,dz,maxT):undefined;if(m===undefined)return tankBoxes(t,px,py,pz,dx,dy,dz,maxT);if(m===null)return null;
+ const B=9,x=px+dx*(m.t-B),y=py+dy*(m.t-B),z=pz+dz*(m.t-B),b=tankBoxes(t,x,y,z,dx,dy,dz,B*2,m.part)||tankBoxes(t,x,y,z,dx,dy,dz,B*2);if(b){b.t=m.t;return b}
+ // a fender, a bag or a spare wheel outside every box: the zone it hangs on, the side it was hit from
+ const c=Math.cos(t.yaw),s=Math.sin(t.yaw),X=px+dx*m.t-t.pos.x,Z=pz+dz*m.t-t.pos.z,lp=new T.Vector3(X*c-Z*s,py+dy*m.t-t.pos.y,X*s+Z*c),ld=new T.Vector3(dx*c-dz*s,dy,dx*s+dz*c),n=Math.abs(ld.x)>Math.abs(ld.z)?new T.Vector3(-Math.sign(ld.x),0,0):new T.Vector3(0,0,-Math.sign(ld.z)||1);
+ return {t:m.t,zone:m.part!=='hull'?'turret':Math.abs(lp.x)>t.Z.hull.hx-0.1&&lp.y<1?'track':'hull',n,lp,ld,turYaw:0}}
+function tankBoxes(t,px,py,pz,dx,dy,dz,maxT,part){ // test segment vs a tank's zones; returns {t,zone,face,normalLocal,dirLocal}
  const cx=t.pos.x-px,cy=t.pos.y+1-py,cz=t.pos.z-pz;const proj=cx*dx+cy*dy+cz*dz;const rr=t.v.dim.L*0.75+2;
  if(proj<-rr||proj>maxT+rr)return null;const qx=cx-dx*proj,qy=cy-dy*proj,qz=cz-dz*proj;if(qx*qx+qy*qy+qz*qz>rr*rr)return null;
  const c=Math.cos(t.yaw),s=Math.sin(t.yaw);const Z=t.Z;
@@ -227,8 +250,8 @@ function tankRay(t,px,py,pz,dx,dy,dz,maxT){ // test segment vs a tank's zones; r
    // normal back to tank frame if the box itself is yawed (turret)
    if(oyaw){const nx=n.x*Math.cos(oyaw)+n.z*Math.sin(oyaw),nz=-n.x*Math.sin(oyaw)+n.z*Math.cos(oyaw);n.x=nx;n.z=nz}
    best={t:tt,zone:name,n,lp:new T.Vector3(lx+ldx*tt,ly+ldy*tt,lz+ldz*tt),ld:new T.Vector3(ldx,ldy,ldz),turYaw:oyaw||0}}};
- test(Z.hull,'hull');if(Z.spo)test(Z.spo,'hull');test(Z.trL,'track');test(Z.trR,'track');
- test(Z.tur,'turret',0,Z.turZ,t.tur);
+ if(!part||part==='hull'){test(Z.hull,'hull');if(Z.spo)test(Z.spo,'hull');test(Z.trL,'track');test(Z.trR,'track')}
+ if(!part||part!=='hull')test(Z.tur,'turret',0,Z.turZ,t.tur);
  if(best&&best.zone==='turret'){best.lp.y+=0}
  const tb=Z.tur;if(best&&best.zone==='turret'){} // turret box y is relative to hull top
  return best}
@@ -253,18 +276,22 @@ A.updateShells=function(dt){
   s.t+=dt;if(s.t>9||Math.abs(s.p.x)>800||Math.abs(s.p.z)>800||s.p.y<-50)s.alive=false;
   if(s.snd&&(!s.alive||s.rico)){s.snd.end(A.camPos?s.p.distanceTo(A.camPos):0);s.snd=null}
  }if(window.SFX&&SFX.moveShells)SFX.moveShells()} // the glowing bolts are drawn by tracers.js
+// a tank shell fells the tree; solid shot flies on, high explosive bursts on it. With friends every machine flies the same shell and fells the same tree
+function fell(s,i){s.felled=i;A.knockTree(i,_d.x,_d.z);return s.type==='AP'&&!s.demo}
 function stepShell(s,h){
  const p0=s.p.clone();s.v.y-=9.81*h;s.v.multiplyScalar(1-(s.type==='MG'?0.12:0.02)*h);const p1=p0.clone().addScaledVector(s.v,h);
  const seg=p1.clone().sub(p0);const len=seg.length();if(len<1e-6)return;_d.copy(seg).divideScalar(len);
  let best=null;
  // tanks
  for(const t of A.tanks){if((t===s.owner||t===s.from)&&s.t<0.3)continue;const hit=tankRay(t,p0.x,p0.y,p0.z,_d.x,_d.y,_d.z,len);if(hit&&(!best||hit.t<best.t)){best={kind:'tank',t:hit.t,tank:t,hit}}}
+ if(s.type==='MG'&&A.tankMesh)for(const t of A.tanks){if((t===s.owner||t===s.from)&&s.t<0.3)continue;const x=t.pos.x-p0.x,z=t.pos.z-p0.z,k=x*_d.x+z*_d.z;if(k<-9||k>len+9||x*x+z*z-k*k>90)continue;const b=A.tankMesh(t,p0.x,p0.y,p0.z,_d.x,_d.y,_d.z,best?best.t:len,true);if(b)best={kind:'solid',t:b.t,o:A.PROP,n:new T.Vector3(0,1,0),tree:-1}} // a gun barrel stops bullets, a shell passes it
  // structures
  A.solidsNear((p0.x+p1.x)/2,(p0.z+p1.z)/2,len/2+6,tmp2);
  for(const o of tmp2){const tt=A.rayBox(p0.x,p0.y,p0.z,_d.x,_d.y,_d.z,o,len,_n);if(tt>=0&&(!best||tt<best.t))best={kind:'solid',t:tt,o,n:_n.clone()}}
+ if(A.softHit){const q=A.softHit(p0.x,p0.y,p0.z,_d.x,_d.y,_d.z,best?best.t:len,_n,false);if(q&&!(q.o.kind==='tree'&&s.felled===q.o.i))best={kind:'solid',t:q.t,o:q.o,n:_n.clone(),tree:q.o.kind==='tree'?q.o.i:-1}} // trunks, boats, tents: hitshape.js
  // infantry (MG and HE direct)
- if(s.type!=='AP'||true)for(const q of A.inf){if(!q.alive||q===s.rider)continue;if(s.bul){if(q.team!==s.owner.team){const h=A.manHit(q,p0,_d,len);if(h&&(!best||h.t<best.t))best={kind:'inf',t:h.t,q,z:h.z}}continue} // the player's rifle: measured on head, body and legs, passes friends
-  const cx=q.x-p0.x,cy=q.y+0.9-p0.y,cz=q.z-p0.z;const pr=cx*_d.x+cy*_d.y+cz*_d.z;if(pr<0||pr>len)continue;
+ const own=s.owner===A.player&&!!A.gait&&!!A.gait.seen;if(s.type!=='AP'||true)for(const q of A.inf){if(!q.alive||q===s.rider)continue;if(s.bul){if(q.team!==s.owner.team){const h=A.manHit(own?A.gait.seen(q):q,p0,_d,len);if(h&&(!best||h.t<best.t))best={kind:'inf',t:h.t,q,z:h.z}}continue} // the player's rifle: measured on head, body and legs, passes friends
+  const w=own?A.gait.seen(q):q,cx=w.x-p0.x,cy=w.y+0.9-p0.y,cz=w.z-p0.z;const pr=cx*_d.x+cy*_d.y+cz*_d.z;if(pr<0||pr>len)continue;
   const ex=cx-_d.x*pr,ey=cy-_d.y*pr,ez=cz-_d.z*pr;if(ex*ex+ey*ey*0.3+ez*ez<0.45*0.45&&(!best||pr<best.t))best={kind:'inf',t:pr,q}}
  if(A.civ.length&&s.owner&&s.owner.isPlayer&&!s.rider)for(const q of A.civ){if(!q.alive)continue;const pr=nearPt(p0,q.x,q.y+0.8,q.z,len,0.45,0.3);if(pr>=0&&(!best||pr<best.t))best={kind:'civ',t:pr,q}} // villagers (Vietnam)
  // crew bailing out, and commanders out of the hatch (enemy fire only)
@@ -275,14 +302,14 @@ function stepShell(s,h){
  for(const t of A.tanks){const c=t.isPlayer?A.hatchHead:t.cdrHead;if(!c||t.cdrDead||!t.alive||(s.owner&&s.owner.team===t.team)||A.inSpawn(t))continue;const pr=nearPt(p0,c.x,c.y-0.25,c.z,len,0.38,0.6);if(pr>=0&&(!best||pr<best.t))best={kind:'cdr',t:pr,tank:t}}
  for(const t of A.tanks){if(t.key!=='m48'||t.slDead||!t.alive||(s.owner&&s.owner.team===t.team)||A.inSpawn(t)||!A.lampAt||!A.lampAt(t,_lp))continue;const pr=nearPt(p0,_lp.x,_lp.y,_lp.z,len,0.4,1);if(pr>=0&&(!best||pr<best.t))best={kind:'lamp',t:pr,tank:t}} // searchlight
  // terrain: sample along the segment
- const n=Math.max(1,Math.ceil(len/3));for(let k=1;k<=n;k++){const tt=len*k/n;const x=p0.x+_d.x*tt,y=p0.y+_d.y*tt,z=p0.z+_d.z*tt;
-  const gh=A.isWater(x,z)&&!A.onBridge(x,z)?A.H(x,z)+0.8:A.H(x,z);if(y<gh){if(!best||tt<best.t)best={kind:'ground',t:tt,water:A.isWater(x,z)};break}}
+ const n=Math.max(1,Math.ceil(len/1.5));for(let k=1;k<=n;k++){let tt=len*k/n;const x=p0.x+_d.x*tt,y=p0.y+_d.y*tt,z=p0.z+_d.z*tt;
+  const gh=A.isWater(x,z)&&!A.onBridge(x,z)?A.H(x,z)+0.8:A.H(x,z);if(y<gh){if(!A.isWater(x,z)){let a=len*(k-1)/n;for(let i=0;i<5;i++){const m=(a+tt)/2;if(p0.y+_d.y*m<A.H(p0.x+_d.x*m,p0.z+_d.z*m))tt=m;else a=m}}if(!best||tt<best.t)best={kind:'ground',t:tt,water:A.isWater(x,z)};break}}
  {const q=A.holeRay?A.holeRay(p0.x,p0.y,p0.z,_d.x,_d.y,_d.z,len):-1;if(q>=0&&(!best||q<best.t))best={kind:'ground',t:q,water:false}}
  if(A.bodyHit&&s.type!=='HE'){const b=A.bodyHit(p0,_d,len);if(b&&(!best||b.t<best.t)&&b.q!==s.through){A.wound(b.q,s.type,p0.clone().addScaledVector(_d,b.t),_d);if(s.type==='MG'){s.alive=false;return}s.through=b.q}}
  if(!best){s.p.copy(p1);return}
  const hp=p0.clone().addScaledVector(_d,best.t);if(s.type==='ROCKET')return A.rocketAt(s,best,hp);if(A.trace)A.trace(s,hp);
  if(best.kind==='tank'){hitTank(s,best.tank,best.hit,hp);if(s.demo&&!s._boom){s.alive=false;explode(s,hp)}}
- else if(best.kind==='solid')hitSolid(s,best.o,hp,best.n);
+ else if(best.kind==='solid'){if(best.tree>=0&&s.type!=='MG'&&fell(s,best.tree)){s.p.copy(hp).addScaledVector(_d,0.6);return}hitSolid(s,best.o,hp,best.n)}
  else if(best.kind==='jeep'){A.burst('spark',hp.x,hp.y,hp.z);if(window.SFX)SFX.ping(hp);if(s.type==='MG'){A.jeepHurt(best.j,s.hmg?9:3,s.owner);s.alive=false}else{A.jeepHurt(best.j,400,s.owner);s.p.copy(hp);if(s.type==='HE'||s.demo)explode(s,hp);else s.p.addScaledVector(_d,2)}}
  else if(best.kind==='lorry'){A.burst('spark',hp.x,hp.y,hp.z);if(window.SFX)SFX.ping(hp);if(s.type==='MG'){A.ENTRY.hurt(best.j,s.bul?1.5:3,s.owner);s.alive=false}else{A.ENTRY.hurt(best.j,400,s.owner);s.p.copy(hp);if(s.type==='HE'||s.demo)explode(s,hp);else s.p.addScaledVector(_d,2)}}
  else if(best.kind==='me'){A.footHurt(best.me,s,best.z,hp,_d);if(s.type==='MG')s.alive=false;else{s.p.copy(hp);if(s.type==='HE'||s.demo)explode(s,hp);else s.p.addScaledVector(_d,0.5)}}
@@ -306,21 +333,33 @@ function hitGround(s,hp,water){
  s.alive=false;
  if(s.type==='HE'||s.demo)explode(s,hp);else{A.burst('divot',hp.x,hp.y,hp.z);A.crater(hp.x,hp.z,s.cal>80?1.4:1.0);if(window.SFX){SFX.divot(hp);if(s.owner&&s.owner.isPlayer&&!s.rico)SFX.own('miss',hp)}}}
 function reflect(s,n,keep,spread){const d=s.v.dot(n);s.v.addScaledVector(n,-2*d);s.v.multiplyScalar(keep);s.v.x+=A.rand(-1,1)*spread*s.v.length();s.v.y+=Math.abs(A.rand(0,1))*spread*s.v.length()*0.5;s.v.z+=A.rand(-1,1)*spread*s.v.length();s.rico=true}
+// a high-explosive shell from a tank's gun; rockets, helicopters, the AC-130, satchels and phosphorus keep their own blast
+const tankHE=s=>{const o=s.owner;return !!(o&&o.v&&!o.foot&&!o.fly&&!s.rkt&&!s.ac&&!s.wpShell&&(s.type==='HE'||s.demo))};
+// earth and dust kicked up all the way out to where the splinters reach
+function splinters(p,r){const c=A.camPos;if(A.HEADLESS||c&&Math.hypot(c.x-p.x,c.z-p.z)>450)return;const n=A.sel&&A.sel.q==='low'?8:18,k=Math.min(2.2,r/17),F=A.fireFx,x=p.x,y=p.y,z=p.z;
+ for(let i=0;i<n*1.6;i++){const a=Math.random()*6.283,o=A.rand(1,7)*k;A.fx('dirt',x,y+0.3,z,Math.sin(a)*o,A.rand(7,17)*Math.sqrt(k),Math.cos(a)*o,1.8,A.rand(0.12,0.34),0,14)}
+ if(F&&F.count()<F.cap*0.8){for(let i=0;i<n*0.7;i++)F.smoke(x+A.rand(-1,1)*k,y+0.5,z+A.rand(-1,1)*k,A.rand(-1.6,1.6)*k,A.rand(1.5,9)*k,A.rand(-1.6,1.6)*k,A.rand(1.6,3.2),1.1*k,A.rand(3.4,5.2)*k,0.6,A.rand(0.1,0.24));for(let i=0;i<n*0.4;i++)F.fire(x,y+0.6,z,A.rand(-7,7)*k,A.rand(1,7)*k,A.rand(-7,7)*k,A.rand(0.25,0.5),1.1*k,2.6*k,0.9)}
+
+ for(let i=0;i<n;i++){const a=(i+Math.random())*6.283/n,d=r*(0.3+0.7*Math.random()),X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d,Y=A.H(X,Z);if(Math.abs(Y-y)>5||A.isWater(X,Z))continue;if(F&&F.count()<F.cap*0.8)F.smoke(X,Y+0.2,Z,Math.sin(a)*1.5,1.1,Math.cos(a)*1.5,1.2,0.35,1.5,0.4,0.4);A.fx('dirt',X,Y,Z,Math.sin(a)*2,A.rand(3,6),Math.cos(a)*2,0.9,0.16,0,16)}}
 function explode(s,hp){if(s.flame){s.alive=false;A.flameHit(s,hp);return}const vx=s.v?s.v.x:0,vz=s.v?s.v.z:0,reach=q=>A.blastOpen(hp,q.x,q.y,q.z,vx,vz); // HE burst: infantry, structures, recon vehicles only
- const own=s.owner,big=s.cal>=100;const R=s.demo?9:window.PH.heRadius(s.cal);s.alive=false;s._boom=1;const RK=s.wpShell?0.5:1.6; // RK: how far out it kills; a phosphorus round has a small burster and burns the rest (wp.js). demo: the Petard's charge, a 9 m blast (PH)
- A.burst('he',hp.x,hp.y,hp.z,big?2.2:s.cal>=70?1.2:0.7);if(window.SFX)SFX.heBurst(hp,big?2:s.cal/80);if(s.type==='HE')if(window.SFX&&own.isPlayer)SFX.own('he',hp);
- A.crater(hp.x,hp.z,big?4.2:s.cal>=70?2.4:1.4);if(A.dig&&(s.demo||big&&s.type==='HE'&&!s.wpShell)&&Math.abs(hp.y-A.H(hp.x,hp.z))<1.3)A.dig(hp.x,hp.z,s.demo?3.7:Math.min(3.7,2.7+(s.cal-105)*0.02)); // big ones dig a real hole (holes.js)
-if(big)A.shake=Math.max(A.shake||0,0.5*Math.max(0,1-hp.distanceTo(A.camPos||hp)/120));
- for(const q of A.inf){if(!q.alive)continue;const dq=Math.hypot(q.x-hp.x,q.z-hp.z);if(q.ride&&!q.ride.pas&&q.ride.st!=='approach'){if(dq<R*window.PH.riderHeKillFrac){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,0.7)}}else if(dq<R*RK&&reach(q)){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,dq/(R*RK))}else A.crowd.duck(q,dq,R*RK*2.4+3)}
- if(own&&own.isPlayer)for(const c of A.civ)if(c.alive&&Math.hypot(c.x-hp.x,c.z-hp.z)<R*RK&&A.blastOpen(hp,c.x,A.H(c.x,c.z),c.z,vx,vz))A.civKill(c,'HE',hp,null,own);
- for(const c of A.crew)if(c.alive&&Math.hypot(c.x-hp.x,c.z-hp.z)<R*RK&&A.blastOpen(hp,c.x,A.H(c.x,c.z),c.z,vx,vz)){A.killCrew(c);if(A.wound)A.wound(c,'HE',hp,null,Math.hypot(c.x-hp.x,c.z-hp.z)/(R*1.6))}
+ const own=s.owner,big=s.cal>=100;const E=window.PH.he,R0=s.demo?9:window.PH.heRadius(s.cal),tk=tankHE(s),sure=tk?s.demo?E.demo:E.sure(s.cal):0,far=Math.min(E.farMax,sure*E.far),R=tk?sure/1.6:R0;s.alive=false;s._boom=1;const RK=s.wpShell?0.5:1.6; // RK: how far out it kills; a phosphorus round has a small burster and burns the rest (wp.js). demo: the Petard's charge, a 9 m blast (PH)
+ if(!tk)A.burst('he',hp.x,hp.y,hp.z,big?2.2:s.cal>=70?1.2:0.7);if(window.SFX)SFX.heBurst(hp,big?2:tk?s.cal/60:s.cal/80);if(s.type==='HE')if(window.SFX&&own.isPlayer)SFX.own('he',hp);
+ A.crater(hp.x,hp.z,(big?4.2:s.cal>=70?2.4:1.4)*(tk?1.25:1));if(A.dig&&(s.demo||big&&s.type==='HE'&&!s.wpShell)&&Math.abs(hp.y-A.H(hp.x,hp.z))<1.3)A.dig(hp.x,hp.z,s.demo?3.7:Math.min(3.7,2.7+(s.cal-105)*0.02)); // big ones dig a real hole (holes.js)
+if(big)A.shake=Math.max(A.shake||0,0.5*Math.max(0,1-hp.distanceTo(A.camPos||hp)/120));else if(tk&&s.cal>=70)A.shake=Math.max(A.shake||0,0.3*Math.max(0,1-hp.distanceTo(A.camPos||hp)/90));
+ for(const q of A.inf){if(!q.alive)continue;const dq=Math.hypot(q.x-hp.x,q.z-hp.z);if(tk){const mate=own.team===q.team,mg=q.ride&&!q.ride.pas&&q.ride.st!=='approach',r=(mate?R0:R)*(mg?window.PH.riderHeKillFrac:1.6);
+  if(dq<r?mg||reach(q):!mg&&!mate&&dq<far&&!(A.NET&&A.NET.mode==='guest')&&Math.random()<(1-(1-E.edge)*(dq-sure)/(far-sure))*(q.stance===2&&q.engT>0?E.low:1)&&reach(q)){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,mg?0.7:Math.min(1,dq/sure))}else if(!mg)A.crowd.duck(q,dq,far*1.5);continue}
+  if(q.ride&&!q.ride.pas&&q.ride.st!=='approach'){if(dq<R*window.PH.riderHeKillFrac){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,0.7)}}else if(dq<R*RK&&reach(q)){A.killInf(q,own,'HE');if(A.wound)A.wound(q,'HE',hp,null,dq/(R*RK))}else A.crowd.duck(q,dq,R*RK*2.4+3)}
+ if(own&&own.isPlayer)for(const c of A.civ)if(c.alive&&Math.hypot(c.x-hp.x,c.z-hp.z)<R0*RK&&A.blastOpen(hp,c.x,A.H(c.x,c.z),c.z,vx,vz))A.civKill(c,'HE',hp,null,own);
+ for(const c of A.crew)if(c.alive&&Math.hypot(c.x-hp.x,c.z-hp.z)<(own&&c.team===own.team?R0:R)*RK&&A.blastOpen(hp,c.x,A.H(c.x,c.z),c.z,vx,vz)){A.killCrew(c);if(A.wound)A.wound(c,'HE',hp,null,Math.hypot(c.x-hp.x,c.z-hp.z)/(R*1.6))}
  if(A.footBlast)A.footBlast(hp,s.wpShell?R*0.5:R,own,vx,vz);if(A.ENTRY&&A.ENTRY.cars.length)A.ENTRY.blast(hp,s.wpShell?R*0.5:R,own,vx,vz);
  if(A.bodyBlast)A.bodyBlast(hp,R);
  if(A.apc.on&&own&&!A.range)apcSplash(hp,R,own,s.struck,s.cal<60?0.1:own.fly?0.5:1); // Vietnam APCs (no-op elsewhere)
+ if(tk){A.burst('he',hp.x,hp.y,hp.z,big?1.8:s.cal>=70?1:0.7);splinters(hp,far)} // after the men: their blood would push the earth and smoke out of the full list of effects
+ if(tk&&!A.range)for(const o of A.tanks){if(!o.alive||o.v.cls!=='Recon'||o.v.take||o.team===own.team||o===s.struck||A.inSpawn(o))continue;const d=Math.hypot(o.pos.x-hp.x,o.pos.z-hp.z);if(d>=sure||!A.blastOpen(hp,o.pos.x,o.pos.y,o.pos.z,vx,vz))continue;A.shotAt(o);if(o.isPlayer)A.engage(o);applyDamage(o,'hull',Math.round(own.v.ap*E.car*(1-d/sure)),own)} // splinters through an armoured car's thin plate
  for(const t of A.tanks){const c=t.isPlayer?A.hatchHead:t.cdrHead;if(c&&!t.cdrDead&&t.team!==own.team&&!A.inSpawn(t)&&hp.distanceTo(c)<R*0.5&&A.blastOpen(hp,c.x,c.y-1,c.z,vx,vz))A.cdrHit(t,s,hp,c.clone().sub(hp).normalize(),true)}
  const pl=A.player;if(pl&&pl.alive&&Math.hypot(pl.pos.x-hp.x,pl.pos.z-hp.z)<20)A.engage(pl);
- for(const q of A.inf)if(q.ride&&q.ride.pas&&q.ride.st!=='approach'&&Math.hypot(q.x-hp.x,q.z-hp.z)<R*1.2+3)A.knockRider(q,hp,0.35); // passengers on the player's tank; MG riders stay put
- A.solidsNear(hp.x,hp.z,R+8,tmp2);for(const o of tmp2){if(o===s.hitO&&o.kind==='house')continue;if(o.kind==='rubble')continue;if(o.kind==='house'&&!A.tropical){const q=A.circleBox(hp.x,hp.z,R*0.55,o.y,o);if(q)A.damageSolid(o,own.v.ap*window.PH.heDmgVsStruct*0.16,hp.x,hp.y,hp.z,true);continue}const dx=Math.max(0,Math.abs(hp.x-o.x)-o.r);if(dx<R)A.damageSolid(o,own.v.ap*window.PH.heDmgVsStruct*0.5,hp.x,hp.y,hp.z,true)}}
+ for(const q of A.inf)if(q.ride&&q.ride.pas&&q.ride.st!=='approach'&&Math.hypot(q.x-hp.x,q.z-hp.z)<R0*1.2+3)A.knockRider(q,hp,0.35); // passengers on the player's tank; MG riders stay put
+ A.solidsNear(hp.x,hp.z,R+8,tmp2);for(const o of tmp2){if(o===s.hitO&&o.kind==='house')continue;if(o.kind==='rubble')continue;if(o.kind==='house'&&!A.tropical){const q=A.circleBox(hp.x,hp.z,R*0.55,o.y,o);if(q)A.damageSolid(o,own.v.ap*window.PH.heDmgVsStruct*(tk?E.house:0.16),hp.x,hp.y,hp.z,true);continue}const dx=Math.max(0,Math.abs(hp.x-o.x)-o.r);if(dx<R)A.damageSolid(o,own.v.ap*window.PH.heDmgVsStruct*(tk?E.wall:0.5),hp.x,hp.y,hp.z,true)}}
 function hitSolid(s,o,hp,n){
  if(s.type==='MG'){A.burst('puff',hp.x,hp.y,hp.z);if(Math.random()<0.3&&!o.chip){}s.alive=false;return}
  s.alive=false;const own=s.owner;s.hitO=o;
@@ -339,7 +378,7 @@ function hitTank(s,t,hit,hp){if(s.flame){s.alive=false;A.flameHit(s,hp,t);return
  const face=faceOf(hit),v=t.v;const res=v.res[face]/100;
  const report={shooter:own,target:t,zone:hit.zone,face:FACES[face],res:v.res[face],dmg:0,pen:false,kind:''};
  if(A.range)Object.assign(report,{type:s.type,shell:s,hp0:{...t.hp},at:hp.clone(),dist:Math.round(own.pos.distanceTo(hp)),base:Math.round(own.v.ap*(s.type==='HE'?window.PH.heDmgFrac:1))});
- if(s.type==='HE'){s.alive=false;
+ if(s.type==='HE'){s.alive=false;s.struck=t;
   if(t.v.cls==='Recon'||s.rkt){const dmg=s.rkt?A.RKT.dmg(s,t,face):Math.round(own.v.ap*window.PH.heDmgFrac*(1-res));report.spill=applyDamage(t,hit.zone==='hull'&&hit.lp.z<t.Z.engZ?'engine':hit.zone,dmg,own)||0;report.dmg=dmg;report.kind='HE hit';report.pen=true}
   else report.kind='HE burst, no damage';
   addMark(t,hit,hp,'he',s.v);
@@ -445,16 +484,16 @@ A.inSpawn=t=>{const h=A.M.hq[t.team];return Math.hypot(t.pos.x-h[0],t.pos.z-h[1]
 A.smokes=[];
 A.addSmoke=function(x,z,r,life,wreck){A.smokes.push({x,z,r,life,t:0,wreck:!!wreck});if(A.smokes.length>10)A.smokes.shift()};
 A.updateSmokes=function(dt){for(let i=A.smokes.length-1;i>=0;i--){const s=A.smokes[i];s.t+=dt;if(s.t>s.life){A.smokes.splice(i,1);continue}
-  const grow=Math.min(1,s.t/2.5);const k=s.t>s.life-6?(s.life-s.t)/6:1;if(Math.random()<dt*(s.wreck?4:9)*k){const wz=s.wreck?0.5:1;const a=Math.random()*6.283,rr=Math.sqrt(Math.random())*s.r*grow;
+  const grow=Math.min(1,s.t/2.5);const k=s.t>s.life-6?(s.life-s.t)/6:1;if(s.wreck&&Math.random()<dt*4*k){const wz=.5;const a=Math.random()*6.283,rr=Math.sqrt(Math.random())*s.r*grow;
    A.fx('smoke',s.x+Math.sin(a)*rr,A.H(s.x,s.z)+A.rand(0.5,3),s.z+Math.cos(a)*rr,A.rand(0.3,0.9),A.rand(0.1,0.5),A.rand(-0.2,0.3),A.rand(5,8)*wz+1,(A.rand(6,9)*grow+2)*wz,0.75)}}};
 A.smokeBlocks=function(a,b){for(const s of A.smokes){if(s.t<1.2||s.t>s.life-3)continue;const dx=b.x-a.x,dz=b.z-a.z,L2=dx*dx+dz*dz||1;let k=((s.x-a.x)*dx+(s.z-a.z)*dz)/L2;k=Math.max(0,Math.min(1,k));
-  const px=a.x+dx*k-s.x,pz=a.z+dz*k-s.z,py=a.y+(b.y-a.y)*k-A.H(s.x,s.z);if(px*px+pz*pz<s.r*s.r*0.8&&py<9)return true}return false};
+  const px=a.x+dx*k-s.x,pz=a.z+dz*k-s.z,py=a.y+(b.y-a.y)*k-A.H(s.x,s.z);if(px*px+pz*pz<s.r*s.r*0.8&&py<(s.h||9))return true}return false};
 A.flying=[];
 A.cookoff=function(t){t.cooked=true;const p=t.pos;A.burst('kill',p.x,p.y+1.5,p.z);A.shake=Math.max(A.shake||0,t.isPlayer?1.2:0.4*Math.max(0,1-p.distanceTo(A.camPos||p)/200));
  if(window.SFX){SFX.heBurst(p,3.2);for(let i=1;i<9;i++)setTimeout(()=>{if(window.SFX&&A.running!==false)SFX.heBurst({x:p.x,y:p.y+1,z:p.z},A.rand(0.4,1))},i*A.rand(220,520))}
  t.cookT=7;A.addSmoke(p.x,p.z,4,18,true);if(A.chatterEvent)setTimeout(()=>A.chatterEvent('boom',p.x,p.z),900);
  if(!t.tu||A.HEADLESS)return;const tu=t.tu;tu.updateMatrixWorld();const wp=new T.Vector3(),wq=new T.Quaternion();tu.getWorldPosition(wp);tu.getWorldQuaternion(wq);
- tu.parent.remove(tu);tu.position.copy(wp);tu.quaternion.copy(wq);A.scene.add(tu);t.flyTur=tu;
+ tu.parent.remove(tu);tu.position.copy(wp);tu.quaternion.copy(wq);A.scene.add(tu);t.flyTur=tu;if(A.propAdd)A.propAdd(tu);
  const a=Math.random()*6.283,h=A.rand(1.5,4.5);A.flying.push({o:tu,v:new T.Vector3(Math.sin(a)*h,A.rand(16.5,18),Math.cos(a)*h),w:new T.Vector3(A.rand(-3,3),A.rand(-4,4),A.rand(-3,3)),t:0,bounced:false,rest:false})};
 A.updateFlying=function(dt){for(const f of A.flying){if(f.rest)continue;f.t+=dt;f.v.y-=9.8*dt;f.o.position.addScaledVector(f.v,dt);f.o.rotation.x+=f.w.x*dt;f.o.rotation.y+=f.w.y*dt;f.o.rotation.z+=f.w.z*dt;
   if(f.t<1.2&&Math.random()<dt*25)A.fx('fire',f.o.position.x,f.o.position.y-0.5,f.o.position.z,0,-1,0,0.5,1,1);
@@ -850,7 +889,7 @@ function updRider(s,dt){const r=s.ride,t=r.t;r.k+=dt;const m=r.m;
 A.initPoints=function(){const M=A.M;const aT=M.a_side==='ger'?'GER':'US',bT=aT==='US'?'GER':'US';A.homeIdx={[aT]:0,[bT]:2};
  const ringOnGround=(g,p)=>{const q=g.attributes.position;for(let k=0;k<q.count;k++)q.setY(k,A.H(p.x+q.getX(k),p.z+q.getZ(k))-p.y);return g};
  M.points.forEach((p,i)=>{p.owner=null;p.prog=0;p.y=A.H(p.x,p.z);
-  if(!A.HEADLESS){const fl=new T.Group();const pole=new T.Mesh(new T.CylinderGeometry(0.08,0.08,9,4),A.mat(0x4a4540));pole.position.y=4.5;fl.add(pole);
+  if(!A.HEADLESS){const fl=new T.Group();const pole=new T.Mesh(new T.CylinderGeometry(0.08,0.08,9,4),A.mat(0x4a4540));pole.position.y=4.5;fl.add(pole);if(A.propAdd)A.propAdd(fl);
    const fg=new T.Mesh(new T.BoxGeometry(0.05,1.2,2),A.mat(0xffffff,{basic:1}));fg.position.set(0,8.3,1);fl.add(fg);p.flag=fg;
    const ring=new T.Mesh(ringOnGround(new T.RingGeometry(43,45,96).rotateX(-Math.PI/2),p),A.mat(0xffffff,{basic:1,op:0.5,side:1}));ring.position.y=0.3;fl.add(ring);p.ring=ring;
    fl.position.set(p.x,p.y,p.z);A.scene.add(fl)}})};
@@ -878,11 +917,11 @@ A.spawnTank=function(key,team,isPlayer,slot){const hq=A.M.hq[team];const enemy=A
 // a start position up against a house (some house arrangements on Tobruk and Stalingrad): the nearest free spot instead
 function clearStart(t){const free=(x,z)=>{const g=A.H(x,z);if(Math.abs(x)>A.HALF-10||Math.abs(z)>A.HALF-10||A.isWater(x,z))return false;A.solidsNear(x,z,t.r+3,tmp2);for(const o of tmp2)if(o.alive!==false&&o.y+o.hy-g>1&&A.circleBox(x,z,t.r,g,o))return false;return !A.tanks.some(q=>q.alive&&Math.hypot(q.pos.x-x,q.pos.z-z)<q.r+t.r+1)};
  const x=t.pos.x,z=t.pos.z;if(A.range||!A.M||free(x,z))return;for(let r=3;r<=36;r+=3)for(let i=0;i<12;i++){const a=i*Math.PI/6,X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;if(free(X,Z)){t.pos.x=X;t.pos.z=Z;t.pos.y=A.H(X,Z);if(t.sync)t.sync();return}}}
-function los(a,b){ // terrain, buildings and smoke between two points
+function los(a,b){ // terrain, buildings and smoke between two points; a single tree trunk hides no tank
  if(A.smokes.length&&A.smokeBlocks(a,b))return false;
  const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,L=Math.hypot(dx,dy,dz);const n=Math.ceil(L/12);
  for(let i=1;i<n;i++){const k=i/n;const x=a.x+dx*k,y=a.y+dy*k,z=a.z+dz*k;if(A.H(x,z)>y)return false}
- const w=A.wallHit(a.x,a.y,a.z,b.x,b.y,b.z);return w<0||w>L-0.3}
+ const g=A.bigOnly;A.bigOnly=true;const w=A.wallHit(a.x,a.y,a.z,b.x,b.y,b.z);A.bigOnly=g;return w<0||w>L-0.3}
 A.los=los;
 function ballisticPitch(dist,dh,v){ // low-arc elevation to hit a point dist away, dh higher
  const g=9.81,v2=v*v,r=v2*v2-g*(g*dist*dist+2*dh*v2);if(r<0)return 45*D2R;return Math.atan((v2-Math.sqrt(r))/(g*dist))}

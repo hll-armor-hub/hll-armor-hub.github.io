@@ -56,7 +56,7 @@ function shelter(v){const t=threat(v);if(!t||covered(t,v.x,v.z))return null;let 
 // too hot to run out there?
 function deadly(v){let n=0;for(const s of A.inf)if(s.alive&&s.team!==v.team){const d=hyp(s.x-v.x,s.z-v.z);if(d<22)return true;if(d<90&&A.wallHit(s.x,s.y+1.4,s.z,v.x,v.y+.9,v.z)<0)n++}for(const t of A.tanks)if(t.alive&&!t.foot&&t.team!==v.team&&hyp(t.pos.x-v.x,t.pos.z-v.z)<70)n+=2;return n>=4}
 // ---------- a computer soldier helps ----------
-const fit=(s,v)=>s.alive&&s.team===v.team&&!s.ride&&!s.car&&!s.med&&!s.vm&&!s.maimed&&!s.amb&&s.mesh&&s.mesh.isMesh;
+const fit=(s,v)=>s.alive&&!s.pc&&s.team===v.team&&!s.ride&&!s.car&&!s.med&&!s.vm&&!s.maimed&&!s.amb&&s.mesh&&s.mesh.isMesh;
 let lookT=0;
 function dispatch(dt){if((lookT-=dt)>0)return;lookT=.5;for(const v of DOWN){const D=v.down;if(D.h||D.age<1)continue;let b=null,bd=v.me?75:M.seek;for(const s of A.inf){if(!fit(s,v))continue;let d=hyp(s.x-v.x,s.z-v.z);if(v.me&&s.sq===v.me)d*=.5;if(A.tac&&A.tac.busy&&A.tac.busy(s))d+=25;if(d<bd){bd=d;b=s}}
   if(!b||!v.me&&Math.random()>.4||deadly(v)&&Math.random()>(v.me?.35:.04))continue;D.h=b;enlist(b,{v,st:'run',t:0,ph:0})}}

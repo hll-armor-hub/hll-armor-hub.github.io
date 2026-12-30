@@ -60,7 +60,7 @@ function buildSea(scene,q){const H=A.HALF,P=[],D=[],I=[],quad=(x0,x1,z0,z1,nx,nz
 let CG=null,S=null;
 function geo(k,f){if(!CG)CG={};return CG[k]||(CG[k]=f().mesh().geometry)}
 function makeCraft(lcm,men){const F=A.fleet,L=lcm?15.2:10.9,mt=A.mat(0xffffff,{vc:1,steel:1}),g=new T.Group(),h=new T.Mesh(geo(lcm?'hm':'hp',()=>F.craftGeo(lcm)),mt),r=new T.Mesh(geo(lcm?'rm':'rp',()=>F.rampGeo(lcm)),mt);g.add(h);r.position.set(0,.15,L/2-.75);r.rotation.x=.1;g.add(r);if(A.shadows)h.castShadow=h.receiveShadow=true;
- let m=null;if(men){m=new T.Mesh(geo('men'+men,()=>F.menGeo(men)),mt);m.scale.y=.8;m.position.y=.05;g.add(m)}g.rotation.order='YXZ';A.scene.add(g);return{g,h,r,men:m,lcm,L,W:lcm?4.4:3.25,ph:Math.random()*6}}
+ let m=null;if(men){m=new T.Mesh(geo('men'+men,()=>F.menGeo(men)),mt);m.scale.y=.8;m.position.y=.05;g.add(m)}g.rotation.order='YXZ';A.scene.add(g);if(A.propAdd)A.propAdd(g);return{g,h,r,men:m,lcm,L,W:lcm?4.4:3.25,ph:Math.random()*6}}
 function placeCraft(c,x,z,wave,land,sink){const t=S.time+c.ph;c.x=x;c.z=z;c.y=C.sea+(land?.06:0)+Math.sin(t*1.25)*.16*wave-(sink||0)*2.6;c.g.position.set(x,c.y-.05,z);c.g.rotation.set(Math.sin(t*1.1)*.035*wave-.025*wave+(sink||0)*.22,0,Math.sin(t*.83+1)*.04*wave+(sink||0)*.35)}
 const landZ=(x,L,wade)=>shore(x)-wade-L/2+.7; // the middle of a boat whose bow rests in shin-deep water
 const clock=()=>(A.matchLen||window.PH.matchMin)*60-A.timeLeft; // the host sends the time left, so this is the same for everybody

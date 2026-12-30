@@ -59,7 +59,7 @@ function wattle(q){const L=Math.hypot(q[2]-q[0],q[3]-q[1]),n=Math.max(1,Math.cei
 // farmyard things: a well with its sweep, a haystack
 function yard(y){const x=y[1]-H2(),z=y[2]-H2(),W2=W.bgeo();if(y[0]==='hay')return W.addChunk(A.scene,x,z,y[3],3,2.4,3,0xb09a5c,'wall',60,undefined,{bare:1,extra:(b,w,h)=>{b.cyl(1.75,1.7,9,0xa8935a,0,-h/2+.85,0);b.add(new T.ConeGeometry(1.85,2.1,9),0xb7a264,0,-h/2+2.7,0);b.cyl(.06,1,5,0x5a4630,0,-h/2+4,0)}});
  W.addChunk(A.scene,x,z,y[3],1.3,.95,1.3,0x7d6847,'wall',90,undefined,{plain:1,extra:(b,w,h)=>{const y0=-h/2;b.add(W2,0x1e1c19,0,h/2+.01,0,0,0,0,.95,.03,.95);b.add(W2,0x5a4833,2.6,y0+1.9,0,0,0,0,.22,3.8,.22);b.add(W2,0x6b573e,1.35,y0+3.75,0,0,0,.2,6.4,.13,.13);b.add(W2,0x5a4833,-1.75,y0+2.1,0,0,0,0,.05,2.1,.05);b.add(W2,0x4a3b2a,4.3,y0+4.25,0,0,0,.2,.7,.4,.4)}})}
-function houseAt(u){const [mx,mz,yaw,w,d,fl,si,dmg,arches]=u,[x,z]=A.offRoad(mx-H2(),mz-H2(),yaw,w/2,d/2,9),st=ST[si],h1=hash(mx,mz,1),h2=hash(mx,mz,2),h3=hash(mx,mz,3),far=Math.hypot(x-A.M.centre[0],z-A.M.centre[1])>260;if(si===8||si===9||si===11){const o=(si===11?shellAt:izbaAt)(u,x,z,h1,h2,h3);if(dmg===1)A.crumble.open(o);else if(dmg===2){A.crumble.flat(o);if(si===8&&LK.town&&h2<.7)stoveAt(u,x,z,h1)}return o}
+function houseAt(u){const [mx,mz,yaw,w,d,fl,si,dmg,arches]=u,[x,z]=A.offRoad(mx-H2(),mz-H2(),yaw,w/2,d/2,9),st=ST[si],h1=hash(mx,mz,1),h2=hash(mx,mz,2),h3=hash(mx,mz,3),far=Math.hypot(x-A.M.centre[0],z-A.M.centre[1])>260;if(si===8||si===9||si===11){const o=(si===11?shellAt:izbaAt)(u,x,z,h1,h2,h3);if(dmg!==2)o.style=si===8?'izba':si===9?'shed':'shell';if(dmg===1)o.tear=1;else if(dmg===2){A.crumble.flat(o);if(si===8&&LK.town&&h2<.7)stoveAt(u,x,z,h1)}return o}
  const h=st==='market'?6.5:st==='station'?6.8:st==='barn'?4.6+h1:st==='hospital'||st==='townhall'?fl*3.4+.6:fl*(fl>2?3.05:3.2)+.5+h1*.8,brick=st==='townhall'?h1<.5:st==='station'||st==='school'||h2<LK.b;
  const col=st==='hospital'?0xb9ad94:brick?pick(LK.B,h3):st==='arcade'?pick(STONE,h3):h1<LK.s||st==='barn'?pick(LK.S,h3):pick(LK.R,h2*.99),roof=st==='townhall'||st==='hospital'?0x43454a:LK.fence&&st==='station'?0x5c3b31:LK.fence&&st!=='house'?0x56544f:pick(LK.F,h3);
  const o=W.addChunk(A.scene,x,z,yaw,w,h,d,col,'house',900,roof,{ridgeX:1,rise:LK.town?Math.min(d*.3,3.4):undefined,noWin:1,plain:1,extra:(b,w,h,d,open)=>{front(b,w,h,d,{fl,st,far:open?false:far,h1,h2,h3,arches,open});
@@ -68,8 +68,8 @@ function houseAt(u){const [mx,mz,yaw,w,d,fl,si,dmg,arches]=u,[x,z]=A.offRoad(mx-
  {const n=Math.max(2,Math.round(w/3.1)),k=Math.floor(h1*n),z=d/2; // the doors front() paints
   if(st==='barn')o.door=[[0,z,1.5,2.4,0x3b2e22]];else if(st==='shop'){const m=w>9?2:1,sw=w/m;o.door=[];for(let i=0;i<m;i++)o.door.push([-w/2+sw*(i+.5)+sw*.27,z,Math.max(1,sw*.17),2.3,pick(SHOP,hash(h1*50,i,3))])}
   else if(st==='arcade'){const m=arches||2;o.door=[[-w/2+w/m*.5,z,1.2,2.3,0]]}else if(st==='market')o.door=[[-w/2+w*.5/Math.max(2,Math.round(w/4.2)),z,1.4,2.4,0]];else o.door=[[-w/2+w*(k+.5)/n,z,1.2,2.3,pick(SHOP,h3)]]}
- if(st==='house'||st==='shop')o.hb={w,h,d,fl,st,h1,h2,h3,col,roof,frame:0xbfb6a2,shop:st==='shop'?pick(SHOP,hash(h1*50,0,3)):0,extra:o.hbx};delete o.hbx; // for rooms.js
- if(dmg===1)A.crumble.open(o);else if(dmg===2)A.crumble.flat(o);return o}
+ if((st==='house'||st==='shop')&&fl<2){if(dmg!==2)o.style='cottage'}else if(st==='house'||st==='shop')o.hb={w,h,d,fl,st,h1,h2,h3,col,roof,frame:0xbfb6a2,shop:st==='shop'?pick(SHOP,hash(h1*50,0,3)):0,extra:o.hbx};delete o.hbx; // for rooms.js
+ if(dmg!==2&&(st==='barn'||st==='school'||st==='station'))o.style=st;if(dmg===1)o.tear=1;else if(dmg===2)A.crumble.flat(o);return o} // tear: torn open once its rooms are in (halls.js)
 // Notre-Dame de Carentan: an aisled nave as high as the choir, a short transept and, over the crossing, the Gothic tower with its railing and stone spire
 function church(c){const x=c.x-H2(),z=c.y-H2(),yaw=.045,S=0xada28c,R=0x4a4c50,at=(e,s)=>[x+e*Math.cos(yaw)+s*Math.sin(yaw),z-e*Math.sin(yaw)+s*Math.cos(yaw)];
  const L=(e,s,w,h,d,ridgeX,extra)=>{const p=at(e,s),o=W.addChunk(A.scene,p[0],p[1],yaw,w,h,d,S,'landmark',99999,R,{ridgeX,plain:1,extra});o.chip=true;return o};
@@ -89,7 +89,7 @@ function memorial(p){const o=W.addChunk(A.scene,p[0]-H2(),p[1]-H2(),.25,3.4,5.6,
   const M=0x4d5a4e;B(.55,.9,.4,M,0,4.75,0);B(.7,.75,.45,M,0,5.5,0);B(.3,.35,.3,M,0,6.05,0);B(.46,.12,.5,M,0,6.25,0);B(.08,1.7,.08,M,.45,5.1,.2)}});o.chip=true;
  for(let k=0;k<8;k++){const a=k*Math.PI/4+.4;W.addChunk(A.scene,p[0]-H2()+Math.cos(a)*4.4,p[1]-H2()+Math.sin(a)*4.4,a,.35,1,.35,0x8f8672,'wall',60,undefined,{bare:1})}}
 A.realTown=function(scene,M){QUAD=QUAD||new T.PlaneGeometry(1,1);if(!TRI){const s=new T.Shape();s.moveTo(-1,0);s.lineTo(1,0);s.lineTo(.72,.6);s.lineTo(0,1);s.lineTo(-.72,.6);s.closePath();TRI=new T.ShapeGeometry(s)}
- const R=M.real;LK=LOOKS[R.look]||LOOKS.fr;if(!(A.realLandmarks&&A.realLandmarks(R)))church(R.church);if(R.memorial)memorial(R.memorial);
+ const R=M.real;LK=LOOKS[R.look]||LOOKS.fr;{const f=()=>{if(!(A.realLandmarks&&A.realLandmarks(R)))church(R.church)};A.halls?A.halls.group(R.church?A.halls.kinds[R.church.type||'carentan']:0,f):f()}if(R.memorial)memorial(R.memorial);
  for(const u of R.houses)houseAt(u);
  for(const w of R.walls){const H=H2();if(LK.fence){wattle(w);continue}W.wallLine(scene,w[0]-H,w[1]-H,w[2]-H,w[3]-H,'wall')}
  // goods wagons left on the line by the station

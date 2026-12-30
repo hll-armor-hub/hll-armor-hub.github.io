@@ -8,12 +8,13 @@ const hyp=Math.hypot,R=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>v<a?a:v>b?b:v,PI
 const C=A.TACTICS={on:true,size:6,join:70,split:75, // men a squad; metres in which a lone man joins one; farther from his squad than this he looks for another
  think:[0.5,1], see:215, night:0.6, // seconds between a squad's decisions; metres at which it notices the enemy by itself
  gap:8, stride:36, // metres between men on the march; how far ahead the squad's next spot lies
- cover:14, apart:4, bound:[14,24], boundNear:[9,15], near:110, pair:[0.7,1.3], pause:[1.4,2.8], close:24, // metres to look for cover, metres of one rush, seconds between rushes, metres at which everybody goes in
+ cover:14, apart:5, bound:[14,24], boundNear:[9,15], near:110, pair:[0.7,1.3], pause:[1.4,2.8], close:24, // metres to look for cover, metres of one rush, seconds between rushes, metres at which everybody goes in
  pal:0.3, pin:0.11, pinMg:0.09, calm:0.3, pinned:0.62, aim:0.45, // a near miss adds this much fear; it fades so fast a second; from here he stays down; a frightened man aims this much worse
  broken:0.5, outnumbered:1.3, back:[28,45], rest:9, // share of the squad lost and odds that make it fall back, metres back, seconds before it goes forward again
  defend:0.18, threatened:0.3, flank:0.34, raid:0.15, foot:0.75, // shares of the squads
  engage:190, waveAt:[70,135], waveMen:0.55, waveMax:26, waveRun:40, storm:46, pals:75, escort:75, // enemies farther off than this don't stop a squad that isn't being shot at; attackers gather this far out, go when this share is there or after so many seconds, run for so long; a pinned enemy is stormed from here; squads this close work together; how far a squad looks for a tank to walk behind
- road:34, wide:120, lane:[60,130], tank:70, hide:[5,8], hideAgain:25}; // metres the flankers swing out; an enemy tank this close sends them behind something, for so long, not again for
+ lane:[34,8,60,170], step:70, crowd:16, tanks:[170,220,110], // a front of lanes: metres between two, how many beside the middle one in all, metres between the lines one behind the other, where the men who go round walk; metres to a squad's next spot in its lane; radius in which it counts the men already there; a tank gets a squad from this near, loses it beyond, and it stays beside it within
+ tank:70, hide:[5,8], hideAgain:25}; // metres the flankers swing out; an enemy tank this close sends them behind something, for so long, not again for
 // From the infantry manuals of the time; manual and page beside each rule in RULES.md. flank, raid: shares of the squads; storm: metres from which a beaten enemy
 // is rushed; hush: men who hold a point keep quiet until the enemy is this close; slope: they hold behind a crest; mgFirst: the machine gun opens, the riflemen stay down
 const DOC=A.TACTICS.DOC={US:{flank:0.34,raid:0.15,storm:46},UK:{flank:0.4,raid:0.12,storm:46},SOV:{flank:0.3,raid:0.25,storm:52},AUS:{flank:0.4,raid:0.12,storm:46},
@@ -62,15 +63,28 @@ function plan(team){const P=A.M.points,L=Q.filter(g=>g.team===team),n=L.length;i
  else if(A.modeOn&&A.modeOn())job(hold,'hold',left);
  else{const f=o[2];job(P[f],'hold',left*0.5);job(P[1],'hold',left*0.6);job(P[o[0]],'hold',left)}
  wave(team,L,want.length?P[want[0]]:null);const idle=[];for(const g of L){const q=g.job&&J.find(j=>j.p===g.job.p&&j.k===g.job.k&&j.n<j.c);if(q){q.n++;(q.u=q.u||{})[g.job.lane]=1}else idle.push(g)}
- for(const g of idle){let b=null,bs=1e9;for(const j of J){if(j.n>=j.c)continue;const d=hyp(j.p.x-g.x,j.p.z-g.z)*(1+0.5*j.n/j.c);if(d<bs){bs=d;b=j}}if(!b)b=J[0];if(!b)continue;b.n++;b.u=b.u||{};let l=0;while(b.u[l]&&l<40)l++;b.u[l]=1;take(g,b,team,l)}}
-// every squad has its own road to the point: lane 0 straight on, 1 and 2 to the left and right of it, 3 and 4 further out ... and its own part of the ground there
-function take(g,j,team,lane){const p=j.p,h=A.M.hq[team];let dx=p.x-h[0],dz=p.z-h[1],L=hyp(dx,dz)||1;dx/=L;dz/=L;const sd=lane%2?1:-1,row=(lane+1)>>1,n=Math.max(1,(j.c-1)/2),w=j.k==='flank'?sd*Math.min(C.lane[1],C.lane[0]+(lane>>1)*22+R(0,12)):sd*row*Math.min(C.road,C.wide/n)+R(-6,6);g.side=w<0?-1:1;
- g.job={p,k:j.k,lane};g.dest=null;const D=hyp(p.x-g.x,p.z-g.z),deep=j.k==='hold'?-14:lane%3*9-9;for(let k=1;k>0&&!g.dest;k-=0.25){const x=p.x+(-dz*cl(w,-32,32)+dx*deep)*k,z=p.z+(dx*cl(w,-32,32)+dz*deep)*k;if(!wet(x,z))g.dest=[x,z]}if(!g.dest)g.dest=[p.x,p.z];g.via=null;
- if(D>130&&Math.abs(w)>20){if(j.k==='flank')S.flank++;const b=j.k==='flank'?30:75;for(let k=1;k>0.2&&!g.via;k-=0.25){const x=p.x-dx*b-dz*w*k,z=p.z-dz*b+dx*w*k;if(!wet(x,z))g.via=[x,z]}}
- if(g.st==='hold')g.st='move';g.mark=null}
+ for(const g of idle){let b=null,bs=1e9;for(const j of J){if(j.n>=j.c)continue;const d=hyp(j.p.x-g.x,j.p.z-g.z)*(1+0.5*j.n/j.c);if(d<bs){bs=d;b=j}}if(!b)b=J[0];if(!b)continue;b.n++;b.u=b.u||{};const[ax,az]=axis(team,b.p),lat=-(g.x-b.p.x)*az+(g.z-b.p.z)*ax;let l=0,ls=1e9;for(let i=0;i<b.c+2;i++){if(b.u[i])continue;const q=slot(b.k,i),v=b.k==='hold'?i:Math.abs(q.w-lat)+q.e*70;if(v<ls){ls=v;l=i}}b.u[l]=1;take(g,b,team,l)}guards(team,L)}
+// A side attacks on a front. Slot 0 walks in the middle, the next ones left and right of it 34 m apart, then a second line behind the gaps, and so on. Only the middle
+// squads go into the point itself; the others stop beside it, watch and fire. A squad that holds a point gets its own piece of ground around it.
+const slot=(k,l)=>{if(k==='flank'){const s=l%2?1:-1;return{w:s*(C.lane[3]+(l>>1)*30),e:0}}if(k==='hold')return{w:((l*3)%7-3)*C.lane[0]*0.8,e:0};
+ const n=C.lane[1]+1,e=Math.floor(l/n),i=l%n,s=i%2?1:-1;return{w:s*((i+1)>>1)*C.lane[0]+(e%2?C.lane[0]/2:0),e}};
+const axis=(team,p)=>{const h=A.M.hq[team];let x=p.x-h[0],z=p.z-h[1];const L=hyp(x,z)||1;return[x/L,z/L]};
+function take(g,j,team,lane){const p=j.p,[dx,dz]=axis(team,p),q=slot(j.k,lane),w=q.w+R(-5,5);g.side=w<0?-1:1;g.job={p,k:j.k,lane,w};g.dest=null;g.via=null;let ox,oz; // ox to the left of the way there, oz forward
+ if(j.k==='hold'){const r=lane?lane<6?46:lane<13?78:105:0,a=lane<6?(lane-3)*0.95:lane<13?(lane-9)*0.62:(lane-16)*0.5;ox=Math.sin(a)*r;oz=Math.cos(a)*r*0.9}
+ else if(j.k==='flank'){ox=Math.sign(w)*30;oz=8}
+ else if(!q.e&&Math.abs(q.w)<40||q.e===1&&Math.abs(q.w)<20){ox=w*0.65;oz=q.e?-20:lane*7-6}
+ else{ox=w;oz=-Math.abs(w)*0.3-q.e*C.lane[2]*0.6}
+ for(let k=1;k>0&&!g.dest;k-=0.25){const x=p.x+(-dz*ox+dx*oz)*k,z=p.z+(dx*ox+dz*oz)*k;if(!wet(x,z))g.dest=[x,z]}if(!g.dest)g.dest=[p.x,p.z];
+ if(j.k==='flank')S.flank++;if(g.st==='hold')g.st='move';g.mark=null}
+// the next spot in the squad's own lane, or null when it is close enough to go straight to its place. Goes a little to the side of men who are there already
+function laneSpot(g){const j=g.job,p=j.p,[dx,dz]=axis(g.team,p),a=(g.x-p.x)*dx+(g.z-p.z)*dz,b=-(g.x-p.x)*dz+(g.z-p.z)*dx,end=j.k==='flank'?-25:-95;if(a>end-15||hyp(g.dest[0]-g.x,g.dest[1]-g.z)<100)return null;
+ let best=null,bs=1e9;for(let k=0;k<3&&!best;k++)for(const o of[0,24,-24]){const A2=Math.min(end,a+C.step+k*30),B=b+cl(j.w-b,-55,55)+o,x=p.x+dx*A2-dz*B,z=p.z+dz*A2+dx*B;if(wet(x,z))continue;const v=men(g.team,x,z,C.crowd)+Math.abs(o)*0.08;if(v<bs){bs=v;best=[x,z]}}return best}
+// a squad for every tank: the nearest one that attacks. It keeps the tank until one of them is gone
+function guards(team,L){for(const g of L){const t=g.esc;if(t&&(!t.alive||hyp(t.pos.x-g.x,t.pos.z-g.z)>C.tanks[1]||g.m.length<3||g.job&&g.job.k==='hold'))g.esc=null}
+ for(const t of A.tanks){if(!t.alive||t.team!==team||t.foot||t.v.apc||L.some(g=>g.esc===t))continue;let b=null,bd=C.tanks[0];for(const g of L){if(g.esc||!g.job||g.job.k==='hold'||g.m.length<4)continue;const d=hyp(t.pos.x-g.x,t.pos.z-g.z);if(d<bd){bd=d;b=g}}if(b){b.esc=t;b.mark=null;b.escT=0;S.escort++}}}
 // ---------- cover: behind something, on the side away from fx,fz, close to x,z ----------
 const near=[];let rays=0;
-const taken=(g,x,z,s)=>{for(const q of g.m)if(q!==s&&(q.or?hyp(q.or.x-x,q.or.z-z):hyp(q.x-x,q.z-z))<C.apart)return true;for(const q of A.crowd.around(x,z))if(q!==s&&q.alive&&q.team===g.team&&(q.or?hyp(q.or.x-x,q.or.z-z):hyp(q.x-x,q.z-z))<3)return true;return A.crowd.taken(x,z,s)};
+const taken=(g,x,z,s)=>{for(const q of g.m)if(q!==s&&(q.or?hyp(q.or.x-x,q.or.z-z):hyp(q.x-x,q.z-z))<C.apart)return true;for(const q of A.crowd.around(x,z))if(q!==s&&q.alive&&q.team===g.team&&(q.or?hyp(q.or.x-x,q.or.z-z):hyp(q.x-x,q.z-z))<4)return true;return A.crowd.taken(x,z,s)};
 function cover(g,s,x,z,fx,fz,hide){A.solidsNear(x,z,C.cover,near);let b=null,bs=1e9;const L=[];for(const o of near){if(o.hy<0.4||o.r>40)continue;const gy=A.H(o.x,o.z),top=o.y+o.hy-gy;if(top<0.7)continue;
   let ex=o.x-fx,ez=o.z-fz,el=hyp(ex,ez)||1;ex/=el;ez/=el;const lone=o.r<1.1&&near.length<3?5:0,put=(lx,lz,tall)=>{const cx=o.x+lx*o.c+lz*o.s,cz=o.z-lx*o.s+lz*o.c,d=hyp(cx-x,cz-z),left=tall&&(cx-o.x)*ez-(cz-o.z)*ex<0;if(d<C.cover)L.push([d+(tall?1.5:0)+(left?2.5:0)+lone,cx,cz,tall])},lx=ex*o.c-ez*o.s,lz=ex*o.s+ez*o.c,sx=Math.sign(lx)||1,sz=Math.sign(lz)||1; // his side, in the thing's own axes
   if(top>1.45&&!hide){const m=0.75,ax=Math.abs(lx)*o.hz>Math.abs(lz)*o.hx; // tall: at the corners of the far side, to lean out and fire
@@ -108,15 +122,15 @@ function think(g){const now=A.time;centre(g);sense(g);g.next=now+R(...C.think);i
  const run=going(g);
  if(f&&engaged(g,f,run,keep)){const d=hyp(f.x-g.x,f.z-g.z);
   if(g.st!=='fight'){ // first shots: everybody down behind the nearest thing that stops a bullet
-   g.st='fight';g.was=n;g.mgT=doc(g.team).mgFirst&&g.m[0].mg&&hyp(f.x-g.x,f.z-g.z)>60?now+doc(g.team).mgFirst:0;g.mv=-1;g.till=now+R(1.6,3.2);{const D=d||1,px=-(f.z-g.z)/D,pz=(f.x-g.x)/D;for(const s of g.m){const w=(s.gi-(n-1)/2)*3,l=(s.x-g.x)*px+(s.z-g.z)*pz,q=cl(w-l*0.4,-9,9);toCover(g,s,s.x+px*q,s.z+pz*q,f)}}return}
+   g.st='fight';g.was=n;g.mgT=doc(g.team).mgFirst&&g.m[0].mg&&hyp(f.x-g.x,f.z-g.z)>60?now+doc(g.team).mgFirst:0;g.mv=-1;g.till=now+R(1.6,3.2);{const D=d||1,px=-(f.z-g.z)/D,pz=(f.x-g.x)/D;for(const s of g.m){const w=(s.gi-(n-1)/2)*6,l=(s.x-g.x)*px+(s.z-g.z)*pz,q=cl(w-l*0.5,-16,16);toCover(g,s,s.x+px*q,s.z+pz*q,f)}}return}
   if(now<g.till&&!(g.mv>=0&&settled(g,g.mv)))return;
   const foes=men(other(g.team),f.x,f.z,45),us=men(g.team,g.x,g.z,45);if(n>(g.was||0))g.was=n;
   if(n<=g.was*(1-C.broken)&&foes>us*C.outnumbered&&!(now<g.rest)){ // half of them gone and too many over there: back to the next cover, some firing
    S.back++;const D=d||1,ux=(g.x-f.x)/D,uz=(g.z-f.z)/D,l=R(...C.back);for(const s of g.m)toCover(g,s,s.x+ux*l,s.z+uz*l,f,1.35);g.was=n;g.rest=now+C.rest;g.till=now+5;g.mv=-1;return}
-  const post=keep&&hyp(g.x-g.job.p.x,g.z-g.job.p.z)<55;
+  const post=keep&&hyp(g.x-g.dest[0],g.z-g.dest[1])<45;
   if(now<g.rest||post&&d>18){ // holding: stay put, men who lie in the open look again
    g.mv=-1;g.till=now+R(2,4);for(const s of g.m)if(!s.or||s.or.k==='post'&&!s.or.cov&&(s.sup||0)<0.4&&Math.random()<0.35)toCover(g,s,s.x,s.z,f);return}
-  {const e=fearThere(g,f);if(d<C.close&&us>=foes*0.8||d<doc(g.team).storm&&(e>0.45&&us>=foes*0.7||run&&us>=foes)){S.assault++;for(const s of g.m){const a=R(0,6.283),r=R(1,6),x=f.x+Math.sin(a)*r,z=f.z+Math.cos(a)*r;if(!wet(x,z))go(s,x,z,{st:1,v:1.4})}g.mv=-1;g.till=now+3.5+d*0.08;return}}
+  {const e=fearThere(g,f);const others=Q.filter(q=>q!==g&&q.team===g.team&&now<q.asT&&q.foe&&hyp(q.foe.x-f.x,q.foe.z-f.z)<30).length;if(others<2&&(d<C.close&&us>=foes*0.8||d<doc(g.team).storm&&(e>0.45&&us>=foes*0.7||run&&us>=foes))){S.assault++;g.asT=now+6;for(const s of g.m){const a=s.gi*1.05+R(-0.4,0.4),r=R(4,13),x=f.x+Math.sin(a)*r,z=f.z+Math.cos(a)*r;if(!wet(x,z))go(s,x,z,{st:1,v:1.4})}g.mv=-1;g.till=now+3.5+d*0.08;return}}
   // another of our squads is in the same fight: the nearer one with a machine gun pins them down, the other goes round on its own side
   let base=false,round=0;if(!keep){for(const q of Q){if(q===g||q.team!==g.team||q.st!=='fight'||!q.foe||hyp(q.x-g.x,q.z-g.z)>C.pals||hyp(q.foe.x-f.x,q.foe.z-f.z)>45)continue;const dq=hyp(q.x-q.foe.x,q.z-q.foe.z),v=(q.m[0].mg?18:0)-dq,m=(g.m[0].mg?18:0)-d;if(v>m||v===m&&q.id<g.id){const c=(q.x-f.x)*(g.z-f.z)-(q.z-f.z)*(g.x-f.x);round=c>0?1:-1}else base=true}
    if(round)base=false;if(base&&!run&&d<150&&g.mv<0&&(g.baseN=(g.baseN||0)+1)<5){S.base++;for(const s of g.m)s.shootT=Math.min(s.shootT,R(0,0.7));g.till=now+R(2,3.2);return}if(!base||g.baseN>=5)g.baseN=0;if(round)S.round++}
@@ -124,22 +138,24 @@ function think(g){const now=A.time;centre(g);sense(g);g.next=now+R(...C.think);i
   if(g.mv>=0){g.mv=-1;g.till=now+R(...C.pause);return}
   let e=1;const A0=half(g,0),B0=half(g,1);if(!B0.length)e=0;else if(A0.length){const D=L=>{let m=0;for(const s of L)m+=hyp(s.x-f.x,s.z-f.z);return m/L.length};if(D(A0)>D(B0)+11||fearOf(g,1)>C.pinned&&fearOf(g,0)<C.pinned*0.6)e=0}
   if(fearOf(g,e)>C.pinned){g.till=now+R(1,1.8);return} // pinned: wait for it to slacken
-  const w=d>45?(round?round*R(0.6,1):g.side*(g.job.k==='flank'?R(0.45,0.85):run?R(0,0.25):R(0.1,0.5))):0,a=Math.atan2(f.x-g.x,f.z-g.z)+w,l=Math.min(R(...(d<C.near?C.boundNear:C.bound))*(run?1.35:d>90&&us>=foes?1.25:1),Math.max(6,d-12)),ux=Math.sin(a),uz=Math.cos(a);S.rush++;
+  const w=d>45?(round?round*R(0.6,1):g.side*(g.job.k==='flank'?R(0.45,0.85):run?R(0,0.25):R(0.1,0.5))):0,a0=Math.atan2(f.x-g.x,f.z-g.z)+w,l=Math.min(R(...(d<C.near?C.boundNear:C.bound))*(run?1.35:d>90&&us>=foes?1.25:1),Math.max(6,d-12)),a=[0,0.5,-0.5,0.95,-0.95].map(q=>[a0+q,men(g.team,g.x+Math.sin(a0+q)*l,g.z+Math.cos(a0+q)*l,13)+Math.abs(q)*3]).sort((p,q)=>p[1]-q[1])[0][0],ux=Math.sin(a),uz=Math.cos(a);S.rush++;
   // never leave cover for a place without any, unless the enemy's fire is beaten down
   const go1=e?B0.length?B0:A0:A0,beaten=us>=foes*1.5||fearThere(g,f)>0.4||(g.stuckN||0)>2;let ok=0;const P0=go1.map(s=>{const x=s.x+ux*l+R(-2,2),z=s.z+uz*l+R(-2,2),c=cover(g,s,x,z,f.x,f.z);if(c&&c.cov)ok++;return [s,c,x,z]});
   if(!beaten&&ok<go1.length/2){S.bad++;S.rush--;g.stuckN=(g.stuckN||0)+1;g.side=-g.side;for(const s of g.m)s.shootT=Math.min(s.shootT,R(0,0.8));g.till=now+R(1.2,2.2);return}g.stuckN=0;
   let last=0;P0.forEach(([s,c,x,z],i)=>{const at=now+(i>>1)*R(...C.pair);last=at-now;if(!beaten&&!(c&&c.cov))return;if(c)go(s,c.x,c.z,{cov:c.cov,st:c.st,v:1.3,at});else if(!wet(x,z))go(s,x,z,{st:2,v:1.3,at})});for(const s of g.m)if(s.el!==e||!A0.length||!B0.length)s.shootT=Math.min(s.shootT,R(0,0.5));g.mv=e;g.till=now+l/4+2.2+last;return}
  if(g.st==='fight'){if(now<g.till)return;g.st='move';g.mark=null} // nobody left to shoot at: on with the job
- const to=g.via||g.dest,D=hyp(to[0]-g.x,to[1]-g.z);if(g.via&&D<22){g.via=null;g.mark=null;return}
+ if(!g.via&&!(now<g.viaT)){g.viaT=now+2;g.via=laneSpot(g)}const to=g.via||g.dest,D=hyp(to[0]-g.x,to[1]-g.z);if(g.via&&D<24){g.via=null;g.viaT=0;g.mark=null;g.next=now;return}
  if(!g.via&&D<24){if(g.st!=='hold'||now>g.till){const fresh=g.st!=='hold';g.st='hold';g.till=now+R(14,26);const e=A.M.hq[other(g.team)],f0={x:e[0],z:e[1]};g.face=Math.atan2(e[0]-g.x,e[1]-g.z);if(fresh&&keep&&doc(g.team).slope){const q=crest(to[0],to[1],f0);if(q&&hyp(q[0]-g.job.p.x,q[1]-g.job.p.z)<42){S.slope++;to[0]=q[0];to[1]=q[1]}} // there: spread out behind what there is and watch
-   for(const s of g.m){if(!fresh&&Math.random()<0.6)continue;const a=s.gi*1.05+R(-0.4,0.4),r=R(9,21);toCover(g,s,to[0]+Math.sin(a)*r,to[1]+Math.cos(a)*r,f0,0.9)}}return}
+   for(const s of g.m){if(!fresh&&Math.random()<0.6)continue;const a=s.gi*1.05+R(-0.4,0.4),r=R(8,17);toCover(g,s,to[0]+Math.sin(a)*r,to[1]+Math.cos(a)*r,f0,0.9)}}return}
  // the start line: wait for the others in cover, facing the point
  {const j=g.job,p=j.p,dp=hyp(p.x-g.x,p.z-g.z);if(j.k==='take'&&W[g.team].p===p&&W[g.team].st==='gather'&&dp>C.waveAt[0]&&dp<C.waveAt[1]){if(g.st!=='wait'){g.st='wait';g.face=Math.atan2(p.x-g.x,p.z-g.z);for(const s of g.m)toCover(g,s,s.x+R(-3,3),s.z+R(-3,3),p,1.1)}return}if(g.st==='wait'){g.st='move';g.mark=null}}
  // on the march: the next spot, and everyone's place around it
  g.st='move';if(g.mark&&hyp(g.mark[0]-g.x,g.mark[1]-g.z)>18&&now<g.mark[2])return;
- if(!g.nv||g.nv.to!==to)g.nv={x:0,z:0,to};g.nv.x=g.x;g.nv.z=g.z;let w=A.nav?A.nav.toward(g.nv,to):to,tk=null;if(g.job.k!=='hold'&&D>60){let bd=C.escort;for(const t of A.tanks){if(!t.alive||t.team!==g.team||t.v.apc||t.immobile||!(t.speed>0.8))continue;const d=hyp(t.pos.x-g.x,t.pos.z-g.z),f=t.forward();if(d<bd&&(f.x*(to[0]-t.pos.x)+f.z*(to[1]-t.pos.z))>0&&hyp(to[0]-t.pos.x,to[1]-t.pos.z)<D+25&&!Q.some(q=>q!==g&&q.tk===t&&q.st==='move')){bd=d;tk=t}}}
- if(tk){const f=tk.forward(),h=tk.r+5,x=tk.pos.x+f.x*(tk.speed*2.2-h),z=tk.pos.z+f.z*(tk.speed*2.2-h);if(wet(x,z))tk=null;else{w=[x,z];if(g.tk!==tk)S.escort++}}g.tk=tk;let dx=w[0]-g.x,dz=w[1]-g.z,l=hyp(dx,dz)||1;const k=Math.min(C.stride,l);dx/=l;dz/=l;const mx=g.x+dx*k,mz=g.z+dz*k,wary=D<150||now-(g.hot||-99)<20;g.mark=[mx,mz,now+(tk?1.6:9)];g.face=Math.atan2(dx,dz);
- for(const s of g.m){const i=s.gi,sd=i%2?1:-1,r=(i+1)>>1;let a,b;if(tk){a=sd*2;b=-i*2.7}else if(wary){a=sd*r*C.gap*1.1;b=-r*C.gap*0.5}else{a=sd*3;b=-i*C.gap*0.9} // near the enemy a wedge, else two files
+ if(!g.nv||g.nv.to!==to)g.nv={x:0,z:0,to};g.nv.x=g.x;g.nv.z=g.z;let w=A.nav?A.nav.toward(g.nv,to):to,tk=null;{const t=g.esc;if(t&&t.alive&&hyp(t.pos.x-g.x,t.pos.z-g.z)<C.tanks[2])tk=t}
+ if(tk&&!(tk.speed>0.8)){g.tk=tk;if(now<g.escT)return;g.escT=now+R(7,11);const f=tk.forward(),e=A.M.hq[other(g.team)],f0=g.foe||{x:e[0],z:e[1]};g.face=Math.atan2(f0.x-tk.pos.x,f0.z-tk.pos.z); // it stands: the squad lies left and right of it and watches its sides
+  for(const s of g.m){const a=(s.gi%2?1:-1)*(tk.r+4+(s.gi>>1)*6),b=2-(s.gi>>1)*4;toCover(g,s,tk.pos.x-f.z*a+f.x*b,tk.pos.z+f.x*a+f.z*b,f0,1.1)}return}
+ if(tk){const f=tk.forward(),h=2,x=tk.pos.x+f.x*(tk.speed*2.2-h),z=tk.pos.z+f.z*(tk.speed*2.2-h);if(wet(x,z))tk=null;else w=[x,z]}g.tk=tk;let dx=w[0]-g.x,dz=w[1]-g.z,l=hyp(dx,dz)||1;const k=Math.min(C.stride,l);dx/=l;dz/=l;const mx=g.x+dx*k,mz=g.z+dz*k,wary=!A.nav||!A.nav.on()||hyp(g.dest[0]-g.x,g.dest[1]-g.z)<230||now-(g.hot||-99)<20;g.mark=[mx,mz,now+(tk?1.6:9)];g.face=Math.atan2(dx,dz);
+ for(const s of g.m){const i=s.gi,sd=i%2?1:-1,r=(i+1)>>1;let a,b;if(tk){a=sd*(tk.r+2+r*2);b=-r*5}else if(wary){a=sd*r*C.gap*1.1;b=-r*C.gap*0.5}else{a=sd*3;b=-i*C.gap*0.9} // near the enemy a wedge, else two files
   if(!tk)b+=wary?(n>>2)*C.gap*0.5:(n-1)*C.gap*0.4;if(!tk){a+=R(-1.3,1.3);b+=R(-1.3,1.3)}let x=mx+dz*a+dx*b,z=mz-dx*a+dz*b;if(wet(x,z)){x=mx+R(-2,2);z=mz+R(-2,2);if(wet(x,z)){x=w[0];z=w[1]}}
   const lag=(g.x-s.x)*dx+(g.z-s.z)*dz+b;go(s,x,z,{st:1,v:cl(1.08+lag*0.05,0.6,1.5)})}}
 // ---------- every step: orders become what the soldier code understands ----------

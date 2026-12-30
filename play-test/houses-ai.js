@@ -2,11 +2,11 @@
 // A man with s.hs is moved here (called from A.updateInf); aiming and firing stay with units.js. The host decides, guests only see it. Loaded after tactics.js.
 (function(A){'use strict';
 const X=A.rooms,hyp=Math.hypot,R=(a,b)=>a+Math.random()*(b-a),cl=A.clamp;
-const C=A.HOUSES={on:true,think:1.1,reach:46,share:.24,perHouse:4,perSquad:2,storm:3,stormAgain:9,hold:[45,85],idle:22,run:4.3,stairs:2.7,facing:.15,foe:16,sight:170,eager:1};
+const C=A.HOUSES={on:true,think:1.1,reach:46,share:.24,perHouse:4,perChurch:8,perSquad:2,storm:3,stormAgain:9,hold:[45,85],idle:22,run:4.3,stairs:2.7,facing:.15,foe:16,sight:170,eager:1};
 const S=X.stats={in:0,storm:0,taken:0,out:0,shots:0};let last=-1,M=null;const next={US:0,GER:0};
 const guest=()=>!!(A.NET&&A.NET.mode==='guest'),other=t=>t==='US'?'GER':'US';
 const busy=s=>!s.alive||s.hs||s.snp||s.ride||s.car||s.amb||s.gh||s.entry||s.med||s.down||s.tun||s.dd||s.nest||s.vm||s.wpFire||s.bun||s.pc||s.sap>A.time||s.flee||s.nd;
-const within=(o,s)=>{const p=X.local(o,s.x,s.z);return Math.abs(p[0])<o.hx&&Math.abs(p[1])<o.hz};
+const within=(o,s)=>{const p=X.local(o,s.x,s.z);return o.room.zone?o.room.zone(p[0],p[1]):Math.abs(p[0])<o.hx&&Math.abs(p[1])<o.hz};
 const isUp=(o,y)=>y-o.y>o.room.F1-.5?1:0;
 function quit(s){const h=s.hs;if(h&&h.post&&h.post.by===s)h.post.by=null;s.hs=null;s.goal=s.wp=s.cov=s.ck=null;s.trail=[];s.engT=0;s.hold=0;s.inCov=false;s.navP=null}
 X.quit=quit;
@@ -25,7 +25,7 @@ function decide(team){fcache.clear();const L=A.tac&&A.tac.squads?A.tac.squads().
  for(const g of L){if(left<=0)break;const G=g.m.filter(s=>!busy(s));if(!G.length)continue;const f=g.foe,keep=g.job&&g.job.k==='hold';let bo=null,bd=C.reach,bk='';
   for(const o of X.list){if(!o.alive||!o.room.g)continue;const d=hyp(o.x-g.x,o.z-g.z);if(d>C.reach)continue;const theirs=inside(o,foe).length,ours=(men.get(o)||{})[team]||[];
    if(theirs){if(A.time<(o.room.again||0)||ours.length>=C.storm)continue;if(d-14<bd){bd=d-14;bo=o;bk='storm'}}
-   else if((keep||f||g.st==='hold'||C.eager)&&!o.stage&&ours.length<Math.min(C.perHouse,o.room.post.length)){const q=foeNear(o,foe),v=d+q[0]*.35;if(q[1]&&q[0]>C.foe&&v-60<bd){bd=v-60;bo=o;bk='hold'}}}
+   else if((keep||f||g.st==='hold'||C.eager)&&!o.stage&&ours.length<Math.min(o.whole?C.perChurch:C.perHouse,o.room.post.length)){const q=foeNear(o,foe),v=d+q[0]*.35;if(q[1]&&q[0]>C.foe&&v-60<bd){bd=v-60;bo=o;bk='hold'}}}
   if(!bo||Math.random()<.35&&bk==='hold')continue;const t=foeNear(bo,foe)[1]||f||{x:e[0],z:e[1]},k=Math.min(left,bk==='storm'?C.storm:C.perSquad,bk==='storm'?G.length:Math.ceil(G.length/2));G.sort((a,b)=>hyp(a.x-bo.x,a.z-bo.z)-hyp(b.x-bo.x,b.z-bo.z));let sent=0;
   for(const s of G){if(sent>=k)break;if(hyp(s.x-bo.x,s.z-bo.z)>C.reach)break;const p=window_(bo,t.x,t.z,s);if(!p&&bk==='hold')break;if(send(s,bo,p,bk)){sent++;left--}}if(bk==='storm'&&sent)bo.room.again=A.time+C.stormAgain}}
 // your own four: they take the windows of the house you are in, and come out with you
@@ -38,7 +38,7 @@ A.houseStep=function(dt){if(!X.list.length||guest()||A.range||!C.on)return;if(M!
  for(const t of['US','GER'])if(A.time>=next[t]){next[t]=A.time+C.think*R(.8,1.3);count();decide(t)}
  if((sqT-=dt)<=0){sqT=.5;yours();strays()}};
 // a man inside the walls with nothing to do there (the house was hit, or he lost his job on the way) walks out; seen twice in a row, so nobody passing a door is caught
-const _n=[];function strays(){for(const s of A.inf){if(busy(s)||s.sq){s.strayT=0;continue}A.solidsNear(s.x,s.z,.5,_n);let o=null;for(const q of _n)if(q.alive&&q.room&&q.room.g&&within(q,s)){o=q;break}
+const _n=[];function strays(){for(const s of A.inf){if(busy(s)||s.sq){s.strayT=0;continue}A.solidsNear(s.x,s.z,.5,_n);let o=null;for(let q of _n){if(q.room&&q.room.whole)q=q.room.whole;if(q.alive&&q.room&&q.room.g&&within(q,s)){o=q;break}}
   if(!o){s.strayT=0;continue}if((s.strayT=(s.strayT||0)+1)<3)continue;s.strayT=0;if(!send(s,o,null,'hold'))continue;S.in--;S.stray=(S.stray||0)+1;s.hs.st='in';leave(s)}}
 {const u0=A.updateInf;A.updateInf=function(dt){A.houseStep(dt);return u0.apply(this,arguments)}}
 {const k0=A.killInf;A.killInf=function(s){if(s&&s.hs&&s.alive&&s.hs.post&&s.hs.post.by===s)s.hs.post.by=null;return k0.apply(this,arguments)}}

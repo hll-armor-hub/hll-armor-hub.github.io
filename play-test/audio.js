@@ -25,11 +25,8 @@ window.SFX=(function(){
   const n=ctx.sampleRate*2,xf=ctx.sampleRate>>3;noiseBuf=ctx.createBuffer(1,n,ctx.sampleRate);const d=noiseBuf.getChannelData(0),raw=new Float32Array(n+xf);
   let b=0;for(let i=0;i<n+xf;i++){const w=Math.random()*2-1;b=0.985*b+0.15*w;raw[i]=w*0.6+b*0.9}
   for(let i=0;i<n;i++){if(i<xf){const k=i/xf*Math.PI/2;d[i]=raw[i]*Math.sin(k)+raw[n+i]*Math.cos(k)}else d[i]=raw[i]} // the end runs into the start, so loops don't bump
-  // echo: a convolver with a made-up impulse (early slaps off walls, then a long dark tail), fed by a send on every spatial bus
-  rev=ctx.createConvolver();const L=Math.floor(ctx.sampleRate*2.6),ir=ctx.createBuffer(2,L,ctx.sampleRate);
-  for(let c=0;c<2;c++){const x=ir.getChannelData(c);let lp=0;for(let i=0;i<L;i++){const tt=i/ctx.sampleRate;const w=Math.random()*2-1;lp=lp*0.82+w*0.18;x[i]=lp*Math.pow(1-tt/2.6,2.4)*(tt<0.012?0:1)}
-   for(const [tt,a2] of [[0.045,0.6],[0.09,0.45],[0.16,0.35],[0.27,0.25]]){const i=Math.floor((tt+(c?0.007:0))*ctx.sampleRate);for(let k=0;k<180;k++)x[i+k]+=a2*(Math.random()*2-1)*(1-k/180)}}
-  rev.buffer=ir;revIn=ctx.createGain();revIn.gain.value=0.35;revIn.connect(rev);rev.connect(master);
+  // echo: recorded in real places (snd/echo.js), see setEnv; fed by a send on every shot and blast (bus)
+  revIn=ctx.createGain();loadEchoes();
   // muzzle blast: a Friedlander pressure pulse (instant rise, positive phase, negative phase), a ground bounce and a short gas roar.
   // Played faster for small calibres (positive phase scales with charge^(1/3), ~calibre); one buffer serves every gun.
   {const sr=ctx.sampleRate,L=Math.floor(sr*0.3),tp=0.005;blastBuf=ctx.createBuffer(1,L,sr);const x=blastBuf.getChannelData(0);let lp=0,pk=0;
@@ -66,6 +63,8 @@ window.SFX=(function(){
  function unpack(k,L){L=L||packRaw[k];if(!L||smp[k])return;const to=smp[k]=[];for(const [gn,s0] of L){const s=atob(s0),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
   ctx.decodeAudioData(u.buffer,b=>{if(LOOPS[k])b=seamless(b);b.gn=gn;to.push(b)},()=>{})}}
  // one recorded sound at a place; false when it isn't there, so the caller can play the older one
+ // sounds of your own hands on the gun: straight to the ear, no echo
+ let dry=false;function hand(k,p,vol,rate){dry=true;try{return clip(k,p,vol,30,rate)}finally{dry=false}}
  function clip(k,p,vol,maxD,rate,own){if(!ctx||ctx.state!=='running'||!enabled)return false;const r=sample(k);if(!r)return false;const b=bus(p,vol,maxD,own&&OWN[own],own==='lau');if(own==='lau')punch(...FOOT.l);else if(own)punch(0.3,0.4,0.35,0.25);if(b)buf(b.g,b.t,r,(rate||1)*(0.96+Math.random()*0.08),r.gn||1);return true}
  function seamless(b){const x=ctx.sampleRate,n=b.length-x,o=ctx.createBuffer(b.numberOfChannels,n,ctx.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const s=b.getChannelData(c),d=o.getChannelData(c);d.set(s.subarray(0,n));for(let i=0;i<x;i++){const k=i/x*Math.PI/2;d[i]=s[i]*Math.sin(k)+s[n+i]*Math.cos(k)}}return o}
  function sample(k){if(LAZY[k]&&!smp[k]&&packRaw[k])unpack(k);const a=smp[k];return a&&a.length?a[Math.random()*a.length|0]:null}
@@ -129,7 +128,7 @@ window.SFX=(function(){
  // left/right of a point as the camera sees it; right beside your ear it swings through the middle instead of jumping
  function panOf(p){const c=listener.cam;if(!c||!c.matrixWorld)return 0;const e=c.matrixWorld.elements,dx=p.x-listener.x,dy=p.y-listener.y,dz=p.z-listener.z;return Math.max(-0.85,Math.min(0.85,0.85*(dx*e[0]+dy*e[1]+dz*e[2])/(Math.hypot(dx,dy,dz)+2)))}
  function voiceAt(r,t,own){const s=ctx.createBufferSource(),g=ctx.createGain(),cut=ctx.createGain(),pn=ctx.createStereoPanner?ctx.createStereoPanner():null,lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=15000;
-  s.buffer=r;s.connect(g);g.connect(cut);cut.connect(lp);if(pn){lp.connect(pn);pn.connect(own?SFXpre:master)}else lp.connect(own?SFXpre:master);let sg=null;if(revIn&&!own){sg=ctx.createGain();sg.gain.value=0.25+town*0.4;lp.connect(sg);sg.connect(revIn)}
+  s.buffer=r;s.connect(g);g.connect(cut);cut.connect(lp);if(pn){lp.connect(pn);pn.connect(own?SFXpre:master)}else lp.connect(own?SFXpre:master);let sg=null;if(revIn&&!own){sg=ctx.createGain();sg.gain.value=0.25;lp.connect(sg);sg.connect(revIn)}
   s.onended=()=>{(pn||lp).disconnect();if(sg)sg.disconnect()};return {s,g:g.gain,cut:cut.gain,pan:pn&&pn.pan,lp:lp.frequency,t}}
  // a shell that will pass within 35 m, tc seconds before it does. s: the shell, m: how close, p: the closest point. The whistle swells as it closes, drops in pitch
  // and dies away over the time its speed and distance really give (behind it the sound has to run back to you, so that part is longer); under 11 m its shock wave cracks too
@@ -152,8 +151,17 @@ window.SFX=(function(){
   if(!s.alive){n.cut.setTargetAtTime(0,t,M.own?0.45:0.16);movers.delete(M);continue}
   const v=Math.hypot(s.v.x,s.v.y,s.v.z)||1,away=(dx*s.v.x+dy*s.v.y+dz*s.v.z)/(d*v),f=(1+M.d0/120)/(1+d/120); // away: 1 = straight away from you, -1 = coming at you
   n.g.setTargetAtTime(M.vol*Math.min(2.5,M.own?Math.max(0.5,f):f),t,0.03);n.s.playbackRate.setTargetAtTime(M.rt*(1+Math.min(1,v/400)*0.18*(1-away)),t,0.04);n.lp.setTargetAtTime(Math.max(2500,15000/(1+d/250)),t,0.05);if(n.pan)n.pan.setTargetAtTime(panOf(p),t,0.03)}}
- let rev=null,revIn=null,sat=null,satG=null,town=0,blastBuf=null,nBuf=null;
- function setEnv(t){if(!Number.isFinite(t))return;town=t;if(revIn)revIn.gain.setTargetAtTime(0.25+t*0.55,ctx.currentTime,0.5)}
+ let revIn=null,sat=null,satG=null,town=0,blastBuf=null,nBuf=null;
+ // The echo of the place you are in: field, woods, street, room, or air (high up: none). t: 0..1, how built-up it is here. Only one place runs at a time; the one
+ // you leave gets nothing new and rings out, then it is unplugged and costs nothing. PLACE: how loud, and how hard your own shots drive it (Kevin's listening test).
+ const PLACE={field:[0.5,0.57],woods:[1,0.7],street:[1.35,0.57],room:[0.42,1.8],air:[0,0]};let place='field',echoes={};
+ function loadEchoes(){const E=echoes={},c=ctx,R=window.AH&&AH.echoIR;if(R)for(const k in R){const s=atob(R[k]),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+  c.decodeAudioData(u.buffer,b=>{let e=0;const n=b.numberOfChannels;for(let q=0;q<n;q++){const x=b.getChannelData(q);for(let i=0;i<x.length;i++)e+=x[i]*x[i]}e=Math.sqrt(e/n)||1;for(let q=0;q<n;q++){const x=b.getChannelData(q);for(let i=0;i<x.length;i++)x[i]/=e} // every place equally strong
+   const v=c.createConvolver(),g=c.createGain();v.normalize=false;v.buffer=b;g.gain.value=0;g.connect(v);E[k]={g,v,on:false,off:0};if(c===ctx&&k===place)goPlace()},()=>{})}}
+ const placeLv=()=>PLACE[place][0]*(place==='street'?0.7+0.3*town:1);
+ function goPlace(){const t=ctx.currentTime;for(const k in echoes){const e=echoes[k];if(k===place){clearTimeout(e.off);if(!e.on){e.on=true;revIn.connect(e.g);e.v.connect(master)}e.g.gain.setTargetAtTime(placeLv(),t,0.06)}
+  else if(e.on){e.g.gain.setTargetAtTime(0,t,0.06);clearTimeout(e.off);e.off=setTimeout(()=>{e.on=false;try{revIn.disconnect(e.g);e.v.disconnect()}catch(x){}},3300)}}}
+ function setEnv(t,k){if(!Number.isFinite(t))return;k=PLACE[k]?k:t>=0.5?'street':'field';if(k===place&&Math.abs(t-town)<0.05)return;town=t;place=k;if(ctx)goPlace()}
  function resume(){init();if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})}
  // menu buttons: 0 a light tick, 1 a firmer switch. Only the master slider changes them
  function ui(k){if(!ctx||ctx.state!=='running'||!enabled)return;const t=ctx.currentTime+0.005,g=ctx.createGain();g.gain.value=k?0.5:0.3;g.connect(SFXpre);const v=0.94+Math.random()*0.12;
@@ -203,7 +211,7 @@ window.SFX=(function(){
   if(o&&now-o.t<500&&Math.abs(o.x-l.x)+Math.abs(o.z-l.z)<3){cSt.hits++;return o.v}
   if(now-cT>100){cT=now;cN=0}if(++cN>12){cSt.skipped++;return o?o.v:0}cSt.rays++;
   const H=G.H||(()=>-1e4),ly=Math.max(l.y,H(l.x,l.z)+2.6),py=Math.max(p.y,H(p.x,p.z)+2.6),near=d-3.5; // something within 3.5 m of the sound is what made it, not what hides it
-  const on=(a,b)=>{const t=G.wallHit(l.x,a,l.z,p.x,b,p.z);return t>=0&&t<near};
+  const on=(a,b)=>{const g=G.bigOnly;G.bigOnly=true;const t=G.wallHit(l.x,a,l.z,p.x,b,p.z);G.bigOnly=g;return t>=0&&t<near};
   let v=on(ly,py)?(on(ly+7,py+7)?1:0.6):0;const hp=houseOf(p.x,p.y,p.z);if(earH||hp)v=earH===hp?0:Math.max(v,earH&&hp?0.9:0.7);
   if(covers.size>600)covers.clear();covers.set(k,{t:now,x:l.x,z:l.z,v});return v}
  // nodes that place a sound: in -> shade -> left/right -> to. The panner is 3 dB quieter in the middle than a plain connection; every user multiplies by MONO for that
@@ -230,7 +238,9 @@ window.SFX=(function(){
   const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.max(500,16000/(1+d/70));
   const lp2=ctx.createBiquadFilter();lp2.type='lowpass';const f2=Math.max(380,20000/(1+d/55)*dark);lp2.frequency.value=man?Math.max(1800,Math.min(f2,cv?5500-3700*cv:f2)):cv?Math.min(f2,3800-2600*cv):f2;
   let spot=null;g.connect(lp);lp.connect(lp2);if(sp){spot=placed(p,master,Math.min(2500,Math.max(500,f2*0.4)));lp2.connect(spot.in)}else lp2.connect(foot==='clean'?footClean:foot?footOut:own?ownOut:master);
-  let send=null;if(revIn){const sg=send=ctx.createGain();sg.gain.value=Math.min(1.2,0.18+d/500+town*0.5)/(sp?MONO:1);lp.connect(sg);sg.connect(revIn)}
+  // the echo is for shots and blasts: nothing that carries 220 m or less (reloads, steps, brass), no voices. Behind a wall it is muffled like the sound itself. A tank gun gets less, it is loud enough; so does the crowd in a street. Indoors your own shot is a bit duller too
+  const inside=place==='room';if(own&&foot&&inside)lp.frequency.value=4500;
+  let send=null;if(revIn&&!dry&&!man&&place!=='air'&&(own||!maxD||maxD>220)){const sg=send=ctx.createGain();sg.gain.value=(own?PLACE[place][1]*(foot?1:0.6):Math.min(1.2,0.18+d/500)*(place==='street'?0.75:1))/(sp?MONO:1);(cv>0.3?lp2:lp).connect(sg);sg.connect(revIn)}
   const delay=d>60?d/343:0;
   curB={g,t:now+delay+0.005,d,out:spot?spot.out:lp2,spot,send,loud,keep:!!own,end:now+delay+0.1};(own?mine:live).push(curB);return curB;
  }
@@ -304,7 +314,7 @@ window.SFX=(function(){
  function flameBuf(){if(flB&&flB.c===ctx)return flB.b;const a=smp.cook_jet;if(!a||!a.length)return null;const sr=ctx.sampleRate,x=Math.floor(sr*0.35),n=Math.floor(sr*1.7),o=Math.floor(sr*0.25),st=n-x,out=ctx.createBuffer(1,st*a.length,sr),d=out.getChannelData(0); // the steady middles of the recorded jets, joined into a ring
   a.forEach((b,k)=>{const s=b.getChannelData(0);let e=0;for(let i=0;i<n;i++)e+=(s[o+i]||0)**2;const g=0.18/(Math.sqrt(e/n)||1);for(let i=0;i<n;i++){const u=i<x?Math.sin(i/x*Math.PI/2):i>=st?Math.cos((i-st)/x*Math.PI/2):1;d[(k*st+i)%d.length]+=(s[o+i]||0)*u*g}});flB={b:out,c:ctx};return out}
  function flame(id,p,own){if(!ctx||ctx.state!=='running'||!enabled)return;const now=ctx.currentTime;let f=flames.get(id);
-  if(!f||f.c!==ctx||f.end<now||f.own!==!!own){const r=flameBuf();if(!r)return;for(const[k,q]of flames)if(q.end<now||q.c!==ctx)flames.delete(k);const b=bus(p,1.5,420,own&&OWN.fl);if(!b)return;
+  if(!f||f.c!==ctx||f.end<now||f.own!==!!own){const r=flameBuf();if(!r)return;for(const[k,q]of flames)if(q.end<now||q.c!==ctx)flames.delete(k);dry=true;const b=bus(p,1.5,420,own&&OWN.fl);dry=false;if(!b)return;
    const s=ctx.createBufferSource(),e=ctx.createGain();s.buffer=r;s.loop=true;s.playbackRate.value=0.97+Math.random()*0.06;e.gain.setValueAtTime(0,now);e.gain.linearRampToValueAtTime(1,now+0.12);s.connect(e);e.connect(b.g);s.start(now,Math.random()*r.duration);f={s,e,b,own:!!own,c:ctx,t0:now,at:0,end:now+0.5};flames.set(id,f)}
   if(own)punch(0.4,0.5,0.15,0.25);if(now-f.at<0.05)return;f.at=now;const g=f.e.gain,h=now+0.22;if(now-f.t0>0.15){g.cancelScheduledValues(now);g.setValueAtTime(1,now);g.setValueAtTime(1,h);g.linearRampToValueAtTime(0,h+0.28)}
   f.end=h+0.28;f.b.end=f.end+0.1;f.b.keep=true;if(!own){const q=dist(p);f.b.loud=1.5/(1+q/45);f.b.g.gain.setTargetAtTime(f.b.loud,now,0.08)}try{f.s.stop(f.end+0.05)}catch(e){}}
@@ -312,7 +322,7 @@ window.SFX=(function(){
   if(!hg||hg.c!==ctx||hg.k!==k||hg.end<now){const b=bus(p,0.62,900,gr?OWNREAL.mg42:k==='mg42'?OWN.fm42:OWN.fm60,gr?'clean':true);if(!b)return;const s=ctx.createBufferSource(),e=ctx.createGain();s.loop=true;if(k==='mg42'){const L=burstLoop(r);s.buffer=L.b;s.loopStart=L.a;s.loopEnd=L.z}else s.buffer=r;const lv=MGV*(r.gn||1);e.gain.setValueAtTime(0,now);e.gain.linearRampToValueAtTime(lv,now+0.002);s.connect(e);e.connect(b.g);s.start(now);hg={s,e,k,b,lv,c:ctx,t0:now,end:0}}
   const g=hg.e.gain;if(hg.t0<now){g.cancelScheduledValues(now);g.setValueAtTime(hg.lv,now)}g.setValueAtTime(hg.lv,now+hold);g.linearRampToValueAtTime(0,now+hold+0.06);hg.end=now+hold+0.06;hg.b.end=hg.end+0.1;try{hg.s.stop(hg.end+0.05)}catch(e){}} // stopped by the audio clock: a timer could cut a burst when the page stutters
  // small dry ticks for the shooter: 1 hit, 2 kill, 3 head
- function hitTick(n){if(!ctx||!enabled)return;const b=bus(null,1,900,OWN.tick);if(!b)return;const g=b.g,t=b.t;tone(g,t,0.045,n===3?2600:1900,n===3?2200:1300,0.5,'triangle');noise(g,t,0.02,5200,3200,2,0.4,'bandpass');if(n>1){tone(g,t+0.055,0.07,n===3?2100:1250,n===3?1500:800,0.55,'triangle');noise(g,t+0.055,0.03,3000,1600,2,0.35,'bandpass')}}
+ function hitTick(n){if(!ctx||!enabled)return;dry=true;const b=bus(null,1,900,OWN.tick);dry=false;if(!b)return;const g=b.g,t=b.t;tone(g,t,0.045,n===3?2600:1900,n===3?2200:1300,0.5,'triangle');noise(g,t,0.02,5200,3200,2,0.4,'bandpass');if(n>1){tone(g,t+0.055,0.07,n===3?2100:1250,n===3?1500:800,0.55,'triangle');noise(g,t+0.055,0.03,3000,1600,2,0.35,'bandpass')}}
  let casT=0;function casing(p){if(!ctx||ctx.currentTime<casT)return;casT=ctx.currentTime+0.25;clip('casing',p,1.2,40)}
  // the player's turret motor: f = how fast it turns, 0 to 1. Goes quiet by itself when nobody calls (pause menu)
  let tm=null,tmT=0;function turret(f,heavy){if(!ctx||ctx.state!=='running'||!enabled)return;const t=ctx.currentTime;if(t<tmT&&t>tmT-1)return;tmT=t+0.08;const k=heavy?'turret_heavy':'turret_electric';if(tm&&(tm.c!==ctx||tm.k!==k||!smp[k])){try{tm.s.stop()}catch(e){}tm.g.disconnect();tm=null}
@@ -381,7 +391,7 @@ window.SFX=(function(){
   if(k<2){for(let i=0;i<7;i++)noise(g,t+Math.random()*1.4,0.12,2200,500,3,0.6,'bandpass');noise(g,t,1.8,140,50,1,0.9,'lowpass');if(k)noise(g,t,3.2,700,60,0.6,0.9,'lowpass');return}
   tone(g,t,0.9,62,26,1.0,'sine');noise(g,t,3,1100,50,0.5,1.1,'lowpass');for(let i=0;i<8;i++)noise(g,t+0.1+Math.random()*1.6,0.25,1500,250,3,0.5,'bandpass');
   if(k===3)for(const [w,m] of[[0,1],[0.55,0.5],[0.9,0.3]])for(const [f,v,d] of[[196,0.5,3],[392,0.35,2.4],[466,0.3,1.8],[587,0.2,1.3],[784,0.15,0.9]])tone(g,t+w,d,f,f*0.995,v*m,'sine')}
- function tree(p){if(!ctx||!enabled)return;const b=bus(p,0.7,400);if(!b)return;
+ function tree(p){if(!ctx||!enabled)return;dry=true;const b=bus(p,0.7,400);dry=false;if(!b)return;
   for(let i=0;i<4;i++)noise(b.g,b.t+i*0.06,0.08,3000,900,4,0.6,'bandpass');noise(b.g,b.t+0.5,0.6,600,80,0.5,0.7,'lowpass')}
  function wall(p){if(!ctx||!enabled)return;const b=bus(p,1.0,600);if(!b)return;noise(b.g,b.t,0.9,1400,90,0.7,1.0,'lowpass');noise(b.g,b.t,0.2,2500,600,3,0.6,'bandpass')}
  // Main-gun reload heard from inside your own tank, timed to the reload: breech opens and the spent case rings on the floor,
@@ -506,7 +516,7 @@ window.SFX=(function(){
   ctx=null;live=[];mine=[];spots.clear();curB=null;pEnd=0;eng=oth=null;splatT=0;ducks={};nsrc=0;clankW=null;for(const k in waves)delete waves[k];
   for(const end of [...talking])try{end()}catch(e){}
   try{old.onstatechange=null;old.close().catch(()=>{})}catch(e){}
-  resume();if(!ctx)return;setEnv(town);if(en)engineStart(...en)}
+  resume();if(!ctx)return;setEnv(town,place);if(en)engineStart(...en)}
  function watch(){if(!ctx||document.hidden){wdBad=0;wdT=-1;return}
   if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return; // sound isn't allowed before the first click
   let why='';if(ctx.state!=='running'){why='state '+ctx.state;if(ctx.state!=='closed')ctx.resume().catch(()=>{})}
@@ -518,6 +528,6 @@ window.SFX=(function(){
  setInterval(()=>{try{watch()}catch(e){}},700);
  // one sound that fails is skipped; it never stops the game step or the sounds after it
  const safe=(n,f)=>(...a)=>{try{return f(...a)}catch(e){if(!safe[n]){safe[n]=1;console.warn('[audio] '+n,e)}return null}};
- const api={hushVoices,from,cover,usePack,addPack,clip,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,setMix,duck,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
+ const api={hushVoices,from,cover,usePack,addPack,clip,hand,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,setMix,duck,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
  return Object.defineProperties(api,Object.getOwnPropertyDescriptors({get spatial(){return spatial},set spatial(v){spatial=!!v},coverStats:cSt,get ctx(){return ctx},get ambOut(){return ambOut},get musOut(){return musOut},get menuOut(){return menuOut},get preOut(){return SFXpre},get ownOut(){return ownOut},get footOut(){return footOut},punch:safe('punch',punch),ui:safe('ui',ui),radio:safe('radio',radio),netDip:safe('netDip',netDip),netSet(n){if(NETS[n])netLv=n;return netLv},netLevels:NETS,evenGain,get health(){return {nsrc,live:live.length,own:mine.length,rebuilds,state:ctx&&ctx.state}},set enabled(v){enabled=v}}));
 })();

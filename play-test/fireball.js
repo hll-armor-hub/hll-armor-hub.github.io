@@ -86,6 +86,6 @@ if(A.cook){const s0=A.cook.soft;A.cook.soft=fn=>{soft++;try{s0(fn)}finally{soft-
  A.cook.replay=function(t,dt,on){if(!rep){const keep=on?L.splice(0):[],kl=on?lumps.splice(0):[];rep={L:[],lumps:[],lamps};if(!on){rep.L=L;rep.lumps=lumps;L=[];lumps=[]}else{L=keep;lumps=kl}lamps=on?lamps:[];last=null}tick(dt);return r0.apply(this,arguments)};
  A.cook.replayEnd=function(){if(rep){for(const l of lamps)if(!rep.lamps.includes(l))end(l);L=rep.L;lumps=rep.lumps;lamps=rep.lamps;rep=null;last=null}return e0.apply(this,arguments)}}
 {const us=A.updateSmokes;A.updateSmokes=function(dt){try{if(!rep)tick(dt)}catch(e){console.warn('fireball',e)}drift=1;try{return us.apply(this,arguments)}finally{drift=0}}} // before the cook-off draws, so its light sees ours
-{const sm=A.startMatch;A.startMatch=function(m,team,veh,sc){try{const a=Math.random()*6.283;wind={x:Math.cos(a)*0.9,z:Math.sin(a)*0.9};build(sc||A.scene)}catch(e){console.warn('fireball',e)}return sm.apply(this,arguments)}}
+{const sm=A.startMatch;A.startMatch=function(m,team,veh,sc){try{wind=A.windK(.9);build(sc||A.scene)}catch(e){console.warn('fireball',e)}return sm.apply(this,arguments)}}
 A.fireball={boom,ball,tick,get cards(){return L}};
 })(window.AH);

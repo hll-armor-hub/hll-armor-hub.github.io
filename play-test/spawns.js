@@ -80,7 +80,8 @@ N.bring=function(team,n,fn){N.ready();if(!A.M||A.range){for(let i=0;i<n;i++)A.sp
 // ---------- doors on screen: a dark opening and a leaf that swings, only for the few in use near you ----------
 const pool=[];let boxG=null;
 function show(e){let g=pool.find(q=>!q.e);if(!g){if(pool.length>=C.doors)return null;boxG=boxG||new T.BoxGeometry(1,1,1);g={g:new T.Group(),hole:new T.Mesh(boxG,A.mat(0x12100d)),leaf:new T.Group(),lm:new T.Mesh(boxG,A.mat(0x4a3a2a))};g.leaf.add(g.lm);g.g.add(g.hole);g.g.add(g.leaf);pool.push(g)}
- const w=Math.min(e.w,1.5),h=Math.min(e.h,2.4),y=e.o.y-e.o.hy+(e.o.lowY||0)+e.up;g.e=e;g.g.position.set(e.x,y,e.z);g.g.rotation.y=Math.atan2(e.nx,e.nz);g.hole.scale.set(w,h,0.04);g.hole.position.set(0,h/2,0.1);g.leaf.visible=!!e.c;g.leaf.position.set(-w/2,h/2,0.13);if(e.c){g.lm.scale.set(w,h,0.07);g.lm.position.set(w/2,0,0);g.lm.material=A.mat(e.c)}if(g.g.parent!==A.scene)A.scene.add(g.g);g.g.visible=true;return g}
+ const w=Math.min(e.w,1.5),h=Math.min(e.h,2.4),y=e.o.y-e.o.hy+(e.o.lowY||0)+e.up;g.e=e;g.g.position.set(e.x,y,e.z);g.g.rotation.y=Math.atan2(e.nx,e.nz);g.hole.scale.set(w,h,0.04);g.hole.position.set(0,h/2,0.1);g.hole.visible=!(e.o.room&&e.k==='door'); // a real doorway stands open already
+ g.leaf.visible=!!e.c;g.leaf.position.set(-w/2,h/2,0.13);if(e.c){g.lm.scale.set(w,h,0.07);g.lm.position.set(w/2,0,0);g.lm.material=A.mat(e.c)}if(g.g.parent!==A.scene)A.scene.add(g.g);g.g.visible=true;return g}
 function doors(dt){const c=A.camPos;for(const e of live){const want=A.time<e.till&&(!e.o||e.o.alive&&!e.o.stage)?1:0;const was=e.op;e.op=cl(e.op+(want?dt/C.open:-dt/0.5),0,1);const near=c&&!A.HEADLESS&&hyp(c.x-e.x,c.z-e.z)<C.show;
   if(!was&&e.op&&near&&window.SFX&&hyp(c.x-e.x,c.z-e.z)<60)SFX.thud({x:e.x,y:e.y+1,z:e.z},0.18);
   let g=pool.find(q=>q.e===e);if(near&&e.op>0&&!g)g=show(e);if(g&&(!near||e.op<=0||!e.o.alive||e.o.stage)){g.g.visible=false;g.e=null}else if(g)g.leaf.rotation.y=-(e.op*e.op*(3-2*e.op))*1.95;

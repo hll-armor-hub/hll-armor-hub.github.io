@@ -56,7 +56,7 @@ S.gunTick=function(dt){const G=this.gun;this.gT-=dt;this.gQ-=dt;if(this.gT<-0.05
 const _r=new V3(),_u=new V3();
 S.shoot=function(){const G=this.gun,d=this.dir(new V3()),sp=this.gunSpread();this.gMag--;this.gN++;this.gE=0;
  if(sp>0){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*Math.tan(sp);_r.set(-Math.cos(this.yaw),0,Math.sin(this.yaw));_u.crossVectors(_r,d).normalize();d.addScaledVector(_r,Math.cos(a)*r).addScaledVector(_u,Math.sin(a)*r).normalize()}
- const e=this.eyePos(new V3()),s=A.spawnShell(this,e.clone().addScaledVector(d,0.4),d.clone().multiplyScalar(820),'MG',8);s.bul=G;if(!(G.trace&&this.gN%G.trace===0))s.dim=1;
+ const e=this.eyePos(new V3()),s=A.spawnShell(this,e.clone().addScaledVector(d,0.05),d.clone().multiplyScalar(820),'MG',8);s.bul=G;if(!(G.trace&&this.gN%G.trace===0))s.dim=1;
  // a tracer starts at the muzzle, not between the eyes
  const mz=e.clone().addScaledVector(d,1).addScaledVector(_r.set(-Math.cos(this.yaw),0,Math.sin(this.yaw)),0.14*(1-this.ads));mz.y-=0.09;s.org=mz.clone();
  const k=(this.crouched?0.68:1)*(1-0.22*ease(this.ads)),cap=(G.mg?3.4:4.5)*D2R;this.rcT=Math.min(cap,this.rcT+G.rise*D2R*k*A.rand(0.85,1.15));this.rcS=clamp(this.rcS+A.rand(-1,1)*G.rise*D2R*0.42*k,-1.2*D2R,1.2*D2R);

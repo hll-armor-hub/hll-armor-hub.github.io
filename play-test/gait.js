@@ -43,10 +43,11 @@ const BT={value:null};let bones=null,rows=0;
 const need=n=>{if(n<=rows)return;let r=max(64,rows);while(r<n)r*=2;rows=r;if(BT.value)BT.value.dispose();bones=new Float32Array(W*4*rows);const t=new T.DataTexture(bones,W,rows,T.RGBAFormat,T.FloatType);t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;BT.value=t};
 const mats=new Map();
 function skinMat(m,kind){let q=mats.get(m);if(!q)mats.set(m,q={});if(q[kind])return q[kind];const c=new T.MeshLambertMaterial({color:m.color,vertexColors:m.vertexColors,flatShading:m.flatShading,side:m.side}),b0=m.onBeforeCompile,k0=m.customProgramCacheKey?m.customProgramCacheKey():'';if(m.emissive)c.emissive.copy(m.emissive);
- c.onBeforeCompile=(sh,rn)=>{b0.call(m,sh,rn);if(kind==='crowd'){sh.uniforms.uBo=BT;
-   sh.vertexShader='uniform highp sampler2D uBo;\nattribute vec3 aB;\nattribute float aRow;\nvec3 qrot(vec4 q,vec3 v){return v+2.0*cross(q.xyz,cross(q.xyz,v)+q.w*v);}\n'+sh.vertexShader
+ c.onBeforeCompile=(sh,rn)=>{b0.call(m,sh,rn);if(kind==='crowd'){sh.uniforms.uBo=BT;if(A.CABLIT)Object.assign(sh.uniforms,A.CABLIT);else Object.assign(sh.uniforms,{uCabP:{value:new T.Vector4()},uCabC:{value:new T.Color()}});
+   sh.fragmentShader='varying float vCabL;uniform vec3 uCabC;\n'+sh.fragmentShader.replace('#include <output_fragment>','#include <output_fragment>\nif(vCabL>0.0){float cL=dot(gl_FragColor.rgb,vec3(.3,.5,.2));gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*.2+mix(gl_FragColor.rgb,vec3(cL),.8)*uCabC*1.1,vCabL);}');
+   sh.vertexShader='uniform vec4 uCabP;varying float vCabL;\nuniform highp sampler2D uBo;\nattribute vec3 aB;\nattribute float aRow;\nvec3 qrot(vec4 q,vec3 v){return v+2.0*cross(q.xyz,cross(q.xyz,v)+q.w*v);}\n'+sh.vertexShader
     .replace('#include <beginnormal_vertex>','int bR=int(aRow+0.5),bA=int(aB.x+0.5)*2,bC=int(aB.y+0.5)*2;vec4 qA=texelFetch(uBo,ivec2(bA,bR),0),qC=texelFetch(uBo,ivec2(bC,bR),0);vec3 tA=texelFetch(uBo,ivec2(bA+1,bR),0).xyz,tC=texelFetch(uBo,ivec2(bC+1,bR),0).xyz;\nvec3 objectNormal=normalize(mix(qrot(qA,normal),qrot(qC,normal),aB.z)+vec3(1e-6));')
-    .replace('#include <begin_vertex>','vec3 transformed=mix(qrot(qA,position)+tA,qrot(qC,position)+tC,aB.z);')}
+    .replace('#include <begin_vertex>','vec3 transformed=mix(qrot(qA,position)+tA,qrot(qC,position)+tC,aB.z);\nvCabL=uCabP.w>0.0&&distance((modelMatrix*instanceMatrix*vec4(0.0,1.0,0.0,1.0)).xyz,uCabP.xyz)<6.5?uCabP.w:0.0;')}
   else sh.vertexShader='attribute vec2 aBend;\nvec3 bnd(vec3 v,float a){float c=cos(a),s=sin(a);return vec3(v.x,v.y*c-v.z*s,v.y*s+v.z*c);}\n'+sh.vertexShader
     .replace('#include <beginnormal_vertex>','float bW=aBend.x*(1.0-smoothstep(aBend.y-0.07,aBend.y+0.07,position.y));vec3 objectNormal=bnd(normal,bW);')
     .replace('#include <begin_vertex>','vec3 bP=vec3(0.0,aBend.y,0.0);vec3 transformed=bnd(position-bP,bW)+bP;')};
@@ -105,13 +106,13 @@ function limb(ja,jb,qa,qc,c,l1,l2,px,py,pz,knee){let dx=c[0]-ja[0],dy=c[1]-ja[1]
   vx[0]=vy[1]*vz[2]-vy[2]*vz[1];vx[1]=vy[2]*vz[0]-vy[0]*vz[2];vx[2]=vy[0]*vz[1]-vy[1]*vz[0];qb(s?qc:qa,vx,vy,vz)}}
 let lhY=-.02,lhZ=.30; // where this man's gun wants his left hand
 function solve(p,out){const add=(j,a,q,x,y,z)=>{rot(q,x,y,z,v0);j[0]=a[0]+v0[0];j[1]=a[1]+v0[1];j[2]=a[2]+v0[2];return j};
- J[0][0]=p[0];J[0][1]=max(.09,p[1]);J[0][2]=p[2];qe(BQ[0],p[3],p[4],p[5]);qe(BQ[1],p[6],p[7],p[8]);qe(BQ[2],p[9],p[10],p[11]);
+ J[0][0]=p[0];J[0][1]=max(.135,p[1]);J[0][2]=p[2];qe(BQ[0],p[3],p[4],p[5]);qe(BQ[1],p[6],p[7],p[8]);qe(BQ[2],p[9],p[10],p[11]);
  add(J[1],J[0],BQ[0],0,.18,0);add(J[2],J[1],BQ[1],0,.45,0);add(J[3],J[1],BQ[1],-.285,.36,.02);add(J[5],J[1],BQ[1],.285,.36,.02);
  const g=J[13];g[0]=p[0]+p[28];g[1]=p[1]+p[29];g[2]=p[2]+p[30];qe(BQ[13],p[31],p[32],p[33]);
  hR[0]=g[0];hR[1]=g[1]-.015;hR[2]=g[2];if(p[44]<1)for(let i=0;i<3;i++)hR[i]=mix(p[45+i],hR[i],p[44]);
  add(hL,g,BQ[13],0,lhY,lhZ);if(p[34]<1)for(let i=0;i<3;i++)hL[i]=mix(p[35+i],hL[i],p[34]);
  limb(J[3],J[4],BQ[3],BQ[4],hR,.26,.31,p[38],p[39],p[40],false);limb(J[5],J[6],BQ[5],BQ[6],hL,.26,.31,p[41],p[42],p[43],false);
- for(let s=0;s<2;s++){const b=7+s*3,i=12+s*8;add(J[b],J[0],BQ[0],s?.105:-.105,.0,0);const c=J[b+2];c[0]=p[i];c[1]=max(.075,p[i+1]);c[2]=p[i+2];limb(J[b],J[b+1],BQ[b],BQ[b+1],c,.39,.34,p[i+5],p[i+6],p[i+7],true);qe(BQ[b+2],p[i+3],p[i+4],0)}
+ for(let s=0;s<2;s++){const b=7+s*3,i=12+s*8;add(J[b],J[0],BQ[0],s?.105:-.105,.0,0);const c=J[b+2];c[0]=p[i];{const th=p[i+3];c[1]=max(.09,p[i+1],th>0?.092*cos(th)+.205*sin(th):.09)}c[2]=p[i+2];limb(J[b],J[b+1],BQ[b],BQ[b+1],c,.39,.34,p[i+5],p[i+6],p[i+7],true);qe(BQ[b+2],p[i+3],p[i+4],0)}
  for(let b=0;b<NB;b++){const o=b*8,q=BQ[b],v=PIV[b];out[o]=q[0];out[o+1]=q[1];out[o+2]=q[2];out[o+3]=q[3];rot(q,v[0],v[1],v[2],v0);out[o+4]=J[b][0]-v0[0];out[o+5]=J[b][1]-v0[1];out[o+6]=J[b][2]-v0[2]}}
 // ---------- each man, every step: how fast, which way, how low ----------
 const ang=a=>atan2(sin(a),cos(a)),stanceOf=s=>s.engT>0&&!s.cov?s.stance|0:0;
@@ -131,7 +132,7 @@ G.k=s=>{const q=s.mv?s.mv.q:0;return q<.2?1:q>1.4?.1:mix(1,.35,(q-.2)/1.2)};
 // how low he really is at this moment, for the player's bullets (guns.js)
 G.st=s=>{const q=s.mv?s.mv.q:-1;return q<0?stanceOf(s):q>2.1?2:q>.5?1:0};
 // ---------- the pose of one man now ----------
-function pose(s,m,now,near){let p=blend(P,m,m.v);if(s.gp&&s.alive&&A.gunPose)A.gunPose(p,s,m); // a gunner's hands are on his gun (bunkers.js)
+function pose(s,m,now,near){let p=blend(P,m,m.v);if(s.gp&&s.alive&&A.gunPose)A.gunPose(p,s,m);if(s.pc&&s.alive&&A.pcPose)A.pcPose(p,s,m); // a gunner's hands are on his gun (bunkers.js)
  if(s.alive){if(m.q<2.5){const b=sin(now*1.7+m.id*40),w=1-ss(.2,1,m.v);p[6]+=.012*b*w;p[29]+=.006*b*w;if(m.q<.5&&m.aim<.3)p[10]+=.45*w*ss(.3,.8,abs(sin(now*.23+m.id*30)))*sin(now*.31+m.id*50)} // breathing, a look around
   if(m.kick>.02){p[30]-=.045*m.kick;p[31]-=.05*m.kick;p[6]-=.03*m.kick}
   if(abs(m.ap)>.01){const w=max(m.aim,cl(m.q,0,1));p[31]+=m.ap*w;p[6]+=m.ap*.5*w*(m.q<2?1:.3);p[9]+=m.ap*.7*w;if(m.q<2)p[29]-=sin(m.ap)*.12*w}
@@ -154,20 +155,25 @@ let RD=null,RM=null;const RN=A.SIZE|0||1240;
 function roads(M){RM=M;RD=null;if(!M)return;RD=new Uint8Array(RN*RN);const H=RN/2,line=(r,w,h)=>{const R=w/2+.3;for(let i=0;i<r.length-1;i++){const a=r[i],b=r[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1,x0=max(0,floor(min(a[0],b[0])-R+H)),x1=min(RN-1,floor(max(a[0],b[0])+R+H)),z0=max(0,floor(min(a[1],b[1])-R+H)),z1=min(RN-1,floor(max(a[1],b[1])+R+H));
   for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const X=x+.5-H,Z=z+.5-H,t=cl(((X-a[0])*dx+(Z-a[1])*dz)/L2,0,1);if(hypot(X-a[0]-dx*t,Z-a[1]-dz*t)<R){const k=z*RN+x;if(RD[k]<h)RD[k]=h}}}};
  if(M.real&&M.real.streets)for(const q of M.real.streets){line(q.pts,q.w+(q.town?2.3:0),q.town?32:27)}else for(const r of M.roads||[])line(r,8,32);for(const r of M.rails||[])line(r,5,36);for(const q of M.airstrips||[])line([[q[0],q[1]],[q[2],q[3]]],q[4],22)}
-G.road=(x,z)=>{const i=floor(x+RN/2),j=floor(z+RN/2);return RD&&i>=0&&j>=0&&i<RN&&j<RN?RD[j*RN+i]/100:0};
-let frame=0;G.draw=function(far,o){if(home!==A.scene){home=A.scene;sets.clear()}tick();const t0=performance.now(),now=A.time||0,{fr,sp,zoomK,cx,cz,plain}=o;frame++;G.posed=0;let men=0;const stp=A.sel&&A.sel.stopmo&&A.CLAY?A.CLAY.fps:0;if(A.CLAY)A.CLAY.begin();for(const q of sets.values())q.n=0;if(A.M!==RM)roads(A.M);const all=A.REALGUNS?A.REALGUNS.men():A.inf;need(max(64,all.length));
+G.road=()=>0; // roads lie on the ground now (world.js drape)
+let frame=0;G.draw=function(far,o){if(home!==A.scene){home=A.scene;sets.clear()}tick();const t0=performance.now(),now=A.time||0,{fr,sp,zoomK,cx,cz,plain}=o;frame++;G.posed=0;let men=0;const stp=A.CLAY?A.CLAY.step():0,hld=stp>0&&A.CLAY.holds();if(A.CLAY)A.CLAY.begin();for(const q of sets.values())q.n=0;const all=A.REALGUNS?A.REALGUNS.men():A.inf;need(max(64,all.length));
  for(let i=0;i<all.length;i++){const s=all[i],r=s.mesh;if(!r||!r.isMesh)continue;if(s.legs||!r.visible||r.parent!==home){r.layers.set(0);continue}const pos=r.position,D=hypot(pos.x-cx,pos.z-cz),Z=D*zoomK,cy=A.CLAY&&A.CLAY.on?A.CLAY.shape(r.geometry,Z>A.CLAY.limit(),s,Z):null,g=cy?cy[0]:shape(r.geometry,Z>plain);if(!g){r.layers.set(0);continue}r.layers.mask=0;
   if(D>far)continue;sp.center.set(pos.x,pos.y+.9,pos.z);sp.radius=2.2;const vis=fr.intersectsSphere(sp);sp.radius=1.5;if(!vis)continue;
   const m=s.mv||fresh(s);if(!m.out){m.out=new Float32Array(NB*8);m.t=-9}
-  const ev=Z>C.quarter?4:Z>C.half?2:1;const sf=stp?floor(now*stp+m.id):0;if(m.t<-1||now<m.t||now!==m.t&&(stp?sf!==m.sf:(frame+i)%ev===0||now-m.t>.12)&&!(!s.alive&&s.deadT>1&&m.done)){m.sf=sf;pose(s,m,now,Z<C.near);m.t=now;m.done=!s.alive&&s.deadT>1;G.posed++}
+  const ev=Z>C.quarter?4:Z>C.half?2:1;const sf=stp?floor(now*stp+m.id):0;let nw=false;if(m.t<-1||now<m.t||now!==m.t&&(stp?sf!==m.sf:(frame+i)%ev===0||now-m.t>.12)&&!(!s.alive&&s.deadT>1&&m.done)){nw=true;m.sf=sf;pose(s,m,now,Z<C.near);m.t=now;m.done=!s.alive&&s.deadT>1;G.posed++}
   const q=setFor(g,r.material);if(q.n>=q.cap)grow(q,q.cap*2);
   // the figure stands on the ground: the hop and the squeeze other files give the old stiff man don't count
-  const rd=s.lift?0:G.road(s.x,s.z);m.rd=m.rd===undefined||Z>C.half?rd:m.rd+(rd-m.rd)*.22;const y=m.rd+(abs(pos.y-s.y)<.3||s.alive&&!s.entry?abs(pos.y-s.y)<.9?s.y:pos.y:pos.y),e=q.im.instanceMatrix.array,k=q.n*16,c=cos(m.yaw)*K,d=sin(m.yaw)*K,a=cos(m.tilt||0),b=sin(m.tilt||0);
-  e[k]=c;e[k+1]=0;e[k+2]=-d;e[k+3]=0;e[k+4]=d*b;e[k+5]=K*a;e[k+6]=c*b;e[k+7]=0;e[k+8]=d*a;e[k+9]=-K*b;e[k+10]=c*a;e[k+11]=0;e[k+12]=pos.x;e[k+13]=y;e[k+14]=pos.z;e[k+15]=1;m.y=y;
-  bones.set(m.out,men*W*4);q.row.array[q.n]=men;q.n++;if(cy)for(let h=1;h<cy.length;h++){const u=setFor(cy[h],r.material);if(u.n>=u.cap)grow(u,u.cap*2);const w=u.im.instanceMatrix.array,j=u.n*16;for(let a=0;a<16;a++)w[j+a]=e[k+a];u.row.array[u.n++]=men}men++}
+  const rd=s.lift?0:G.road(s.x,s.z);m.rd=m.rd===undefined||Z>C.half?rd:m.rd+(rd-m.rd)*.22;const y=(s.alive?0:.05*min(1,(s.deadT||0)*2))+m.rd+(abs(pos.y-s.y)<.3||s.alive&&!s.entry?abs(pos.y-s.y)<.9?s.y:pos.y:pos.y);
+  // stop motion: he stays put until his next pose. Men carried by a boat, truck, parachute or gun nest move with it
+  m.held=hld&&s.alive&&!(s.entry||s.ride||s.car||s.dd||s.pc||s.gp||s.gh);if(!m.held||nw||m.wx===undefined||hypot(pos.x-m.wx,pos.z-m.wz)>1.5){m.wx=pos.x;m.wz=pos.z;m.y=y;m.ww=m.yaw}
+  const e=q.im.instanceMatrix.array,k=q.n*16,c=cos(m.ww)*K,d=sin(m.ww)*K,a=cos(m.tilt||0),b=sin(m.tilt||0);
+  e[k]=c;e[k+1]=0;e[k+2]=-d;e[k+3]=0;e[k+4]=d*b;e[k+5]=K*a;e[k+6]=c*b;e[k+7]=0;e[k+8]=d*a;e[k+9]=-K*b;e[k+10]=c*a;e[k+11]=0;e[k+12]=m.wx;e[k+13]=m.y;e[k+14]=m.wz;e[k+15]=1;
+  if(s.pc&&A.pcTilt)A.pcTilt(s,e,k);bones.set(m.out,men*W*4);q.row.array[q.n]=men;q.n++;if(cy)for(let h=1;h<cy.length;h++){const u=setFor(cy[h],r.material);if(u.n>=u.cap)grow(u,u.cap*2);const w=u.im.instanceMatrix.array,j=u.n*16;for(let a=0;a<16;a++)w[j+a]=e[k+a];u.row.array[u.n++]=men}men++}
  for(const q of sets.values()){q.im.count=q.n;q.im.visible=q.n>0;if(q.n){q.im.instanceMatrix.needsUpdate=true;q.row.needsUpdate=true}}if(men)BT.value.needsUpdate=true;G.ms+=(performance.now()-t0-G.ms)*.05;return men};
+// the man where the picture shows him, for the player's own shots (units.js): with stop motion he is up to a step behind
+G.seen=s=>{const m=s.mv;if(!m||!m.held||A.time-m.t>.12||!A.CLAY.holds())return s;const o=m.see||(m.see=Object.create(s));o.x=m.wx;o.y=m.y;o.z=m.wz;o.yaw=m.ww;return o};
 // ---------- handing over to the jointed bodies (gore.js, ragdoll.js) ----------
-const world=(m,x,y,z,o,i)=>{const a=cos(m.tilt||0),b=sin(m.tilt||0),Y=y*a-z*b,Z=y*b+z*a,c=cos(m.yaw),d=sin(m.yaw);o[i]=m.x+K*(x*c+Z*d);o[i+1]=(m.y||0)+K*Y;o[i+2]=m.z+K*(-x*d+Z*c)};
+const world=(m,x,y,z,o,i)=>{const a=cos(m.tilt||0),b=sin(m.tilt||0),Y=y*a-z*b,Z=y*b+z*a,w=m.held,c=cos(w?m.ww:m.yaw),d=sin(w?m.ww:m.yaw);o[i]=(w?m.wx:m.x)+K*(x*c+Z*d);o[i+1]=(m.y||0)+K*Y;o[i+2]=(w?m.wz:m.z)+K*(-x*d+Z*c)};
 // where the muzzle is, for the flash; null when he isn't being drawn
 const mz=[0,0,0];G.muzzle=s=>{const m=s.mv;if(!m||!m.out||!s.mesh||!s.mesh.isMesh||A.time-m.t>.3||s.legs)return null;const b=m.out,o=13*8;const z=A.REALGUNS?A.REALGUNS.spot(A.REALGUNS.of(s)).m:[1.12,.89];rot([b[o],b[o+1],b[o+2],b[o+3]],.26,z[0],z[1]+.04,v0);world(m,v0[0]+b[o+4],v0[1]+b[o+5],v0[2]+b[o+6],mz,0);return mz};
 // the joints a ragdoll starts from (same order as ragdoll.js; its left is -x)

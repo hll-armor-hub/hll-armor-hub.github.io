@@ -19,21 +19,20 @@ function alphaMat(m){m.onBeforeCompile=sh=>{sh.vertexShader='attribute float aA;
 function mkPool(k,geo,mat,n){const g=geo.clone();g.setAttribute('aA',new T.InstancedBufferAttribute(new Float32Array(n),1));const im=new T.InstancedMesh(g,mat,n);im.count=0;im.frustumCulled=false;
  im.setColorAt(0,new T.Color(1,1,1));im.renderOrder=k==='smoke'?3:4;scene.add(im);M[k]=im}
 function build(){if(A.HEADLESS||!scene||!T)return;dispose();
- const puff=new T.IcosahedronGeometry(1,qn==='low'?0:1),blob=new T.IcosahedronGeometry(1,0);
- mkPool('smoke',puff,alphaMat(new T.MeshLambertMaterial({color:0xffffff,emissive:0x5a5a58,transparent:true,depthWrite:false})),Q.smoke);
+ const blob=new T.IcosahedronGeometry(1,0);
  mkPool('flame',blob,alphaMat(new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:T.AdditiveBlending})),Q.flame);
  mkPool('glow',blob,alphaMat(new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:T.AdditiveBlending})),Q.glow);
- puff.dispose();blob.dispose();
+ blob.dispose();
  flash=new T.Mesh(new T.SphereGeometry(1,12,8),new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));flash.visible=false;flash.renderOrder=5;scene.add(flash);
  if(qn==='high'){light=new T.PointLight(0xfff2dc,0,70,1.6);scene.add(light)}} // one light, always in the scene so it never forces a shader rebuild
 function dispose(){for(const k in M){const im=M[k];if(im.parent)im.parent.remove(im);im.geometry.dispose();im.material.dispose();delete M[k]}
  if(flash){if(flash.parent)flash.parent.remove(flash);flash.geometry.dispose();flash.material.dispose();flash=null}if(light){if(light.parent)light.parent.remove(light);light=null}}
 function add(k,x,y,z,vx,vy,vz,life,s0,s1,a,r,g,b,grav){const L=P[k];if(L.length>=Q[k])L.shift();
  L.push({x,y,z,vx,vy,vz,t:0,life,s0,s1,a,r,g,b,grav:grav||0,rx:Math.random()*6.3,ry:Math.random()*6.3});}
-const full=k=>P[k].length>Q[k]*0.85;
+const full=k=>k==='smoke'?!A.fireFx||A.fireFx.smokeFull():P[k].length>Q[k]*0.85;
 // white WP smoke (a touch of warm/grey variety), grey-brown vegetation smoke, flame colours
-const wsm=(x,y,z,vx,vy,vz,life,s0,s1,a)=>{const c=R(0.9,1);add('smoke',x,y,z,vx,vy,vz,life,s0,s1,a,c,c,c*R(0.97,1))};
-const gsm=(x,y,z,vx,vy,vz,life,s0,s1,a,dk)=>{const c=R(0.3,0.42)*(dk||1);add('smoke',x,y,z,vx,vy,vz,life,s0,s1,a,c*1.05,c,c*0.92)};
+const wsm=(x,y,z,vx,vy,vz,life,s0,s1,a)=>{const c=R(0.84,.92);if(A.fireFx)A.fireFx.puff(x,y,z,vx,vy,vz,life,s0*2.2,s1*2,a*2.2,c,c,c*R(0.97,1))};
+const gsm=(x,y,z,vx,vy,vz,life,s0,s1,a,dk)=>{const c=R(0.3,0.42)*(dk||1);if(A.fireFx)A.fireFx.puff(x,y,z,vx,vy,vz,life,s0*2.2,s1*2,a*1.5,c*1.05,c,c*0.92)};
 const fl=(x,y,z,vx,vy,vz,life,s0,s1,a)=>{const k=Math.random();add('flame',x,y,z,vx,vy,vz,life,s0,s1,a,1,0.45+k*0.4,0.08+k*0.25)};
 const glw=(x,y,z,vx,vy,vz,life,s0,s1,a,grav)=>add('glow',x,y,z,vx,vy,vz,life,s0,s1,a,1,R(0.95,1),R(0.8,0.95),grav);
 // ---------- impact ----------
@@ -130,7 +129,7 @@ function update(dt){if(!dt)return;install();const H=A.H||(()=>0);
   const dr=k==='smoke'?1-dt*0.9:1-dt*0.3;p.vx*=dr;p.vz*=dr;p.vy=p.vy*(k==='smoke'?1-dt*0.4:1)-p.grav*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
   if(p.grav>0){const g=H(p.x,p.z);if(p.y<g){p.y=g;p.vy*=-0.2;p.vx*=0.4;p.vz*=0.4}}}}
  render()}
-function render(){if(A.HEADLESS||!M.smoke)return;
+function render(){if(A.HEADLESS||!M.flame)return;
  for(const k in M){const im=M[k],L=P[k],aa=im.geometry.attributes.aA;let n=0;
   for(const p of L){const u=p.t/p.life;let s,a;
    if(k==='smoke'){s=p.s0+(p.s1-p.s0)*(1-(1-u)*(1-u));a=p.a*Math.min(1,u*8)*(1-u)*(1-u*0.3)}
@@ -149,7 +148,7 @@ function render(){if(A.HEADLESS||!M.smoke)return;
 // ---------- reset ----------
 function reset(sc,q){install();scene=sc||A.scene||null;qn=CAP[q]?q:(A.sel&&CAP[A.sel.q]?A.sel.q:'med');Q=CAP[qn];A.fireCap=Q.fires;
  for(const k in P)P[k].length=0;for(const k of['clouds','shells','booms','streaks','embers','burning','flashes','lit','smoulder'])W[k].length=0;W.me=null;if(edge)edge.style.opacity=0;
- for(const k in W.stats)W.stats[k]=0;const a=Math.random()*6.283;W.wind={x:Math.cos(a)*0.7,z:Math.sin(a)*0.7};build()}
+ for(const k in W.stats)W.stats[k]=0;W.wind=A.windK(.7);build()}
 // ---------- ammo ----------
 const has=v=>!!(v&&v.wp&&v.wp.shells>0);
 const left=t=>{if(!t)return 0;if(t.wpLeft===undefined)t.wpLeft=has(t.v)?t.v.wp.shells:0;return t.wpLeft};

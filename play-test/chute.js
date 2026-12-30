@@ -29,7 +29,7 @@ class B{constructor(){this.p=[];this.c=[]}
  q(a,b,c,d,col,k){const h=new T.Color(col).multiplyScalar(k===undefined?1:k);for(const v of[a,b,c,a,c,d]){this.p.push(...v);this.c.push(h.r,h.g,h.b)}}
  box(w,h,l,col,x,y,z){const X=[x-w/2,x+w/2],Y=[y-h/2,y+h/2],Z=[z-l/2,z+l/2],v=(i,j,k)=>[X[i],Y[j],Z[k]];this.q(v(0,1,1),v(1,1,1),v(1,1,0),v(0,1,0),col,1.12);this.q(v(0,0,0),v(1,0,0),v(1,0,1),v(0,0,1),col,.55);this.q(v(1,0,1),v(1,0,0),v(1,1,0),v(1,1,1),col,.9);this.q(v(0,0,0),v(0,0,1),v(0,1,1),v(0,1,0),col,.8);this.q(v(0,0,1),v(1,0,1),v(1,1,1),v(0,1,1),col,.95);this.q(v(1,0,0),v(0,0,0),v(0,1,0),v(1,1,0),col,.75)}
  geo(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('color',new T.Float32BufferAttribute(this.c,3));g.computeVertexNormals();return g}}
-const FL=-.85,RAD=1.5; // floor and radius of the cabin; forward is +z, the door is on the left (+x) near the tail
+const FL=-.98,RAD=1.5,CAB=[-.36,1.2],SIG=[1.02,.62,-4.66]; // floor and radius of the cabin; forward is +z, the door is on the left (+x) near the tail
 const DOOR=[-4.5,-3.1];
 function tube(b,r,inside){const n=24,st=[];for(let z=-6.2;z<=5.0;z+=.35)st.push(z);const at=(i,z)=>{const a=i/n*2*PI;return [Math.cos(a)*r,Math.sin(a)*r,z]};
  for(let s=0;s<st.length-1;s++)for(let i=0;i<n;i++){const z0=st[s],z1=st[s+1],a=(i+.5)/n*2*PI,x=Math.cos(a),y=Math.sin(a),zm=(z0+z1)/2;if(x>.55&&y>-.62&&y<.72&&zm>DOOR[0]&&zm<DOOR[1])continue;const win=Math.abs(y)<.2&&y>-.02&&Math.abs(zm%1.4+(zm<0?1.4:0)-.7)<.18&&zm>-2.6;if(win)continue;
@@ -40,20 +40,31 @@ let GO=null,GI=null,MO=null,GC=null,MC=null;
 function outer(){if(GO)return GO;const b=new B(),O=0x4d5138,W=0xd6d4c6,K=0x22241f;tube(b,RAD+.06,false);
  const ring=(z0,r0,y0,z1,r1,y1,col)=>{const n=16;for(let i=0;i<n;i++){const p=(j,z,r,y)=>[Math.cos(j/n*2*PI)*r,Math.sin(j/n*2*PI)*r+y,z];b.q(p(i,z1,r1,y1),p(i,z0,r0,y0),p(i+1,z0,r0,y0),p(i+1,z1,r1,y1),col,.7+.45*(Math.sin((i+.5)/n*2*PI)*.5+.5))}};
  ring(4.7,1.55,0,6.6,1.25,-.1,O);ring(6.6,1.25,-.1,8.2,.55,-.3,O);ring(8.2,.55,-.3,8.6,.05,-.3,O);ring(-12,.18,.5,-6.1,1.56,0,O);b.box(1.7,.42,.7,0x1a1f22,0,.82,6.7);
- for(const s of[-1,1]){b.box(4.2,.42,4.2,O,s*3.4,-.95,1.6);b.box(8.6,.26,3.0,O,s*9.4,-.62,1.5);b.box(2.2,.16,1.9,O,s*14.6,-.4,1.4);for(let i=0;i<5;i++)b.box(.62,.3,3.06,i%2?K:W,s*(6.6+i*.62),-.62,1.5);ring(1.5,.75,-.8,4.6,.72,-.8,O);
+ for(const s of[-1,1]){b.box(4.2,.42,4.2,O,s*3.4,-.95,1.6);b.box(8.6,.26,3.0,O,s*9.4,-.62,1.5);b.box(2.2,.16,1.9,O,s*14.6,-.4,1.4);for(let i=0;i<5;i++)b.box(.62,.3,3.06,i%2?K:W,s*(6.6+i*.62),-.62,1.5);
   b.box(4,.12,1.5,O,s*2.1,.75,-10.7)}
  // engines: two short tubes, moved out to the wings
  const eng=s=>{const n=12,rr=(z0,r0,z1,r1,c)=>{for(let i=0;i<n;i++){const p=(j,z,r)=>[s*2.9+Math.cos(j/n*2*PI)*r,-.8+Math.sin(j/n*2*PI)*r,z];b.q(p(i,z1,r1),p(i,z0,r0),p(i+1,z0,r0),p(i+1,z1,r1),c,.7+.45*(Math.sin((i+.5)/n*2*PI)*.5+.5))}};rr(0,.3,2.4,.74,O);rr(2.4,.74,4.9,.72,O);rr(4.9,.72,5,.1,K)};eng(1);eng(-1);
  b.box(.14,2.9,1.9,O,0,2.1,-10.9);b.box(.13,1.2,1.4,O,0,.95,-9.6);return GO=b.geo()}
 function inner(){if(GI)return GI;const b=new B();tube(b,RAD,true);
- b.box(2.36,.08,11.1,0x4a4a3c,0,FL-.04,-.6);for(let z=-5.8;z<4.8;z+=.7)b.box(2.3,.012,.05,0x33342b,0,FL+.006,z); // floor
+ b.box(2.24,.08,11.1,0x4a4a3c,0,FL-.04,-.6);for(let z=-5.8;z<4.8;z+=.7)b.box(2.3,.012,.05,0x33342b,0,FL+.006,z); // floor
  for(const s of[-1,1])b.box(.42,.06,s>0?6.6:9.8,0x6d6a50,s*1.06,FL+.45,s>0?1.4:-.4);
- b.box(.025,.025,10.6,0xb8b6a4,-.12,1.02,-.4); // the cable
+ b.box(.02,.02,10.8,0xb8b6a4,CAB[0],CAB[1],-.4);for(const z of[-5.75,-2,1.6,4.8])b.box(.05,.3,.05,0x787a60,CAB[0],CAB[1]+.13,z); // the cable
  const cap=(z,f)=>{const n=20;for(let i=0;i<n;i++){const p=j=>[Math.cos(j/n*2*PI)*RAD,Math.sin(j/n*2*PI)*RAD,z],o=[0,0,z];f?b.q(o,p(i+1),p(i),o,0x34392d,.8):b.q(o,p(i),p(i+1),o,0x34392d,.9)}};cap(-6.15,false);cap(4.9,true);
  // the frame of the door
- for(const z of DOOR)b.box(.1,1.95,.09,0x787a60,1.22,.02,z);b.box(.1,.09,1.45,0x787a60,1.0,1.02,-3.8);b.box(.14,.22,.12,0x22231e,1.0,.72,-2.86);return GI=b.geo()}
+ for(const z of DOOR)b.box(.1,1.95,.09,0x787a60,1.22,.02,z);b.box(.1,.09,1.45,0x787a60,1.0,1.02,-3.8);b.box(.17,.36,.07,0x22231e,SIG[0],SIG[1],SIG[2]);return GI=b.geo()}
 const mat=()=>MO||(MO=new T.MeshBasicMaterial({vertexColors:true}));
-function plane(cabin){const g=new T.Group();g.add(new T.Mesh(outer(),mat()));if(cabin){const m=new T.Mesh(inner(),mat());g.add(m);const lamp=new T.Mesh(new T.BoxGeometry(.09,.09,.09),new T.MeshBasicMaterial({color:0x3a1512,fog:false}));lamp.position.set(.96,.75,-2.82);g.add(lamp);g.lamp=lamp}
+// the cabin takes the colour of the signal light: worked out in the plane's own space, no extra lamp in the scene
+function glow(){const u={uSig:{value:new T.Color(0,0,0)},uDay:{value:1}},m=new T.MeshBasicMaterial({vertexColors:true,side:2});m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
+  s.vertexShader='varying vec3 vCab;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCab=position;');
+  s.fragmentShader='varying vec3 vCab;uniform vec3 uSig;uniform float uDay;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{vec3 b=diffuseColor.rgb;float l=dot(b,vec3(.3,.5,.2)),d=distance(vCab,vec3(.8,.62,-4.4));diffuseColor.rgb=b*uDay+mix(b,vec3(l),.85)*uSig*(.55+1.9/(1.0+.2*d*d));}')};m.customProgramCacheKey=()=>'c47cabin';return {m,u}}
+// static lines, their hooks and your own arm: one small mesh, redrawn while you are on board
+const SEG=6,LN=14*SEG*12;
+function rig(g,m){const o=new T.BufferGeometry(),P=new Float32Array(LN*3),K=new Float32Array(LN*3);o.setAttribute('position',new T.BufferAttribute(P,3).setUsage(T.DynamicDrawUsage));o.setAttribute('color',new T.BufferAttribute(K,3));g.ln=new T.Mesh(o,m);g.ln.geometry.setDrawRange(0,0);g.add(g.ln);const ca=new T.Color(0xc2b588),cb=new T.Color(0x9a9c94);for(let i=0;i<LN;i++)(i%(SEG*12)<12?cb:ca).toArray(K,i*3);
+ const b=new B(),n=9,ring=(z0,r0,z1,r1,col)=>{for(let i=0;i<n;i++){const p=(j,z,r)=>[Math.cos(j/n*2*PI)*r,Math.sin(j/n*2*PI)*r,z],k=.75+.35*Math.sin((i+.5)/n*2*PI);b.q(p(i,z1,r1),p(i,z0,r0),p(i+1,z0,r0),p(i+1,z1,r1),col,k)}};
+ ring(-1.3,.1,-.2,.062,0x5d6345);ring(-.2,.062,-.045,.048,0x5d6345);ring(-.045,.05,-.03,.03,0x4f5539);ring(-.035,.03,.02,.034,0xb58763);ring(.02,.034,.05,.044,0xb58763);ring(.05,.044,.1,.04,0xb58763);ring(.1,.04,.115,.004,0xb58763);
+ for(let i=0;i<4;i++)b.box(.02,.022,.05,0xaa7d5a,-.036+i*.0235,-.046,.075+(i===1||i===2?.006:0));b.box(.02,.05,.022,0xb58763,.05,-.012,.055);
+ g.arm=new T.Mesh(b.geo(),m);g.arm.visible=false;g.add(g.arm)}
+function plane(cabin){const g=new T.Group();g.add(new T.Mesh(outer(),mat()));if(cabin){const L=g.lit=glow(),m=new T.Mesh(inner(),L.m);g.add(m);g.lamps=[0x3a1512,0x12331a].map((q,i)=>{const l=new T.Mesh(new T.SphereGeometry(.055,10,8),new T.MeshBasicMaterial({color:q,fog:false}));l.position.set(SIG[0],SIG[1]+(i?-.085:.085),SIG[2]+.045);g.add(l);return l});rig(g,L.m)}
  g.pr=[];for(const s of[-1,1]){const m=new T.Mesh(new T.CircleGeometry(1.75,20),new T.MeshBasicMaterial({color:0x2a2c28,transparent:true,opacity:.22,side:2,depthWrite:false}));m.position.set(s*2.9,-.8,5.1);g.add(m)}
  g.traverse(o=>o.frustumCulled=false);A.scene.add(g);return g}
 // ---------- canopies: one picture of a parachute, drawn many times ----------
@@ -81,11 +92,40 @@ A.pcMan=function(s,dt){const q=s.pc;if(!A.inf.includes(s)){s.pc=null;return fals
 function free(s){s.pc=null;s.lift=0;s.gh=0;s.stance=0;s.engT=0;s.y=A.H(s.x,s.z);s.goal=s.wp=null;s.trail=[];s.hold=R(.2,1);if(s.mesh)s.mesh.position.set(s.x,s.y,s.z)}
 // hit under the canopy: he hangs in it and comes down dead. Inside a plane nobody can be hit
 const kill0=A.killInf;A.killInf=function(s){if(s&&s.pc&&s.alive){if(!s.pc.st||s.pc.dead)return;s.pc.dead=Array.from(arguments);if(window.SFX)SFX.splat({x:s.x,y:s.y+1.1,z:s.z});return}return kill0.apply(this,arguments)};
-function jump(s,r,T0,n){const q=s.pc,R=n===undefined?(a,b)=>a+Math.random()*(b-a):((k)=>(a,b)=>a+dice(n,q.i,++k)*(b-a))(0),d=[Math.sin(r.yaw),Math.cos(r.yaw)];q.st=1;q.t=0;q.fall=R(.8,1.3);q.vx=d[0]*r.v*.8;q.vz=d[1]*r.v*.8;q.vy=-1;q.T=T0;q.yaw=R(0,6.283);q.low=false;q.k=R(.92,1.1);const w=r.at(2.1,FL-.4,-3.8);q.x=w[0];q.y=w[1];q.z=w[2]}
+function jump(s,r,T0,n){go(r,s.pc.i);const q=s.pc,R=n===undefined?(a,b)=>a+Math.random()*(b-a):((k)=>(a,b)=>a+dice(n,q.i,++k)*(b-a))(0),d=[Math.sin(r.yaw),Math.cos(r.yaw)];q.st=1;q.t=0;q.fall=R(.8,1.3);q.vx=d[0]*r.v*.8;q.vz=d[1]*r.v*.8;q.vy=-1;q.T=T0;q.yaw=R(0,6.283);q.low=false;q.k=R(.92,1.1);const w=r.at(2.1,FL-.4,-3.8);q.x=w[0];q.y=w[1];q.z=w[2]}
+// ---------- inside your plane: signal light, static lines, hooks, "Go!" ----------
+const HOOK=2.6,hookAt=i=>HOOK+.25+i*.13; // seconds after "Stand up" when the hooks go on: the call comes 2.6 s after it
+const SIGC=[null,[2.3,0,.05],[.03,.85,.12]];
+// the men on board take the same light in their own shader (gait.js); 7 m around the middle of the cabin
+const U=A.CABLIT={uCabP:{value:new T.Vector4(0,0,0,0)},uCabC:{value:new T.Color(0,0,0)}};
+function lightMen(){const r=me();if(!r||r.st||!r.g.sig){U.uCabP.value.w=0;return}const w=r.at(0,0,-1),k=r.g.gl||0,c=SIGC[r.g.sig];U.uCabP.value.set(w[0],w[1],w[2],k);U.uCabC.value.setRGB(c[0],c[1],c[2])}
+const _q=new T.Quaternion(),_a=new T.Vector3(),_b=new T.Vector3(),_z=new T.Vector3(0,0,1);
+function cabin(r,dt){const g=r.g;if(r.up)r.ht=(r.ht||0)+dt;if(g.sig){g.gl=Math.min(1,(g.gl||0)+dt*5);const c=SIGC[g.sig],u=g.lit.u;u.uSig.value.setRGB(c[0]*g.gl,c[1]*g.gl,c[2]*g.gl);u.uDay.value=1-.78*g.gl}
+ const P=g.ln.geometry.attributes.position,a=P.array;let n=0;const put=(x,y,z)=>{a[n++]=x;a[n++]=y;a[n++]=z},bit=(p,q,w)=>{for(const[dx,dy]of[[w,0],[0,w]]){put(p[0]-dx,p[1]-dy,p[2]);put(q[0]-dx,q[1]-dy,q[2]);put(q[0]+dx,q[1]+dy,q[2]);put(p[0]-dx,p[1]-dy,p[2]);put(q[0]+dx,q[1]+dy,q[2]);put(p[0]+dx,p[1]+dy,p[2])}};
+ // the line hangs from the cable to a man's back; once he is out it stays on the cable and trails through the door
+ const line=(o,i,out,x,z,fx,fz)=>{if(n>=LN*3)return;const h=o.hz=out?(o.hz===undefined?z:o.hz)+cl(-4.0-i*.045-(o.hz===undefined?z:o.hz),-6*dt,6*dt):z,T0=[CAB[0],CAB[1]-.01,h],E1=[CAB[0],CAB[1]-.13,h];bit(T0,E1,.014);const w=Math.sin(A.time*17+i*2.1)*.09;let p=E1;
+  for(let k=1;k<SEG;k++){const u=k/(SEG-1);let q;if(out)q=u<.5?[CAB[0]+(1.32-CAB[0])*u*2,E1[1]-1.0*u*2,h+(-4.38-h)*u*2]:[1.32+(u-.5)*1.5,E1[1]-1.0-(u-.5)*.9+w*(u-.4),-4.38-(u-.5)*(7+i*.25)];else{const ex=x-fx*.27-(o.ld?.3:0),ey=FL+(o.y||1.42),ez=z-(o.ld||0)-fz*.27;q=[E1[0]+(ex-E1[0])*u,E1[1]+(ey-E1[1])*u-.22*Math.sin(u*PI),E1[2]+(ez-E1[2])*u]}bit(p,q,.011);p=q}};
+ const ht=r.ht||0,call=i=>{if(r===me()&&r.st===0&&!r.quick&&ht-dt<hookAt(i)&&ht>=hookAt(i)&&E.snd)E.snd('c47_hook',i===C.you?.7:.3,cl(((r.i||C.you)-i)*.12,-.6,.6),R(.92,1.08))};
+ for(const m of r.men){let q=m.pc;if(q&&q.pl===r)m.pq=q;q=m.pq;if(!q)continue;call(q.i);if(ht<hookAt(q.i))continue;const out=!!q.st||!m.pc,f=(q.face||0)-r.yaw;line(q,q.i,out,q.lx,q.lz+.02,Math.sin(f),Math.cos(f))}
+ const arm=g.arm;arm.visible=false;if(!r.p||r.p.dummy||r.p.ride!==r&&r.st===0){}else{const i=r.i||C.you,o=r.own||(r.own={y:1.25}),t=ht-hookAt(i),lead=.56;call(i);o.ld=-lead;if(t>=0||r.quick)line(o,i,r.st>0,r.lx,r.lz-lead,0,-1);
+  if(r.st===0&&!r.quick&&t>-.8&&t<2.2&&r.left>1.1){const k=ez(cl((t+.8)/.75,0,1))*(1-ez(cl((t-1.4)/.7,0,1))),ey=FL+(r.eyeH||1.62);arm.visible=true;_a.set(r.lx-.30,ey-.62,r.lz-.12);_b.set(CAB[0]+.03,ey-.75+(CAB[1]-.2-ey+.75)*k,r.lz-lead+.03);arm.position.copy(_b);arm.quaternion.setFromUnitVectors(_z,_b.clone().sub(_a).normalize())}}
+ g.ln.geometry.setDrawRange(0,n/3);P.needsUpdate=true}
+// one "Go!" for every man, by the jumpmaster at the door
+let goT=-9;const go=(r,i)=>{if(r!==me()||!E.call||A.time-goT<.3)return;goT=A.time;const n=i-C.you,j=r.men.find(m=>m.pc&&m.pc.jm&&!m.pc.st);if(j)j.pc.wave=A.time;E.call('jm go'+(n===0?4:1+i%3),n>0?null:j,n>0?Math.max(.12,.55-n*.12):1)};
+// how they sit and stand: rifle upright between the knees; on the feet the left hand is on the static line
+const SIT=[0,.51,-.03, -.06,0,0, .10,0,0, .08,0,0, -.15,.09,.40,0,-.12,-.05,1,.7, .15,.09,.40,0,.12,.05,1,.7, .02,.02,.36, -1.42,0,0, 1,.2,.9,.4, -.7,-1,0, .7,-1,0, 1,-.2,.9,.3];
+const HELD=[-.27,.12,.10,-1.36,0,0];
+A.pcPose=function(p,s,m){const q=s.pc,r=q.pl;if(q.st||!r||!r.g.lit)return;const k=cl(m.q,0,1);if(k<1){const w=(1-k)*cl((q.up-.4)*3,0,1);for(let i=0;i<6;i++)p[28+i]+=(HELD[i]-p[28+i])*(1-k);p[38]=-.7;p[39]=-1;p[40]=-.5;p[7]*=k;p[4]*=k;
+  const t=(r.ht||0)-hookAt(q.i)+.7,h=ez(cl(t/.6,0,1))*w;const a=s.mv.yaw-r.yaw,c=Math.cos(a),n=Math.sin(a),X=CAB[0]-q.lx,Z=.02;p[34]=1-h;p[35]=(X*c-Z*n)/1.1;p[36]=(CAB[1]-.2-FL)/1.1;p[37]=(X*n+Z*c)/1.1+.03;p[41]=1;p[42]=-.5;p[43]=.3;
+  if(q.jm&&h>.5&&q.wave!==undefined){const u=cl((A.time-q.wave)/.4,0,1),b=Math.sin(u*PI);p[44]=1-b;p[45]=-.25;p[46]=1.25;p[47]=.58;p[6]+=.18*b}}
+ if(k>0)for(let i=0;i<48;i++)p[i]+=(SIT[i]-p[i])*k};
+// they lean with the plane, so nobody's head leaves the cabin when it rolls
+const _m=new T.Matrix4(),_m2=new T.Matrix4(),_e=new T.Euler(0,0,0,'YXZ');
+A.pcTilt=function(s,e,k){const q=s.pc,r=q.pl;if(q.st||!r||r.gone||!s.mv)return;_m.makeRotationFromEuler(_e.set(r.pitch,r.yaw,r.bank,'YXZ')).multiply(_m2.makeRotationY(s.mv.yaw-r.yaw));const a=_m.elements;for(let i=0;i<3;i++)for(let j=0;j<3;j++)e[k+i*4+j]=a[i*4+j]*1.1};
 // ---------- a plane on its way ----------
 function fly(o){const r=Object.assign({t:0,bank:0,pitch:0,v:C.speed},o);r.g=plane(o.cabin);const e=new T.Euler(0,0,0,'YXZ'),v=new T.Vector3();
  r.at=(x,y,z)=>{v.set(x,y,z).applyEuler(e.set(r.pitch,r.yaw,r.bank,'YXZ'));return [r.x+v.x,r.y+v.y,r.z+v.z]};
- r.move=dt=>{r.t+=dt;r.x+=Math.sin(r.yaw)*r.v*dt;r.z+=Math.cos(r.yaw)*r.v*dt;r.g.position.set(r.x,r.y,r.z);r.g.rotation.set(r.pitch,r.yaw,r.bank,'YXZ')};r.move(0);planes.push(r);return r}
+ r.move=dt=>{r.t+=dt;r.x+=Math.sin(r.yaw)*r.v*dt;r.z+=Math.cos(r.yaw)*r.v*dt;r.g.position.set(r.x,r.y,r.z);r.g.rotation.set(r.pitch,r.yaw,r.bank,'YXZ');if(r.g.lit&&r.men)cabin(r,dt)};r.move(0);planes.push(r);return r}
 const drop=r=>{A.scene.remove(r.g);r.gone=true};
 // idle men of the airborne side, far from you and out of your sight
 function idle(n){const p=A.player,L=[];if(!p)return L;for(const s of A.inf)if(s.alive&&s.team==='US'&&!s.sq&&!s.ride&&!s.car&&!s.pc&&!s.dd&&!s.snp&&!s.nest&&!s.gh&&!s.entry&&!s.med&&!s.tun&&!(s.engT>0)&&hyp(s.x-p.pos.x,s.z-p.pos.z)>170)L.push(s);L.sort(()=>Math.random()-.5);return L.slice(0,n)}
@@ -112,23 +152,23 @@ function board(p,quick){if(p.entry&&A.ENTRY)A.ENTRY.stopPlayer(p);p.from=null;co
  const far=C.speed*sec+back;const r=fly({x:T0[0]-s*far,z:T0[1]-c*far,y:H0+hi,yaw,cabin:true,mine:true});
  Object.assign(r,{ch:1,ent:true,foot:true,p,st:0,quick,left:sec,T:T0,face:yaw,open:0,eye:.8,lx:-.05,lz:quick?-3.6:2.3,ang:0,men:[],wing:[]});
  p.ride=r;p.crouched=false;p.vel.set(0,0,0);p.yaw=quick?yaw+PI/2:yaw+PI+.12;p.pitch=quick?-.12:0;p.sqOn=true; // the squad forms up once you are down
- if(!quick){const n=C.stick;for(let i=0;i<n;i++){if(i>=C.you&&i<C.you+hum)continue;const m=E.spawn();m.sq=m.grp=null;m.snp=null;const k=i<C.you?i:i-1,side=k%2?1:-1,z=k<C.you?-2.0+Math.floor(k/2)*.95:1.3+(k-C.you>>1)*1.0;m.pc={st:0,pl:r,i,lx:side*.98,lz:z,seat:[side*.98,z],low:true,up:0,pos:manAt};r.men.push(m)}
+ if(!quick){const n=C.stick;for(let i=0;i<n;i++){if(i>=C.you&&i<C.you+hum)continue;const m=E.spawn();m.sq=m.grp=null;m.snp=null;const k=i<C.you?i:i-1,side=k%2?1:-1,z=k<C.you?-2.0+Math.floor(k/2)*.95:1.3+(k-C.you>>1)*1.0;const jm=i===n-1;m.pc={st:0,pl:r,i,jm,lx:jm?-.98:side*.98,lz:jm?-4.9:z,seat:jm?[-.98,-4.9]:[side*.98,z],low:true,up:0,pos:manAt};r.men.push(m)}
   r.wing.push(fly({x:r.x+c*46-s*14,z:r.z-s*46-c*14,y:r.y+3,yaw,life:C.ride+9}),fly({x:r.x-c*44-s*22,z:r.z+s*44-c*22,y:r.y+7,yaw,life:C.ride+9}));for(const w of r.wing)w.sisters=1}
  sit(p,r);return r}
 // where a man of your stick is: on the bench, standing in line, shuffling to the door
-function manAt(s,q,dt){const r=q.pl;if(r.up)q.up=Math.min(1,q.up+dt*1.3);q.low=q.up<.35;const u=ez(q.up),line=Math.max(0,q.i-(r.out||0)),x=-.08,z=-3.55+line*.72+(q.i>C.you?.5:0);q.zz=q.zz===undefined?-3.55+q.i*.66:q.zz+cl(z-q.zz,-3*dt,3*dt);q.lx=q.seat[0]+(x+(line<1&&r.go?.75:0)-q.seat[0])*u;q.lz=q.seat[1]+(q.zz-q.seat[1])*u;q.face=q.up<.4?r.yaw-PI/2*Math.sign(q.seat[0]):r.yaw+PI-(line<1?PI/2:0)+.1*Math.sin(A.time*1.3+q.i)}
+function manAt(s,q,dt){const r=q.pl;if(r.up)q.up=Math.min(1,q.up+dt*1.3);const u=ez(cl(q.up/.75,0,1));if(q.jm){q.low=q.up<.5;q.lx=q.seat[0]+(.42-q.seat[0])*u;q.lz=q.seat[1]-.32*u;q.face=q.up<.4?r.yaw+PI/2:r.yaw+.35;return}q.low=q.up<.55;const line=Math.max(0,q.i-(r.out||0)),x=-.08,z=-3.55+line*.72+(q.i>C.you?.5:0);q.zz=q.zz===undefined?-3.55+q.i*.66:q.zz+cl(z-q.zz,-3*dt,3*dt);q.lx=q.seat[0]+(x+(line<1&&r.go?.75:0)-q.seat[0])*u;q.lz=q.seat[1]+(q.zz-q.seat[1])*u;q.face=q.up<.4?r.yaw-PI/2*Math.sign(q.seat[0]):r.yaw+PI-(line<1?PI/2:0)+.1*Math.sin(A.time*1.3+q.i)}
 const _w=new T.Vector3();
 function sit(p,r){const w=r.at(r.lx,FL,r.lz);p.pos.set(w[0],w[1],w[2]);p.eye=r.eyeH||1.62;p.ground=true;p.vel.set(0,0,0);p.speed=0;p.ads=0;p.spr=0;p.bob=0}
 const say=(w,t,o)=>E.say(w,t,o);
 function start(p,o){const r=board(p,false,o),I=C.info[A.mapKey]||['','',''],us=I[2]==='us',men=r.men,jm=(t,o)=>say('Jumpmaster',t,Object.assign({yell:1,sec:2},o)),clip=(L,sec)=>us?E.manSay(men,L,sec):null;r.eyeH=1.12;
- E.start({kind:'chute',eta:()=>r.left,skip(){if(A.NET&&A.NET.mode&&A.TOG.skip(r))return;r.left=Math.min(r.left,C.skipTo);r.up=1;r.out=C.you;r.go=1;for(const m of men)if(m.pc&&!m.pc.st){m.pc.up=1;if(m.pc.i<C.you)jump(m,r,near(r,m.pc.i))}r.x=r.T[0]-Math.sin(r.yaw)*(58+C.speed*r.left);r.z=r.T[1]-Math.cos(r.yaw)*(58+C.speed*r.left);for(const w of r.wing)drop(w);r.lz=-3.6;r.lx=-.05;lamp(r,1)},
+ E.start({kind:'chute',eta:()=>r.left,skip(){if(A.NET&&A.NET.mode&&A.TOG.skip(r))return;r.left=Math.min(r.left,C.skipTo);r.up=1;r.ht=9;r.out=C.you;r.go=1;for(const m of men)if(m.pc&&!m.pc.st){m.pc.up=1;if(m.pc.i<C.you)jump(m,r,near(r,m.pc.i))}r.x=r.T[0]-Math.sin(r.yaw)*(58+C.speed*r.left);r.z=r.T[1]-Math.cos(r.yaw)*(58+C.speed*r.left);for(const w of r.wing)drop(w);r.lz=-3.6;r.lx=-.05;lamp(r,1)},
   done:()=>r.st>=2||p.ride!==r,dead:false,tick(dt,e){E.engine(r.st?null:'plane',.6);flakTick(r,dt,e)},
   beats:[[99,()=>E.title(I[0],I[1],5.5)],[25.6,()=>us?clip(["My mom still thinks I'm a cook.",'I joined for the free trip to France. Nobody mentioned the walking.'],3):E.manSay(men,['Is it just me, or is Holland mostly ditches?'],3)],
-   [22.4,()=>{lamp(r,0);E.buzzer();E.shout('GET READY!');jm('Get ready!')}],[19.8,()=>{r.up=1;jm('Stand up!')}],[17.2,()=>{jm('Hook up!');if(window.SFX)SFX.reload&&SFX.reload()}],
+   [22.4,()=>{lamp(r,0);E.buzzer();E.shout('GET READY!');jm('Get ready!')}],[19.8,()=>{r.up=1;jm('Stand up!')}],[17.2,()=>{jm('Hook up!')}],
    [15,()=>{burst(r,16,1.1);shake(r,1)}],[14.2,()=>jm('Check equipment!')],[12.2,()=>{const w=r.wing[0];if(w){w.burn=.01;const a=w.at(2.9,-.6,0);A.burst('he',a[0],a[1],a[2],2);if(window.SFX)SFX.heBurst({x:a[0],y:a[1],z:a[2]},1.3)}shake(r,.8)}],
    [11.4,()=>clip(['Holy shit, that almost took my head off!','Oh shit, oh shit, oh shit!'],2)||say('Paratrooper',"They're hit! They're going down!",{sec:2})],[9.6,()=>{E.shout('10 SECONDS');jm('Stand in the door!')}],[7,()=>{burst(r,13,1.2);shake(r,1.3);clip(['God, if you\'re listening, now would be fucking great!','Keep your head down, Ohio!'],2)}],
-   [C.you*.55+.5,()=>{lamp(r,1);E.buzzer();r.go=1;E.shout('GO! GO! GO!');jm('Go! Go! Go!',{sec:2.6})}],[.7,()=>clip(["Jump! Don't land on your rifle!"],2)||jm('Go!',{sec:1.2})]]});return r}
-const lamp=(r,g)=>{if(r.g.lamp){r.g.lamp.material.color.setHex(g?0x35ff5a:0xff2a18);r.g.lamp.scale.setScalar(1.5)}};
+   [C.you*.55+.5,()=>{lamp(r,1);E.buzzer();r.go=1;E.shout('GO! GO! GO!')}]]});return r}
+const lamp=(r,g)=>{const L=r.g.lamps;if(L){r.g.sig=g?2:1;L[0].material.color.setHex(g?0x3a1512:0xff3a22);L[1].material.color.setHex(g?0x4dff70:0x12331a)}};
 const shake=(r,k)=>{A.shake=Math.max(A.shake||0,k);r.kick=(r.kick||0)+k*.11*(Math.random()<.5?-1:1)};
 const near=(r,i)=>{const a=(i-C.you)*11+R(-3,3),b=R(8,20)*(Math.random()<.5?-1:1),s=Math.sin(r.yaw),c=Math.cos(r.yaw);return spot(r.T[0]+s*a+c*b,r.T[1]+c*a-s*b,8)||r.T};
 function flakTick(r,dt,e){if(r.st)return;if(e<18&&(r.ft=(r.ft||0)-dt)<=0){r.ft=R(.35,1.3);burst(r,R(20,75),R(.3,.7));if(Math.random()<.35)shake(r,R(.2,.5))}if(e<15&&(r.tt=(r.tt||0)-dt)<=0){r.tt=R(.12,.5);trace(r)}}
@@ -136,10 +176,10 @@ function flakTick(r,dt,e){if(r.st)return;if(e<18&&(r.ft=(r.ft||0)-dt)<=0){r.ft=R
 function step(p,r,dt){r.move(dt);if(r.st===0){r.left-=dt;r.kick=(r.kick||0)*Math.exp(-1.1*dt);r.kv=(r.kv||0)+(-r.bank*7-(r.kv||0)*1.6)*dt+r.kick*dt*9;r.bank+=r.kv*dt+Math.sin(r.t*.9)*.0006;r.pitch=.02*Math.sin(r.t*.7);
    if(r.up){r.u=Math.min(1,(r.u||0)+dt*1.1);r.eyeH=1.12+.5*ez(r.u)}
    if(r.go&&!r.quick&&!r.sh)for(const m of r.men){const q=m.pc;if(q&&!q.st&&q.pl===r&&q.i<C.you&&r.left<(C.you-q.i)*.55+.2){jump(m,r,near(r,q.i));r.out=q.i+1}}
-   if(!r.quick&&r.up){const k=Math.max(0,(r.i||C.you)-(r.out||0)),z=-3.55+k*.72+(k?.45:0);r.lz+=cl(z-r.lz,-3*dt,3*dt);r.lx+=((k?-.42:-.05)-r.lx)*dt*2}
+   if(!r.quick&&r.up){const k=Math.max(0,(r.i||C.you)-(r.out||0)),z=-3.55+k*.72+(k?.45:0);r.lz+=cl(z-r.lz,-3*dt,3*dt);r.lx+=((k?.04:-.05)-r.lx)*dt*2;const t=(r.ht||0)-hookAt(r.i||C.you);if(t>-.9&&t<2)p.pitch+=((t<1.1?.4:.02)-p.pitch)*Math.min(1,dt*4)}
    if(r.left<.55){r.lx+=(1.05-r.lx)*dt*7;const w=r.yaw+PI/2,d=Math.atan2(Math.sin(w-p.yaw),Math.cos(w-p.yaw));p.yaw+=d*Math.min(1,dt*7);p.pitch+=(-.25-p.pitch)*dt*5}
    sit(p,r);
-   if(r.left<=0){r.st=1;r.t0=0;const w=r.at(2.1,FL-.3,-3.8),s=Math.sin(r.yaw),c=Math.cos(r.yaw),q=r.me={st:1,t:0,fall:r.quick?.45:C.fall,x:w[0],y:w[1],z:w[2],vx:s*r.v*.8,vz:c*r.v*.8,vy:-1.5,T:r.T,ph:0};r.go=1;E.engine(null,0);
+   if(r.left<=0){if(!r.quick)go(r,C.you);r.st=1;r.t0=0;const w=r.at(2.1,FL-.3,-3.8),s=Math.sin(r.yaw),c=Math.cos(r.yaw),q=r.me={st:1,t:0,fall:r.quick?.45:C.fall,x:w[0],y:w[1],z:w[2],vx:s*r.v*.8,vz:c*r.v*.8,vy:-1.5,T:r.T,ph:0};r.go=1;E.engine(null,0);
     // the rest of the stick follows you out
     for(const m of r.men){const q=m.pc;if(q&&!q.st)q.wait=(q.i-C.you)*.55}
     r.look=p.yaw}
@@ -155,7 +195,8 @@ function step(p,r,dt){r.move(dt);if(r.st===0){r.left-=dt;r.kick=(r.kick||0)*Math
  if(r.st===2&&!r.quick){if((r.tt=(r.tt||0)-dt)<=0){r.tt=R(.15,.7);const x=q.x+R(-90,90),z=q.z+R(-90,90);if(E.shot)for(let i=0;i<4;i++)E.shot([x,A.H(cl(x,-590,590),cl(z,-590,590))+1.5,z],[q.x+R(-9,9),q.y+R(-3,12),q.z+R(-9,9)],-i*.09);if(window.SFX&&Math.random()<.4)SFX.whiz({x:q.x+R(-3,3),y:q.y+1.6,z:q.z+R(-3,3)},R(1,4))}}
  if(e==='down'){const y=A.H(q.x,q.z);const bk=p.yaw+PI;lay({x:q.x+Math.sin(bk)*3,y,z:q.z+Math.cos(bk)*3,yaw:q.yaw||0},bk);p.ride=null;p.pos.set(q.x,y,q.z);p.floor=y;p.ground=true;p.vel.set(0,0,0);p.land=.16;p.eye=.75;p.punch=.05;p.bornT=A.time;for(const s of A.inf)if(s.sq===p)s.sq=null;p.sqOn=false;A.shake=Math.max(A.shake||0,.7);if(window.SFX){SFX.thud(p.eyePos(new T.Vector3()),1);E.wind&&E.wind(0)}for(let i=0;i<9;i++)A.fx('dust',q.x,y+.1,q.z,R(-2,2),R(.3,1.2),R(-2,2),1.1,.4,1.2);if(!r.sh){r.mine=false;r.life=r.t+6}}}
 // ---------- hooks on the player ----------
-function hook(){const S=A.Soldier&&A.Soldier.prototype;if(!S||S.chH)return;S.chH=1;const ch=s=>s.ride&&s.ride.ch?s.ride:null,held=s=>ch(s)||s.ride&&s.ride.en;
+function hook(){const S=A.Soldier&&A.Soldier.prototype;if(!S||S.chH)return;S.chH=1;
+ for(const k of['bulletMan','wound','killInf'])if(A[k]){const f=A[k],n=k==='bulletMan'?1:0;A[k]=function(){const s=arguments[n];if(s&&s.pc&&!s.pc.st)return;return f.apply(this,arguments)}} /* inside a plane nobody can be hit */ const ch=s=>s.ride&&s.ride.ch?s.ride:null,held=s=>ch(s)||s.ride&&s.ride.en;
  {const f=S.tick;S.tick=function(dt){const r=ch(this);if(!r||!this.alive)return f.call(this,dt);this.inp0={f:this.inp.f,s:this.inp.s};this.inp.fire=this.inp.ads=false;step(this,r,dt);this.tur=this.yaw}}
  for(const k of['jump','crouch','swap','reload','trigger','use','order'])if(S[k]){const f=S[k];S[k]=function(){if(held(this))return;return f.apply(this,arguments)}}
  {const f=S.render;S.render=function(){if(ch(this))return;return f.apply(this,arguments)}}
@@ -168,7 +209,7 @@ C.reset=()=>{C.more=null;planes=[];down=[];IM=null;hum=0;nextT=R(5,9);scene=A.sc
 {const f=E.begin;E.begin=function(){C.reset();return f.apply(this,arguments)}}
 {const f=E.other;E.other=function(k){if(k!=='chute')return f?f(k):false;hook();const p=A.player;if(!on())return false;if(!p.foot){nextT=4;return false}start(p);return true}}
 {const f=E.frame;E.frame=function(dt){hook();f.apply(this,arguments);if(!on())return;if(scene!==A.scene)C.reset();hum=0;aiPlanes(dt);const r=me();if(!r){for(const q of planes)if(q.mine&&!q.sh)q.mine=false}
- if(guest())for(const s of A.inf.slice())if(s.prop&&s.pc&&!A.pcMan(s,dt)){if(s.mesh)A.scene.remove(s.mesh);const i=A.inf.indexOf(s);if(i>=0)A.inf.splice(i,1)}
+ lightMen();if(guest())for(const s of A.inf.slice())if(s.prop&&s.pc&&!A.pcMan(s,dt)){if(s.mesh)A.scene.remove(s.mesh);const i=A.inf.indexOf(s);if(i>=0)A.inf.splice(i,1)}
  if(hum>.02){E.engine('plane',hum);hummed=true}else if(hummed&&!E.live()&&!(r&&!r.st)){E.engine(null,0);hummed=false}
  for(let i=down.length-1;i>=0;i--)if((down[i].lie+=dt)>C.lie)down.splice(i,1);
  if(!A.ended&&!guest()&&!(r&&!r.quick)&&(nextT-=dt)<=0)nextT=pass()?R(C.every[0],C.every[1]):8;draw()}}

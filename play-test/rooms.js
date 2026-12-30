@@ -6,7 +6,7 @@
 // s.hs = a soldier who holds or clears a house (others leave him alone). Loaded after realtown.js; the soldiers' part is houses-ai.js.
 (function(A){'use strict';
 const T=THREE,W=A._w,{abs,min,max,hypot,floor,sin,cos,round,sign}=Math,cl=A.clamp;
-const C=A.ROOMS={maps:{carentan:{near:105,max:56}},wall:.3,slab:.24,step:.55,tall:1.3,man:.38,you:.45,stairW:1.25,run:3.9,sill:.92,sat:1.25};
+const C=A.ROOMS={maps:{carentan:{near:105,max:56},other:{near:170,max:44}},wall:.3,slab:.24,step:.55,tall:1.3,man:.38,you:.45,stairW:1.25,run:3.9,sill:.92,sat:1.25};
 const hash=(x,z,k)=>{const v=sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-floor(v)};
 const X=A.rooms={list:[],C};
 // ---------- the plan of one house, in its own frame: x along the front, z out of the front door, y up from the middle of its block ----------
@@ -54,7 +54,7 @@ const world=(o,x,z)=>[o.x+x*o.c+z*o.s,o.z-x*o.s+z*o.c],local=(o,x,z)=>{const a=x
 X.world=world;X.local=local;
 // ---------- the picture: only faces somebody can see, inside ones dark, because the sun does not know about roofs ----------
 const PAPER=[0x9a8f78,0x7f8a78,0x9a7f6c,0x8a8a92,0xa39a80],WOODS=[0x6b5238,0x5f4830,0x74593c],_c=new T.Color();
-function build(o){const q=o.hb,R=o.room,b=new A.GB();q.extra(b,q.w,q.h,q.d,true);if(!o.stage&&o.roof)b.add(W.roofGeoW(),q.roof,0,q.h/2,0,0,Math.PI/2,0,q.d*1.08,q.h*.45,q.w*1.06);
+function build(o){const q=o.hb,R=o.room,b=new A.GB();q.extra(b,q.w,q.h,q.d,true);
  const V=[],hx=o.hx,hz=o.hz,h=q.h,y0=-h/2,fh=h/q.fl,paper=PAPER[floor(q.h3*5)%5],wood=WOODS[floor(q.h1*3)%3],shopC=q.shop;
  const quad=(a,b1,c,d,n,col,k)=>{_c.setHex(col);const r=_c.r*k,g=_c.g*k,l=_c.b*k;for(const p of[a,b1,c,a,c,d])V.push([p[0],p[1],p[2],n[0],n[1],n[2],r,g,l])};
  const face=(B,ax,s,col,k)=>{const [x0,x1,ya,yb,z0,z1]=B;if(ax===0){const x=s>0?x1:x0;s>0?quad([x,ya,z1],[x,ya,z0],[x,yb,z0],[x,yb,z1],[1,0,0],col,k):quad([x,ya,z0],[x,ya,z1],[x,yb,z1],[x,yb,z0],[-1,0,0],col,k)}
@@ -75,8 +75,8 @@ function build(o){const q=o.hb,R=o.room,b=new A.GB();q.extra(b,q.w,q.h,q.d,true)
     const f=B[2]>=y0+fh-.02?R.F1:R.F0;if(B[3]>f+.35&&B[2]<f+.3){const m=min(B[3],f+.8);face([B[0],B[1],B[2],m,B[4],B[5]],ax,s,0x5a4a38,IN);if(B[3]>m)face([B[0],B[1],m,B[3],B[4],B[5]],ax,s,col,k);continue}}
    face(B,ax,s,col,k)}}
  if(!o.stage)for(const w of R.win){const m=.13,z=w.s*(hz+.02),F=q.frame;for(const [x,y,a,c] of[[w.x-w.w/2-m/2,(w.ya+w.yb)/2,m,w.yb-w.ya+2*m],[w.x+w.w/2+m/2,(w.ya+w.yb)/2,m,w.yb-w.ya+2*m],[w.x,w.yb+m/2,w.w,m],[w.x,w.ya-m/2,w.w+.3,m]])b.add(W.bgeo(),F,x,y,z,0,0,0,a,c,.07)}
- let v=W.geoVerts(b.mesh().geometry);return {deco:v,rooms:V}}
-function paint(o){if(A.HEADLESS||!o.geo)return;const g=build(o);let V=g.deco;const R=o.room;if(o.stage===1)V=cutTops(o,V);V=V.concat(g.rooms);o.geo=W.vertsGeo(V);o.wv=null;W.dirty(o)}
+ let v=W.geoVerts(b.mesh().geometry);if(!o.stage)v=v.concat(R.rv||(R.rv=A.halls.roofPart(o)));return {deco:v,rooms:V}}
+X.cutTops=cutTops;function paint(o){if(A.HEADLESS||!o.geo)return;if(o.room.hall){A.halls.paint(o);return}const g=build(o);let V=g.deco;const R=o.room;if(o.stage===1)V=cutTops(o,V);V=V.concat(g.rooms);o.geo=W.vertsGeo(V);o.wv=null;W.dirty(o)}
 function cutTops(o,V){const n=o.tops.length,w=o.hx*2;let out=[];for(let i=0;i<n;i++){const v=W.cutVerts(W.cutVerts(V,0,i?-o.hx+w*i/n:-Infinity,1),0,i<n-1?-o.hx+w*(i+1)/n:Infinity,-1);out=out.concat(W.cutVerts(v,1,o.tops[i],-1))}return out}
 // ---------- which houses: whole ones close to the points, with dry and free ground at a door and nothing standing in their rooms ----------
 const tmp=[];
@@ -87,27 +87,27 @@ X.make=function(o){if(!o.hb||o.stage||!o.alive||o.room)return false;const R=plan
  if(!R.door.some(D=>D.ok)){o.room=null;return false}
  // nothing stands in the way right behind a door
  R.box=R.box.filter(B=>B[6]!=='o'||!R.door.some(D=>{const z=D.s*(o.hz-1),cx=cl(D.x,B[0],B[1]),cz=cl(z,B[4],B[5]);return B[2]<R.F1-1&&hypot(cx-D.x,cz-z)<1.05}));
- X.graph(o);o.door=null;paint(o);X.list.push(o);R.i=X.list.length-1;return true};
-{const t0=A.realTown;A.realTown=function(scene,M){X.list=[];const r=t0.apply(this,arguments),m=C.maps[(A.mapKey||'').replace('_night','')];if(!m||X.off)return r;const P=M.points.map(p=>Array.isArray(p)?[p[1]-A.HALF,p[2]-A.HALF]:[p.x,p.z]),L=[];
+ X.graph(o);{const L=R.door.filter(D=>D.ok).map(D=>[D.x,D.s*o.hz,D.w,2.1,null,max(0,o.y+R.F0-A.H(...world(o,D.x,D.s*(o.hz+.1))))]);o.door=L.length?L:null}paint(o);X.list.push(o);R.i=X.list.length-1;return true};
+{const t0=A.realTown;A.realTown=function(scene,M){X.list=[];const r=t0.apply(this,arguments),m=C.maps[(A.mapKey||'').replace('_night','')]||C.maps.other;if(!m||X.off)return r;const P=M.points.map(p=>Array.isArray(p)?[p[1]-A.HALF,p[2]-A.HALF]:[p.x,p.z]),L=[];
   for(const o of A.solids)if(o.hb&&!o.stage&&o.alive&&(o.hb.st==='house'||o.hb.st==='shop')){let d=1e9;for(const p of P)d=min(d,hypot(p[0]-o.x,p[1]-o.z));if(d<m.near)L.push([d,o])}
   L.sort((a,b)=>a[0]-b[0]||a[1].x-b[1].x);for(const q of L){if(X.list.length>=m.max)break;X.make(q[1])}return r}}
 // ---------- shots, blasts and looks ----------
 const box0=A.rayBox;
 function rayRoom(px,py,pz,dx,dy,dz,o,maxT,nOut){const R=o.room,rx=px-o.x,rz=pz-o.z,x=rx*o.c-rz*o.s,z=rx*o.s+rz*o.c,y=py-o.y,ex=dx*o.c-dz*o.s,ez=dx*o.s+dz*o.c,L=R.box,ix=1/(abs(ex)<1e-9?1e-9:ex),iy=1/(abs(dy)<1e-9?1e-9:dy),iz=1/(abs(ez)<1e-9?1e-9:ez);
- {let a=(-o.hx-.05-x)*ix,b=(o.hx+.05-x)*ix,t0=min(a,b),t1=max(a,b);a=(-o.hz-.05-z)*iz;b=(o.hz+.05-z)*iz;t0=max(t0,min(a,b));t1=min(t1,max(a,b));if(t0>t1||t1<0||t0>maxT)return roof(px,py,pz,dx,dy,dz,o,maxT,nOut,-1)}
+ {const e=.05+(R.pad||0);let a=(-o.hx-e-x)*ix,b=(o.hx+e-x)*ix,t0=min(a,b),t1=max(a,b);a=(-o.hz-e-z)*iz;b=(o.hz+e-z)*iz;t0=max(t0,min(a,b));t1=min(t1,max(a,b));if(t0>t1||t1<0||t0>maxT)return roof(px,py,pz,dx,dy,dz,o,maxT,nOut,-1)}
  let best=-1,ba=0,lim=maxT;for(let i=0;i<L.length;i++){const B=L[i];let a=(B[0]-x)*ix,b=(B[1]-x)*ix,t0,t1,ax=0;if(a<b){t0=a;t1=b}else{t0=b;t1=a}if(t0>lim||t1<0)continue;
   a=(B[4]-z)*iz;b=(B[5]-z)*iz;if(a>b){const q=a;a=b;b=q}if(a>t0){t0=a;ax=2}if(b<t1)t1=b;if(t0>t1)continue;a=(B[2]-y)*iy;b=(B[3]-y)*iy;if(a>b){const q=a;a=b;b=q}if(a>t0){t0=a;ax=1}if(b<t1)t1=b;if(t0>t1||t0<0||t0>lim)continue;lim=best=t0;ba=ax}
  if(best>=0&&nOut)nOut.set(ba===0?-sign(ex):0,ba===1?-sign(dy):0,ba===2?-sign(ez):0);return roof(px,py,pz,dx,dy,dz,o,maxT,nOut,best)}
 // the roof itself: world.js knows it, asked with the walls taken away
 const RO={hx:-1,hz:-1,hy:0};function roof(px,py,pz,dx,dy,dz,o,maxT,nOut,t){if(!o.roof)return t;RO.x=o.x;RO.z=o.z;RO.c=o.c;RO.s=o.s;RO.y=o.y+o.hy;RO.hy=0;RO.roof=o.roof;const r=box0(px,py,pz,dx,dy,dz,RO,t>=0?t:maxT,null);if(r<0||t>=0&&t<=r)return t;if(nOut)nOut.set(0,1,0);return r}
-A.rayBox=function(px,py,pz,dx,dy,dz,o,maxT,nOut){return o.room?rayRoom(px,py,pz,dx,dy,dz,o,maxT,nOut):box0(px,py,pz,dx,dy,dz,o,maxT,nOut)};
+A.rayBox=function(px,py,pz,dx,dy,dz,o,maxT,nOut){if(!o.room)return box0(px,py,pz,dx,dy,dz,o,maxT,nOut);const t=rayRoom(px,py,pz,dx,dy,dz,o,maxT,nOut),m=A.meshRay?A.meshRay(px,py,pz,dx,dy,dz,o,t<0?maxT:t,nOut):-1;return m>=0?m:t};
 // ---------- walking ----------
 const ramp=(R,z)=>R.F0+(R.F1-R.F0)*cl((R.st.zb-z)/C.run,0,1),inRamp=(R,x,z)=>x>=R.st.xa&&x<=R.st.xb&&z>=R.st.zt&&z<=R.st.zb;
 // the floor under a man at local x,z whose feet are at y (all relative to the middle of the block); -1e9 = nothing of the house there
 function under(o,x,z,y){const R=o.room;let b=-1e9;const u=y+C.step+.03;for(const B of R.box){if(x<B[0]||x>B[1]||z<B[4]||z>B[5]||B[6]==='s')continue;if(B[3]<=u&&B[3]>b)b=B[3]}if(!R.noStair&&inRamp(R,x,z)){const r=ramp(R,z);if(r<=u&&r>b)b=r}return b}
 X.under=under;
 let walking=null;const circ0=A.circleBox;
-A.circleBox=function(x,z,r,y,o){if(walking&&o.room){const l=local(o,x,z);if(abs(l[0])<o.hx+.6&&abs(l[1])<o.hz+.6&&walking.indexOf(o)<0)walking.push(o);return null}return circ0(x,z,r,y,o)};
+A.circleBox=function(x,z,r,y,o){if(walking&&o.room){const l=local(o,x,z);const e=.6+(o.room.pad||0);if(abs(l[0])<o.hx+e&&abs(l[1])<o.hz+e&&walking.indexOf(o)<0)walking.push(o);return null}return circ0(x,z,r,y,o)};
 const push=(R,p,y,r)=>{let hit=false;for(let k=0;k<3;k++){let any=false;for(const B of R.box){const l=B[6];let y1=B[3];if(l==='s'||l==='c')continue;if(y1<=y+C.step||B[2]>=y+C.tall)continue;any=one(p,r,B[0],B[1],B[4],B[5])||any}
   if(!R.noStair){const q=R.st,rz=cl(p[1],q.zt,q.zb);if(ramp(R,rz)>y+C.step&&y<R.F1-.6)any=one(p,r,q.xa,q.xb,q.zt,rz===p[1]&&p[0]>=q.xa&&p[0]<=q.xb?rz:q.zt+C.run*cl((ramp(R,q.zt)-y-C.step)/(R.F1-R.F0),0,1))||any}
   if(!any)break;hit=true}return hit};
@@ -116,16 +116,16 @@ const walk0=A.walk,list=[];
 A.walk=function(s,nx,nz){const y=s.y,x0=s.x,z0=s.z;list.length=0;walking=list;let hit;try{hit=walk0.call(this,s,nx,nz)}finally{walking=null}if(!list.length)return hit;
  for(let i=0;i<list.length;i++){const o=list[i],R=o.room,p=local(o,s.x,s.z),g=A.H(s.x,s.z),fy=(y===undefined?g:y)-o.y,r=s.you?C.you:C.man;push(R,p,fy,r);[s.x,s.z]=world(o,p[0],p[1]);const f=under(o,p[0],p[1],fy);if(f>-1e8)s.lift=max(s.lift||0,f+o.y-A.H(s.x,s.z))}
  s.rm=list[0];return hit};
-A.floorAt=function(x,z,y){const g=A.H(x,z);if(!X.list.length)return g;A.solidsNear(x,z,.5,tmp);for(const o of tmp)if(o.room){const p=local(o,x,z);if(abs(p[0])<=o.hx&&abs(p[1])<=o.hz)return max(g,under(o,p[0],p[1],y-o.y)+o.y)}return g};
-A.inHouse=function(x,y,z){if(!X.list.length)return null;A.solidsNear(x,z,.5,tmp);for(const o of tmp)if(o.room){const p=local(o,x,z);if(abs(p[0])<o.hx-.1&&abs(p[1])<o.hz-.1&&y>o.y+o.room.F0-.6&&y<o.y+o.room.top)return {o,up:y>o.y+o.room.F1-.5?1:0,open:o.stage===1}}return null};
+A.floorAt=function(x,z,y){const g=A.H(x,z);if(!X.list.length)return g;A.solidsNear(x,z,.5,tmp);for(const o of tmp)if(o.room){const p=local(o,x,z);const e=o.room.pad||0;if(abs(p[0])<=o.hx+e&&abs(p[1])<=o.hz+e)return max(g,under(o,p[0],p[1],y-o.y)+o.y)}return g};
+A.inHouse=function(x,y,z){if(!X.list.length)return null;A.solidsNear(x,z,.5,tmp);for(const o of tmp)if(o.room){const p=local(o,x,z);if(abs(p[0])<o.hx-.1&&abs(p[1])<o.hz-.1&&y>o.y+o.room.F0-.6&&y<o.y+o.room.top)return {o:o.room.whole||o,up:y>o.y+o.room.F1-.5?1:0,open:o.stage===1||!!(o.room.q&&o.room.q.open)}}return null};
 // walls and floors as plain boxes for falling bodies (ragdoll.js)
 X.solids=function(o,x,y,z,r,out){const p=local(o,x,z),ly=y-o.y;for(const B of o.room.box){if(p[0]<B[0]-r||p[0]>B[1]+r||p[1]<B[4]-r||p[1]>B[5]+r||ly<B[2]-r||ly>B[3]+r)continue;const cx=(B[0]+B[1])/2,cz=(B[4]+B[5])/2,w=world(o,cx,cz);out.push({x:w[0],y:o.y+(B[2]+B[3])/2,z:w[1],hx:(B[1]-B[0])/2,hy:(B[3]-B[2])/2,hz:(B[5]-B[4])/2,c:o.c,s:o.s})}};
 // ---------- ways through the house: cells of 0.35 m on two floors, joined by the stairs ----------
 const CS=.35;
-X.graph=function(o){const R=o.room,nx=floor((o.hx*2-.6)/CS),nz=floor((o.hz*2-.6)/CS),x0=-nx*CS/2,z0=-nz*CS/2,G=R.g={nx,nz,x0,z0,ok:[new Uint8Array(nx*nz),new Uint8Array(nx*nz)]};
- for(let f=0;f<2;f++){const F=f?R.F1:R.F0;for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const p=[x0+(i+.5)*CS,z0+(j+.5)*CS],a=p[0],b=p[1];if(inRamp(R,a,b)||abs(under(o,a,b,F)-F)>.1)continue;push(R,p,F,C.man-.03);G.ok[f][j*nx+i]=hypot(p[0]-a,p[1]-b)<.05?1:0}}
+X.graph=function(o){const R=o.room;if(!R.door.length){R.g=null;return}const nx=floor((o.hx*2-.6)/CS),nz=floor((o.hz*2-.6)/CS),x0=-nx*CS/2,z0=-nz*CS/2,G=R.g={nx,nz,x0,z0,ok:[new Uint8Array(nx*nz),new Uint8Array(nx*nz)]};
+ for(let f=0;f<(R.hall?1:2);f++){const F=f?R.F1:R.F0;for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const p=[x0+(i+.5)*CS,z0+(j+.5)*CS],a=p[0],b=p[1];if(inRamp(R,a,b)||abs(under(o,a,b,F)-F)>.1)continue;push(R,p,F,C.man-.03);G.ok[f][j*nx+i]=hypot(p[0]-a,p[1]-b)<.05?1:0}}
  const s=R.st,xm=(s.xa+s.xb)/2;R.foot=cell(R,0,xm,s.zb+.45);R.head=cell(R,1,xm,s.zt-.5);R.post=[];
- for(const w of R.win){const F=w.f?R.F1:R.F0,p=[w.x,w.s*(o.hz-C.wall-.62)],c=cell(R,w.f,p[0],p[1],.5);if(c<0)continue;const at=centre(R,c),W2=world(o,at[0],at[1]),a=Math.atan2(o.s*w.s,o.c*w.s);if(route(o,[0,R.door[0].x,R.door[0].s*(o.hz-.85)],[w.f,at[0],at[1]]))R.post.push({f:w.f,lx:at[0],lz:at[1],x:W2[0],z:W2[1],y:o.y+F,yaw:a,w,by:null})}};
+ for(const w of R.win){const F=w.f?R.F1:R.F0,p=w.in||[w.x,w.s*(o.hz-C.wall-.62)],c=cell(R,w.f,p[0],p[1],.5);if(c<0)continue;const at=centre(R,c),W2=world(o,at[0],at[1]),n=w.n||[0,w.s],a=Math.atan2(n[0]*o.c+n[1]*o.s,n[1]*o.c-n[0]*o.s);if(route(o,[0,...(R.door[0].li||[R.door[0].x,R.door[0].s*(o.hz-.85)])],[w.f,at[0],at[1]]))R.post.push({f:w.f,lx:at[0],lz:at[1],x:W2[0],z:W2[1],y:o.y+F,yaw:a,w,by:null})}};
 const centre=(R,c)=>[R.g.x0+(c%R.g.nx+.5)*CS,R.g.z0+(floor(c/R.g.nx)+.5)*CS];
 function cell(R,f,x,z,far){const g=R.g;let b=-1,bd=(far||1.2)**2;for(let j=0;j<g.nz;j++)for(let i=0;i<g.nx;i++)if(g.ok[f][j*g.nx+i]){const a=g.x0+(i+.5)*CS-x,c=g.z0+(j+.5)*CS-z,d=a*a+c*c;if(d<bd){bd=d;b=j*g.nx+i}}return b}
 // from [floor,x,z] to [floor,x,z]: a list of [x,z] in the house's frame, or null
@@ -137,20 +137,20 @@ function route(o,a,b){const R=o.room,g=R.g,n=g.nx*g.nz,ca=cell(R,a[0],a[1],a[2])
 function line(R,f,a,b){const g=R.g,p=centre(R,a),q=centre(R,b),n=Math.ceil(hypot(q[0]-p[0],q[1]-p[1])/.12);for(let i=1;i<n;i++){const x=p[0]+(q[0]-p[0])*i/n,z=p[1]+(q[1]-p[1])*i/n,c=floor((z-g.z0)/CS)*g.nx+floor((x-g.x0)/CS);if(!g.ok[f][c])return false}return true}
 X.route=route;
 // no grass on the floors (ui.js)
-X.near=(x,z,r)=>X.list.filter(o=>o.alive&&abs(o.x-x)<r+o.r&&abs(o.z-z)<r+o.r);X.on=(L,x,z)=>{for(const o of L){const p=local(o,x,z);if(abs(p[0])<o.hx+.1&&abs(p[1])<o.hz+.1)return true}return false};
+X.near=(x,z,r)=>X.list.filter(o=>o.alive&&abs(o.x-x)<r+o.r&&abs(o.z-z)<r+o.r);X.on=(L,x,z)=>{for(const o of L){const p=local(o,x,z);if(o.room.zone){if(o.room.zone(p[0],p[1]))return true;continue}if(abs(p[0])<o.hx+.1&&abs(p[1])<o.hz+.1)return true}return false};
 // ---------- shelled: torn open like every other house (crumble.js), with what is left of the rooms; then a heap ----------
 const guest=()=>!!(A.NET&&A.NET.mode==='guest'),rnd=o=>{let s=(round(o.x*13.7)*73856093^round(o.z*11.3)*19349663)>>>0||7;return(a,b)=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return a+s/4294967296*(b-a)}};
 X.tear=function(o,hx){o.stage=1;o.h0=o.h0||o.hy;const h0=o.h0,R=o.room,n=o.hx*2>8?4:3,w=o.hx*2,k0=cl(floor((hx/w+.5)*n),0,n-1),q=rnd({x:o.x+7,z:o.z}),r=rnd(o);o.roof=null;o.tops=[];
  for(let i=0;i<n;i++){const far=abs(i-k0);o.tops.push(far<2?-h0+2*h0*(far===0?q(.42,.55):q(.66,.8)):h0)}
- const L=[];for(const B of R.box){if(B[6]==='c')continue;const same=[];for(let i=0;i<n;i++){const x0=-o.hx+w*i/n,x1=x0+w/n,a=max(B[0],x0),b=min(B[1],x1),t=min(B[3],B[6]==='w'?o.tops[i]:o.tops[i]-.05);if(b-a<.01||t-B[2]<.04||B[6]==='t'&&t<B[3]-.02&&R.top>h0-.3)continue;const m=same[same.length-1];if(m&&abs(m[1]-a)<.01&&abs(m[3]-t)<.01)m[1]=b;else same.push([a,b,B[2],t,B[4],B[5],B[6],B[7]])}L.push(...same)}
+ const L=[];for(const B of R.box){if(B[6]==='c')continue;if(B[6]==='q'){L.push(B);continue}const same=[];for(let i=0;i<n;i++){const x0=-o.hx+w*i/n,x1=x0+w/n,a=max(B[0],x0),b=min(B[1],x1),t=min(B[3],B[6]==='w'?o.tops[i]:o.tops[i]-.05);if(b-a<.01||t-B[2]<.04||B[6]==='t'&&t<B[3]-.02&&R.top>h0-.3)continue;const m=same[same.length-1];if(m&&abs(m[1]-a)<.01&&abs(m[3]-t)<.01)m[1]=b;else same.push([a,b,B[2],t,B[4],B[5],B[6],B[7]])}L.push(...same)}
  // torn edges on the walls: seen and solid
  for(let i=0;i<n;i++){if(o.tops[i]>=h0)continue;const x0=-o.hx+w*i/n,cw=w/n;for(const s of[-1,1])for(let j=0;j<3;j++){const l=r(.12,.75),z=s*(o.hz-.15);L.push([x0+cw*j/3,x0+cw*(j+1)/3,o.tops[i],o.tops[i]+l,z-.15,z+.15,'j'])}}
  R.box=L;const y=R.F1,xm=(R.st.xa+R.st.xb)/2,ci=cl(floor((xm/w+.5)*n),0,n-1);if(o.tops[ci]<R.F1-.05)R.noStair=1;R.g=null;X.graph(o);paint(o);
- if(!guest())people(o,p=>{const l=local(o,p.x,p.z),i=cl(floor((l[0]/w+.5)*n),0,n-1);return p.y-o.y>y-.5&&o.tops[i]<y+.3?1:i===k0?.4:0})};
+ if(!guest()&&!X.quiet)people(o,p=>{const l=local(o,p.x,p.z),i=cl(floor((l[0]/w+.5)*n),0,n-1);return p.y-o.y>y-.5&&o.tops[i]<y+.3?1:i===k0?.4:0})};
 // k(man): how hard it hits him, 0 to 1
 function people(o,k,why){for(const s of A.inf){if(!s.alive||s.ride||s.gh||hypot(s.x-o.x,s.z-o.z)>o.r)continue;const l=local(o,s.x,s.z);if(abs(l[0])>o.hx||abs(l[1])>o.hz)continue;const q=k(s);if(q>=1&&(why||Math.random()<.6)||q>0&&q<1&&Math.random()<q*.5){A.killInf(s,null,'HE');continue}if(s.hs)s.hs.torn=1}
  const you=[A.player,...((A.NET&&A.NET.peers)||[]).map(p=>p.man)];for(const p of you){if(!p||!p.foot||!p.alive||p.fly||A.range&&!A.ROOMS.test)continue;const l=local(o,p.pos.x,p.pos.z);if(abs(l[0])>o.hx||abs(l[1])>o.hz)continue;const q=k({x:p.pos.x,y:p.pos.y,z:p.pos.z});if(why&&p.hurt)p.hurt(400,null,why);else{if(q>0&&p.hurt)p.hurt(20+q*35,null,'falling masonry');if(p.say)p.say('The house is coming down. Get out','bad')}}}
-X.fell=function(o){if(!guest())people(o,()=>1,'a house coming down on you');for(const p of o.room.post)p.by=null};
+X.fell=function(o){if(!guest()&&!X.quiet)people(o,()=>1,'a house coming down on you');for(const p of o.room.post)p.by=null};
 // a friend's picture of a soldier: the host sends no height, so it follows from where he was a moment ago (up = the host says he is upstairs)
 X.ghost=function(s,up){if(!X.list.length)return;A.solidsNear(s.x,s.z,.5,tmp);for(const o of tmp)if(o.room){const p=local(o,s.x,s.z);if(abs(p[0])>o.hx||abs(p[1])>o.hz)continue;const y=up?o.room.F1+.1:s.rmO===o&&s.rmY!==undefined?min(s.rmY,o.room.F1-.7):o.room.F0,f=under(o,p[0],p[1],y);if(f>-1e8){const g=s.y;s.y=max(g,f+o.y);s.lift=s.y-g;s.rmY=f;s.rmO=o}return}s.rmO=null};
 X.up=s=>{const h=s.lift>2?A.inHouse(s.x,s.y+.3,s.z):null;return !!(h&&h.up)};

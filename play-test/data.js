@@ -197,10 +197,13 @@ window.milsToRange=(t,m)=>{const s=SPA_TABLE[t];return s.min+(m-s.m0)/s.k};
 window.rangeToMils=(t,r)=>{const s=SPA_TABLE[t];return s.m0+(r-s.min)*s.k};
 // PLACEHOLDERS (not on the hub's public pages):
 window.PH={
- heDmgFrac:0.6,      // HE damage vs Recon = 60% of the gun's AP damage
+ heDmgFrac:0.9,      // HE damage vs Recon = 90% of the gun's AP damage
  heDmgVsStruct:1.6,  // HE vs buildings/walls = 160% of AP damage; AP vs structures = 25%
  apDmgVsStruct:0.25,
  heRadius:c=>Math.max(3,c/12), // HE blast radius in metres by calibre (infantry, structures)
+ // a tank gun's HE (Kevin, 12-30: "HE needs to splash like crazy"), metres by calibre. sure: everyone inside dies unless a wall is between; from there to sure x far the chance falls to edge
+ // (lying down: x low). own: your own side only dies within the old, smaller radius. house, wall: share of a direct hit that reaches what stands beside it. car: the same for armoured cars
+ he:{sure:c=>Math.min(28,Math.max(4.8,c*0.19)),far:1.8,farMax:45,edge:0.2,low:0.6,demo:24,house:0.35,wall:1,car:0.4},
  spaClass:'Heavy',   // which pen column SPA AP uses
  trackNoPenCheck:true,// tracks/wheels take damage from any AP hit (face resist still applies)
  turretZeroKills:false,// turret at 0 = turret knocked out (no traverse), not a kill

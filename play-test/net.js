@@ -31,7 +31,7 @@ const build0=A.buildMap;A.buildMap=function(){const low=A.sel&&A.sel.q==='low';i
  try{return sameMath(()=>build0.apply(this,arguments))}finally{if(low)A.sel.q='low';A.rand=r0;A.solids.forEach((o,i)=>{o.nid=i;o.hp0=o.hp});N.solids=A.solids.slice();N.mh=hash(N.solids.map(o=>[o.x,o.z,o.hy].map(v=>Math.round(v*20)).join()).join(';'))}};
 const hash=str=>{let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return h>>>0};
 const mapHash=()=>N.mh;if(A.CROWD)A.CROWD.friends=150; // men a side with friends
-const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],25])); // both must run the same version of the game
+const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],26])); // both must run the same version of the game
 
 // ---- connection ----
 // limiter: n messages a second with a burst of b; false when over it
@@ -271,7 +271,7 @@ N.join=async function(code){N.leave();noOffer();code=String(code||'').toUpperCas
   N.r.onclose=()=>{if(N.pc===pc)lost('The host left, so the match is over.')};pc.onconnectionstatechange=()=>{if(N.pc===pc&&pc.connectionState==='failed'){if(!N.hi)ask();else lost('Lost the connection to the host.')}};
   setTimeout(()=>{if(N.pc===pc&&!N.hi)stop(noWay(pc))},35000)}catch(e){stop(e)}})};
 const noWay=pc=>Object.assign(new Error('Your browser and the host\'s could not connect. '+reason(pc,'Your','The host\'s')),{again:true});
-function lost(why){if(N.mode!=='guest'||!N.phase)return;N.leave();A.toLobby();N.lastNote=why;tell('You are out of the match',why)}
+function lost(why){if(N.mode!=='guest'||!N.phase)return;N.leave();if(A.ended&&!document.getElementById('end').classList.contains('hide'))endNames(false);else A.toLobby();N.lastNote=why;tell('You are out of the match',why)}
 const WHYNO=['','You and the host have different versions of the game.','You and the host have different versions of the map.','That side has no free tank.'];
 function onTell(d,ok,stop){if(typeof d!=='string'||d.length>65536)return;const m=JSON.parse(d);
  if(m.t==='no')return stop(Object.assign(new Error(WHYNO[m.why]||'The host said no.'),{differ:m.why===1||m.why===2}));
@@ -279,7 +279,7 @@ function onTell(d,ok,stop){if(typeof d!=='string'||d.length>65536)return;const m
   const first=!N.phase,was=N.phase;N.hi=true;N.heard=now();N.phase='lobby';N.up=false;N.myId=m.id;N.room={map:m.map,go:m.go===true,on:m.on===true,wx:wxList(m.map).some(o=>o[0]===m.wx)?m.wx:'',men:Number.isInteger(m.men)&&m.men>0&&m.men<=200?m.men:0,tix:Number.isInteger(m.tix)&&m.tix>0&&m.tix<65536?m.tix:0,len:A.matchset&&A.matchset.mins.includes(m.len)?m.len:0,bots:Number.isInteger(m.bots)&&m.bots>=3&&m.bots<=15?m.bots:0,real:m.real===true};
   if(first){N.keep=myPick();if(N.ws){const w=N.ws;N.ws=null;w.close()}}
   N.seats=m.L.slice(0,8).filter(q=>Array.isArray(q)&&Number.isInteger(q[0])).map(q=>[q[0],cleanName(q[1]),pickOk(q[2]),SIDES.includes(q[3])?q[3]:'US']);{const me=N.seats.find(q=>q[0]===m.id);if(me&&!first&&now()-(N.sideAt||-9)<3)me[3]=N.side;else N.side=me?me[3]:'US'}
-  if(was==='play'){N.who=new Map();if(A.isRunning())lobby0.call(A);lobbySoon()}else if(first){lobbyShow();ok(true)}else lobbyFill();ui();return}
+  if(was==='play'){const E=A.isRunning()&&(N.evq||[]).flatMap(q=>q.ev).find(e=>Array.isArray(e)&&e[0]==='E');N.evq=[];if(E){event(E);finish();ui();return}N.who=new Map();if(A.isRunning())lobby0.call(A);lobbySoon()}else if(first){lobbyShow();ok(true)}else lobbyFill();ui();return}
  if(m.t==='welcome'&&(!N.hi||N.phase==='lobby')){clearTimeout(N.upTo);lobbyHide();if(A.ended)lobby0.call(A);N.phase='play';N.up=false;N.sky={};N.civ=new Map();N.heard=now();N.snaps=[];N.evq=[];N.seq=0;N.pend=[];N.hist=[];N.ms=0;N.sendT=0;N.view=null;N.men=new Map();N.trk=new Map();N.who=new Map();clearFoot();if(!(window.MAP_LIST||[]).some(x=>x.key===m.map)||!OWN.includes(m.team)||!m.team||!Number.isInteger(m.seed))return stop(new Error('bad welcome'));N.hi=true;N.id=m.id;N.seed=m.seed>>>0;N.lay=Number.isInteger(m.lay)&&m.lay>=0&&m.lay<64?m.lay:null;if(!N.keep)N.keep=myPick();
   const T0=freeTanks(m.map,m.team),key=T0.includes(A.sel.veh)?A.sel.veh:T0[0]||null;Object.assign(A.sel,{map:m.map,team:m.team,foot:null});if(key)A.sel.veh=key;setEra(m.map);limits(true);N.inMap=true;N.stat='Loading the map...';const pc0=N.pc;A.resumeWx=typeof m.wx==='string'&&/^[a-z0-9_]{1,20}$/i.test(m.wx)?m.wx:null;if(A.REAL)A.REAL.follow(m.real===true);if(A.matchset){A.matchset.force=A.matchset.okLen(m.len);A.matchset.forceN=Number.isInteger(m.bots)&&m.bots>=3&&m.bots<=15?m.bots:5}
   needFoot().then(()=>N.pc===pc0&&A.deploy()).then(good=>{N.seed=N.lay=null;A.resumeWx=null;if(A.matchset)A.matchset.force=null;if(N.mode!=='guest'||N.pc!==pc0){if(good&&!N.mode&&A.isRunning())A.toLobby();return}if(!good)return stop(new Error('The map did not load.'));N.M=N.joined=A.M;if(EN())EN().ready();for(const s of A.inf)if(s.mesh)A.scene.remove(s.mesh);A.inf=[];for(const c of A.civ||[])if(c.mesh)A.freeMesh(c.mesh);A.civ=[];N.civ=new Map();N.sky={};N.off=null;N.ht=null;N.side=m.team;if(A.vnLife)A.vnLife.on=false;A.shells=[];warmHands();put(N.r,JSON.stringify({t:'ready',map:mapHash(),key:N.foot||key||A.sel.veh}));N.stat='Taking your place in the match...';clearTimeout(N.ansT);N.ansT=clearTimeout(N.upTo);N.upTo=setTimeout(()=>{if(N.pc===pc0&&N.phase==='play'&&!N.up)stop(new Error('The host did not answer.'))},30000)}).catch(e=>{if(N.pc===pc0)stop(e)})}
@@ -329,7 +329,7 @@ function hp(t,s){['hull','turret','engine','track'].forEach((z,i)=>{t.hp[z]=s.hp
 // the moment everyone else is shown at: the newest state, minus a little more than the line's own unevenness
 function clock(dt){const S=N.snaps;if(!S.length)return false;const L=S.slice(-20).map(s=>s.at-s.t),mn=Math.min(...L),late=L.map(x=>x-mn).sort((a,b)=>a-b)[Math.floor(L.length*0.95)];N.delay=(N.delay||0.1)+((0.075+late)-(N.delay||0.1))*0.05;
  const want=now()-mn-N.delay;if(N.view==null||Math.abs(want-N.view)>0.5)N.view=want;else N.view+=dt*(1+clamp((want-N.view)*2,-0.12,0.12));return true}
-function guestStep(dt){A.time+=dt;if(N.phase!=='play')return;if(!N.up||A.M!==N.M)return;lampAsk();if(!clock(dt))return;if(hooked)footMap();const S=N.snaps;let p=A.player;
+function guestStep(dt){A.time+=dt;if(N.phase!=='play')return;if(!N.up||A.M!==N.M)return;if(A.press&&A.press.tick)A.press.tick(dt);lampAsk();if(!clock(dt))return;if(hooked)footMap();const S=N.snaps;let p=A.player;
  if(p.foot){if(now()-(N.ftAt||0)>0.15&&(p._mine||p.fly)){p.inp={f:0,s:0,sprint:false,ads:false};if(p.fly){Object.assign(p.i,{t:0,y:0,lvl:true});p.kp=p.kr=0;p.fR=p.fM=p.fG=false}p.tick(dt);N.ftAt=0}} // a hidden page: he stands still, but the host still hears from him
  else{N.ms+=dt*1000;while(N.ms>=1){const ms=Math.min(50,Math.floor(N.ms));N.ms-=ms;if(p.alive)ownFrame(p,ms);else upd.call(p,ms/1000)}}
  if((N.sendT+=dt)>=SEND){N.sendT=Math.min(N.sendT-SEND,SEND);sendInput()}
@@ -407,7 +407,7 @@ function acAsk(p){const t=p.idx!=null&&A.tanks[p.idx],w=A.time-(p.acAt==null?-1e
 function acHits(p,q){const t=A.tanks[p.idx];if(!okG8()||!Array.isArray(q)||q.length>6||p.acAt==null||!p.acN)return strike(p);if(A.time-p.acAt>125||N.phase!=='play'||A.ended||!t||t.net!==p)return;
  for(const e of q){if(!Array.isArray(e)||e.length!==6||!fin(...e)||![0,1,2].includes(e[0])||Math.abs(e[1])>620||Math.abs(e[2])>620)return strike(p);const i=e[0];if(++p.acN[i]>G8N[i])return;
   const el=A.time-p.acAt;if(p.acN[i]>[12*el+24,2*el+4,el/5+2][i])return; // faster than the gun can fire
-  const P=new V3(e[1],A.H(e[1],e[2]),e[2]),d=new V3(e[3],Math.min(-0.2,e[4]),e[5]);if(d.length()<0.3||d.length()>2)d.set(0,-1,0);d.normalize();G8.strike(t,P,i,d);acTell(t,P,i,d);if(i===2)G8.boom2(P,d)}}
+  const P=new V3(e[1],A.H(e[1],e[2]),e[2]),d=new V3(e[3],Math.min(-0.2,e[4]),e[5]);if(d.length()<0.3||d.length()>2)d.set(0,-1,0);d.normalize();if(i===2&&A.dig)A.dig(P.x,P.z,2.8);G8.strike(t,P,i,d);acTell(t,P,i,d);if(i===2)G8.boom2(P,d)}}
 const acTell=(o,P,i,d)=>N.ev.push(['V',code(o),i,r2(P.x),r2(P.z),r2(d.x),r2(d.y),r2(d.z)]);
 if(okG8()){G8.hostTell=(o,P,i,d)=>{if(N.mode==='host'&&N.phase==='play')acTell(o,P,i,d)}}
 function event(e){if(!Array.isArray(e))return;const n=e.slice(1),t=actor(n[0]);
@@ -822,7 +822,7 @@ N.leave=function(){const m=N.mode;N.mode=null;N.phase=null;limits(false);clearFo
 // (its timer holds the original save function, so the stop sits in getStats, which only the save calls)
 if(A.getStats){const f=A.getStats;A.getStats=function(){if(N.mode)throw new Error('a shared match is not saved');return f.apply(this,arguments)}}
 const noOffer=()=>{const e=document.getElementById('resume');if(e)e.remove()};
-const lobby0=A.toLobby;A.toLobby=function(){if(N.mode==='host'&&N.phase==='play')hostLobby();else N.leave();return lobby0.apply(this,arguments)};addEventListener('pagehide',()=>N.leave());
+const lobby0=function(){endNames(false);return lobby00.apply(this,arguments)},lobby00=A.toLobby;A.toLobby=function(){if(N.mode==='host'&&N.phase==='play')hostLobby();else N.leave();return lobby0.apply(this,arguments)};addEventListener('pagehide',()=>N.leave());
 // ---- messages: a stack at the top for everyone to see, and a window in the middle for what must not be missed. Text goes in with textContent only ----
 const el=(tag,txt,p,css)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;if(css)e.style.cssText=css;if(p)p.appendChild(e);return e};
 const FONT="'Archivo Narrow','Arial Narrow',sans-serif",BTN='display:block;margin:8px 0 0;padding:9px 12px;width:100%;font:600 15px '+FONT+';cursor:pointer;border:1px solid #6b6545;',GO=BTN+'background:#c9b36a;color:#1a190f',DULL=BTN+'background:#3a3828;color:#e8e2cc',FIELD='display:block;width:100%;margin:6px 0;padding:8px;font:16px '+FONT+';background:#12110b;color:#efe9d6;border:1px solid #6b6545';
@@ -954,7 +954,8 @@ setInterval(paintTick,700);
 // ---- the lobby: before the first round and after each one ----
 let lob=null,lobKey='',lobAt=0;
 const lobbyHide=()=>{if(lob)lob.remove();lob=null;lobAt=0};
-function lobbySoon(){lobbyHide();if(A.isRunning()||A.ended){lobAt=now()+(A.ended?12:0.3);if(A.ended)note('Back to the lobby in a few seconds')}else lobbyShow()} // time to read the report first
+function lobbySoon(){lobbyHide();if(A.ended)endNames(true);else if(A.isRunning())lobAt=now()+0.3;else lobbyShow()} // the report and its pictures stay until the player goes on, or the host starts the next round
+function endNames(on){const b=document.getElementById('again'),m=document.getElementById('endMenu');if(b)b.textContent=on?'TO THE LOBBY':'PLAY AGAIN';if(m)m.style.display=on?'none':''}
 for(const id of['again','endMenu']){const b=document.getElementById(id);if(b)b.addEventListener('click',e=>{if(N.phase!=='lobby')return;e.stopImmediatePropagation();e.preventDefault();lobbyShow()},true)}
 function lobbyShow(){if(N.phase!=='lobby')return;lobAt=0;if(A.isRunning()||A.ended){lobby0.call(A);A.ended=null}if(document.pointerLockElement)document.exitPointerLock();if(!lob){lob=el('div','',document.body,'position:fixed;inset:0;z-index:24;overflow:auto;background:rgba(14,14,9,.96);color:#e8e2cc;font:16px/1.4 '+FONT);lob.id='netlobby'}lobKey='';ui();lobbyFill()}
 const sideName=(map,team)=>{const e=A.mapEntry(map)||{};if(e.era==='vn')return team==='GER'?'North Vietnamese':e.allies==='AUS'?'Australians':'Americans';if(A.axisOf&&A.axisOf(map)==='JPN')return team==='GER'?'Japanese':'US Marines';return team==='GER'?'Germans':e.allies==='UK'?'British':e.allies==='SOV'?'Soviets':'Americans'};

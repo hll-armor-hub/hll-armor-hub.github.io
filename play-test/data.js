@@ -174,6 +174,8 @@ Object.assign(window.VEH,{
   dim:{L:4.38,W:2.07,H:1.6,tw:0.25},tur:{w:1.2,l:1.3,h:0.58,z:0.2,x:0.16},gunL:1.35,col:0x77704a,trav:18,elev:[-15,20,6],sight:'JPN'}
 });
 // does this tank belong on a map whose enemy side is axis ('JPN' or null)?
+// tank points a vehicle costs, and the class it is shown as
+window.vehCost=k=>{const v=window.VEH[k];return v?v.tp||window.PH.cost[v.cls]||0:0};window.vehClass=v=>v.tp?'Super heavy':v.cls;
 window.vehFits=(k,axis)=>{const v=window.VEH[k];return !!v&&(axis==='JPN'?v.nat==='JPN'||!!v.pac:v.nat!=='JPN'&&!v.pac)};
 // Rosters by era. UI lists (player picks) and bot pools (weighted: repeats = more likely). Team ids stay 'US'/'GER';
 // in 'vn' 'GER' is the NVA side. Vietnam is mediums only, so no heavy is ever offered there.

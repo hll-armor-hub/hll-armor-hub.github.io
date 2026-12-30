@@ -306,8 +306,9 @@ L.NVA={
 const VEH={
  'M4A3 Sherman':{JPN:['M4戦車','エムよん戦車'],US:['Sherman']},'M4A3 Flame Sherman':{JPN:['火炎戦車'],US:['flame tank']},'Shinhoto Chi-Ha':{JPN:['新砲塔チハ'],US:['Shinhoto','Shinhoto'],GER:['Chi-Ha']},'Type 97 Chi-Ha':{JPN:['チハ車'],US:['Chi-Ha','Chee-Ha']},'Type 95 Ha-Go':{JPN:['ハ号','ハごう'],US:['Ha-Go','Hah-Go']},
  'PT-76':{AUS:['PT-76','PT seventy-six'],US:['PT-76']},'BTR-50':{AUS:['BTR-50','BTR fifty'],US:['BTR-50']},'BTR-60':{AUS:['BTR-60','BTR sixty'],US:['BTR-60']},
- 'M4 Sherman':['Sherman'],'Sherman 75 Jumbo':['Jumbo'],'Sherman 76 Jumbo':['Jumbo'],'Sherman M4A3 105':['Sherman'],'M5A1 Stuart':['Stuart'],'Greyhound':{US:['Greyhound'],GER:['Spähwagen']},
+ 'M4 Sherman':['Sherman'],'Sherman Calliope':['Sherman'],'Sherman 75 Jumbo':['Jumbo'],'Sherman 76 Jumbo':['Jumbo'],'Sherman M4A3 105':['Sherman'],'M5A1 Stuart':['Stuart'],'M26 Pershing':['Pershing'],'Greyhound':{US:['Greyhound'],GER:['Spähwagen']},
  'Cromwell':['Cromwell'],'Sherman Firefly':{UK:['Firefly'],US:['Firefly'],GER:['Firefly','Sherman Firefly']},'Churchill Mk.VII':{UK:['Churchill'],US:['Churchill'],GER:['Churchill']},'Daimler':{UK:['Daimler'],US:['Daimler'],GER:['Spähwagen']},
+ 'King Tiger':{SOV:['Королевский тигр','Тигр'],US:['King Tiger','Tiger'],GER:['Königstiger','Tiger'],UK:['King Tiger','Tiger']},
  'Panther':{SOV:['Пантера'],US:['Panther'],GER:['Panther'],UK:['Panther']},'Tiger I':{SOV:['Тигр'],US:['Tiger'],GER:['Tiger'],UK:['Tiger']},'Puma':{SOV:['Пума','броневик'],US:['Puma'],GER:['Puma'],UK:['Puma']},'Luchs':{SOV:['Рысь','Лухс'],US:['Luchs'],GER:['Luchs'],UK:['Luchs']},
  'Panzer IV':{SOV:['четвёрка','Т-4'],UK:['Mark IV','Mark four'],US:['Panzer 4','Panzer four'],GER:['Panzer IV','Panzer vier']},
  'Panzer III Ausf.N':{SOV:['тройка','Т-3'],UK:['Mark III','Mark three'],US:['Panzer 3','Panzer three'],GER:['Panzer III','Panzer drei']},

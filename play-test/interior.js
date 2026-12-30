@@ -7,7 +7,7 @@
 window.AH=window.AH||{};
 (function(A){
 const T=THREE,PI=Math.PI;
-const US=['m4','j75','j76','m5','grey','m105'],GER=['pz4','panther','tiger','luchs','puma','brumm','pz3n'];
+const US=['m26','m4','j75','j76','m5','grey','m105','calliope'],GER=['kingtiger','pz4','panther','tiger','luchs','puma','brumm','pz3n'];
 // ---------- builder: triangles + per-triangle baked colour ----------
 function B(L){this.p=[];this.c=[];this.L=L;this.M=new T.Matrix4();this.st=[]}
 const _m=new T.Matrix4(),_q=new T.Quaternion(),_e=new T.Euler(),_v=new T.Vector3(),_s=new T.Vector3(),_a=new T.Vector3(),_b=new T.Vector3(),_c=new T.Vector3(),_n=new T.Vector3(),_o=new T.Vector3();

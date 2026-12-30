@@ -5,7 +5,7 @@ A.tanks=[];A.shells=[];A.inf=[];A.feed=[];A.time=0;
 const CLS_LETTER={Recon:'R',Light:'L',Medium:'M',Heavy:'H'};
 const FACES=['front','left','right','rear'];
 const M48TUR=1.65;
-const SLOPE={m4a3:47,m4fl:47,hago:45,chiha:45,shinhoto:45,m4:40,j75:47,j76:47,m5:48,grey:30,m105:40,pz4:12,panther:55,tiger:8,luchs:20,puma:35,brumm:12,pz3n:10,m48:45,t54:45,centurion:45,t34:50,is1:30,t70:30,ba10:30,kv2:30}; // t34: real glacis is 60, 50 is an effective PH so head-on shots still pen as the hub says // front plate slope, degrees from vertical (m48/t54: PH.vn.frontSlope, effective, see data.js)
+const SLOPE={m26:46,kingtiger:50,calliope:47,m4a3:47,m4fl:47,hago:45,chiha:45,shinhoto:45,m4:40,j75:47,j76:47,m5:48,grey:30,m105:40,pz4:12,panther:55,tiger:8,luchs:20,puma:35,brumm:12,pz3n:10,m48:45,t54:45,centurion:45,t34:50,is1:30,t70:30,ba10:30,kv2:30}; // t34: real glacis is 60, 50 is an effective PH so head-on shots still pen as the hub says // front plate slope, degrees from vertical (m48/t54: PH.vn.frontSlope, effective, see data.js)
 // ---------- tank mesh (low-poly, PS1) ----------
 function box(w,h,d,col,x,y,z){const m=new T.Mesh(new T.BoxGeometry(w,h,d),A.mat(col));m.position.set(x,y,z);return m}
 function cyl(r1,r2,h,n,col){return new T.Mesh(new T.CylinderGeometry(r1,r2,h,n),A.mat(col))}
@@ -50,7 +50,7 @@ function buildTankMesh(key,v){
 function zonesFor(v){const d=v.dim,L=d.L,W=d.W,H=d.H,tw=d.tw,hh=H-0.75,isW=!!v.wheels;const hw=isW?W-0.2:W-2*tw+0.25;
  return {hull:{x:0,y:0.55+hh/2,z:-L*0.02,hx:hw/2,hy:hh/2,hz:L*0.45},
   trL:{x:-(W/2-tw/2),y:0.47,z:0,hx:tw/2+(isW?0.1:0),hy:0.5,hz:L*0.48},trR:{x:(W/2-tw/2),y:0.47,z:0,hx:tw/2+(isW?0.1:0),hy:0.5,hz:L*0.48},
-  tur:{x:0,y:0.55+hh+v.tur.h/2,z:0,hx:v.tur.w/2,hy:v.tur.h/2,hz:v.tur.l/2},engZ:-L/2+L*0.3,turY:0.55+hh,turZ:v.tur.z,
+  tur:{x:0,y:0.55+hh+v.tur.h/2,z:-(v.tur.back||0)/2,hx:v.tur.w/2,hy:v.tur.h/2,hz:(v.tur.l+(v.tur.back||0))/2},engZ:-L/2+L*0.3,turY:0.55+hh,turZ:v.tur.z,
   spo:v.pct?{x:0,y:(0.97+0.55+hh)/2,z:-L*0.01,hx:W/2,hy:(0.55+hh-0.97)/2,hz:L*0.47}:null}} // spo: the hull over the tracks, so shells no longer pass through it (Vietnam tanks)
 // ---------- Tank ----------
 let tid=0;
@@ -222,7 +222,7 @@ function tankRay(t,px,py,pz,dx,dy,dz,maxT){ // test segment vs a tank's zones; r
  const c=Math.cos(t.yaw),s=Math.sin(t.yaw);const Z=t.Z;
  const lx=(px-t.pos.x)*c-(pz-t.pos.z)*s,lz=(px-t.pos.x)*s+(pz-t.pos.z)*c,ly=py-t.pos.y;
  const ldx=dx*c-dz*s,ldz=dx*s+dz*c,ldy=dy;let best=null;
- const test=(b,name,ox,oz,oyaw)=>{const o={x:b.x+(ox||0),y:b.y,z:b.z+(oz||0),hx:b.hx,hy:b.hy,hz:b.hz,c:Math.cos(oyaw||0),s:Math.sin(oyaw||0)};
+ const test=(b,name,ox,oz,oyaw)=>{const o={x:b.x+(ox||0)+(oyaw?b.z*Math.sin(oyaw):0),y:b.y,z:(oyaw?b.z*Math.cos(oyaw):b.z)+(oz||0),hx:b.hx,hy:b.hy,hz:b.hz,c:Math.cos(oyaw||0),s:Math.sin(oyaw||0)};
   const n=new T.Vector3();const tt=A.rayBox(lx,ly,lz,ldx,ldy,ldz,o,maxT,n);if(tt>=0&&(!best||tt<best.t)){
    // normal back to tank frame if the box itself is yawed (turret)
    if(oyaw){const nx=n.x*Math.cos(oyaw)+n.z*Math.sin(oyaw),nz=-n.x*Math.sin(oyaw)+n.z*Math.cos(oyaw);n.x=nx;n.z=nz}
@@ -340,7 +340,7 @@ function hitTank(s,t,hit,hp){if(s.flame){s.alive=false;A.flameHit(s,hp,t);return
  const report={shooter:own,target:t,zone:hit.zone,face:FACES[face],res:v.res[face],dmg:0,pen:false,kind:''};
  if(A.range)Object.assign(report,{type:s.type,shell:s,hp0:{...t.hp},at:hp.clone(),dist:Math.round(own.pos.distanceTo(hp)),base:Math.round(own.v.ap*(s.type==='HE'?window.PH.heDmgFrac:1))});
  if(s.type==='HE'){s.alive=false;
-  if(t.v.cls==='Recon'){const dmg=Math.round(own.v.ap*window.PH.heDmgFrac*(1-res));report.spill=applyDamage(t,hit.zone==='hull'&&hit.lp.z<t.Z.engZ?'engine':hit.zone,dmg,own)||0;report.dmg=dmg;report.kind='HE hit';report.pen=true}
+  if(t.v.cls==='Recon'||s.rkt){const dmg=s.rkt?A.RKT.dmg(s,t,face):Math.round(own.v.ap*window.PH.heDmgFrac*(1-res));report.spill=applyDamage(t,hit.zone==='hull'&&hit.lp.z<t.Z.engZ?'engine':hit.zone,dmg,own)||0;report.dmg=dmg;report.kind='HE hit';report.pen=true}
   else report.kind='HE burst, no damage';
   addMark(t,hit,hp,'he',s.v);
   explode(s,hp);if(window.SFX)SFX.heBurst(hp,0.8);A.report(report);return}
@@ -871,7 +871,7 @@ A.era=A.era||'ww2';
 A.botRoster=()=>{const R0=botRoster0(),b=A.M&&A.M.bots;return b&&A.era!=='vn'?Object.assign({},R0,b):R0}; // a map can name its own computer tanks
 const botRoster0=()=>{const R=(window.BOT_ROSTERS_BY_ERA&&window.BOT_ROSTERS_BY_ERA[A.era])||ROSTER_WW2;if(A.axis==='JPN'&&A.era!=='vn'&&R.JPN)return {US:R.PAC,GER:R.JPN};return (A.allies==='UK'||A.allies==='SOV'||A.allies==='AUS')&&R[A.allies]?{US:R[A.allies],GER:R.GER}:R}; // British / Soviet maps: the Allied pool is that nation's
 A.eraDefault=team=>{const d=window.ERA_DEFAULT&&window.ERA_DEFAULT[A.era];if(A.axis==='JPN'&&A.era!=='vn')return team==='US'?'m4a3':'shinhoto';if(team==='US'&&A.allies==='UK')return d&&d.UK||'cromwell';if(team==='US'&&A.allies==='SOV')return d&&d.SOV||'t34';if(team==='US'&&A.allies==='AUS'&&A.era==='vn')return d&&d.AUS||'centurion';return d&&d[team]||(team==='US'?'m4':'pz4')};
-A.pickBot=team=>{const R=A.botRoster()[team];let k=R[Math.floor(Math.random()*R.length)];const c=window.PH.cost[window.VEH[k].cls]||0;
+A.pickBot=team=>{const R=A.botRoster()[team];let k=R[Math.floor(Math.random()*R.length)];const c=window.vehCost(k);
  if(c>0){if((A.bank[team]||0)>=c)A.bank[team]-=c;else k=A.eraDefault(team)}return k};
 A.spawnTank=function(key,team,isPlayer,slot){const hq=A.M.hq[team];const enemy=A.M.hq[team==='US'?'GER':'US'];const yaw=Math.atan2(enemy[0]-hq[0],enemy[1]-hq[1]);
  const a=(slot||0)*1.3;const x=hq[0]+Math.cos(a)*14*(1+((slot||0)%3)),z=hq[1]+Math.sin(a)*14*(1+((slot||0)%3));const t=new A.Tank(key,team,isPlayer,x,z,yaw);t.slot=slot;if(A.aiPaint)A.aiPaint(t);clearStart(t);A.tanks.push(t);return t}; // camos.js: camo and markings that fit the map
@@ -990,7 +990,8 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
  // aim and fire
  t.mg=false;if(v.flame&&b.flM>A.time&&t.canFireMain())t.fireMain(); // a burn lasts at least a second and a half
  if(b.target&&(!b.target.alive||A.inSpawn(b.target)))b.target=null;
- if(b.target){const o=b.target;const d=t.pos.distanceTo(o.pos);b.lock+=dt;const ex=b.ex||[0,0];
+ if(A.rocketAI&&A.rocketAI(t,b,dt)){} // calliope.js
+ else if(b.target){const o=b.target;const d=t.pos.distanceTo(o.pos);b.lock+=dt;const ex=b.ex||[0,0];
   // aim point: hull centre, or tracks if my class can't pen the face they show me
   const toMe=Math.atan2(t.pos.x-o.pos.x,t.pos.z-o.pos.z);let rel=Math.atan2(Math.sin(toMe-o.yaw),Math.cos(toMe-o.yaw));const face=Math.abs(rel)<0.8?0:Math.abs(rel)>2.4?3:(rel>0?2:1);
   const canPen=o.v.pen[face].indexOf(t.classLetter())>=0;let ay=o.v.pct?A.clamp(1.2+o.Z.turY-M48TUR,0.9,1.4):1.2;if(!canPen)ay=0.5;

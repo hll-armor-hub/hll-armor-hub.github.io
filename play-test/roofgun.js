@@ -9,7 +9,7 @@ const KIND={
  M1919:{name:'.30 cal M1919',rof:0.11,v:820,cal:8,belt:200,box:3,rl:5,snd:'mmg',len:1.0,r:0.022,kick:0.5},
  MG34:{name:'MG 34',rof:0.075,v:760,cal:8,belt:50,box:9,rl:3.2,snd:'mg34',len:1.0,r:0.022,kick:0.5},
  DSHK:{name:'12.7 mm DShK',rof:0.11,v:850,cal:12.7,hmg:1,belt:50,box:7,rl:5.5,snd:'hmg',len:1.45,r:0.036,kick:1}};
-const ON={m4:'M2',j75:'M2',j76:'M2',m105:'M2',m4a3:'M2',m4fl:'M2',grey:'M2',m48:'M2',m5:'M1919',honey:'M1919',centurion:'M1919',fsv:'M1919',pz4:'MG34',panther:'MG34',tiger:'MG34',t54:'DSHK'};
+const ON={m26:'M2',kingtiger:'MG34',m4:'M2',j75:'M2',j76:'M2',m105:'M2',m4a3:'M2',m4fl:'M2',grey:'M2',m48:'M2',m5:'M1919',honey:'M1919',centurion:'M1919',fsv:'M1919',pz4:'MG34',panther:'MG34',tiger:'MG34',t54:'DSHK'};
 const R=A.RG={KIND,ON,up:62*D2R,down:-25*D2R,sh:0.135,back:0.86,near:0.42,low:0.5,high:0.78,cdrRange:200,tell:null,out:null};
 R.kind=k=>KIND[ON[k]]||null;
 R.has=t=>t&&t.v?R.kind(t.key):null;

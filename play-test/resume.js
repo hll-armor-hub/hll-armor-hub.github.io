@@ -5,7 +5,7 @@
 // broken buildings; a tank that was knocked out comes back at its own base.
 (function(A){
 const KEY='ahmatch',MAXAGE=3*3600e3,$=id=>document.getElementById(id);let pend=null,fly=null; // fly: the saved AC-130 flight, until it is back in the air
-const TANK=['speed','tur','pitch','aimYaw','aimPitch','immobile','turretOut','reloadT','ammo','apLeft','heLeft','wpLeft','mag','repairT','repairCd','fixWait','smokeLeft','engineFire','fireT','fireSpread','extCharges','extCd','cdrDead','sl','slDead','mils','milsMode','held','rgN','rgB'];
+const TANK=['speed','tur','pitch','aimYaw','aimPitch','immobile','turretOut','reloadT','ammo','apLeft','heLeft','wpLeft','rkLeft','mag','repairT','repairCd','fixWait','smokeLeft','engineFire','fireT','fireSpread','extCharges','extCd','cdrDead','sl','slDead','mils','milsMode','held','rgN','rgB'];
 const INF=['x','z','yaw','mg','prone','vc'];const r2=v=>typeof v==='number'?Math.round(v*1000)/1000:v;
 const pick=(o,ks)=>{const q={};for(const k of ks)if(o[k]!==undefined&&(typeof o[k]!=='number'||isFinite(o[k])))q[k]=r2(o[k]);return q};
 // the player on foot: place, health and what is left to shoot

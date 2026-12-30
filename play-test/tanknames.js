@@ -20,8 +20,8 @@ const NAMES={
 const MY='RazBora',ODDS=1/3; // in one match out of three, one American tank is RazBora
 // where it goes, in the tank's own metres. hull = both hull sides, behind the star: [height, centre, longest, letter height, distance from the middle]; gun = both sides of the barrel: [from, to, radius, letter height].
 // The 37 mm guns are too thin to letter
-const S75=[.95,2.8,.086,.15],SPOT={m4:{hull:[1.24,-1.38,1.75,.34,1.315],gun:S75},m105:{hull:[1.24,-1.38,1.7,.34,1.29],gun:[1,2.5,.119,.2]},j75:{hull:[1.28,-1.45,1.9,.36,1.455],gun:S75},j76:{hull:[1.28,-1.45,1.9,.36,1.455],gun:[1,3.6,.087,.16]},
- m4a3:{hull:[1.3,-1.2,1.5,.32,1.395],gun:S75},m4fl:{hull:[1.3,-1.2,1.5,.32,1.395],gun:[1,1.85,.119,.2]},m5:{hull:[1.12,-1.2,1.3,.28,1.185]},grey:{hull:[1.06,-1,1.7,.28,1.275]},
+const S75=[.95,2.8,.086,.15],SPOT={m26:{gun:[1.1,3.1,.086,.16]},m4:{hull:[1.24,-1.38,1.75,.34,1.315],gun:S75},m105:{hull:[1.24,-1.38,1.7,.34,1.29],gun:[1,2.5,.119,.2]},j75:{hull:[1.28,-1.45,1.9,.36,1.455],gun:S75},j76:{hull:[1.28,-1.45,1.9,.36,1.455],gun:[1,3.6,.087,.16]},
+ calliope:{hull:[1.3,-1.2,1.5,.32,1.315],gun:S75},m4a3:{hull:[1.3,-1.2,1.5,.32,1.395],gun:S75},m4fl:{hull:[1.3,-1.2,1.5,.32,1.395],gun:[1,1.85,.119,.2]},m5:{hull:[1.12,-1.2,1.3,.28,1.185]},grey:{hull:[1.06,-1,1.7,.28,1.275]},
  m48:{hull:[1.53,-1.75,2.4,.24,1.675],gun:[1,3.25,.104,.2]},m113:{hull:[1.45,-1.3,1.7,.42,1.325]},acav:{hull:[1.45,-1.3,1.7,.42,1.325]}};
 const OK=t=>{const v=t.v;return t.team==='US'&&(v.nat||'US')==='US'&&!(A.allies&&A.allies!=='US')&&!!SPOT[t.key]};
 function rng(str){let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);let s=h>>>0;return()=>{s=s+0x6D2B79F5>>>0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}

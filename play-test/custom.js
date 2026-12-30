@@ -78,6 +78,7 @@ const SCH={
   const r=cs*0.44;return mix3(P.dg,col<0.5?P.gr:P.br,sst(r+0.03,r-0.03,best))}},
  dggr:{name:'Dunkelgelb, green',sub:'Sprayed olivgrün',team:'GER',sw:[P.dg,P.gr,P.dg],fn:patch(P.dg,P.gr,0.62,31,0.6,0.05)},
  dgbr:{name:'Dunkelgelb, brown',sub:'Sprayed rotbraun',team:'GER',sw:[P.dg,P.br,P.dg],fn:patch(P.dg,P.br,0.62,37,0.6,0.05)},
+ ger45:{name:'Green base, 1945',sub:'Dark green, yellow and brown bands',team:'GER',sw:[P.gr,P.dg,P.br],fn:(p,n,x)=>{const t=tri(p,x,0,0.55);return mix3(mix3(P.gr,P.dg,t.b),P.br,t.g)}}, // ordered 20 December 1944
  gergrey:{name:'Panzer grey',sub:'Dark grey, until early 1943',team:'GER',sw:[P.ger_gray,P.ger_gray,P.ger_gray],flat:1,fn:()=>P.ger_gray},
  gerwing:{name:'Whitewash over grey',sub:'Winter 1942-43, worn',team:'GER',sw:[P.white,P.white,P.ger_gray],winter:1,fn:(p,n,x)=>wash(p,n,x,P.ger_gray)},
  gerpatch:{name:'Hasty snow over grey',sub:'Patchy white, winter 1942-43',team:'GER',sw:[P.ger_gray,P.white,P.ger_gray],winter:1,fn:hasty(P.ger_gray)},
@@ -201,7 +202,7 @@ function clusters(tris){const cs=[];for(const t of tris){const c=[(t[0][0]+t[1][
   if(ar>k.best*1.01){k.best=ar;k.n=n.map(q=>q/ar)}}
  for(const k of cs){k.c=[(k.min[0]+k.max[0])/2,(k.min[1]+k.max[1])/2,(k.min[2]+k.max[2])/2];const out=[k.c[0],k.c[1]-0.9,k.c[2]];const d=k.n[0]*out[0]+k.n[1]*out[1]+k.n[2]*out[2];if(d<0)k.n=k.n.map(q=>-q);
   k.size=Math.max(k.max[0]-k.min[0],k.max[1]-k.min[1],k.max[2]-k.min[2]);
-  if(Math.abs(k.n[0])>0.7)k.c[0]=(k.n[0]>0?k.max[0]:k.min[0]);else if(Math.abs(k.n[1])>0.7)k.c[1]=k.max[1];else k.c[2]=(k.n[2]>0?k.max[2]:k.min[2])}
+  if(Math.abs(k.n[0])>0.7&&Math.abs(k.n[0])<0.995);else if(Math.abs(k.n[0])>0.7)k.c[0]=(k.n[0]>0?k.max[0]:k.min[0]);else if(Math.abs(k.n[1])>0.7)k.c[1]=k.max[1];else k.c[2]=(k.n[2]>0?k.max[2]:k.min[2])}
  return cs}
 // ---------------- paint ----------------
 const PAINTC={},PAINTK=[];
@@ -291,7 +292,7 @@ function buildDeco(key,v,hullG,turG,s,tu,winter){const hd=new DB(),td=new DB(),r
  if(dc.tarp){sheet(hd,G.concat(stowG),-W*0.42,W*0.42,-L*0.49,-L*0.2,5,4,tp+2,0.06,[TARP,TARPG],r,0,inTur)}
  // camo net on hull (behind the turret, drapes down the sides) and over the turret
  if(dc.net){sheet(hd,G.concat(stowG),-W/2-0.05,W/2+0.05,-L/2-0.05,L*0.48,7,11,tp+2,0.14,NETC,r,0.3,(x,z)=>Math.hypot(x,z-tz)<tr+0.05||z>L*0.34&&Math.abs(x)<W*0.32);
-  sheet(td,TG,-v.tur.w/2-0.25,v.tur.w/2+0.25,-v.tur.l/2-0.35,v.tur.l/2-0.05,6,6,4,0.12,NETC,r,0.3,null)}
+  sheet(td,TG,-v.tur.w/2-0.25,v.tur.w/2+0.25,-v.tur.l/2-0.35-(v.tur.back||0),v.tur.l/2-0.05,6,6,4,0.12,NETC,r,0.3,null)}
  // sandbags on the glacis / nose
  if(dc.sandbags){let n=0;for(let row=0;row<3;row++)for(let i=0;i<5;i++){const x=-inner*0.85+i*(inner*1.7/4)+(row%2)*0.18,z=L*0.41-row*0.11*L;if(Math.abs(x)>inner)continue;
   const h=ray(G,[x,tp+3,z],[0,-1,0]);if(!h||h.p[1]<0.6)continue;const q=qFromN(h.n);const e=new T.Euler().setFromQuaternion(q);hd.box(0.5,0.17,0.3,BAG,[h.p[0]+h.n[0]*0.08,h.p[1]+h.n[1]*0.08,h.p[2]+h.n[2]*0.08],null,q.multiply(new T.Quaternion().setFromEuler(new T.Euler(0,(r()-0.5)*0.3,0))));n++}}
@@ -324,7 +325,7 @@ function applyS(root,vehKey,sIn,parts){if(HEAD||!root)return root;try{
  const v=VEHS()[vehKey];if(!v)return root;const s=sIn?sanitize(vehKey,sIn):A.custom.get(vehKey);const sch=SCH[s.scheme];const pr=partsOf(root,parts);if(!pr.hull)return root;
  const base=C(v.col);for(const o of root.children.slice())if(o.userData.czDeco)root.remove(o);if(pr.tu)for(const o of pr.tu.children.slice())if(o.userData.czDeco)pr.tu.remove(o);
  const tuP=pr.tu?[pr.tu.position.x,pr.tu.position.y,pr.tu.position.z]:[0,0,0],gpP=pr.gp?[tuP[0]+pr.gp.position.x,tuP[1]+pr.gp.position.y,tuP[2]+pr.gp.position.z]:tuP;
- const list=[[pr.hull,[0,0,0]],[pr.tur,tuP],[pr.gun,gpP]];const preps=[];
+ const list=[[pr.hull,[0,0,0]],[pr.tur,tuP],[pr.gun,gpP]];const LP=pr.tu?pr.tu.children.filter(c=>c.userData.czPart):[];for(const c of LP)list.push([c.children[0],[tuP[0]+c.position.x,tuP[1]+c.position.y,tuP[2]+c.position.z]]);/* the rocket launcher */const preps=[];
  list.forEach(([m,off],pi)=>{if(!m){preps.push(null);return}const pp=prep(m,base,!sch.flat,vehKey+pi);preps.push(pp);m.geometry=painted(pp,sch,s,off,vehKey,pi)});
  // decals + decorations
  const ck=vehKey+'|'+JSON.stringify([s.deco,s.seed,s.mark,s.num,s.numCol,s.sign,s.signCol,!!sch.winter,preps[0]&&preps[0].g.attributes.position.count]);let dk=decoCache[ck];
@@ -340,7 +341,8 @@ function applyS(root,vehKey,sIn,parts){if(HEAD||!root)return root;try{
   const at=(gs,o,dir)=>ray(gs,o,dir),T0=preps[1]&&[preps[1].g0],H0g=[preps[0].g0],own=tm.length||preps[0].marks.length;
   for(const sx of[-1,1]){if(T0&&(s.sign||!own&&/^(star|starb|circle)$/.test(s.mark))){const h=at(T0,[sx*5,v.tur.h*0.52,v.tur.l*0.06],[-sx,0,0]);if(h){if(s.sign)signDecal(d.t,h.p,h.n,s.sign,0.23,NUMC[s.signCol]);else starDecal(d.t,h.p,h.n,0.2,s.mark==='circle',s.mark==='starb'?CRB:null)}}
    if(s.mark==='flash'){const h=at(H0g,[sx*6,0.55+(v.dim.H-0.75)*0.72,v.dim.L*0.2],[-sx,0,0]);if(h&&Math.abs(h.n[0])>0.6)flashDecal(d.h,h.p,h.n)}}
-  dk=decoCache[ck]={h:d.h.mesh(),t:d.t.mesh(),tris:d.h.count()+d.t.count()}}
+  dk=decoCache[ck]={l:LP.length&&A.launcherKit?A.launcherKit(LP[0],s,{DB,sheet,branch,rng,NETC,LEAF,SNOWLEAF,TARP,TARPG},sch.winter):null,h:d.h.mesh(),t:d.t.mesh(),tris:d.h.count()+d.t.count()}}
+ for(const c of LP)for(const o of c.children.slice())if(o.userData.czDeco)c.remove(o);if(dk.l){const m=new T.Mesh(dk.l,DMAT());m.userData.czDeco=1;LP[0].add(m)}
  if(dk.h){const m=new T.Mesh(dk.h,DMAT());m.userData.czDeco=1;root.add(m)}if(dk.t&&pr.tu){const m=new T.Mesh(dk.t,DMAT());m.userData.czDeco=1;pr.tu.add(m)}
  root.userData.czTris=dk.tris;
 }catch(e){if(window.console)console.warn('custom.apply',e)}return root}

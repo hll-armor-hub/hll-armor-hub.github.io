@@ -85,7 +85,7 @@ function card(){const el=$('rcard');if(!el||!A.range)return;const t=target(),r=l
  $('rinfo').innerHTML=h;$('rOpen').textContent=`${onFoot()?'Change setup':'Change tanks'}${k('range')?' ('+k('range')+')':''}`;$('rNew').textContent=`New target${k('rangeReset')?' ('+k('rangeReset')+')':''}`}
 
 // ---------- the setup panel: every choice applies at once, with the range still visible beside it ----------
-function options(cur){return ['US','GER','JPN'].map(tm=>`<optgroup label="${tm==='US'?'United States':tm==='JPN'?'Japan':'Germany'}">${Object.keys(VEH).filter(k=>(VEH[k].nat==='JPN'?'JPN':VEH[k].team)===tm).map(k=>`<option value="${k}"${k===cur?' selected':''}>${VEH[k].name} (${VEH[k].cls})</option>`).join('')}</optgroup>`).join('')}
+function options(cur){return ['US','GER','JPN'].map(tm=>`<optgroup label="${tm==='US'?'United States':tm==='JPN'?'Japan':'Germany'}">${Object.keys(VEH).filter(k=>(VEH[k].nat==='JPN'?'JPN':VEH[k].team)===tm).map(k=>`<option value="${k}"${k===cur?' selected':''}>${VEH[k].name} (${window.vehClass(VEH[k])})</option>`).join('')}</optgroup>`).join('')}
 function panel(){const r=A.range;$('rMe').innerHTML=options(r.me);$('rTgt').innerHTML=options(r.tgt);$('rFace').value=r.face;labels()}
 function labels(){const r=A.range,f=onFoot(),chip=(on,d,v,t)=>`<button class="chip${on?' on':''}" data-${d}="${v}">${t}</button>`;
  $('rMode').innerHTML=chip(!f,'rmode','tank','In a tank')+chip(f,'rmode','foot','On foot');$('rTankBox').classList.toggle('hide',f);$('rFootBox').classList.toggle('hide',!f);

@@ -783,6 +783,9 @@ MK.fsv=(v,c)=>{const p=m113(v,c,0);const t=new GB(),g=new GB(),dk=shade(c,0.75),
  for(const s of[-1,1])for(let i=0;i<3;i++)t.cyl(0.045,0.2,5,dk,s*(w/2-0.08),th*0.6+i*0.06,0.45,-0.6,0,0);        // smoke dischargers
  t.box(w*0.7,0.28,0.35,CANVAS,0,th*0.45,-l/2-0.15);t.cyl(0.02,2.0,4,STEEL,-0.5,th+1.0,-0.5);                    // rear basket, antenna
  gunParts(g,v,c,v.gunL,76,0,[0.55,0.42,0.3]);g.cyl(0.02,0.5,5,STEEL,0.2,0,0.4,H,0,0);return {h:p.h,t,g}};
+A.TK={MK,DT,GB,shade,star,scope,lamp,fq,vports,shovel,prism,cylG,C:{STEEL,RUB,TRK,DK2,GLASS,LENS}}; // tools for tanks in files of their own (pershing.js)
+// the rocket Sherman's own tank (calliope.js puts the launcher on): welded hull, 75 mm; the Marines' planks only on Iwo Jima
+MK.calliope=(v,c)=>{const h=new GB(),t=new GB(),g=new GB();shermanHull(h,v,c,0,0);shermanTur(t,v,c,0);gunParts(g,v,c,v.gunL,75,0,[1.16,0.62,0.42,1]);if(A.axis==='JPN')pacKit(h,t,v,c);return {h,t,g}};DT.calliope=p=>shermanDet(p,VEH.calliope,0);
 // assemble: hull mesh, turret group (pivot at turret ring), gun pivot
 A.buildTank=function(key,v){CUR=v.col;const mk=MK[key];const parts=mk(v,v.col);if(DT[key])DT[key](parts);if(A.ddStacks)A.ddStacks(parts.h,key,v);dirt(parts.h,0.55+(v.dim.H-0.75)*0.5+(v.cls==='Recon'?0.15:0));const root=new T.Group();root.add(parts.h.mesh());
  const hh=v.dim.H-0.75;const tu=new T.Group();tu.position.set(v.tur.x||0,0.55+hh,v.tur.z);root.add(tu);tu.add(parts.t.mesh());

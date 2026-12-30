@@ -8,7 +8,7 @@ window.AH=window.AH||{};
 (function(A){
 const T=window.THREE;if(!T)return;
 const M={light:{n:'Light',lines:540,near:[30,60],tex:0.6,warp:0,sky:0.5},ps1:{n:'PS1',lines:350,near:[45,95],tex:0.6,warp:0.6,sky:0.5,dots:[63,0.8]},coarse:{n:'PS1 coarse',lines:350,near:[45,95],tex:0.9,warp:0.6,sky:0.8},raw:{n:'Raw PS1',lines:250,near:[60,130],tex:1,warp:1,sky:1}};
-const P=A.ps={modes:M,m:M.ps1};
+const P=A.ps={modes:M,m:M.light};
 const X={px:A.psx,page:A.psTex,man:A.psMan0,near:A.psNear};
 // ---------- texture pages: 16 greys that shade the game's own colours ----------
 function pages(){if(X.page.value)return;let s=77;const R=()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296},N=64;
@@ -163,10 +163,10 @@ let DM=null;P.shade=im=>{if(!A.shadows)return;if(!DM){DM=new T.MeshDepthMaterial
 // so a far tank or man fills whole blocks instead of melting into the grass, and nothing flickers from frame to frame
 const FS=`precision highp float;precision highp sampler2D;uniform sampler2D tC,tD,tP;uniform float K;uniform int S;uniform vec2 cl,size,hf;uniform float sky,gr,t,pk;uniform mat3 rot;uniform vec2 dn;
 float bay(vec2 c){ivec2 q=ivec2(mod(c,4.));vec4 r=q.y==0?vec4(-4,0,-3,1):q.y==1?vec4(2,-2,3,-1):q.y==2?vec4(-3,1,-4,0):vec4(3,-1,2,-2);return((q.x==0?r.x:q.x==1?r.y:q.x==2?r.z:r.w)+4.5)/8.;}
-void main(){vec2 cell=floor(gl_FragCoord.xy);ivec2 o=ivec2(cell)*S;vec3 c=vec3(0.),e=c,v[16];float n=float(S*S);
- for(int i=0;i<S*S;i++){v[i]=min(texelFetch(tC,o+ivec2(i%S,i/S),0).rgb,1.);c+=v[i]/n;}
+void main(){vec2 cell=floor(gl_FragCoord.xy);ivec2 o=ivec2(cell)*S;vec3 c=vec3(0.),e=c,v[16];float mk=0.;float n=float(S*S);
+ for(int i=0;i<S*S;i++){vec4 q=texelFetch(tC,o+ivec2(i%S,i/S),0);v[i]=min(q.rgb,1.);mk=max(mk,step(q.a,.7));c+=v[i]/n;}
  float lm=dot(c,vec3(.3,.59,.11)),far=-1.;for(int i=0;i<S*S;i++){float d=abs(dot(v[i],vec3(.3,.59,.11))-lm);if(d>far){far=d;e=v[i];}}
- c=mix(c,e,pk);if(gr<0.){gl_FragColor=vec4(floor(c*dn.x+mix(.5,bay(cell),dn.y))/dn.x,1.);return;} // night vision: its own colours
+ c=mix(c,e,pk*mix(.25,1.,mk));if(gr<0.){gl_FragColor=vec4(floor(c*dn.x+mix(.5,bay(cell),dn.y))/dn.x,1.);return;} // night vision: its own colours
  float dr=texelFetch(tD,o+S/2,0).r;
  if(dr>.999999&&sky>0.){vec2 n=((cell+.5)*K)/size*2.-1.;vec3 v=normalize(rot*vec3(n*hf,-1.));float h=smoothstep(.05,.3,v.y); // painted cloud cover, clear of the horizon where the targets are
   if(h>0.){vec2 u=v.xz/(v.y+.12)*.55+t*.004;float a=texture2D(tP,(floor(fract(u*.5)*64.)+.5+vec2(128.,64.))/vec2(256.,128.)).r,a2=texture2D(tP,(floor(fract(u*1.7)*64.)+.5+vec2(128.,64.))/vec2(256.,128.)).r;c*=1.-sky*h*(.12+.2*v.y+(.62-a*.75-a2*.25)*.42);}}
@@ -185,13 +185,14 @@ function setup(){const VS='void main(){gl_Position=vec4(position.xy,0.,1.);}',tr
  const hr=new T.WebGLRenderTarget(8,8,O(true)),hand=new T.ShaderMaterial({vertexShader:VS,fragmentShader:HF,depthTest:false,depthWrite:false,transparent:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{dn:DN,tC:{value:hr.texture},k:{value:1}}});
  const mk=m=>{const s=new T.Scene(),q=new T.Mesh(tri,m);q.frustumCulled=false;s.add(q);return s};R={rt,hr,bl,big,post,hand,ps:mk(post),bs:mk(big),hs:mk(hand),cam:new T.Camera()}}
 const lowQ=()=>A.sel&&A.sel.q==='low',block=h=>Math.max(1,Math.round(h/P.m.lines)); // dots per block: 2 x 2 on Low graphics (and no clouds), 3 x 3 on Medium, 4 x 4 on High
-P.set=function(key,on){P.m=M[key]||M.ps1;P.on=on;DN.value.fromArray(P.m.dots||[31,1]);pages();P.leaves(on);const f=on?T.NearestFilter:T.LinearFilter,t=X.man.value;if(t.magFilter!==f){t.magFilter=t.minFilter=f;t.needsUpdate=true}X.px.value.set(on?P.m.tex:0,on?P.m.warp:0)};
+P.set=function(key,on){P.m=M[key]||M.light;P.on=on;A.psStill.value=key==='raw'||key==='coarse'?0:1;DN.value.fromArray(P.m.dots||[31,1]);pages();P.leaves(on);const f=on?T.NearestFilter:T.LinearFilter,t=X.man.value;if(t.magFilter!==f){t.magFilter=t.minFilter=f;t.needsUpdate=true}X.px.value.set(on?P.m.tex:0,on?P.m.warp:0)};
 // The whole picture is drawn small, a few dots per block, whatever the distance and the zoom: open view, gun sight, binoculars and inside look the same.
 // The small picture covers whole blocks, a little more than the screen, so the camera is widened by just that much and every thing stays exactly where it was.
 function small(rn,cam,fn){rn.getDrawingBufferSize(sz);const w=sz.x,h=sz.y,k=P.k=block(h),S=Math.min(k,lowQ()?2:A.sel&&A.sel.q==='high'?4:3),bw=Math.ceil(w/k),bh=Math.ceil(h/k);if(R.rt.width!==bw*S||R.rt.height!==bh*S)R.rt.setSize(bw*S,bh*S);R.bw=bw;R.bh=bh;
  cam.updateMatrixWorld();const pm=cam.projectionMatrix,e=pm.elements,ax=w/(k*bw),ay=h/(k*bh);m4.copy(pm);for(let i=0;i<16;i+=4){e[i]=e[i]*ax+(ax-1)*e[i+3];e[i+1]=e[i+1]*ay+(ay-1)*e[i+3]}
  const zoom=0.7/Math.tan(cam.fov*Math.PI/360)*(cam.zoom||1);A.snap.value.set(bw/2,bh/2);X.near.value.set(P.m.near[0]*zoom,P.m.near[1]*zoom,Math.max(2,S));
- const old=rn.getRenderTarget(),u=R.post.uniforms;rn.setRenderTarget(R.rt);try{fn(bw*S,bh*S,S/k)}finally{rn.setRenderTarget(old);pm.copy(m4)}
+ const sm=lowQ()?0:4;if(R.rt.samples!==sm){R.rt.dispose();R.rt.samples=sm} // smooth edges, so a thin far window fades instead of blinking
+ const old=rn.getRenderTarget(),u=R.post.uniforms;rn.setRenderTarget(R.rt);A.psSoft.value=sm?1:0;try{fn(bw*S,bh*S,S/k)}finally{A.psSoft.value=0;rn.setRenderTarget(old);pm.copy(m4)}
  u.K.value=k;u.S.value=S;u.size.value.set(w,h);u.cl.value.set(cam.near,cam.far)}
 function show(rn){const sh=rn.shadowMap.autoUpdate,old=rn.getRenderTarget(),w=R.bw,h=R.bh;if(R.bl.width!==w||R.bl.height!==h)R.bl.setSize(w,h);rn.shadowMap.autoUpdate=false;rn.setRenderTarget(R.bl);rn.render(R.ps,R.cam);rn.setRenderTarget(old);R.big.uniforms.K.value=P.k;rn.render(R.bs,R.cam);rn.shadowMap.autoUpdate=sh}
 const PX=['uH','px','h']; // snow, smoke and far lights are sized in screen pixels

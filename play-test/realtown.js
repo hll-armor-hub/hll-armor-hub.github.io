@@ -12,20 +12,20 @@ let LK=LOOKS.fr;
 function panel(b,c,x,y,w,h,z,s){b.add(QUAD,c,x,y,s*z,0,s>0?0:Math.PI,0,w,h,1)}
 function front(b,w,h,d,q){const {fl,st,far,h1,h2,h3}=q,fh=h/fl,z=d/2,y0=-h/2,n=Math.max(2,Math.round(w/(st==='market'?4.2:3.1))),sh=pick(SHUT,h2),DK=0x25272a,FR=st==='townhall'||st==='hospital'?0xcfc6b2:0xbfb6a2;
  if(st!=='barn')for(let f=0;f<fl;f++){const y=y0+fh*(f+.52);
-  if(!far)panel(b,FR,0,y0+fh*(f+1)-.12,w,.2,z+.03,1);
-  if(q.open&&f<2){if(f===0&&st==='shop'){const m=w>9?2:1,sw=w/m;for(let k=0;k<m;k++){const x=-w/2+sw*(k+.5);panel(b,0xc9bd98,x,y0+2.82,sw*.7,.34,z+.06,1);if(!LK.plain&&hash(h1*90,k,5)<.45)b.add(QUAD,pick(AWN,h3),x,y0+2.75,z+.62,-1.05,0,0,sw*.84,1.4,1)}}else{const door=f===0?Math.floor(h1*n):-1;for(let k=0;k<n;k++){const x=-w/2+w*(k+.5)/n,ww=Math.min(1.15,w/n*.42),wh=fh*.52;if(k!==door&&hash(h2*40,k+f*7,1)<.8)for(const s of[-1,1])panel(b,sh,x+s*(ww*.78+.14),y,ww*.5,wh+.1,z+.05,1)}}continue}
-  if(f===0&&st==='shop'){const m=w>9?2:1,sw=w/m;for(let k=0;k<m;k++){const x=-w/2+sw*(k+.5),c=pick(SHOP,hash(h1*50,k,3));panel(b,c,x,y0+1.55,sw*.88,3.1,z+.04,1);panel(b,DK,x-sw*.14,y0+1.45,sw*.5,1.9,z+.06,1);panel(b,DK,x+sw*.27,y0+1.2,sw*.17,2.3,z+.06,1);panel(b,0xc9bd98,x,y0+2.82,sw*.7,.34,z+.06,1);
+  if(!far)panel(b,FR,0,y0+fh*(f+1)-.12,w,.2,z+.04,1);
+  if(q.open&&f<2){if(f===0&&st==='shop'){const m=w>9?2:1,sw=w/m;for(let k=0;k<m;k++){const x=-w/2+sw*(k+.5);panel(b,0xc9bd98,x,y0+2.82,sw*.7,.34,z+.13,1);if(!LK.plain&&hash(h1*90,k,5)<.45)b.add(QUAD,pick(AWN,h3),x,y0+2.75,z+.62,-1.05,0,0,sw*.84,1.4,1)}}else{const door=f===0?Math.floor(h1*n):-1;for(let k=0;k<n;k++){const x=-w/2+w*(k+.5)/n,ww=Math.min(1.15,w/n*.42),wh=fh*.52;if(k!==door&&hash(h2*40,k+f*7,1)<.8)for(const s of[-1,1])panel(b,sh,x+s*(ww*.78+.14),y,ww*.5,wh+.1,z+.1,1)}}continue}
+  if(f===0&&st==='shop'){const m=w>9?2:1,sw=w/m;for(let k=0;k<m;k++){const x=-w/2+sw*(k+.5),c=pick(SHOP,hash(h1*50,k,3));panel(b,c,x,y0+1.55,sw*.88,3.1,z+.07,1);panel(b,DK,x-sw*.14,y0+1.45,sw*.5,1.9,z+.13,1);panel(b,DK,x+sw*.27,y0+1.2,sw*.17,2.3,z+.13,1);panel(b,0xc9bd98,x,y0+2.82,sw*.7,.34,z+.13,1);
     if(!LK.plain&&hash(h1*90,k,5)<.45)b.add(QUAD,pick(AWN,h3),x,y0+2.75,z+.62,-1.05,0,0,sw*.84,1.4,1)}continue}
-  if(f===0&&st==='arcade'){const m=q.arches||2,aw=w/m;panel(b,0x9b917e,0,y0+fh/2,w,fh,z+.03,1);for(let k=0;k<m;k++){const x=-w/2+aw*(k+.5),r=aw*.36;panel(b,0x1d1b19,x,y0+1.15,r*2,2.3,z+.05,1);b.add(TRI,0x1d1b19,x,y0+2.3,z+.05,0,0,0,r,r*1.25,1);b.add(W.bgeo(),0xb0a58d,x-aw/2,y0+1.6,z+.14,0,0,0,.62,3.2,.4)}b.add(W.bgeo(),0xb0a58d,w/2,y0+1.6,z+.14,0,0,0,.62,3.2,.4);continue}
-  if(f===0&&st==='market'){for(let k=0;k<n;k++){const x=-w/2+w*(k+.5)/n;panel(b,0x2a2623,x,y0+1.7,w/n*.68,3.4,z+.04,1);b.add(TRI,0x2a2623,x,y0+3.4,z+.04,0,0,0,w/n*.34,.8,1)}continue}
+  if(f===0&&st==='arcade'){const m=q.arches||2,aw=w/m;panel(b,0x9b917e,0,y0+fh/2,w,fh,z+.04,1);for(let k=0;k<m;k++){const x=-w/2+aw*(k+.5),r=aw*.36;panel(b,0x1d1b19,x,y0+1.15,r*2,2.3,z+.1,1);b.add(TRI,0x1d1b19,x,y0+2.3,z+.1,0,0,0,r,r*1.25,1);b.add(W.bgeo(),0xb0a58d,x-aw/2,y0+1.6,z+.14,0,0,0,.62,3.2,.4)}b.add(W.bgeo(),0xb0a58d,w/2,y0+1.6,z+.14,0,0,0,.62,3.2,.4);continue}
+  if(f===0&&st==='market'){for(let k=0;k<n;k++){const x=-w/2+w*(k+.5)/n;panel(b,0x2a2623,x,y0+1.7,w/n*.68,3.4,z+.07,1);b.add(TRI,0x2a2623,x,y0+3.4,z+.07,0,0,0,w/n*.34,.8,1)}continue}
   const door=f===0?Math.floor(h1*n):-1;
   for(let k=0;k<n;k++){const x=-w/2+w*(k+.5)/n,ww=Math.min(1.15,w/n*.42),wh=fh*(f===fl-1&&fl>2?.42:.52);
-   if(k===door){panel(b,pick(SHOP,h3),x,y0+1.15,1.2,2.3,z+.05,1);continue}
-   if(far){panel(b,DK,x,y,ww,wh,z+.04,1);continue}
-   panel(b,FR,x,y,ww+.3,wh+.3,z+.03,1);panel(b,DK,x,y,ww,wh,z+.05,1);
-   if(!LK.plain&&st!=='townhall'&&st!=='hospital'&&hash(h2*40,k+f*7,1)<.8)for(const s of[-1,1])panel(b,sh,x+s*(ww*.78+.08),y,ww*.5,wh+.1,z+.05,1)}}
- if(st==='barn'){panel(b,0x3b2e22,0,y0+1.7,Math.min(3.6,w*.4),3.4,z+.06,1);panel(b,0x3b2e22,w*.3,y0+h*.72,1.1,1.3,z+.06,1);return}
- const bn=Math.max(1,n-1);for(let f=q.open?2:0;f<fl;f++)for(let k=0;k<bn;k++)if(hash(h3*60,k+f*5,2)<.75)panel(b,DK,-w/2+w*(k+.5)/bn,y0+fh*(f+.5),.95,fh*.42,z+.03,-1)}
+   if(k===door){panel(b,pick(SHOP,h3),x,y0+1.15,1.2,2.3,z+.1,1);continue}
+   if(far){panel(b,DK,x,y,ww,wh,z+.07,1);continue}
+   panel(b,FR,x,y,ww+.3,wh+.3,z+.04,1);panel(b,DK,x,y,ww,wh,z+.1,1);
+   if(!LK.plain&&st!=='townhall'&&st!=='hospital'&&hash(h2*40,k+f*7,1)<.8)for(const s of[-1,1])panel(b,sh,x+s*(ww*.78+.08),y,ww*.5,wh+.1,z+.1,1)}}
+ if(st==='barn'){panel(b,0x3b2e22,0,y0+1.7,Math.min(3.6,w*.4),3.4,z+.13,1);panel(b,0x3b2e22,w*.3,y0+h*.72,1.1,1.3,z+.13,1);return}
+ const bn=Math.max(1,n-1);for(let f=q.open?2:0;f<fl;f++)for(let k=0;k<bn;k++)if(hash(h3*60,k+f*5,2)<.75)panel(b,DK,-w/2+w*(k+.5)/bn,y0+fh*(f+.5),.95,fh*.42,z+.04,-1)}
 // Farmsteads of the Kursk country (styles 8 and 9): one low storey of bare logs or logs under clay and limewash, a steep thatched roof hipped at both ends, small framed windows,
 // an earth bank round the foot, the door on the yard side; behind it a wattle or plank shed. 10: the railway school, brick with tall windows.
 function izbaAt(u,x,z,h1,h2,h3){const [mx,mz,yaw,w,d]=u,shed=u[6]===9,tn=LK.town,kind=!shed&&tn?(h2<.86?'log':'lime'):shed?(h1<.5?'wattle':'log'):h2<.5?'log':h2<.92?'lime':'brick',h=shed?2.3+h1*.3:2.85+h1*.35,LOG=tn?[0x6f604c,0x7a6a54,0x665a4a,0x76705f,0x6d6a4e]:[0x8f7857,0x857252,0x9a8766,0x8a7f6c],TH=[0xb9a572,0xa99768,0x9f9270,0xc2ae7a,0x968b72];
@@ -35,7 +35,7 @@ function izbaAt(u,x,z,h1,h2,h3){const [mx,mz,yaw,w,d]=u,shed=u[6]===9,tn=LK.town
    if(kind==='wattle')for(const s of[-1,1])for(let k=0;k<5;k++)B(0x55442f,-w/2+w*k/4,0,s*(d/2+.03),.16,h,.12);
    if(shed){B(0x2c231a,0,y0+.95,d/2+.03,1.7,1.9,.08);B(0x4c3a29,0,y0+1.95,d/2+.06,2.1,.16,.1);return}
    B(kind==='lime'?0x8d8370:0x6a5b44,0,y0+.16,0,w+.7,.5,d+.7);                                         // the earth bank (zavalinka)
-   const win=(x,z,ry)=>{const s=Math.sin(ry),c=Math.cos(ry),P=(cl,o,ww,hh,dy)=>b.add(QUAD,cl,x+s*o,y0+1.5+(dy||0),z+c*o,0,ry,0,ww,hh,1);P(TR,.035,.98,1.24);P(TR,.05,1.16,.16,.66);P(DK,.055,.68,.92);P(TR,.07,.07,.92);P(TR,.07,.68,.06,.12)};
+   const win=(x,z,ry)=>{const s=Math.sin(ry),c=Math.cos(ry),P=(cl,o,ww,hh,dy)=>b.add(QUAD,cl,x+s*o,y0+1.5+(dy||0),z+c*o,0,ry,0,ww,hh,1);P(TR,.05,.98,1.24);P(TR,.08,1.16,.16,.66);P(DK,.1,.68,.92);P(TR,.14,.07,.92);P(TR,.14,.68,.06,.12)};
    const n=w>9.4?4:3;for(let k=0;k<n;k++)win(-w/2+w*(k+.5)/n,d/2,0);for(const s of[-1,1])for(const e of[-.24,.24])if(!(s>0&&h3<.5))win(s*w/2,e*d,s*Math.PI/2);win(-w*.28,-d/2,Math.PI);
    B(0x3c2e21,w*.22,y0+.98,-d/2-.04,1.02,1.95,.1);B(0x6b5a44,w*.22,y0+.12,-d/2-.6,1.8,.24,1.1);
    B(h2<.7?0xc3bba8:0x7d4f3f,-w*.14,h/2+(iron?1.9:d*.44)*.92,d*.03,.62,1.5,.62);if(iron)for(const s of[-1,1])b.add(TRI,col,s*(w/2),h/2,0,0,s*Math.PI/2,0,d/2,1.8,1)}});
@@ -45,9 +45,9 @@ function shellAt(u,x,z,h1,h2,h3){const [mx,mz,yaw,w,d,fl]=u,h=fl*3.25-.5+h1*.5,b
  const o=W.addChunk(A.scene,x,z,yaw,w,h,d,col,'house',900,undefined,{noWin:1,plain:1,extra:(b,w,h,d)=>{const y0=-h/2+.3;let q=1;const R=()=>hash(mx+q*1.7,mz-q*.9,20+(q++%7));
   b.add(W2,A.winter?0xb9bcbd:0x5c544b,0,h/2+.02,0,0,0,0,w-1,.06,d-1);for(let k=0;k<3;k++)b.add(W2,k%2?SOOT:0x6b5a4c,(R()-.5)*w*.7,h/2+.2,(R()-.5)*d*.6,R()*.5,R()*3,.2,1.2+R()*1.6,.5+R()*.6,1+R());
   const side=(L,off,ry,main)=>{const n=Math.max(2,Math.round(L/3.1)),s=Math.sin(ry),c=Math.cos(ry),P=(cl,t,y,ww,hh,o)=>b.add(QUAD,cl,t*c+(off+o)*s,y,-t*s+(off+o)*c,0,ry,0,ww,hh,1),B=(cl,t,y,ww,hh,dd)=>b.add(W2,cl,t*c+(off-.25)*s,y,-t*s+(off-.25)*c,0,ry,0,ww,hh,dd);
-   for(let k=0;k<n;k++){const t=-L/2+L*(k+.5)/n;for(let f=0;f<fl;f++){const y=y0+3.25*(f+.52);if(y+.8>h/2)break;if(!main&&k%2&&!far)continue;P(DK,t,y,1.15,1.75,.04);if(!far&&R()<.6)P(SOOT,t+(R()-.5)*.3,y+1.25,1.3+R()*.4,.9,.03)}
+   for(let k=0;k<n;k++){const t=-L/2+L*(k+.5)/n;for(let f=0;f<fl;f++){const y=y0+3.25*(f+.52);if(y+.8>h/2)break;if(!main&&k%2&&!far)continue;P(DK,t,y,1.15,1.75,.11);if(!far&&R()<.6)P(SOOT,t+(R()-.5)*.3,y+1.25,1.3+R()*.4,.9,.08)}
     const e=R(),top=e<.24?0:e<.5?.9+R():2+R()*.8;if(top>0)B(col,t-L/n*.5+.45,h/2+top/2-.05,.95,top,.5);if(top>1.9&&R()<.65){B(col,t+.25,h/2+top-.2,L/n*.9,.45,.5);if(!far)B(SOOT,t+.2,h/2+.18,L/n*.8,.36,.52)}}
-   B(col,L/2-.4,h/2+.6+R(),.85,1.6+R()*2,.52);if(brick||far)return;for(let k=0;k<2;k++)P(pick(LK.B,R()),(R()-.5)*L*.8,y0+R()*h*.8,1.2+R()*2,.8+R()*1.4,.025)};
+   B(col,L/2-.4,h/2+.6+R(),.85,1.6+R()*2,.52);if(brick||far)return;for(let k=0;k<2;k++)P(pick(LK.B,R()),(R()-.5)*L*.8,y0+R()*h*.8,1.2+R()*2,.8+R()*1.4,.05)};
   side(w,d/2,0,1);side(w,d/2,Math.PI,1);side(d,w/2,Math.PI/2,0);side(d,w/2,-Math.PI/2,0);
   if(h1<.45)b.add(W2,0x7a5648,(h2<.5?-1:1)*w*.2,h/2+1.5,0,0,0,0,1.1,3.2,.8);
   b.add(QUAD,0x2a2420,0,y0+1.15,d/2+.05,0,0,0,1.4,2.3,1)}});o.door=[[0,d/2,1.4,2.3,0x2a2420]];return o}

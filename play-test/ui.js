@@ -8,7 +8,7 @@ const ZOOMS=[1,2,3.5];let zi=0;let quality='med',running=false,last=0,look={yaw:
 // binoculars: commander's 6x view from the cupola, looked around on its own (bl), turret stays where it was; marks: enemy tanks you marked, until A.time
 let binos=false,binoPrev=null;const bl={yaw:0,pitch:0},marks=new Map(),taps={};const BFOV=2*Math.atan(Math.tan(35*Math.PI/180)/6)*180/Math.PI;
 const keys={};let mouseDown=false,locked=false,touch=A.CTRL.touch;
-const sel={map:'carentan',team:'US',veh:'m4',q:'med',look:'retro',era:'ww2'};
+const sel={map:'carentan',team:'US',veh:'m4',q:'med',look:'retro',ps:'light',era:'ww2'};
 const autoQ=()=>A.CTRL.phone?'low':'med';sel.q=autoQ();sel.sens=1;sel.helper=true;
 // qSet: the player picked the quality. Older saves don't say, and PCs with a touchscreen got Low by mistake: what was the default then counts as not picked
 try{const s=JSON.parse(localStorage.getItem('ahtank')||'{}')||{};if(s.qSet===undefined)s.qSet=!!s.q&&s.q!==(A.CTRL.hasTouch?'low':'med');if(!s.qSet)delete s.q;Object.assign(sel,s)}catch(e){}
@@ -167,7 +167,7 @@ function menu(){eraUI();
  if(!flyOk(sel.era,sel.team)&&isFly(sel.foot)||footKinds(sel.team).indexOf(sel.foot)<0&&!isFly(sel.foot))sel.foot=null;
  $('vehs').innerHTML=(RO.length?FOOTS.filter(q=>footKinds(sel.team).indexOf(q[0])>=0).map(([g,n,t])=>`<button class="veh inf${sel.foot===g?' on':''}" data-footgun="${g}"><b>${n}</b><span>${footGun(sel.team,g)}</span><span>${t}</span><span class="cost">Free</span></button>`).join('')+flyCards('footgun',sel.foot):'')+RO.map(k=>{const v=VEH[k],c=cost(k);return `<button class="veh${sel.veh===k&&!sel.foot?' on':''}${c?' lock':''}" data-veh="${k}" ${c?'disabled':''}><b>${v.name}</b><span>${window.vehClass(v)} · ${v.gun}</span><span>AP ${v.pct?Math.round(75*(v.dmgK||1)):v.ap}${v.apPH?'*':''} · reload ${v.reload}s · hull ${v.hp.hull}</span><span class="cost">${c?window.vehClass(v)+' · '+c+' points':'Free'}</span></button>`}).join('');
  $('quals').innerHTML=['low','med','high'].map(k=>`<button class="chip${sel.q===k?' on':''}" data-q="${k}">${k==='med'?'Medium':k[0].toUpperCase()+k.slice(1)}</button>`).join('');
- {const L=[['real','Realistic'],['retro','Retro']].map(([k,n])=>`<button class="chip${sel.look===k?' on':''}" data-look="${k}">${n}</button>`).join('');const K=A.ps.modes,PS=sel.look==='retro'?'<span style="flex-basis:100%;height:0"></span>'+Object.keys(K).map(k=>`<button class="chip${(K[sel.ps]?sel.ps:'ps1')===k?' on':''}" data-ps="${k}">${K[k].n}</button>`).join(''):'';$('looks').innerHTML=L+PS;$('slooks').innerHTML=L+PS}
+ {const L=[['real','Realistic'],['retro','Retro']].map(([k,n])=>`<button class="chip${sel.look===k?' on':''}" data-look="${k}">${n}</button>`).join('');const K=A.ps.modes,PS=sel.look==='retro'?'<span style="flex-basis:100%;height:0"></span>'+Object.keys(K).map(k=>`<button class="chip${(K[sel.ps]?sel.ps:'light')===k?' on':''}" data-ps="${k}">${K[k].n}</button>`).join(''):'';$('looks').innerHTML=L+PS;$('slooks').innerHTML=L+PS}
  A.crowd.ui();$('squals').innerHTML=$('quals').innerHTML;for(const b of $('ctrls').children){const on=b.dataset.ctrl===A.CTRL.pref;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}$('voice').textContent=sel.voice!==false?'Voices: on':'Voices: off';$('voice').classList.toggle('on',sel.voice!==false);
  $('sens').value=sel.sens;$('sensv').textContent=sel.sens.toFixed(1)+'x';$('helper').textContent=sel.helper?'Aim helper: on':'Aim helper: off';$('helper').classList.toggle('on',sel.helper)}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='wxsel'){sel.wx=Object.assign({},sel.wx||{});if(e.target.value)sel.wx[sel.map]=e.target.value;else delete sel.wx[sel.map];save()}});
@@ -196,7 +196,7 @@ A.footDeadUI=()=>{releaseAll();footAim=false;const p=A.player;setTimeout(()=>{if
 // your side's best heavy: Jumbo 76 / Tiger I, else any heavy on the roster
 function bestHeavy(team){const RO=rosterFor(curEra(),team);const pref=team==='US'?(curAllies()==='UK'?['firefly','churchill7']:curAllies()==='SOV'?['is2','is1','kv1','kv2','kv85']:['j76','j75']):['tiger','panther','kingtiger'];const sup=RO.find(k=>VEH[k].tp&&VEH[k].tp<=A.myPoints);if(sup)return sup;for(const k of pref)if(VEH[k]&&RO.indexOf(k)>=0&&VEH[k].cls==='Heavy')return k;return RO.find(k=>VEH[k]&&VEH[k].cls==='Heavy')||null}
 $('tRange').addEventListener('click',()=>{SFX.resume();start(true)});
-$('deploy').addEventListener('click',()=>{if($('deploy').disabled)return;if(sel.autoFs!==false)goFs();SFX.resume();start()});
+$('deploy').addEventListener('click',()=>{if($('deploy').disabled)return;if(sel.autoFs!==false&&sel.fsBad!==navigator.userAgent)goFs();SFX.resume();start()});
 $('tPlay').addEventListener('click',()=>{SFX.resume();show('menu');if(A.preloadMap)safe('preload',()=>A.preloadMap(sel.map))});$('mBack').addEventListener('click',()=>show('title'));
 $('tSet').addEventListener('click',()=>show('settings'));$('tHow').addEventListener('click',()=>show('howto'));$('tCred').addEventListener('click',()=>show('credits'));
 $('tCustom').addEventListener('click',()=>{if(A.custom&&A.custom.menu){show('custom');const r=$('custroot');r.innerHTML='';safe('custom.menu',()=>A.custom.menu(r,{onClose:()=>show('title')}))}else show('soon')});
@@ -426,24 +426,48 @@ function act(c,e){SFX.resume();const rep=e.repeat;
  return ACTS.some(a=>bound(a[0],c))}
 addEventListener('keyup',e=>{keys[codeOf(e)]=false});
 const gl=()=>$('gl');
-// take the mouse for aiming. Browsers refuse for about a second after Esc, so a refusal is tried once more
-let everLocked=false,noLock=false,mouseAsk=0;
+// ---------- the mouse ----------
+// Browsers differ in how they say no: Chrome, Edge, Opera and new Safari reject a promise, Safari before 18.4 and older Firefox only send an event, some say nothing.
+// All of it ends in refused(). A no to a real click turns on the free mouse (noLock): moving the pointer aims and the edge of the screen keeps turning. Every click still asks again.
+let noLock=sel.freeMouse===true,mouseAsk=0,ask=null,lostAt=-1e4,fsTried=false,fsAt=-1e4,tipT=0;
+const isClick=()=>!!mouseAsk||!!(window.event&&window.event.type==='mousedown');
 // any screen with buttons on it gives the pointer back, even when a capture only comes through after that screen is up
 const needPointer=()=>!running||A.rangeOpen||RP||cfgOpen||bigMap||!$('dead').classList.contains('hide')||!$('end').classList.contains('hide');
 function freeMouse(){if(document.pointerLockElement&&needPointer())document.exitPointerLock()}
 setInterval(freeMouse,250);
-let grabClick=false; // was the last try made right after a click? Only then does a refusal mean that the browser can't
-function grab(again){if(touch||locked||noLock&&!mouseAsk)return;try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();window.focus();
- const ua=navigator.userActivation;grabClick=ua?ua.isActive:!!mouseAsk;const c=gl(),bad=()=>{if(locked)return;if(!again)setTimeout(()=>{if(running&&A.player.alive&&!cfgOpen&&!bigMap&&!RP)grab(true)},1300);else if(!everLocked&&grabClick)noLock=true;else if(!grabClick&&running)flash('Click once to aim with the mouse','')};
- if(!c.requestPointerLock){noLock=true;return}const r=c.requestPointerLock();if(r&&r.catch)r.catch(bad)}catch(x){}}
-document.addEventListener('mousedown',e=>{if(!running||RP||cfgOpen||touch||e.target.closest('button')||bigMap)return;if(A.rangeOpen){if(!e.target.closest('#rsetup,#rcard')){e.preventDefault();A.rangePanel(false)}return}SFX.resume();const c='Mouse'+e.button;if(!locked&&noLock&&A.player.alive){mouseAsk=1;grab(true);mouseAsk=0} // refused before: this click still counts, but it asks again too
- if(!locked&&!noLock){e.preventDefault();mouseAsk=1;if(A.player.alive)grab();mouseAsk=0;return} // this click only takes the mouse, it doesn't fire
+function grab(again){if(touch||locked||sel.freeMouse||ask&&!isClick())return;const c=gl(),my={click:isClick(),again:!!again},done=()=>{if(ask!==my)return false;clearTimeout(my.t);ask=null;return true},no=()=>{if(done())refused(my)};if(ask)clearTimeout(ask.t);ask=my;
+ try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();window.focus();if(!c.requestPointerLock){my.click=true;no();return}
+  my.t=setTimeout(no,1500);const r=c.requestPointerLock();my.old=!(r&&r.then);if(!my.old)r.then(()=>{},no)}catch(x){no()}}
+document.addEventListener('pointerlockerror',()=>{const my=ask;if(my){clearTimeout(my.t);ask=null;refused(my)}});
+function refused(my){if(locked||!running)return;const fresh=performance.now()-lostAt<1900; // for about a second after Esc a browser says no to everyone
+ if(!my.click||fresh){if(!my.again)setTimeout(()=>{if(running&&A.player.alive&&!needPointer()&&!noLock)grab(true)},1300);return}
+ // Safari 17 on macOS 14.4 and 14.5 never holds the mouse in full screen: leave it once, the next click then works
+ if(my.old&&fsOn()&&!fsTried){fsTried=true;fsAt=performance.now();try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}
+ if(!noLock){noLock=true;freeTip()}}
+function tip(t,sub){const el=$('mouseTip');if(el.dataset.t!==t){el.dataset.t=t;el.textContent=t;if(sub)el.appendChild(document.createElement('small')).textContent=sub}el.classList.toggle('show',!!t)}
+function freeTip(){tipT=performance.now()+8000}
+// until the mouse is held or free, the screen says what to do; it used to say so for 2.6 seconds, or in Safari never
+setInterval(()=>{const on=running&&!touch&&!locked&&!needPointer()&&!(A.ac130&&A.ac130.on&&!noLock&&A.ac130.state&&A.ac130.state.intro>0);if(!on)tip('');else if(!noLock)tip('CLICK TO AIM WITH THE MOUSE');else if(performance.now()<tipT)tip('MOVE THE MOUSE TO AIM','At the edge of the screen you keep turning');else tip('')},200);
+function freeUI(){const on=!sel.freeMouse;$('freeBtn').textContent='Hold the mouse: '+(on?'on':'off');$('freeBtn').classList.toggle('on',on)}freeUI();
+$('freeBtn').addEventListener('click',()=>{sel.freeMouse=!sel.freeMouse;noLock=sel.freeMouse;if(noLock)freeTip();freeUI();save()});
+// the free mouse: where the pointer is, and turning on while it rests at the edge
+const ptr={x:0,y:0,in:false,ui:false};let px=null,py=null,shiftAt=-1e4,edgeAt=0;
+addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;ptr.x=e.clientX;ptr.y=e.clientY;ptr.in=e.clientX>=0&&e.clientY>=0&&e.clientX<innerWidth&&e.clientY<innerHeight;ptr.ui=!!(e.target.closest&&e.target.closest('button'))},true);
+document.documentElement.addEventListener('mouseleave',()=>{ptr.in=false;px=null});addEventListener('blur',()=>{ptr.in=false;px=null});
+const shifted=()=>{shiftAt=performance.now();px=null};for(const k of['resize','fullscreenchange','webkitfullscreenchange'])addEventListener(k,shifted,true); // the window moved, not the mouse
+const edgeK=(v,m)=>{const z=Math.max(24,m*0.13);return v<z?-Math.min(1,(z-v)/z):v>m-1-z?Math.min(1,(v-m+1+z)/z):0};
+function edgeTurn(t){requestAnimationFrame(edgeTurn);const dt=Math.min(0.05,(t-edgeAt)/1000);edgeAt=t;if(!noLock||locked||touch||!ptr.in||ptr.ui||!running||needPointer()||!A.player.alive||dt<=0)return;const a=edgeK(ptr.x,innerWidth),b=edgeK(ptr.y,innerHeight);if(!a&&!b)return;const dx=a*Math.abs(a)*900*dt,dy=b*Math.abs(b)*450*dt;if(A.ac130&&A.ac130.on)A.ac130.aim(dx,dy);else moveBy(dx,dy)}
+requestAnimationFrame(edgeTurn);
+document.addEventListener('mousedown',e=>{if(!running||RP||cfgOpen||touch||e.target.closest('button')||bigMap)return;if(A.rangeOpen){if(!e.target.closest('#rsetup,#rcard')){e.preventDefault();A.rangePanel(false)}return}SFX.resume();const c='Mouse'+e.button;
+ if(!locked){e.preventDefault();mouseAsk=1;if(A.player.alive)grab();mouseAsk=0;if(!noLock)return} // this click only takes the mouse; with a free mouse it also fires
  keys[c]=true;mouseDown=true;
  if(act(c,e))e.preventDefault()});
 document.addEventListener('mouseup',e=>{keys['Mouse'+e.button]=false;mouseDown=false});
 document.addEventListener('contextmenu',e=>{if(running)e.preventDefault()});
-document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===gl();if(locked){everLocked=true;noLock=false}freeMouse();if(was&&!locked&&!needPointer()){if(A.range)A.rangePanel(true);else if(A.player.alive&&performance.now()-askedOut>600)openPause()}}); // Esc in the range brings up its menu
-document.addEventListener('mousemove',e=>{if(!running||RP||cfgOpen||touch||bigMap)return;if(!locked&&!mouseDown)return;if(A.player.foot){if(!A.rangeOpen)A.player.look(e.movementX,e.movementY,0.0022*Math.tan(camera.fov*D2R/2)/Math.tan(32.5*D2R)*sel.sens);return}if(freeLook()){const k=sens();fl.yaw-=e.movementX*k;fl.pitch=A.clamp(look.pitch+fl.pitch-e.movementY*k,-35*D2R,40*D2R)-look.pitch;return}const k=binos?binoSens()*0.8:sens(),L=binos?bl:look;L.yaw-=e.movementX*k;L.pitch=A.clamp(L.pitch-e.movementY*k,-25*D2R,(roofOn?60:40)*D2R)});
+document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===gl();if(locked){if(ask){clearTimeout(ask.t);ask=null}noLock=false;px=null;if(fsTried&&!fsOn()&&performance.now()-fsAt<6e4&&sel.fsBad!==navigator.userAgent){sel.fsBad=navigator.userAgent;save()}}else if(was){px=null;if(performance.now()-askedOut>600)lostAt=performance.now()}freeMouse();if(was&&!locked&&!needPointer()){if(A.range)A.rangePanel(true);else if(A.player.alive&&performance.now()-askedOut>600)openPause()}}); // Esc in the range brings up its menu
+document.addEventListener('mousemove',e=>{if(!running||RP||cfgOpen||touch||bigMap)return;if(!locked&&!mouseDown&&!noLock)return;let dx=e.movementX,dy=e.movementY;if(performance.now()-shiftAt<250){px=null;return}
+ if(!locked){const x=px,y=py;px=e.clientX;py=e.clientY;if(x===null)return;dx=px-x;dy=py-y}moveBy(dx,dy)});
+function moveBy(dx,dy){if(A.player.foot){if(!A.rangeOpen)A.player.look(dx,dy,0.0022*Math.tan(camera.fov*D2R/2)/Math.tan(32.5*D2R)*sel.sens);return}if(freeLook()){const k=sens();fl.yaw-=dx*k;fl.pitch=A.clamp(look.pitch+fl.pitch-dy*k,-35*D2R,40*D2R)-look.pitch;return}const k=binos?binoSens()*0.8:sens(),L=binos?bl:look;L.yaw-=dx*k;L.pitch=A.clamp(L.pitch-dy*k,-25*D2R,(roofOn?60:40)*D2R)}
 document.addEventListener('wheel',e=>{if(!running||binos)return;const p=A.player;if(p.foot){if(!A.rangeOpen&&!cfgOpen)p.wheel(e.deltaY<0?-1:1);return}if(sight&&p.milsMode)adjMils(e.deltaY<0?1:-1);else{const d=e.deltaY*(e.deltaMode?33:1),t=performance.now();if(!d)return;if(t-whT>200||d*whA<0)whA=Math.sign(d)*100;else whA+=d;whT=t;if(Math.abs(whA)>=100){whA=0;cycleZoom(d<0?1:-1,true)}}},{passive:true});let whA=0,whT=0;
 function cycleZoom(d,clamp){zi=clamp?A.clamp(zi+d,0,2):(zi+d+3)%3;zoom=ZOOMS[zi];$('bZoom').textContent='ZOOM '+(zi+1);SFX.click()}
 // binoculars: drag 1:1 with what's on screen
@@ -796,7 +820,8 @@ function camHit(o,d,maxD){let t=4;while(t<maxD){const x=o.x+d.x*t,y=o.y+d.y*t,z=
   if((t|0)%12<6){A.solidsNear(x,z,6,tmpS);for(const s of tmpS){const h=A.rayBox(o.x,o.y,o.z,d.x,d.y,d.z,s,maxD,null);if(h>=0)return h}}
   for(const k of A.tanks){if(k===A.player)continue;const dx=k.pos.x-x,dz=k.pos.z-z,dy=k.pos.y+1.2-y;if(dx*dx+dz*dz+dy*dy<9)return Math.max(1,t+dx*d.x+dy*d.y+dz*d.z)}t+=t<100?3:8}return maxD}
 // everything around the player, then the picture itself: the same in a tank and on foot
-function drawWorld(dt){const p=A.player;
+function drawWorld(dt){const p=A.player;{const n=!p||p.foot||p.fly?0.3:Math.max(0.3,Math.min(3,0.21/Math.tan(camera.fov*D2R/2)));if(camera.near>=0.3&&Math.abs(n-camera.near)>0.01){camera.near=n;camera.updateProjectionMatrix()}} // zoomed in, the near edge moves out: depth stays fine enough for far windows
+ 
  A.cullVeg(camera,Q[quality].far);
  if(flashL){flashT2-=dt;if(flashT2<=0)flashL.intensity=0}updBubbles(dt);updGrass();if(A.ambience)A.ambience.update(dt,camera);if(sunL){const pp=A.player.pos;sunL.target.position.set(pp.x,pp.y,pp.z);sunL.position.set(pp.x-130,pp.y+120,pp.z+70)}if(A.weather)safe('weather.update',()=>A.weather.update(dt,camera));safe('night',()=>{A.nightTick(dt,camera);A.nv.light()});if(A.ac130)safe('ac130',()=>A.ac130.ambient(dt,camera));safe('lamp',()=>A.lampTick(dt,camera,inside?'inside':sight||binos?(sight&&!binos?'sight':'inside'):'out'));A._cam=camera;if(A.nv.on&&p.alive&&!binos&&!inside&&!A.rangeOpen){if(real||!A.ps.tube(renderer,scene,camera,{dt,sight}))A.nv.render(renderer,scene,camera,{dt,sight})}else{A.nv.restore();draw3()}}
 function draw3(){if(real||!A.ps.draw(renderer,scene,camera))renderer.render(scene,camera)}

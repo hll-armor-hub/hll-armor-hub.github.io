@@ -25,7 +25,7 @@ A.applyResume=function(){const d=pend;pend=null;A.resumeWx=null;A.resumeLay=null
  A.M.points.forEach((p,i)=>{if(d.pts[i]){p.owner=d.pts[i][0];p.prog=d.pts[i][1]}});
  for(const t of A.tanks)if(t.mesh)A.scene.remove(t.mesh);A.tanks.length=0;
  for(const q of d.tanks){const t=A.spawnTank(q.key,q.team,!!q.me,q.slot);if(q.me)A.player=t;
-  if(q.alive){t.pos.set(q.x,A.H(q.x,q.z),q.z);t.yaw=q.yaw;Object.assign(t.hp,q.hp);Object.assign(t,q.s);if(t.sync)t.sync()}}
+  if(q.alive){t.pos.set(q.x,A.H(q.x,q.z),q.z);t.yaw=q.yaw;for(const z in t.hp)if(q.hp&&isFinite(q.hp[z]))t.hp[z]=Math.min(t.hp[z],q.hp[z]);Object.assign(t,q.s);if(t.sync)t.sync()}}
  if(A.iwoSkipRide)A.iwoSkipRide();
  const f=d.foot,p=A.player;if(f&&p.restore&&f.alive)p.restore(f);else if(f&&p.foot&&!p.fly&&f.alive){p.entry=null;if(A.ENTRY)A.ENTRY.stopPlayer(p);p.pos.set(f.x,A.H(f.x,f.z),f.z);p.yaw=f.yaw;p.pitch=f.pitch||0;p.hp.hull=f.hp;p.rk=f.rk;p.satchels=f.sat;p.gMag=f.mag;p.gRes=f.res;if(f.zi!==undefined)p.zi=f.zi;if(f.fm&&p.setFire){p.setFire(f.fm|0);A.FIREMODE.last[p.gun.key]=p.fm}p.loaded=f.rk>0}
  const men={US:[],GER:[]};for(const m of d.inf||[])if(men[m.team])men[m.team].push(m.s);

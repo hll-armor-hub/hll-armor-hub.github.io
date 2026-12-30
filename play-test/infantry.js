@@ -26,11 +26,12 @@ A.rocketAt=function(s,best,hp){const own=s.owner,k=own.kit;s.alive=false;s.p.cop
  if(!t.alive){if(window.SFX)SFX.own('miss',hp);return}
  if(!A.range&&A.inSpawn(t)){A.burst('spark',hp.x,hp.y,hp.z);if(window.SFX)SFX.ping(hp);return} // spawn protection
  A.shotAt(t);
- const c=A.rocketCheck(t,hit),P=window.PH,z=c.zone;
- const r={shooter:own,target:t,zone:z,face:D.FACES[c.face],res:c.res,dmg:0,pen:false,kind:'',type:'ROCKET',shell:s,hp0:{...t.hp},at:hp.clone(),dist:Math.round(own.pos.distanceTo(hp)),base:c.VN?k.vn:k.ap,ob:Math.round(c.ob),cls:'M',need:c.need,cheek:c.cheek,scale:k.vn/t.v.ap};
- const glance=c.can&&z!=='track'&&!c.soft&&(c.ob>=P.autoRicochetDeg||c.ob>P.autoRicochetDeg-P.ricoBandDeg&&Math.random()<(c.ob-(P.autoRicochetDeg-P.ricoBandDeg))/P.ricoBandDeg);
+ const c=A.rocketCheck(t,hit),P=window.PH,arc=A.ARC&&A.ARC.on()&&t.v.arc&&!t.v.take?A.ARC.rocket(k,t,hit,c.face):null;if(arc){c.zone=arc.zone;c.res=arc.mm;c.can=arc.f>0||arc.flat;c.ob=arc.ob;c.VN=false}const z=c.zone;
+ const r={shooter:own,target:t,zone:z,face:D.FACES[c.face],res:c.res,dmg:0,pen:false,kind:'',type:'ROCKET',shell:s,hp0:{...t.hp},at:hp.clone(),dist:Math.round(own.pos.distanceTo(hp)),base:arc?arc.f:c.VN?k.vn:k.ap,arc,pct:!!(arc&&t.v.pct),ob:Math.round(c.ob),cls:'M',need:c.need,cheek:c.cheek,scale:k.vn/t.v.ap};
+ const glance=arc?!arc.f:c.can&&z!=='track'&&!c.soft&&(c.ob>=P.autoRicochetDeg||c.ob>P.autoRicochetDeg-P.ricoBandDeg&&Math.random()<(c.ob-(P.autoRicochetDeg-P.ricoBandDeg))/P.ricoBandDeg);
  if(c.can&&!glance){
   if(c.VN){r.dmg=A.vnHit(t,z,c.face,own,r.scale,'ROCKET');if(t.bot)t.bot.shotT=A.time;r.split=t.lastVN;r.pct=true;if(z==='turret')r.spill=t.lastVN.hull>0}
+  else if(arc){const g=A.ARC.give(t,z,r.dmg=arc.dmg,own);r.spill=g.spill;r.split=g.split;if(t.bot)t.bot.shotT=A.time}
   else{r.dmg=Math.round(k.ap*(1-c.res/100));r.spill=D.applyDamage(t,z,r.dmg,own)||0}
   A.burst(z==='track'?'spark':'pen',hp.x,hp.y,hp.z);if(window.SFX){z==='track'?SFX.trackHit(hp):SFX.pen(hp);SFX.own('pen',hp)}D.addMark(t,hit,hp,z==='track'?'track':'pen',s.v);
   if(z!=='track'&&t.alive&&!t.engineFire&&Math.random()<(z==='engine'?P.fireChanceEngine:P.fireChanceOther)){t.startFire(own);r.fire=true}
@@ -177,7 +178,7 @@ class Soldier{
   c.textAlign='left';c.textBaseline='alphabetic'}
  // what the thing under the crosshair would take: used by the aim helper line
  aimText(cam){const o=cam.position,d=this.dir(new V3());let b=null;for(const t of A.tanks){if(t===this||!t.alive)continue;const h=A.tankRay(t,o.x,o.y,o.z,d.x,d.y,d.z,700);if(h&&(!b||h.t<b.h.t))b={t,h}}
-  if(!b||this.cur!=='rocket')return '';const c=A.rocketCheck(b.t,b.h),m=Math.round(b.t.pos.distanceTo(this.pos)),F=['front','left side','right side','rear'][c.face],flat=c.can&&!c.soft&&c.zone!=='track'&&c.ob>=window.PH.autoRicochetDeg;
+  if(!b||this.cur!=='rocket')return '';{const x=A.ARC&&A.ARC.on()&&A.ARC.aim(b.t,b.h,this);if(x)return x}const c=A.rocketCheck(b.t,b.h),m=Math.round(b.t.pos.distanceTo(this.pos)),F=['front','left side','right side','rear'][c.face],flat=c.can&&!c.soft&&c.zone!=='track'&&c.ob>=window.PH.autoRicochetDeg;
   return `${b.t.v.name} · ${m} m<br><b class="${c.can&&!flat?'ok':'no'}">${(c.cheek?'turret cheek':c.zone).toUpperCase()} · ${F} ${c.res}% · ${flat?'too sharp an angle':c.can?'rocket gets through':'no pen for rockets'}</b>`}
  // short hints under the top edge; key(action) names the mapped key
  hint(key){if(!this.alive)return [];const L=[],c=this.charges[0];if(c){const d=c.at().distanceTo(this.pos);L.push([c.t<8&&d<SAFE?'fire':d<SAFE?'':'ok',`SATCHEL ${Math.ceil(c.t)} s · ${d<SAFE?`get ${SAFE} m away, you are at ${Math.round(d)} m`:'safe'}`]);if(this.nearCharge())L.push(['low',`${key('i_use')} to take the satchel back`])}

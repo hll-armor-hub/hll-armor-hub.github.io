@@ -49,7 +49,7 @@ A.rangeTick=function(dt){if(shoot){shoot=0;closeUp()}const p=A.player,t=target()
  if(!t.alive){deadT+=dt;if(deadT>8&&!(A.cook&&A.cook.busy(t)))placeTarget()}else if(t.engineFire)card()};
 // how many more of the same hit finish the target: the match's own sums, run on a copy
 function more(r){const t=target();if(!r.dmg||!t.alive||r.type==='SATCHEL')return '';const h={...t.hp};let n=0;const what=r.type==='ROCKET'?'rocket':'shot';
- if(t.v.pct){const f={v:t.v,hp:h,alive:true,dry:true},i=A.dmg.FACES.indexOf(r.face);while(f.alive&&n<40){A.vnHit(f,r.zone,i,r.shooter,r.scale,r.type);n++}}
+ if(t.v.pct&&!r.arc){const f={v:t.v,hp:h,alive:true,dry:true},i=A.dmg.FACES.indexOf(r.face);while(f.alive&&n<40){A.vnHit(f,r.zone,i,r.shooter,r.scale,r.type);n++}}
  else{const z=r.zone;if(z==='track')return "Hits on the tracks alone won't destroy it.";while(h.hull>0&&n<40){n++;if(z==='turret'){const s=r.dmg-h.turret;h.turret=Math.max(0,-s);if(s>0)h.hull-=s;if(window.PH.turretZeroKills&&h.turret<=0)h.hull=0}else h.hull-=r.dmg}}
  return `<b>${n} more ${what}${n>1?'s':''}</b> like that to destroy it.${r.type==='ROCKET'&&n+r.n>2?' A man carries 2 in the game.':''}`}
 // a.k.a. the game's own hit report, kept with what the target had before the shot
@@ -59,6 +59,9 @@ A.rangeReport=function(r){if(!A.range||!r.shooter||!r.shooter.isPlayer||r.target
 const gun=r=>{const l=r.cls;return (r.shooter.v.cls==='SPA'?'This SPA counts as a ':'A ')+CLS[l]+' tank'+(r.shooter.v.cls==='SPA'?', which':"'s AP")};
 const side=f=>/^(left|right)$/i.test(f)?f+' side':f;
 function why(r){const F=r.cheek?'turret cheek':side(r.face),sq=r.ob!==undefined?`Hit at ${r.ob}° (0° is square on). `:'',lim=window.PH.autoRicochetDeg,band=window.PH.ricoBandDeg||0;
+ if(r.arc){const q=r.arc,at=`Hit at ${q.ob}° (0° is square on). `;if(r.kind==='track hit')return q.zone==='hull'?'The tracks were already broken, so half the damage went into the hull.':'Any hit damages the tracks.';
+  if(r.type==='HE')return q.chip?'HE only scratches armor this thick. Use AP.':'HE breaks through armor this thin.';if(!q.f)return q.flat?`${at}Too flat an angle, it glanced off.`:q.mm>=95&&r.face==='front'?`${at}${q.mm} mm at the ${F} bounces a gun that gets through ${q.punch} mm here. Aim for a weak spot, or for the side.`:`${at}${q.mm} mm at the ${F} is too much for a gun that gets through ${q.punch} mm here.`;
+  if(q.spot)return `Right through a weak spot: the ${q.spot}.`;return `${at}Punch ${q.punch} mm against ${q.mm} mm at the ${F}: ${q.weak?'just enough for a light hit':'a full hit'}.`}
  if(r.type==='SATCHEL')return 'One satchel destroys any tank it is set on, whatever health it has left.';
  if(r.type==='ROCKET'){const vn=!!r.target.v.pct;if(r.kind==='track hit')return 'Rockets always damage the tracks.';if(r.kind==='no pen')return vn?"Rockets can't get through the front of the hull. Go for the turret, side or rear.":`${sq}Rockets count as a medium tank's AP, and that can't get through the ${F}. Try the side or rear.`;
   if(r.kind.startsWith('ricochet'))return `${sq}Too sharp an angle, the rocket glanced off.`;return vn&&r.zone==='turret'?'Rockets get through the turret from any angle.':`${sq}The rocket gets through the ${F}.`}
@@ -75,7 +78,7 @@ function card(){const el=$('rcard');if(!el||!A.range)return;const t=target(),r=l
   if(r.real){h+=`<div class="res ${r.real.good?'good':'bad'}">${r.real.big}</div><p>Shot ${r.n} · ${r.real.ammo||ty[r.type]||r.type} · ${r.dist} m</p>${r.sum?`<p>${r.sum}</p>`:''}${r.real.good||!r.sum?`<p class="out">${r.real.small}</p>`:''}`}else{
   h+=`<div class="res ${r.dmg?'good':'bad'}">${r.type==='SATCHEL'?'BLOWN UP':r.dmg?(r.type==='HE'?'DAMAGED':r.kind==='track hit'?'TRACK HIT':'PENETRATED'):r.kind.startsWith('ricochet')?'BOUNCED':r.type==='HE'?'NO DAMAGE':'NO PENETRATION'}${r.dmg?` <b>−${r.dmg}</b>`:''}</div>`;
   h+=`<p>Shot ${r.n} · ${ty[r.type]||r.type}${r.type==='SATCHEL'?'':` · ${r.dist} m · ${zone}, ${side(r.face)}`}</p><p>${why(r)}</p>`;
-  if(r.pct&&r.split){const q=r.split,L=[['turret','turret'],['track','tracks'],['hullDealt','hull']].filter(([z])=>q[z]>=0.5).map(([z,n])=>`${Math.round(q[z])}% off the ${n}`);if(L.length)h+=`<p>${L.join(', ')}</p>`}
+  if(r.split&&(r.pct||r.arc)){const q=r.split,un=r.pct?'%':'',L=[['turret','turret'],['track','tracks'],['hullDealt','hull']].filter(([z])=>q[z]>=0.5).map(([z,n])=>`${Math.round(q[z])}${un} off the ${n}`);if(L.length)h+=`<p>${L.join(', ')}</p>`}
   else if(r.dmg&&r.type!=='SATCHEL')h+=`<p>${r.base} damage, less ${r.res}% for ${side(r.face)} armor = ${r.dmg}</p>`;
   if(r.spill)h+='<p>The turret had less than that left, so the rest went into the hull.</p>';else if(r.zone==='engine'&&r.dmg)h+='<p>Engine hits also hurt the hull.</p>';
   const out=PARTS.filter(([z])=>z!=='hull'&&r.hp0[z]>0&&r.now[z]<=0).map(([,n])=>n==='Tracks'?'Tracks broken':n+' knocked out');if(r.fire)out.push('Engine on fire');

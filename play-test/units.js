@@ -355,7 +355,7 @@ if(big)A.shake=Math.max(A.shake||0,0.5*Math.max(0,1-hp.distanceTo(A.camPos||hp)/
  if(A.bodyBlast)A.bodyBlast(hp,R);
  if(A.apc.on&&own&&!A.range)apcSplash(hp,R,own,s.struck,s.cal<60?0.1:own.fly?0.5:1); // Vietnam APCs (no-op elsewhere)
  if(tk){A.burst('he',hp.x,hp.y,hp.z,big?1.8:s.cal>=70?1:0.7);splinters(hp,far)} // after the men: their blood would push the earth and smoke out of the full list of effects
- if(tk&&!A.range)for(const o of A.tanks){if(!o.alive||o.v.cls!=='Recon'||o.v.take||o.team===own.team||o===s.struck||A.inSpawn(o))continue;const d=Math.hypot(o.pos.x-hp.x,o.pos.z-hp.z);if(d>=sure||!A.blastOpen(hp,o.pos.x,o.pos.y,o.pos.z,vx,vz))continue;A.shotAt(o);if(o.isPlayer)A.engage(o);applyDamage(o,'hull',Math.round(own.v.ap*E.car*(1-d/sure)),own)} // splinters through an armoured car's thin plate
+ if(tk&&!A.range)for(const o of A.tanks){if(!o.alive||o.v.cls!=='Recon'||o.v.take||o.team===own.team||o===s.struck||A.inSpawn(o))continue;const d=Math.hypot(o.pos.x-hp.x,o.pos.z-hp.z);if(d>=sure||!A.blastOpen(hp,o.pos.x,o.pos.y,o.pos.z,vx,vz))continue;A.shotAt(o);if(o.isPlayer)A.engage(o);applyDamage(o,'hull',Math.round((A.ARC&&A.ARC.on()&&own.v.arc?own.v.arc.dmg:own.v.ap)*E.car*(1-d/sure)),own)} // splinters through an armoured car's thin plate
  for(const t of A.tanks){const c=t.isPlayer?A.hatchHead:t.cdrHead;if(c&&!t.cdrDead&&t.team!==own.team&&!A.inSpawn(t)&&hp.distanceTo(c)<R*0.5&&A.blastOpen(hp,c.x,c.y-1,c.z,vx,vz))A.cdrHit(t,s,hp,c.clone().sub(hp).normalize(),true)}
  const pl=A.player;if(pl&&pl.alive&&Math.hypot(pl.pos.x-hp.x,pl.pos.z-hp.z)<20)A.engage(pl);
  for(const q of A.inf)if(q.ride&&q.ride.pas&&q.ride.st!=='approach'&&Math.hypot(q.x-hp.x,q.z-hp.z)<R0*1.2+3)A.knockRider(q,hp,0.35); // passengers on the player's tank; MG riders stay put
@@ -376,32 +376,33 @@ function hitTank(s,t,hit,hp){if(s.flame){s.alive=false;A.flameHit(s,hp,t);return
  A.shotAt(t);
  if(A.REAL&&A.REAL.on){s.struck=t;A.REAL.hit(s,t,hit,hp);return}
  if(t.v.take){thinHit(s,t,hit,hp,own);return} // Vietnam light vehicles
- const face=faceOf(hit),v=t.v;const res=v.res[face]/100;
- const report={shooter:own,target:t,zone:hit.zone,face:FACES[face],res:v.res[face],dmg:0,pen:false,kind:''};
+ const face=faceOf(hit),v=t.v;const res=v.res[face]/100,arc=A.ARC&&A.ARC.on()&&v.arc?A.ARC.sum(s,t,hit,face,own):null;
+ const report={shooter:own,target:t,zone:hit.zone,face:FACES[face],res:arc?arc.mm:v.res[face],dmg:0,pen:false,kind:''};if(arc){report.arc=arc;report.pct=!!v.pct}const give=(z,n)=>{const g=A.ARC.give(t,z,n,own);report.spill=g.spill;report.split=g.split};
  if(A.range)Object.assign(report,{type:s.type,shell:s,hp0:{...t.hp},at:hp.clone(),dist:Math.round(own.pos.distanceTo(hp)),base:Math.round(own.v.ap*(s.type==='HE'?window.PH.heDmgFrac:1))});
  if(s.type==='HE'){s.alive=false;s.struck=t;
-  if(t.v.cls==='Recon'||s.rkt){const dmg=s.rkt?A.RKT.dmg(s,t,face):Math.round(own.v.ap*window.PH.heDmgFrac*(1-res));report.spill=applyDamage(t,hit.zone==='hull'&&hit.lp.z<t.Z.engZ?'engine':hit.zone,dmg,own)||0;report.dmg=dmg;report.kind='HE hit';report.pen=true}
+  if(arc){give(arc.zone,arc.dmg);report.dmg=arc.dmg;report.zone=arc.zone;report.kind='HE hit';report.pen=true}
+  else if(t.v.cls==='Recon'||s.rkt){const dmg=s.rkt?A.RKT.dmg(s,t,face):Math.round(own.v.ap*window.PH.heDmgFrac*(1-res));report.spill=applyDamage(t,hit.zone==='hull'&&hit.lp.z<t.Z.engZ?'engine':hit.zone,dmg,own)||0;report.dmg=dmg;report.kind='HE hit';report.pen=true}
   else report.kind='HE burst, no damage';
   addMark(t,hit,hp,'he',s.v);
   explode(s,hp);if(window.SFX)SFX.heBurst(hp,0.8);A.report(report);return}
  // AP: hub pen table by attacker class, plus obliquity (slope) for auto-ricochets
- let zone=hit.zone;if(zone==='hull'&&hit.lp.z<t.Z.engZ)zone='engine';
- const letter=own.classLetter();const canPen=A.penFor(t,hit,face).indexOf(letter)>=0;
+ let zone=arc?arc.zone:hit.zone;if(zone==='hull'&&hit.lp.z<t.Z.engZ)zone='engine';
+ const letter=own.classLetter();const canPen=arc?arc.f>0||arc.flat:A.penFor(t,hit,face).indexOf(letter)>=0;
  let nrm=hit.n.clone();if(face===0&&zone!=='turret'&&zone!=='track'){const sl=(SLOPE[t.key]||0)*D2R;nrm.set(0,Math.sin(sl),Math.cos(sl))}
  const ob=Math.acos(A.clamp(-hit.ld.clone().normalize().dot(nrm),-1,1))/D2R;
- if(A.range)Object.assign(report,{ob:Math.round(ob),cls:letter,need:A.penFor(t,hit,face),cheek:!!hit.cheek});
+ if(A.range)Object.assign(report,{ob:arc?arc.ob:Math.round(ob),cls:letter,need:A.penFor(t,hit,face),cheek:!!hit.cheek});
  const dmgBase=s.cal<=25?own.v.ap:own.v.ap;
- const VN=!!v.pct;if(VN&&(zone==='turret'||zone==='track'))report.res=0; // no face resistance there
+ const VN=!!v.pct&&!arc;if(VN&&(zone==='turret'||zone==='track'))report.res=0; // no face resistance there
  // HLL Vietnam percent model (A.era==='vn' tanks); WWII path below is unchanged
- if(zone==='track'&&window.PH.trackNoPenCheck){s.alive=false;const dmg=VN?vnHit(t,'track',face,own):Math.round(dmgBase*(1-res));if(!VN)applyDamage(t,'track',dmg,own);A.burst('spark',hp.x,hp.y,hp.z);if(window.SFX)SFX.trackHit(hp);if(window.SFX&&own.isPlayer)SFX.own('pen',hp);addMark(t,hit,hp,'track',s.v);
+ if((arc?hit.zone:zone)==='track'&&window.PH.trackNoPenCheck){s.alive=false;const dmg=arc?arc.dmg:VN?vnHit(t,'track',face,own):Math.round(dmgBase*(1-res));if(arc){report.zone=arc.zone;give(arc.zone,dmg)}else if(!VN)applyDamage(t,'track',dmg,own);A.burst('spark',hp.x,hp.y,hp.z);if(window.SFX)SFX.trackHit(hp);if(window.SFX&&own.isPlayer)SFX.own('pen',hp);addMark(t,hit,hp,'track',s.v);
   report.dmg=dmg;report.pen=true;report.kind='track hit';if(VN){report.pct=true;report.split=t.lastVN}A.report(report);return}
- const R0=window.PH.autoRicochetDeg,RB=window.PH.ricoBandDeg||0;const glance=!(VN&&zone==='turret')&&(ob>=R0||(ob>R0-RB&&Math.random()<(ob-(R0-RB))/RB)); // Vietnam: the turret takes shells from any angle, only the hull bounces them (Kevin's video)
- if(canPen&&!glance){s.alive=false;const dmg=VN?vnHit(t,zone,face,own):Math.round(dmgBase*(1-res));if(!VN)report.spill=applyDamage(t,zone,dmg,own)||0;
+ const R0=window.PH.autoRicochetDeg,RB=window.PH.ricoBandDeg||0;const glance=arc?!arc.f:!(VN&&zone==='turret')&&(ob>=R0||(ob>R0-RB&&Math.random()<(ob-(R0-RB))/RB)); // Vietnam: the turret takes shells from any angle, only the hull bounces them (Kevin's video)
+ if(canPen&&!glance){s.alive=false;const dmg=arc?arc.dmg:VN?vnHit(t,zone,face,own):Math.round(dmgBase*(1-res));if(arc)give(zone,dmg);else if(!VN)report.spill=applyDamage(t,zone,dmg,own)||0;
   A.burst('pen',hp.x,hp.y,hp.z);if(window.SFX)SFX.pen(hp);if(window.SFX&&own.isPlayer)SFX.own('pen',hp);addMark(t,hit,hp,'pen',s.v);if(t.rider&&Math.random()<window.PH.riderPenKill)A.killInf(t.rider,own,'shell');
   if(t.alive&&!t.engineFire&&Math.random()<(zone==='engine'?window.PH.fireChanceEngine:window.PH.fireChanceOther))t.startFire(own);report.fire=t.engineFire&&t.fireT===0;report.dmg=dmg;report.pen=true;report.kind='penetration';report.zone=zone;if(VN){if(zone==='turret')report.spill=t.lastVN.hull>0;report.pct=true;report.split=t.lastVN}A.report(report);return}
  // non-pen: sparks and a ricochet that keeps flying
  addMark(t,hit,hp,'rico',s.v);const wn=localToWorldN(t,hit.n);reflect(s,wn,0.55,0.18);s.p.copy(hp).addScaledVector(wn,0.3);s.owner=own;if(A.sparkFan)A.sparkFan(hp,s.v,26);
- A.burst("spark",hp.x,hp.y,hp.z);if(window.SFX)SFX.ricochet(hp,s.cal>=75,s,own.isPlayer);if(window.SFX&&own.isPlayer)SFX.own('ric',hp);report.kind=canPen?'ricochet (angle)':'no pen';report.zone=zone;report.ob=Math.round(ob);A.report(report)}
+ A.burst("spark",hp.x,hp.y,hp.z);if(window.SFX)SFX.ricochet(hp,s.cal>=75,s,own.isPlayer);if(window.SFX&&own.isPlayer)SFX.own('ric',hp);report.kind=canPen?'ricochet (angle)':'no pen';report.zone=zone;report.ob=arc?arc.ob:Math.round(ob);A.report(report)}
 function localToWorldN(t,n){const c=Math.cos(t.yaw),s=Math.sin(t.yaw);return new T.Vector3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c).normalize()}
 // ---------- battle damage that stays on the tank: holes, gouges, scorch, bent fenders (tank-local, on the hull/turret/gun mesh) ----------
 const MKG={};let mkRay=null;const MARK_CAP=14;
@@ -1010,7 +1011,7 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
   // can't pen the face they show me: swing round to their side
   else if(best&&v.cls!=='SPA'&&!b.retreat&&role!=='hold'){const o=best;const toMe=Math.atan2(t.pos.x-o.pos.x,t.pos.z-o.pos.z);const rel=Math.atan2(Math.sin(toMe-o.yaw),Math.cos(toMe-o.yaw));
    const face=Math.abs(rel)<0.8?0:Math.abs(rel)>2.4?3:(rel>0?2:1);const dOf=t.pos.distanceTo(o.pos);
-   if(!(A.REAL&&A.REAL.on?A.REAL.can(t,o,face):o.v.pen[face].indexOf(t.classLetter())>=0)&&b.flankCd<=0&&dOf<260){
+   if(!(A.REAL&&A.REAL.on?A.REAL.can(t,o,face):A.ARC&&A.ARC.on()?A.ARC.can(t,o,face):o.v.pen[face].indexOf(t.classLetter())>=0)&&b.flankCd<=0&&dOf<260){
     if(!b.flank||A.time-b.flankRe>7){const side=rel>=0?1:-1;const a=o.yaw+side*Math.PI/2;const r=A.clamp(dOf*0.8,50,140);
      const gx=o.pos.x+Math.sin(a)*r,gz=o.pos.z+Math.cos(a)*r;if(!A.isWater(gx,gz)){b.goal=[gx,gz];b.flankRe=A.time;if(!b.flank)b.flankT0=A.time;b.flank=true;b.atGoal=false;b.wp=null}}
     if(b.flank&&A.time-b.flankT0>22){b.flank=false;b.flankCd=30;b.goal=null;b.goalKey=null}} // gave up: hold and aim for the tracks
@@ -1034,8 +1035,8 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
  else if(b.target){const o=b.target;const d=t.pos.distanceTo(o.pos);b.lock+=dt;const ex=b.ex||[0,0];
   // aim point: hull centre, or tracks if my class can't pen the face they show me
   const toMe=Math.atan2(t.pos.x-o.pos.x,t.pos.z-o.pos.z);let rel=Math.atan2(Math.sin(toMe-o.yaw),Math.cos(toMe-o.yaw));const face=Math.abs(rel)<0.8?0:Math.abs(rel)>2.4?3:(rel>0?2:1);
-  const canPen=A.REAL&&A.REAL.on?A.REAL.can(t,o,face):o.v.pen[face].indexOf(t.classLetter())>=0;let ay=o.v.pct?A.clamp(1.2+o.Z.turY-M48TUR,0.9,1.4):1.2;if(!canPen)ay=0.5;
-  const tx=o.pos.x+o.forward().x*o.speed*d/t.v.mv,tz=o.pos.z+o.forward().z*o.speed*d/t.v.mv;
+  const canPen=A.REAL&&A.REAL.on?A.REAL.can(t,o,face):A.ARC&&A.ARC.on()?A.ARC.can(t,o,face):o.v.pen[face].indexOf(t.classLetter())>=0;let ay=o.v.pct?A.clamp(1.2+o.Z.turY-M48TUR,0.9,1.4):1.2;if(!canPen)ay=0.5;
+  const sp=!canPen&&A.ARC?A.ARC.aimSpot(t,o,face,d):null;if(sp)ay=sp.y;const tx=o.pos.x+(sp?sp.x:0)+o.forward().x*o.speed*d/t.v.mv,tz=o.pos.z+(sp?sp.z:0)+o.forward().z*o.speed*d/t.v.mv;
   // aim error is held for ~0.6 s and shrinks as the gunner settles (same spread as before, no per-frame twitch)
   const err=b.aimErr*Math.max(1.2,1.3-b.lock*0.4);t.aimYaw=Math.atan2(tx-t.pos.x,tz-t.pos.z)+ex[0]*err*0.004*(1+d/400);
   const mz=t.muzzleWorld();t.ammo=t.apLeft<=0&&t.heLeft>0&&(v.cls==='SPA'||o.v.cls==='Recon')?'HE':'AP'; // AP for tanks; HE only when AP is gone and it can still hurt

@@ -14,7 +14,7 @@ const S=X.stats;
 const aims=(o,t)=>{const a=Math.atan2(t.pos.x-o.pos.x,t.pos.z-o.pos.z);return Math.abs(wr(a-o.yaw-(o.tur||0)))<0.12};
 const face=(o,t)=>{const r=wr(Math.atan2(t.pos.x-o.pos.x,t.pos.z-o.pos.z)-o.yaw);return Math.abs(r)<0.8?0:Math.abs(r)>2.4?3:r>0?2:1};
 // ---------- which tank first: called for each enemy in reach (units.js); smaller = sooner ----------
-X.weigh=(t,o)=>{if(!C.on||!o.v||!o.v.pen)return 1;let k=o.v.pen[face(o,t)].indexOf(t.classLetter())>=0?0.9:1.25;if(aims(o,t))k*=0.85;if(o.hp.hull<o.v.hp.hull*0.4)k*=0.9;
+X.weigh=(t,o)=>{if(!C.on||!o.v||!o.v.pen)return 1;let k=(A.ARC&&A.ARC.on()?A.ARC.can(t,o,face(o,t)):o.v.pen[face(o,t)].indexOf(t.classLetter())>=0)?0.9:1.25;if(aims(o,t))k*=0.85;if(o.hp.hull<o.v.hp.hull*0.4)k*=0.9;
  let n=0;for(const f of A.tanks)if(f!==t&&f.alive&&f.team===t.team&&f.bot&&f.bot.target===o)n++;if(n>1)k*=1.15;return Math.max(0.8,k)};
 // ---------- being hit tells the crew roughly where from ----------
 {const r0=A.report;A.report=function(r){const t=r&&r.target,s=r&&r.shooter;if(t&&t.bot&&s&&s.pos&&s.team!==t.team){const a=Math.atan2(s.pos.x-t.pos.x,s.pos.z-t.pos.z)+R(-C.hitErr,C.hitErr),d=hyp(s.pos.x-t.pos.x,s.pos.z-t.pos.z)*R(0.8,1.2);

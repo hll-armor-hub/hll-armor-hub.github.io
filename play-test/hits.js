@@ -14,7 +14,7 @@ function parts(r){if(!r.pen||!r.dmg||r.kind==='satchel'||r.spill===true&&!r.spli
 // [main line, small line under it]
 function text(r,mine){const p=parts(r);if(!p)return null;const {d,left,u}=p,F=r.face.toUpperCase(),v=r.target.v,z=r.zone,at=(n,x)=>`${n} −${x}${u}`,your=mine?'your ':'',HULL=mine?'Your hull':'The hull';
  const list=['turret','track','engine','hull'].filter(k=>d[k]>0&&!(k==='engine'&&!u)).map(k=>at((k==='turret'&&left.turret<=0?'TURRET OUT':NAME[k]),d[k]));if(!u&&d.engine)list[0]=at('ENGINE + HULL',d.hull);
- if(!list.length)return null;const through=z==='turret'&&!d.turret?'TURRET ':'',main=mine?`HIT · your ${list.join(', ')}${through?' through the turret,':''} from the ${F}`:`${r.type==='HE'||r.kind==='HE hit'?'HE':z==='track'?'HIT':'PEN'} · ${list.join(', ')}  (${through}${F} ${r.res}%)`;
+ if(!list.length)return null;const through=z==='turret'&&!d.turret?'TURRET ':'',main=mine?`HIT · your ${list.join(', ')}${through?' through the turret,':''} from the ${F}`:`${r.type==='HE'||r.kind==='HE hit'?'HE':z==='track'?'HIT':r.arc&&r.arc.spot?'WEAK SPOT':r.arc&&r.arc.weak?'LIGHT HIT':'PEN'} · ${list.join(', ')}  (${through}${(F+' '+(A.ARC?A.ARC.res(r):r.res+'%')).trim()})`;
  if(r.left?left.hull<=0:!r.target.alive)return mine?[main,'']:[`DESTROYED · ${v.name}`,list.join(', ')+(through?' through the turret':'')];
  let s='';if(z==='turret'){const n=Math.max(1,Math.round(left.turret*v.hp.turret));
    if(!d.turret)s=`${mine?'Your':'Its'} turret was already out, so ${u?'the hit':'it all'} went into the hull.`;

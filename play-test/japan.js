@@ -91,9 +91,9 @@ A.flameFire=function(t){const v=t.v,m=t.muzzleWorld(),d=m.d.clone();d.x+=R(-.012
  const fresh=!(A.time-t.flShot<0.4);t.flShot=A.time;if(t.isPlayer&&fresh){A.engage(t);if(A.onPlayerFire)A.onPlayerFire()}return true};
 const sp0=A.spawnShell;A.spawnShell=function(owner,p,v,type,cal){const s=sp0.apply(this,arguments);if(s&&type!=='MG'&&owner&&owner.v&&owner.v.flame){s.flame=1;s.dim=1;s.near=1;s.gap=1/owner.v.rof;owner.flT=A.time}return s};
 const patches=[]; // fuel burning on the ground
-A.flameHit=function(s,hp,tank){const own=s.owner,g=A.H(hp.x,hp.z);
- if(tank&&tank.alive&&tank.team!==own.team&&!A.inSpawn(tank)){tank.lastHitBy=own;A.shotAt(tank);if(tank.bot)tank.bot.shotT=A.time;const h=tank.hp;h.hull=Math.max(0,h.hull-FL.tank*(tank.v.cls==='Medium'||tank.v.cls==='Heavy'?1:1.3));
-  h.engine=Math.max(0,h.engine-FL.tank*0.4);if(own.isPlayer)tank.barT=3;if(h.hull<=0)A.kill(tank,own);else if(!tank.engineFire&&Math.random()<FL.fire)tank.startFire(own)}
+A.flameHit=function(s,hp,tank){const own=s.owner,g=A.H(hp.x,hp.z),FK=A.ARC&&A.ARC.on()&&tank&&tank.v&&tank.v.fireK||1;
+ if(tank&&tank.alive&&tank.team!==own.team&&!A.inSpawn(tank)){tank.lastHitBy=own;A.shotAt(tank);if(tank.bot)tank.bot.shotT=A.time;const h=tank.hp;h.hull=Math.max(0,h.hull-FK*FL.tank*(tank.v.cls==='Medium'||tank.v.cls==='Heavy'?1:1.3));
+  h.engine=Math.max(0,h.engine-FK*FL.tank*0.4);if(own.isPlayer)tank.barT=3;if(h.hull<=0)A.kill(tank,own);else if(!tank.engineFire&&Math.random()<FL.fire)tank.startFire(own)}
  if(A.wp&&A.wp.scorch)A.wp.scorch(hp.x,hp.z,FL.reach,own,0.85,false);if(A.burnAt)A.burnAt(hp.x,hp.z,2.2,0.25);
  const near=patches.find(q=>(q.x-hp.x)**2+(q.z-hp.z)**2<5);if(near){near.life=Math.min(9,near.life+0.7);near.own=own}else if(!A.isWater(hp.x,hp.z)){if(patches.length>28)patches.shift();patches.push({x:hp.x,y:Math.max(g,Math.min(hp.y,g+3)),z:hp.z,life:R(4,6.5),t:0,ht:0.5,own})}};
 A.flameStep=function(dt){const F=A.fireFx,cam=A.camPos;

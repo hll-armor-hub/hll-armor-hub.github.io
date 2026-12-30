@@ -38,7 +38,7 @@ A.gunFor=function(team,kind,era,allies){if(kind==='smg'&&era!=='vn'){if(team==='
  return GUNS[allies==='UK'?(mg?'bren':'enfield'):allies==='SOV'?(mg?'dp':'mosin'):(mg?'m1919':'garand')]};
 
 // ---------- firing ----------
-S.gunInit=function(){const G=this.gun;this.gMag=G.mag;this.gRes=G.res;this.gT=0;this.gQ=0;this.gRl=0;this.gRlM=G.reload;this.gHeat=0;this.gN=0;this.gBolt=0;this.rcT=0;this.rcS=0;this.fl=0;this.man={team:this.team,own:1,clip:0,gk:G.snd1};(A.gunBuild||buildGun)(this)};
+S.gunInit=function(){const G=this.gun;this.gMag=G.mag;this.gRes=G.res;this.gT=0;this.gQ=0;this.gRl=0;this.gRlM=G.reload;this.gHeat=0;this.gN=0;this.gBolt=0;this.rcT=0;this.rcS=0;this.fl=0;this.man={team:this.team,own:1,clip:0,gk:G.snd1,np:!G.ping};(A.gunBuild||buildGun)(this)};
 S.gunTrigger=function(){if(this.gMag<=0){if(this.gRl<=0){if(window.SFX)SFX.click();if(this.gRes>0)this.gunReload();else this.say('No ammunition left: restock on a point your side holds','bad')}return}
  if(this.gRl>0&&this.gMag>0&&this.gRl<this.gRlM*0.75)this.gRl=0; // a press breaks off a reload while rounds are left
  this.gQ=this.gun.bolt?0.45:0.2};

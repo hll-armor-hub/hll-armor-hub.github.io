@@ -29,14 +29,16 @@ function has(pack,key){const p=P[pack];return !!(p&&p[key])}
 function clips(pack,keys){const p=P[pack];if(!p||!keys||!keys.length)return null;const out=[];for(const k of keys){const b=p[k];if(!b)return null;out.push({b,k})}return out}
 // plays clips one after another through SFX.voice (decoded once and kept), with a short breath after commas and full stops.
 // onNet: with the tank radio sound: true, or the link SFX.radio() made for this line (audio.js). Returns a stop function, or null when audio can't play (then speak with the phone's voice instead).
+const running=new Set();function hush(){for(const f of [...running])f()} // the no-cursing switch: lines made of several clips stop too
 function play(list,vol,done,onNet,rate){if(!list||!list.length||!window.SFX||!SFX.voice)return null;let i=0,stopCur=null,dead=false,tm=0;const at=SFX.from?SFX.from():null; // a soldier's place, or null for crew and radio
- const end=()=>{if(!dead){dead=true;clearTimeout(tm);done&&done()}};
+ const end=()=>{if(!dead){dead=true;running.delete(halt);clearTimeout(tm);done&&done()}};
  const next=()=>{if(dead)return;if(i>=list.length){end();return}const c=list[i++];
   const s=SFX.voice(c.b,vol,()=>{if(dead)return;stopCur=null;const last=c.k.slice(-1),gap=/[.!?]/.test(last)?150:/[,;:]/.test(last)?70:25;tm=setTimeout(next,i<list.length?gap/(rate||1):0)},onNet,rate,at);
   if(!s){if(i===1){dead=true;return}end();return}stopCur=s};
- next();if(dead&&!stopCur)return null;
- return ()=>{if(dead)return;dead=true;clearTimeout(tm);if(stopCur)try{stopCur()}catch(e){}done&&done()}}
+ const halt=()=>{if(dead)return;dead=true;running.delete(halt);clearTimeout(tm);if(stopCur)try{stopCur()}catch(e){}done&&done()};
+ next();if(dead&&!stopCur)return null;if(!dead)running.add(halt);
+ return halt}
 // infantry: one clip at a distance volume; returns a stop function or null
 function sayInf(pack,text,vol,done){const c=clips(pack,[text]);return c?play(c,vol,done):null}
-A.vo={load,loadFor,packsFor,has,clips,play,sayInf,packs:P};
+A.vo={hush,load,loadFor,packsFor,has,clips,play,sayInf,packs:P};
 })(window.AH);

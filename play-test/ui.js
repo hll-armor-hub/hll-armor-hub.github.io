@@ -209,7 +209,7 @@ function goreUI(){for(const k of['gore','blood']){const on=sel[k]!==false,b=$(k+
 {const b=$('stopmoBtn'),f=()=>{const on=!!sel.stopmo;b.textContent='Stop-motion movement: '+(on?'on':'off');b.classList.toggle('on',on)};b.addEventListener('click',()=>{sel.stopmo=!sel.stopmo;f();save()});f()}
 for(const k of['gore','blood'])$(k+'Btn').addEventListener('click',()=>{sel[k]=sel[k]===false;goreUI();save()});goreUI();
 function curseUI(){const on=sel.curse!==false,b=$('curseBtn');b.textContent='Cursing: '+(on?'on':'off');b.classList.toggle('on',on)}
-$('curseBtn').addEventListener('click',()=>{sel.curse=sel.curse===false;curseUI();save();if(sel.curse===false){if(infStop)infStop();for(const k of['callouts','radio'])if(A[k]&&A[k].hush)A[k].hush()}});curseUI();
+$('curseBtn').addEventListener('click',()=>{sel.curse=sel.curse===false;curseUI();save();if(sel.curse===false){if(infStop)infStop();for(const k of['callouts','radio'])if(A[k]&&A[k].hush)A[k].hush();if(A.vo&&A.vo.hush)A.vo.hush();if(SFX.hushVoices)SFX.hushVoices();try{speechSynthesis.cancel()}catch(e){}}});curseUI();
 $('guideBtn').addEventListener('click',()=>{sel.guide=sel.guide===false;guide();save()});
 const flyUI=()=>{const i=!!sel.flyInv,h=sel.flyHelp!==false;$('flyInv').textContent=i?'Mouse forward: nose down':'Mouse back: nose down';$('flyInv').classList.toggle('on',i);$('flyHelp').textContent='Flight help: '+(h?'on':'off');$('flyHelp').classList.toggle('on',h)};flyUI();
 $('flyInv').addEventListener('click',()=>{sel.flyInv=!sel.flyInv;flyUI();save()});$('flyHelp').addEventListener('click',()=>{sel.flyHelp=sel.flyHelp===false;flyUI();save()});

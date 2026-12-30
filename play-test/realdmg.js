@@ -4,7 +4,8 @@
 // units.js, ui.js and range.js call in here behind "if(A.REAL&&A.REAL.on)". Tank frame: +z forward, y up, the tank's own right side is -x. The data has right = +x.
 (function(A){'use strict';
 const T=window.THREE,D=window.ARMOR,R=A.REAL={on:false,seen:0,ms:0},D2R=Math.PI/180,cos=Math.cos,sin=Math.sin,clamp=(x,a,b)=>x<a?a:x>b?b:x,rnd=(a,b)=>A.rand(a,b),V3=T.Vector3;
-R.on=!!window.REAL_ON;try{const k=localStorage.getItem('ah_real');if(k)R.on=k==='1'}catch(e){}
+R.on=window.REAL_ON!==false; // Realistic is the normal mode (Kevin, 12-30 19:54Z); ah_real is only saved when somebody picks a mode, so a choice of Arcade stays
+try{const k=localStorage.getItem('ah_real');if(k)R.on=k==='1'}catch(e){}
 // second armor rounds with no proof that these crews had them in Vietnam (T-54: 3BK5M HEAT, Australian Centurion: APDS). One switch: false takes them out
 R.UNPROVEN=true;const UNPROVEN={t54:1,centurion:1};
 // ---------- matches with friends (net.js): the host decides every hit; a friend's page only draws and sounds them, and gets the result, the X-ray and the state of his own tank ----------

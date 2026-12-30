@@ -20,8 +20,8 @@ window.SFX=(function(){
   // guns in the player's own hands: rounded off softly at 0.85, so they can be loud and dense without crackling when the battle is added on top
   footClean=ctx.createGain();{const f=ctx.createWaveShaper(),fc=new Float32Array(4097);for(let i=0;i<4097;i++){const x=(i/2048-1)*4,a=Math.abs(x);fc[i]=Math.sign(x)*(a<0.7?a:0.7+0.25*Math.tanh((a-0.7)/0.25))/4}f.curve=fc;f.oversample='2x';footClean.connect(f);f.connect(clip)}
   footOut=ctx.createGain();{const f=ctx.createWaveShaper(),fc=new Float32Array(4097);for(let i=0;i<4097;i++){const x=(i/2048-1)*4,a=Math.abs(x);fc[i]=Math.sign(x)*(a<0.4?a:0.4+0.45*Math.tanh((a-0.4)/0.45))/4}f.curve=fc;f.oversample='2x';footOut.connect(f);f.connect(clip)}
-  ambOut.connect(rest);musOut=ctx.createGain();musOut.connect(pre);menuOut=ctx.createGain();menuOut.connect(pre);voiceOut=ctx.createGain();voiceOut.gain.value=0.25*1.25;voiceOut.connect(restV);comp.connect(pre);loops.connect(pre);pre.connect(rest);clip.connect(ctx.destination);tap=ctx.createAnalyser();tap.fftSize=1024;clip.connect(tap);
-  loadSmp();usePack(null);addPack();ctx.onstatechange=()=>{if(ctx.state!=='running'&&ctx.state!=='closed'&&!document.hidden)ctx.resume().catch(()=>{})};
+  ambOut.connect(rest);musOut=ctx.createGain();musOut.connect(pre);menuOut=ctx.createGain();menuOut.connect(pre);voiceOut=ctx.createGain();voiceOut.gain.value=0.25*1.25;voiceOut.connect(restV);comp.connect(pre);loops.connect(pre);pre.connect(rest);gate=ctx.createGain();gate.gain.value=GATE[hk];clip.connect(gate);gate.connect(ctx.destination);tap=ctx.createAnalyser();tap.fftSize=1024;clip.connect(tap);
+  loadSmp();usePack(null);addPack();ctx.onstatechange=()=>{if(!stopped()&&ctx.state!=='running'&&ctx.state!=='closed'&&!document.hidden)ctx.resume().catch(()=>{})};
   const n=ctx.sampleRate*2,xf=ctx.sampleRate>>3;noiseBuf=ctx.createBuffer(1,n,ctx.sampleRate);const d=noiseBuf.getChannelData(0),raw=new Float32Array(n+xf);
   let b=0;for(let i=0;i<n+xf;i++){const w=Math.random()*2-1;b=0.985*b+0.15*w;raw[i]=w*0.6+b*0.9}
   for(let i=0;i<n;i++){if(i<xf){const k=i/xf*Math.PI/2;d[i]=raw[i]*Math.sin(k)+raw[n+i]*Math.cos(k)}else d[i]=raw[i]} // the end runs into the start, so loops don't bump
@@ -162,9 +162,19 @@ window.SFX=(function(){
  function goPlace(){const t=ctx.currentTime;for(const k in echoes){const e=echoes[k];if(k===place){clearTimeout(e.off);if(!e.on){e.on=true;revIn.connect(e.g);e.v.connect(master)}e.g.gain.setTargetAtTime(placeLv(),t,0.06)}
   else if(e.on){e.g.gain.setTargetAtTime(0,t,0.06);clearTimeout(e.off);e.off=setTimeout(()=>{e.on=false;try{revIn.disconnect(e.g);e.v.disconnect()}catch(x){}},3300)}}}
  function setEnv(t,k){if(!Number.isFinite(t))return;k=PLACE[k]?k:t>=0.5?'street':'field';if(k===place&&Math.abs(t-town)<0.05)return;town=t;place=k;if(ctx)goPlace()}
- function resume(){init();if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})}
+ function resume(){init();if(ctx&&ctx.state!=='running'&&!stopped())ctx.resume().catch(()=>{})}
+ // behind a menu: 1 quieter (with friends the battle goes on), 2 the sound stands still like the match and goes on where it was. ui.js calls it every frame
+ const GATE=[1,0.25,0];let hk=0,peekT=0,gate=null,uc=null;const stopped=()=>hk===2&&!peekT;
+ function fade(v,s){if(!gate)return;const t=ctx.currentTime,g=gate.gain;g.cancelScheduledValues(t);g.setTargetAtTime(v,t,s)}
+ function freeze(){const c=ctx;fade(0,0.02);setTimeout(()=>{if(c&&c===ctx&&stopped()&&c.state==='running')c.suspend().catch(()=>{})},110)}
+ function hold(k){if(k===hk)return;const was=hk;hk=k;clearTimeout(peekT);peekT=0;if(k===2)try{speechSynthesis.cancel()}catch(e){}if(!ctx)return;if(k===2){freeze();return}
+  const up=()=>{fade(GATE[hk],0.05);const m=window.AH&&AH.menuMusic;if(m&&m.wake)m.wake()};if(was===2&&ctx.state!=='running')ctx.resume().then(up,()=>{});else up()}
+ function peek(){if(hk!==2||!ctx)return;clearTimeout(peekT);peekT=setTimeout(()=>{peekT=0;if(hk===2)freeze()},2600);ctx.resume().then(()=>{if(hk===2&&peekT)fade(1,0.02)},()=>{})}
+ // the menu's own ticks while everything else stands still
+ function tick2(k){try{uc=uc||new (window.AudioContext||window.webkitAudioContext)();if(uc.state!=='running')uc.resume().catch(()=>{});const t=uc.currentTime+0.005,o=uc.createOscillator(),g=uc.createGain(),d=k?0.09:0.03;o.frequency.setValueAtTime(k?230:1250,t);o.frequency.exponentialRampToValueAtTime(k?120:950,t+d);
+  g.gain.setValueAtTime((k?0.12:0.03)*mix.master,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(uc.destination);o.start(t);o.stop(t+d)}catch(e){}}
  // menu buttons: 0 a light tick, 1 a firmer switch. Only the master slider changes them
- function ui(k){if(!ctx||ctx.state!=='running'||!enabled)return;const t=ctx.currentTime+0.005,g=ctx.createGain();g.gain.value=k?0.5:0.3;g.connect(SFXpre);const v=0.94+Math.random()*0.12;
+ function ui(k){if(stopped()&&enabled){tick2(k);return}if(!ctx||ctx.state!=='running'||!enabled)return;const t=ctx.currentTime+0.005,g=ctx.createGain();g.gain.value=k?0.5:0.3;g.connect(SFXpre);const v=0.94+Math.random()*0.12;
   noise(g,t,k?0.05:0.022,k?2600:3600,k?900:2400,1.4,k?0.7:0.6,'bandpass');tone(g,t,k?0.09:0.03,(k?230:1250)*v,(k?120:950)*v,k?0.6:0.25,'sine');if(k)noise(g,t+0.045,0.03,3200,1600,1.6,0.35,'bandpass');setTimeout(()=>g.disconnect(),400)}
  // a man on fire. Stand-in for recorded screams (pass one as b64): a strained, wavering voice through three vowel bands. Returns {stop,len}
  // recorded screams (snd/scream.js), kind 'burn' or 'shot'; keys scream_<kind>_<voice>. A man keeps his voice while it has a take not heard
@@ -322,7 +332,12 @@ window.SFX=(function(){
   if(!hg||hg.c!==ctx||hg.k!==k||hg.end<now){const b=bus(p,0.62,900,gr?OWNREAL.mg42:k==='mg42'?OWN.fm42:OWN.fm60,gr?'clean':true);if(!b)return;const s=ctx.createBufferSource(),e=ctx.createGain();s.loop=true;if(k==='mg42'){const L=burstLoop(r);s.buffer=L.b;s.loopStart=L.a;s.loopEnd=L.z}else s.buffer=r;const lv=MGV*(r.gn||1);e.gain.setValueAtTime(0,now);e.gain.linearRampToValueAtTime(lv,now+0.002);s.connect(e);e.connect(b.g);s.start(now);hg={s,e,k,b,lv,c:ctx,t0:now,end:0}}
   const g=hg.e.gain;if(hg.t0<now){g.cancelScheduledValues(now);g.setValueAtTime(hg.lv,now)}g.setValueAtTime(hg.lv,now+hold);g.linearRampToValueAtTime(0,now+hold+0.06);hg.end=now+hold+0.06;hg.b.end=hg.end+0.1;try{hg.s.stop(hg.end+0.05)}catch(e){}} // stopped by the audio clock: a timer could cut a burst when the page stutters
  // small dry ticks for the shooter: 1 hit, 2 kill, 3 head
- function hitTick(n){if(!ctx||!enabled)return;dry=true;const b=bus(null,1,900,OWN.tick);dry=false;if(!b)return;const g=b.g,t=b.t;tone(g,t,0.045,n===3?2600:1900,n===3?2200:1300,0.5,'triangle');noise(g,t,0.02,5200,3200,2,0.4,'bandpass');if(n>1){tone(g,t+0.055,0.07,n===3?2100:1250,n===3?1500:800,0.55,'triangle');noise(g,t+0.055,0.03,3000,1600,2,0.35,'bandpass')}}
+ // 12-30: two sounds only, Kevin's picks: a hit on cloth (one for close, one past HITFAR metres) and a bullet on steel for the head. A kill has no sound of its own.
+ // Each one is a real recording; speed (3% either way) and volume (1 dB either way) change a little every time. The ticks below only play if the recordings are missing
+ const HITFAR=60,HITV={hitNear:0.72,hitFar:0.72,steel:0.5};
+ function hitTick(n,d){if(!ctx||!enabled)return;dry=true;const b=bus(null,1,900,OWN.tick);dry=false;if(!b)return;const g=b.g,t=b.t;
+  const hk=n===3?'steel':d>HITFAR?'hitFar':'hitNear',hr=sample(hk);if(hr){buf(g,t,hr,0.97+Math.random()*0.06,HITV[hk]*Math.pow(10,(Math.random()*2-1)/20));return}
+  tone(g,t,0.045,n===3?2600:1900,n===3?2200:1300,0.5,'triangle');noise(g,t,0.02,5200,3200,2,0.4,'bandpass');if(n>1){tone(g,t+0.055,0.07,n===3?2100:1250,n===3?1500:800,0.55,'triangle');noise(g,t+0.055,0.03,3000,1600,2,0.35,'bandpass')}}
  let casT=0;function casing(p){if(!ctx||ctx.currentTime<casT)return;casT=ctx.currentTime+0.25;clip('casing',p,1.2,40)}
  // the player's turret motor: f = how fast it turns, 0 to 1. Goes quiet by itself when nobody calls (pause menu)
  let tm=null,tmT=0;function turret(f,heavy){if(!ctx||ctx.state!=='running'||!enabled)return;const t=ctx.currentTime;if(t<tmT&&t>tmT-1)return;tmT=t+0.08;const k=heavy?'turret_heavy':'turret_electric';if(tm&&(tm.c!==ctx||tm.k!==k||!smp[k])){try{tm.s.stop()}catch(e){}tm.g.disconnect();tm=null}
@@ -517,7 +532,7 @@ window.SFX=(function(){
   for(const end of [...talking])try{end()}catch(e){}
   try{old.onstatechange=null;old.close().catch(()=>{})}catch(e){}
   resume();if(!ctx)return;setEnv(town,place);if(en)engineStart(...en)}
- function watch(){if(!ctx||document.hidden){wdBad=0;wdT=-1;return}
+ function watch(){if(!ctx||document.hidden||hk===2){wdBad=0;wdT=-1;return}
   if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return; // sound isn't allowed before the first click
   let why='';if(ctx.state!=='running'){why='state '+ctx.state;if(ctx.state!=='closed')ctx.resume().catch(()=>{})}
   else if(ctx.currentTime===wdT)why='clock stopped';
@@ -528,6 +543,6 @@ window.SFX=(function(){
  setInterval(()=>{try{watch()}catch(e){}},700);
  // one sound that fails is skipped; it never stops the game step or the sounds after it
  const safe=(n,f)=>(...a)=>{try{return f(...a)}catch(e){if(!safe[n]){safe[n]=1;console.warn('[audio] '+n,e)}return null}};
- const api={hushVoices,from,cover,usePack,addPack,clip,hand,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,setMix,duck,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
+ const api={hushVoices,from,cover,usePack,addPack,clip,hand,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,hold,peek,held:()=>hk,setMix,duck,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
  return Object.defineProperties(api,Object.getOwnPropertyDescriptors({get spatial(){return spatial},set spatial(v){spatial=!!v},coverStats:cSt,get ctx(){return ctx},get ambOut(){return ambOut},get musOut(){return musOut},get menuOut(){return menuOut},get preOut(){return SFXpre},get ownOut(){return ownOut},get footOut(){return footOut},punch:safe('punch',punch),ui:safe('ui',ui),radio:safe('radio',radio),netDip:safe('netDip',netDip),netSet(n){if(NETS[n])netLv=n;return netLv},netLevels:NETS,evenGain,get health(){return {nsrc,live:live.length,own:mine.length,rebuilds,state:ctx&&ctx.state}},set enabled(v){enabled=v}}));
 })();

@@ -14,7 +14,7 @@ const target=()=>A.tanks.find(t=>!t.isPlayer),onFoot=()=>A.range.foot&&!!A.Soldi
 A.rangeTeam=()=>onFoot()?kit().team:VEH[A.range.me].team;const gap=()=>onFoot()?A.range.fdist:A.range.dist;
 // playing on foot comes in its own files, fetched the first time it is picked
 let footP=null;A.loadFoot=function(){if(A.CLIMB&&A.CLIMB.ready)return Promise.resolve(true);if(footP)return footP;const get=f=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.async=true;s.onload=ok;s.onerror=()=>no(new Error(f));document.head.appendChild(s)});
- get('snd/inf.js').catch(()=>{});return footP=get('infantry.js').then(()=>get('guns.js')).then(()=>get('fpg.js')).then(()=>get('fpguns.js')).then(()=>get('fprig.js')).then(()=>get('fpmodels.js')).then(()=>get('fpfit.js')).then(()=>get('footmatch.js')).then(()=>get('snipers.js')).then(()=>get('squad.js')).then(()=>get('jeep.js')).then(()=>get('fly.js')).then(()=>get('climb.js')).then(()=>get('bipod.js')).then(()=>get('zero.js')).then(()=>get('firemode.js')).then(()=>!!A.JEEP&&!!A.FLY&&!!A.CLIMB).catch(e=>{console.warn('[foot]',e);footP=null;return false})};
+ get('snd/inf.js').catch(()=>{});return footP=get('infantry.js').then(()=>get('guns.js')).then(()=>get('fpg.js')).then(()=>get('fpguns.js')).then(()=>get('fprig.js')).then(()=>get('fpmodels.js')).then(()=>get('fpfit.js')).then(()=>get('footmatch.js')).then(()=>get('snipers.js')).then(()=>get('squad.js')).then(()=>get('jeep.js')).then(()=>get('fly.js')).then(()=>get('climb.js')).then(()=>get('bipod.js')).then(()=>get('zero.js')).then(()=>get('firemode.js')).then(()=>{if(A.REAL)A.REAL.wrapFoot();return !!A.JEEP&&!!A.FLY&&!!A.CLIMB}).catch(e=>{console.warn('[foot]',e);footP=null;return false})};
 A.rangeDefaults=r=>{r=Object.assign({me:'m4',tgt:'tiger',face:0,dist:300,foot:false,kit:'bazooka',fdist:60,fuse:30,gun:'rifle'},r);if(['mg','carbine','bar','sniper','smg'].indexOf(r.gun)<0)r.gun='rifle';if(!window.KITS[r.kit])r.kit='bazooka';r.foot=!!r.foot;r.fdist=A.clamp(+r.fdist||60,FMIN,FMAX);if(FUSES.indexOf(r.fuse)<0)r.fuse=30;if(!VEH[r.me])r.me='m4';if(!VEH[r.tgt])r.tgt='tiger';r.dist=A.clamp(+r.dist||300,MIN,MAX);r.face=((+r.face||0)%360+360)%360;return r};
 
 function drop(t){if(!t)return;if(t.mesh)A.scene.remove(t.mesh);if(t.flyTur){A.scene.remove(t.flyTur);A.flying=A.flying.filter(f=>f.o!==t.flyTur)}}
@@ -72,6 +72,7 @@ function card(){const el=$('rcard');if(!el||!A.range)return;const t=target(),r=l
  if(!r)h+='<p>Fire at the target to see the damage.</p>';
  else if(r.miss)h+=`<div class="res bad">MISSED</div><p>Shot ${r.n} · ${ty[r.type]||r.type}</p>`;
  else{const zone={hull:'hull',turret:'turret',engine:'engine',track:'tracks'}[r.zone]||r.zone;
+  if(r.real){h+=`<div class="res ${r.real.good?'good':'bad'}">${r.real.big}</div><p>Shot ${r.n} · ${r.real.ammo||ty[r.type]||r.type} · ${r.dist} m</p>${r.sum?`<p>${r.sum}</p>`:''}${r.real.good||!r.sum?`<p class="out">${r.real.small}</p>`:''}`}else{
   h+=`<div class="res ${r.dmg?'good':'bad'}">${r.type==='SATCHEL'?'BLOWN UP':r.dmg?(r.type==='HE'?'DAMAGED':r.kind==='track hit'?'TRACK HIT':'PENETRATED'):r.kind.startsWith('ricochet')?'BOUNCED':r.type==='HE'?'NO DAMAGE':'NO PENETRATION'}${r.dmg?` <b>−${r.dmg}</b>`:''}</div>`;
   h+=`<p>Shot ${r.n} · ${ty[r.type]||r.type}${r.type==='SATCHEL'?'':` · ${r.dist} m · ${zone}, ${side(r.face)}`}</p><p>${why(r)}</p>`;
   if(r.pct&&r.split){const q=r.split,L=[['turret','turret'],['track','tracks'],['hullDealt','hull']].filter(([z])=>q[z]>=0.5).map(([z,n])=>`${Math.round(q[z])}% off the ${n}`);if(L.length)h+=`<p>${L.join(', ')}</p>`}
@@ -79,16 +80,16 @@ function card(){const el=$('rcard');if(!el||!A.range)return;const t=target(),r=l
   if(r.spill)h+='<p>The turret had less than that left, so the rest went into the hull.</p>';else if(r.zone==='engine'&&r.dmg)h+='<p>Engine hits also hurt the hull.</p>';
   const out=PARTS.filter(([z])=>z!=='hull'&&r.hp0[z]>0&&r.now[z]<=0).map(([,n])=>n==='Tracks'?'Tracks broken':n+' knocked out');if(r.fire)out.push('Engine on fire');
   {const m=more(r);if(m)h+=`<p class="more">${m}</p>`}
-  if(r.dead)out.unshift(`DESTROYED in ${r.n} shot${r.n>1?'s':''}`);if(out.length)h+=`<p class="out">${out.join(' · ')}</p>`}
- h+=PARTS.map(([z,n])=>{const v=t.v.hp[z],a=Math.max(0,t.hp[z]),b=r&&!r.miss?Math.max(a,r.hp0[z]):a;return `<div class="rb"><span>${n}</span><i><u style="width:${b/v*100}%"></u><s style="width:${a/v*100}%"></s></i><em>${b>a?Math.round(b)+' → ':''}${Math.round(a)}</em></div>`}).join('');
- if(t.alive&&t.engineFire)h+='<p class="out">On fire, still losing health</p>';
+  if(r.dead)out.unshift(`DESTROYED in ${r.n} shot${r.n>1?'s':''}`);if(out.length)h+=`<p class="out">${out.join(' · ')}</p>`}}
+ h+=A.REAL&&A.REAL.on&&!t.fly?A.REAL.state(t):PARTS.map(([z,n])=>{const v=t.v.hp[z],a=Math.max(0,t.hp[z]),b=r&&!r.miss?Math.max(a,r.hp0[z]):a;return `<div class="rb"><span>${n}</span><i><u style="width:${b/v*100}%"></u><s style="width:${a/v*100}%"></s></i><em>${b>a?Math.round(b)+' → ':''}${Math.round(a)}</em></div>`}).join('');
+ if(t.alive&&t.engineFire&&!(A.REAL&&A.REAL.on))h+='<p class="out">On fire, still losing health</p>';
  $('rinfo').innerHTML=h;$('rOpen').textContent=`${onFoot()?'Change setup':'Change tanks'}${k('range')?' ('+k('range')+')':''}`;$('rNew').textContent=`New target${k('rangeReset')?' ('+k('rangeReset')+')':''}`}
 
 // ---------- the setup panel: every choice applies at once, with the range still visible beside it ----------
 function options(cur){return ['US','GER','JPN'].map(tm=>`<optgroup label="${tm==='US'?'United States':tm==='JPN'?'Japan':'Germany'}">${Object.keys(VEH).filter(k=>(VEH[k].nat==='JPN'?'JPN':VEH[k].team)===tm).map(k=>`<option value="${k}"${k===cur?' selected':''}>${VEH[k].name} (${window.vehClass(VEH[k])})</option>`).join('')}</optgroup>`).join('')}
 function panel(){const r=A.range;$('rMe').innerHTML=options(r.me);$('rTgt').innerHTML=options(r.tgt);$('rFace').value=r.face;labels()}
 function labels(){const r=A.range,f=onFoot(),chip=(on,d,v,t)=>`<button class="chip${on?' on':''}" data-${d}="${v}">${t}</button>`;
- $('rMode').innerHTML=chip(!f,'rmode','tank','In a tank')+chip(f,'rmode','foot','On foot');$('rTankBox').classList.toggle('hide',f);$('rFootBox').classList.toggle('hide',!f);
+ $('rMode').innerHTML=chip(!f,'rmode','tank','In a tank')+chip(f,'rmode','foot','On foot');if(A.REAL&&$('rReal'))$('rReal').innerHTML=chip(A.REAL.on,'rreal',1,'Realistic')+chip(!A.REAL.on,'rreal',0,'Arcade');$('rTankBox').classList.toggle('hide',f);$('rFootBox').classList.toggle('hide',!f);
  if(f){$('rKits').innerHTML=Object.entries(window.KITS).map(([k,v])=>`<button class="chip kit${k===r.kit?' on':''}" data-rkit="${k}"><b>${v.name}</b><small>${v.who}</small></button>`).join('');$('rGun').innerHTML=(r.kit==='bazooka'?['rifle','carbine','smg','bar','mg','sniper']:kit().team==='GER'&&kit().era!=='vn'?['rifle','smg','mg','sniper']:['rifle','mg','sniper']).map(g=>chip(r.gun===g,'rgun',g,A.gunFor(kit().team,g,kit().era,r.kit==='piat'?'UK':'US').name)).join('');$('rFuse').innerHTML=FUSES.map(s=>chip(r.fuse===s,'rfuse',s,s+' s')).join('')}
  {const D=$('rDist');D.min=f?FMIN:MIN;D.max=f?FMAX:MAX;D.step=f?10:50;D.value=gap()}$('rDistV').textContent=gap()+' m';$('rFaceV').textContent=r.face+'°';$('rFaces').innerHTML=FACES.map(([n,d])=>`<button class="chip${r.face===d?' on':''}" data-rface="${d}">${n}</button>`).join('')}
 A.rangeOpen=false;
@@ -101,6 +102,7 @@ if($('rsetup')){
  $('rDist').addEventListener('input',e=>{A.range[onFoot()?'fdist':'dist']=+e.target.value;changed()});$('rFace').addEventListener('input',e=>{A.range.face=+e.target.value%360;changed()});
  $('rFaces').addEventListener('click',e=>{const b=e.target.closest('button');if(b){A.range.face=+b.dataset.rface;$('rFace').value=A.range.face;changed()}});
  $('rsetup').addEventListener('click',async e=>{const b=e.target.closest('button'),r=A.range;if(!b||!r)return;const d=b.dataset;
+  if(d.rreal){A.REAL.set(d.rreal==='1');changed();return}
   if(d.rmode){const f=d.rmode==='foot';if(f&&!A.Soldier){b.textContent='Loading…';if(!await A.loadFoot()){b.textContent='Did not load, try again';return}if(A.range!==r)return}if(r.foot===f)return;r.foot=f;changed(true)}
   else if(d.rkit){r.kit=d.rkit;changed(true)}else if(d.rgun){r.gun=d.rgun;changed(true)}else if(d.rfuse){r.fuse=+d.rfuse;changed(true)}});
  $('rGo').addEventListener('click',()=>A.rangePanel(false));$('rMenu').addEventListener('click',()=>A.toLobby());$('rQuit').addEventListener('click',()=>A.toLobby());

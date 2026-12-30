@@ -18,7 +18,8 @@ function skip(o,t){for(;o&&o!==t.mesh;o=o.parent)if(o===t.marker||o===t.gp||o.hi
 // height of the tank under a point: hull, tracks and turret, but not the gun, the marker or men on it
 function top(t,x,z){ray.set(t.mesh.localToWorld(new V3(x,9,z)),_b.set(0,-1,0).transformDirection(t.mesh.matrixWorld));ray.far=9;for(const h of ray.intersectObject(t.mesh,true))if(!skip(h.object,t))return 9-h.distance;return 0}
 // from ground point g (hull frame, outside the hull) to the hatch: a list of points to step on
-function route(t,g){t.sync();t.mesh.updateMatrixWorld(true);const h=hatch(t),dx=h.x-g.x,dz=h.z-g.z,L=hyp(dx,dz),n=14,Y=[];for(let i=0;i<=n;i++)Y.push(top(t,g.x+dx*i/n,g.z+dz*i/n));Y[n]=h.y;
+function low(t,g){const s=g.x<0?-1:1,X=t.v.dim.W/2+0.6,z=1.8,P=[g.clone()];if(Math.abs(g.x)<X-0.1)P.push(new V3(s*X,g.y,g.z));P.push(new V3(s*X,g.y,z),new V3(s*1.15,1.2,z),new V3(s*0.45,1.38,z));return P}
+function route(t,g){t.sync();t.mesh.updateMatrixWorld(true);if(t.v.rockets)return low(t,g);const h=hatch(t),dx=h.x-g.x,dz=h.z-g.z,L=hyp(dx,dz),n=14,Y=[];for(let i=0;i<=n;i++)Y.push(top(t,g.x+dx*i/n,g.z+dz*i/n));Y[n]=h.y;
  let e=1;while(e<n-1&&Y[e]<0.5)e++; // the first place with something to stand on
  const P=[g.clone(),new V3(g.x+dx*(e-1)/n,g.y,g.z+dz*(e-1)/n)];let y=0;
  for(let i=e;i<n;i++){y=Math.min(Math.max(Y[i],y-0.4),h.y+0.35);const m=Math.min(Math.max(y,Y[Math.min(n,i+1)]),h.y+0.35);P.push(new V3(g.x+dx*i/n,m,g.z+dz*i/n));y=m}
@@ -57,7 +58,8 @@ function place(c,dt){const t=c.t,N=c.D.length-1,L=c.D[N],h=c.dir==='in'?c.P[N]:c
  // he faces where he climbs to; in the hatch he faces the way the turret points
  const dx=c.P[N].x-c.P[0].x,dz=c.P[N].z-c.P[0].z;let w=Math.atan2(dx,dz)+t.yaw;if(sink)w=c.ty;c.yaw+=Math.atan2(Math.sin(w-c.yaw),Math.cos(w-c.yaw))*(dt?1-Math.exp(-14*dt):1);
  if(!c.m)return;c.m.position.copy(q);c.m.rotation.set(0,c.yaw,0);
- if(sink){const g=Math.sin(Math.min(1,sink*1.3)*Math.PI/2);A.setPose(c.m,0.82,0.12,-0.5-1.9*g,-0.5-1.9*g,0,0)} // hands on the rim, last thing you see
+ if(t.v.rockets&&_a.y>0.5&&!sink)A.setPose(c.m,0.45,1.05,-1.2,-1.0,-1.35,-0.9); // under the rockets
+ else if(sink){const g=(t.v.rockets?0.3:1)*Math.sin(Math.min(1,sink*1.3)*Math.PI/2);A.setPose(c.m,t.v.rockets?0.5:0.82,t.v.rockets?0.6:0.12,-0.5-1.9*g,-0.5-1.9*g,0,0)} // hands on the rim, last thing you see
  else if(c.vy>0.9){c.ph+=dt*9;const s=Math.sin(c.ph);A.setPose(c.m,0.82,0.3,-2.3+s*0.5,-2.3-s*0.5,-0.7-s*0.6,-0.7+s*0.6)}
  else if(c.vy<-1.6)A.setPose(c.m,0.76,0.25,-1.2,-1.0,-0.5,0.3);
  else{const p0=c.ph;c.ph+=dt*(3+(c.v||0)*2.2);const s=Math.sin(c.ph)*Math.min(1,(c.v||0)/2);A.setPose(c.m,0.8,0.22,s*0.7,-s*0.7,-s*0.7,s*0.7);if(Math.floor(p0/Math.PI)!==Math.floor(c.ph/Math.PI))noise(c.s,0.45)}

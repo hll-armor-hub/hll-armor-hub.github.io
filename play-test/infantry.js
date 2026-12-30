@@ -92,11 +92,11 @@ class Soldier{
   this.bob+=((this.ground&&this.slideT<=0?clamp(this.speed/M.sprint,0,1):0)-this.bob)*(1-Math.exp(-9*dt));
   this.roll+=((this.slideT>0?0.07:-I.s*0.012*(1-this.ads))-this.roll)*(1-Math.exp(-9*dt));
   // breathing sway: only while aiming, less when crouched, more just after a run or while moving
-  this.swayT+=dt;this.tired=clamp((this.tired||0)+(this.sprT>0?dt/5:-dt/2.5),0,1);const a=(this.crouched?0.13:0.26)*(1+this.tired*1.4+clamp(this.speed/M.aim,0,1)*0.9)*D2R*this.ads*(G?G.sway:1),w=this.swayT;
+  this.swayT+=dt;this.tired=clamp((this.tired||0)+(this.sprT>0?dt/5:-dt/2.5),0,1);const a=(this.crouched?0.13:0.26)*(1+this.tired*1.4+clamp(this.speed/M.aim,0,1)*0.9)*D2R*this.ads*(G?G.sway:1)*(this.breath?this.breath(dt):1),w=this.swayT;
   this.shY=a*(Math.sin(w*0.93)+0.45*Math.sin(w*2.17+1));this.shP=a*(0.8*Math.sin(w*1.37+0.6)+0.4*Math.sin(w*2.9));
   this.weapon(dt);this.tickCharges(dt);if(this.mk>0)this.mk-=dt;if(this.vitals)this.vitals(dt)}
  move(dt){const w={x:this.pos.x,y:this.pos.y,z:this.pos.z,you:1,lift:0},nx=this.pos.x+this.vel.x*dt,nz=this.pos.z+this.vel.z*dt;A.walk(w,nx,nz);let x=w.x,z=w.z;
-  for(let n=0;n<2;n++)for(const t of A.tanks){if(t===this)continue;const v=t.v.dim;if(this.pos.y>t.pos.y+v.H)continue;const c=Math.cos(t.yaw),s=Math.sin(t.yaw),dx=x-t.pos.x,dz=z-t.pos.z;let lx=dx*c-dz*s,lz=dx*s+dz*c;const hx=v.W/2+this.r,hz=v.L/2+this.r;
+  for(let n=0;n<2;n++)for(const t of A.tanks){if(t===this)continue;const v=t.v.dim;if(this.pos.y>t.pos.y+v.H+(t.v.rockets?2:0))continue;const c=Math.cos(t.yaw),s=Math.sin(t.yaw),dx=x-t.pos.x,dz=z-t.pos.z;let lx=dx*c-dz*s,lz=dx*s+dz*c;const hx=v.W/2+this.r,hz=v.L/2+this.r;
    if(Math.abs(lx)<hx&&Math.abs(lz)<hz){if(hx-Math.abs(lx)<hz-Math.abs(lz))lx=Math.sign(lx||1)*hx;else lz=Math.sign(lz||1)*hz;x=t.pos.x+lx*c+lz*s;z=t.pos.z-lx*s+lz*c}}
   const L=A.HALF-6+(this.ride&&this.ride.ent?900:0);x=clamp(x,-L,L);z=clamp(z,-L,L);if(dt>0){const ax=(x-this.pos.x)/dt,az=(z-this.pos.z)/dt;if(Math.hypot(ax-this.vel.x,az-this.vel.z)>0.3){this.vel.x=ax;this.vel.z=az;if(this.slideT>0&&Math.hypot(ax,az)<M.crouch)this.slideT=0}}
   this.pos.x=x;this.pos.z=z;this.floor=A.H(x,z)+(w.lift||0);if(w.rm&&A.rooms)A.rooms.you(this)}

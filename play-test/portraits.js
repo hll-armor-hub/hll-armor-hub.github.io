@@ -158,7 +158,7 @@ function show(c,q,now,sp){c.e.style.display='';const talk=q.me?sp.crew&&(seat===
  // your own crew: the name plate says which of them is talking
  let lab=q.lab;if(q.me&&talk&&sp.crew&&q.foot)lab=crewT||lab;const ls=lab+size+(document.fonts?document.fonts.status:'');if(ls!==c.ls){c.ls=ls;tall=true;c.b.textContent=c.lab=lab;const w=(q.me?(joined?1.24:size[1]/size[0]):1)*size[0]-6;let u=0;for(const ch of lab)u+=ch<'\u0250'||ch>='\u1e00'&&ch<'\u2000'?.41:ch<'\u2e80'?.61:1;const fs=w/Math.max(u,.1),two=(fs<8.6||lab.length>10)&&!q.me;c.b.className=two?'two':'';c.b.style.fontSize=(two?clamp(w/(u*.5+.45),7.5,13):clamp(fs,8,q.me&&!joined?20:16)).toFixed(1)+'px';if(!two&&c.b.clientWidth&&c.b.scrollWidth>c.b.clientWidth)c.b.style.fontSize=Math.max(7,parseFloat(c.b.style.fontSize)*c.b.clientWidth/c.b.scrollWidth-.2).toFixed(1)+'px'}
  if((q.tag||'')!==c.tag){c.tag=q.tag||'';if(c.tag)c.e.dataset.n=c.tag;else delete c.e.dataset.n}
- const f=q.alive?Math.max(.04,Math.round(q.f*40)/40):0,ga=q.kind+f;if(ga!==c.ga){c.ga=ga;gauge(c.q,q.kind,f)}return talk&&q.alive}
+ const f=q.alive?Math.max(.04,Math.round(q.f*40)/40):0,ga=q.kind+f;if(ga!==c.ga){c.ga=ga;gauge(c.q,q.kind,f)}c.q.style.visibility=A.REAL&&A.REAL.on&&!q.foot&&!(q.o&&q.o.fly)?'hidden':'';return talk&&q.alive}
 // where they sit: the group at the bottom left with the tank panel moved up above it. In a tank you are on top of it, a third larger, so your own tank
 // stays in full view: the crew box beside you, both on top of the group. On foot you are big at the bottom centre. In a sight all of it stays left of the round picture
 let size=[58,90],joined=false,stacked=false,tall=true;

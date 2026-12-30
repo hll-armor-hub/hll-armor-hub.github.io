@@ -21,7 +21,7 @@ S.forceN=5;A.tanksASide=()=>A.range?5:A.NET&&A.NET.mode==='guest'?S.forceN:S.nb(
 {const s0=A.ticketSave,l0=A.ticketLoad;A.ticketSave=()=>{const d=s0();return d&&{...d,len:A.matchLen}};A.ticketLoad=d=>{A.matchLen=S.okLen(d&&d.len);return l0(d)}}
 // the two lists on the Deployment screen
 S.ui=()=>{const t=document.getElementById('tixsel'),m=document.getElementById('minsel');if(!t||!m)return;const put=(el,L,v)=>{el.innerHTML='';for(const[k,n]of L){const o=document.createElement('option');o.value=k;o.textContent=n;o.selected=k===v;el.appendChild(o)}};
- put(t,S.names(sel().era,!!sel().foot),S.k());put(m,S.mins.map(n=>[n,n+' minutes']),S.len());const b=document.getElementById('botsel');if(b)put(b,S.bots.map(n=>[n,n===5?'5 (normal)':String(n)]),S.nb())};
+ put(t,S.names(sel().era,!!sel().foot),S.k());put(m,S.mins.map(n=>[n,n+' minutes']),S.len());const rs=document.getElementById('realsel');if(rs&&A.REAL)put(rs,[['0','Arcade'],['1','Realistic']],A.REAL.on?'1':'0');const b=document.getElementById('botsel');if(b)put(b,S.bots.map(n=>[n,n===5?'5 (normal)':String(n)]),S.nb())};
 {const u0=A.crowd.ui;A.crowd.ui=function(){const r=u0.apply(this,arguments);S.ui();return r}} // ui.js calls it whenever it draws the menu
-document.addEventListener('change',e=>{const id=e.target&&e.target.id;if(id==='tixsel')S.setK(+e.target.value);else if(id==='minsel')S.setLen(+e.target.value);else if(id==='botsel')S.setNb(+e.target.value);else return;if(A.saveSel)A.saveSel()});
+document.addEventListener('change',e=>{const id=e.target&&e.target.id;if(id==='tixsel')S.setK(+e.target.value);else if(id==='minsel')S.setLen(+e.target.value);else if(id==='botsel')S.setNb(+e.target.value);else if(id==='realsel'&&A.REAL)A.REAL.set(e.target.value==='1');else return;if(A.saveSel)A.saveSel()});
 })(window.AH);

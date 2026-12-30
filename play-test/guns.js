@@ -77,11 +77,11 @@ A.manHit=function(q,p0,d,len){const dx=q.x-p0.x,dz=q.z-p0.z,a=dx*d.x+dz*d.z;if(a
  const k=st===1?0.76:1.1;put(cap(p0,d,len,q.x,y+1.58*k,q.z,q.x,y+1.72*k,q.z,0.19),0);put(cap(p0,d,len,q.x,y+0.95*k,q.z,q.x,y+1.36*k,q.z,0.31),1);put(cap(p0,d,len,q.x,y+0.1,q.z,q.x,y+0.85*k,q.z,0.22),2);return best};
 // the player's bullet in an enemy soldier
 A.bulletMan=function(s,q,z,hp,d){const me=s.owner,G=s.bul,k=clamp(1.15-s.p.distanceTo(s.org0||s.org)/900,0.6,1);q.hurt=(q.hurt||0)+G.dmg[z]*k;const kind=G.mg?'MG':'rifle';
- if(q.hurt>=100){A.killInf(q,me,kind);if(A.wound)A.wound(q,kind,hp,d,0);me.mark(z===0?3:2);if(window.SFX)SFX.hitTick(z===0?3:2)}
- else{me.mark(1);if(window.SFX)SFX.hitTick(1);for(let i=0;i<3;i++)A.fx('blood',hp.x,hp.y,hp.z,d.x*2+A.rand(-1,1),A.rand(0.2,1.4),d.z*2+A.rand(-1,1),0.5,0.07,0,7);if(A.footSeen)A.footSeen(q,true)}};
+ if(q.hurt>=100){A.killInf(q,me,kind);if(A.wound)A.wound(q,kind,hp,d,0);me.mark(z===0?3:2);if(window.SFX)SFX.hitTick(z===0?3:2,s.p.distanceTo(s.org0||s.org))}
+ else{me.mark(1);if(window.SFX)SFX.hitTick(z===0?3:1,s.p.distanceTo(s.org0||s.org));for(let i=0;i<3;i++)A.fx('blood',hp.x,hp.y,hp.z,d.x*2+A.rand(-1,1),A.rand(0.2,1.4),d.z*2+A.rand(-1,1),0.5,0.07,0,7);if(A.footSeen)A.footSeen(q,true)}};
 
 // ---------- the crosshair ----------
-S.gunCross=function(c,x,y,line,px){if(this.ads>=0.55||this.spr>=0.6||this.gRl>0)return;const g=px(this.gunSpread())+2,l=this.gun.mg?10:7,o=1-this.ads/0.55;c.globalAlpha=o;const col=this.onFriend?'#7dff8a':'#fff';line(x-g-l,y,x-g,y,2,col);line(x+g,y,x+g+l,y,2,col);line(x,y+g,x,y+g+l,2,col);if(this.gun.mg)line(x,y-g-l,x,y-g,2,col);c.globalAlpha=1};
+S.gunCross=function(c,x,y,line,px){if(this.ads>=0.55||this.spr>=0.6||this.gRl>0)return;const g=px(this.gunSpread())+2,l=this.gun.mg?10:7,o=1-this.ads/0.55;c.globalAlpha=o;const col=this.onFriend&&!this.gun.scope?'#7dff8a':'#fff';line(x-g-l,y,x-g,y,2,col);line(x+g,y,x+g+l,y,2,col);line(x,y+g,x,y+g+l,2,col);if(this.gun.mg)line(x,y-g-l,x,y-g,2,col);c.globalAlpha=1};
 // ---------- the hands: reload, bolt and flash ----------
 S.gunPose=function(h,rl){const G=this.gun,n=h.gun;let x=0,y=0,z=0,rx=0,ry=0,rz=0;
  if(n.flash){n.flash.visible=this.fl>0;if(this.fl>0&&n.fN!==this.gN){n.fN=this.gN;n.flash.rotation.z=Math.random()*6.283;n.flash.scale.setScalar(A.rand(0.7,1.25)*(G.mg?1.2:1))}}

@@ -230,10 +230,10 @@ A.updateTracks=function(dt){if(!TRK.born||!TRK.mesh)return;TRK.fadeT-=dt;if(TRK.
   if(k<=0){for(let q=0;q<16;q++)a[o+q]=0}else if(cl>1e-6){const f=TRK.w[i]*k/cl;a[o]*=f;a[o+1]*=f;a[o+2]*=f}ch=true}
  if(ch)TRK.mesh.instanceMatrix.needsUpdate=true};
 // ---------- shells ----------
-A.spawnShell=function(owner,p,vel,type,cal){const s={owner,p:p.clone(),v:vel.clone(),type,cal,t:0,skips:0,rico:false,alive:true,trail:0,org:p.clone()};if(type!=='MG'&&owner&&owner.v&&owner.v.demo&&!s.rider)s.demo=1;/* AVRE demolition charge: bursts on whatever it hits */if(owner&&owner.Z&&owner.pos&&type!=='ROCKET'){const o=owner.pos,dx=p.x-o.x,dz=p.z-o.z,l=Math.hypot(dx,dz);if(l>0.5&&l<14&&Math.abs(p.y-o.y)<8){const w=A.wallHit(o.x,p.y,o.z,p.x,p.y,p.z);if(w>=0){const k=Math.max(0,w-0.05)/l;s.p.set(o.x+dx*k,p.y,o.z+dz*k);s.org=s.p.clone();s.v.set(dx/l,0,dz/l).multiplyScalar(vel.length())}}}A.shells.push(s);return s};
+A.spawnShell=function(owner,p,vel,type,cal){const s={owner,p:p.clone(),v:vel.clone(),type,cal,t:0,skips:0,rico:false,alive:true,trail:0,org:p.clone(),o0:p.clone()};if(type!=='MG'&&owner&&owner.v&&owner.v.demo&&!s.rider)s.demo=1;/* AVRE demolition charge: bursts on whatever it hits */if(owner&&owner.Z&&owner.pos&&type!=='ROCKET'){const o=owner.pos,dx=p.x-o.x,dz=p.z-o.z,l=Math.hypot(dx,dz);if(l>0.5&&l<14&&Math.abs(p.y-o.y)<8){const w=A.wallHit(o.x,p.y,o.z,p.x,p.y,p.z);if(w>=0){const k=Math.max(0,w-0.05)/l;s.p.set(o.x+dx*k,p.y,o.z+dz*k);s.org=s.p.clone();s.v.set(dx/l,0,dz/l).multiplyScalar(vel.length())}}}A.shells.push(s);return s};
 const _n=new T.Vector3(),_d=new T.Vector3(),tmp2=[];
 // The model decides whether and where a shot meets the tank (A.tankMesh, hitshape.js); the boxes say which armour zone and which face that is
-function tankRay(t,px,py,pz,dx,dy,dz,maxT){const ax=t.pos.x-px,ay=t.pos.y+1-py,az=t.pos.z-pz,k=ax*dx+ay*dy+az*dz,rr=t.v.dim.L*0.75+2;if(k<-rr||k>maxT+rr||ax*ax+ay*ay+az*az-k*k>rr*rr)return null;
+function tankRay(t,px,py,pz,dx,dy,dz,maxT){if(A.REAL&&A.REAL.on)return A.REAL.ray(t,px,py,pz,dx,dy,dz,maxT);const ax=t.pos.x-px,ay=t.pos.y+1-py,az=t.pos.z-pz,k=ax*dx+ay*dy+az*dz,rr=t.v.dim.L*0.75+2;if(k<-rr||k>maxT+rr||ax*ax+ay*ay+az*az-k*k>rr*rr)return null;
  const m=A.tankMesh?A.tankMesh(t,px,py,pz,dx,dy,dz,maxT):undefined;if(m===undefined)return tankBoxes(t,px,py,pz,dx,dy,dz,maxT);if(m===null)return null;
  const B=9,x=px+dx*(m.t-B),y=py+dy*(m.t-B),z=pz+dz*(m.t-B),b=tankBoxes(t,x,y,z,dx,dy,dz,B*2,m.part)||tankBoxes(t,x,y,z,dx,dy,dz,B*2);if(b){b.t=m.t;return b}
  // a fender, a bag or a spare wheel outside every box: the zone it hangs on, the side it was hit from
@@ -367,13 +367,14 @@ function hitSolid(s,o,hp,n){
  else{A.damageSolid(o,own.v.ap*window.PH.apDmgVsStruct,hp.x,hp.y,hp.z);A.burst('chip',hp.x,hp.y,hp.z);if(window.SFX)SFX.divot(hp);if(window.SFX&&own.isPlayer)SFX.own('miss',hp);}}
 function hitTank(s,t,hit,hp){if(s.flame){s.alive=false;A.flameHit(s,hp,t);return}if(t.cdr)t.cdr.scare=A.time;
  const own=s.owner;
- if(s.type==='MG'){if(s.hmg&&t.v.take&&t.alive&&own&&own.team!==t.team&&!A.inSpawn(t))hmgHit(s,t,hit,own);
+ if(s.type==='MG'){if(s.hmg&&A.REAL&&A.REAL.on){if(t.alive&&own&&own.team!==t.team&&!A.inSpawn(t))A.REAL.hit(s,t,hit,hp)}else if(s.hmg&&t.v.take&&t.alive&&own&&own.team!==t.team&&!A.inSpawn(t))hmgHit(s,t,hit,own);
   if(window.SFX)SFX.ping(hp);A.burst('ping',hp.x,hp.y,hp.z);
   if(Math.random()<0.55){const wn=localToWorldN(t,hit.n);reflect(s,wn,0.5,0.35);s.p.copy(hp).addScaledVector(wn,0.2)}else s.alive=false;return}
  if(t.isPlayer)A.engage(t); // MG riders stay on: only a penetration (below) or HE right beside them can kill them
  if(!t.alive){if(window.SFX&&own.isPlayer)SFX.own('miss',hp);s.alive=false;A.burst('spark',hp.x,hp.y,hp.z);return}
  if(A.inSpawn(t)){s.alive=false;A.burst('spark',hp.x,hp.y,hp.z);if(window.SFX)SFX.ping(hp);return} // spawn protection
  A.shotAt(t);
+ if(A.REAL&&A.REAL.on){s.struck=t;A.REAL.hit(s,t,hit,hp);return}
  if(t.v.take){thinHit(s,t,hit,hp,own);return} // Vietnam light vehicles
  const face=faceOf(hit),v=t.v;const res=v.res[face]/100;
  const report={shooter:own,target:t,zone:hit.zone,face:FACES[face],res:v.res[face],dmg:0,pen:false,kind:''};
@@ -712,7 +713,7 @@ function toWorld(px,pz,yaw,lx,lz){const c=Math.cos(yaw),s=Math.sin(yaw);return [
 // --- crew: 1-3 bail out of about half the kills (most cook-offs); on a cook-off some are on fire ---
 A.bailOut=function(t){const ch=t.cooked?0.8:0.35;if(Math.random()>ch)return;const n=1+Math.floor(Math.random()*3);const v=t.v,Z=t.Z;
  const hat=[];if(!v.casemate&&!t.cooked)hat.push([A.rand(-0.25,0.25),Z.turY+v.tur.h,v.tur.z]);else hat.push([0,Z.turY,v.tur.z]);
- hat.push([-v.dim.W*0.22,Z.turY,v.dim.L*0.3],[v.dim.W*0.22,Z.turY,v.dim.L*0.3]);
+ hat.push([-v.dim.W*0.22,Z.turY,v.dim.L*0.3],[v.dim.W*0.22,Z.turY,v.dim.L*0.3]);if(v.rockets)hat.splice(0,3,[-.5,1.2,2.25],[.5,1.2,2.25]); // not up through the rockets
  for(let i=0;i<n;i++){const h=hat[i%hat.length];A.crewQ.push({at:A.time+(t.cooked?A.rand(0.35,1.1):A.rand(0.8,2.4))+i*A.rand(0.3,0.7),team:t.team,px:t.pos.x,py:t.pos.y,pz:t.pos.z,yaw:t.yaw,W:v.dim.W,h,
   burn:t.cooked&&(i===0||Math.random()<0.45)})}};
 function spawnCrew(q){let act=0,oldest=null;for(const c of A.crew){if(c.st==='down'){if(!oldest||c.t>oldest.t)oldest=c}else act++}
@@ -754,7 +755,7 @@ A.updateCrew=function(dt){
   if(m){m.position.set(c.x,c.y+(c.st==='down'||c.st==='fall'?0.15*(c.st==='down'?1:Math.min(1,c.k/0.6)):0),c.z);m.rotation.y=c.yaw;if(c.st!=='fall'&&c.st!=='down')m.rotation.x=0}}};
 // --- MG riders: a friendly soldier climbs onto a stopped tank and works the roof MG ---
 A.riderCount=()=>{let n=0;for(const s of A.inf)if(s.ride&&!s.ride.pas)n++;return n};
-function riderTry(s){if(s.ride||s.sq||A.riderCount()>=A.riderCap)return;for(const t of A.tanks){if(!t.alive||t.team!==s.team||t.rider||t.v.apc||t.v.casemate||t.v.cls==='SPA'||t.rgMan||A.time-(t.rgOut===undefined?-9:t.rgOut)<2||A.hatchOpen&&A.hatchOpen(t)||Math.abs(t.speed)>2.2||t.repairT>0||(t.riderCd||0)>A.time||A.inSpawn(t))continue;
+function riderTry(s){if(s.ride||s.sq||A.riderCount()>=A.riderCap)return;for(const t of A.tanks){if(!t.alive||t.v.rockets||t.team!==s.team||t.rider||t.v.apc||t.v.casemate||t.v.cls==='SPA'||t.rgMan||A.time-(t.rgOut===undefined?-9:t.rgOut)<2||A.hatchOpen&&A.hatchOpen(t)||Math.abs(t.speed)>2.2||t.repairT>0||(t.riderCd||0)>A.time||A.inSpawn(t))continue;
   const d=Math.hypot(t.pos.x-s.x,t.pos.z-s.z);if(d>28||d<3)continue;if(Math.random()>0.03)return;
   s.ride={t,st:'approach',k:0};t.rider=s;s.goal=null;s.hold=0;if(A.say&&Math.random()<0.5)A.say(s,'friendTank',true);return}}
 A._riderTry=riderTry;
@@ -1009,7 +1010,7 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
   // can't pen the face they show me: swing round to their side
   else if(best&&v.cls!=='SPA'&&!b.retreat&&role!=='hold'){const o=best;const toMe=Math.atan2(t.pos.x-o.pos.x,t.pos.z-o.pos.z);const rel=Math.atan2(Math.sin(toMe-o.yaw),Math.cos(toMe-o.yaw));
    const face=Math.abs(rel)<0.8?0:Math.abs(rel)>2.4?3:(rel>0?2:1);const dOf=t.pos.distanceTo(o.pos);
-   if(o.v.pen[face].indexOf(t.classLetter())<0&&b.flankCd<=0&&dOf<260){
+   if(!(A.REAL&&A.REAL.on?A.REAL.can(t,o,face):o.v.pen[face].indexOf(t.classLetter())>=0)&&b.flankCd<=0&&dOf<260){
     if(!b.flank||A.time-b.flankRe>7){const side=rel>=0?1:-1;const a=o.yaw+side*Math.PI/2;const r=A.clamp(dOf*0.8,50,140);
      const gx=o.pos.x+Math.sin(a)*r,gz=o.pos.z+Math.cos(a)*r;if(!A.isWater(gx,gz)){b.goal=[gx,gz];b.flankRe=A.time;if(!b.flank)b.flankT0=A.time;b.flank=true;b.atGoal=false;b.wp=null}}
     if(b.flank&&A.time-b.flankT0>22){b.flank=false;b.flankCd=30;b.goal=null;b.goalKey=null}} // gave up: hold and aim for the tracks
@@ -1033,7 +1034,7 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
  else if(b.target){const o=b.target;const d=t.pos.distanceTo(o.pos);b.lock+=dt;const ex=b.ex||[0,0];
   // aim point: hull centre, or tracks if my class can't pen the face they show me
   const toMe=Math.atan2(t.pos.x-o.pos.x,t.pos.z-o.pos.z);let rel=Math.atan2(Math.sin(toMe-o.yaw),Math.cos(toMe-o.yaw));const face=Math.abs(rel)<0.8?0:Math.abs(rel)>2.4?3:(rel>0?2:1);
-  const canPen=o.v.pen[face].indexOf(t.classLetter())>=0;let ay=o.v.pct?A.clamp(1.2+o.Z.turY-M48TUR,0.9,1.4):1.2;if(!canPen)ay=0.5;
+  const canPen=A.REAL&&A.REAL.on?A.REAL.can(t,o,face):o.v.pen[face].indexOf(t.classLetter())>=0;let ay=o.v.pct?A.clamp(1.2+o.Z.turY-M48TUR,0.9,1.4):1.2;if(!canPen)ay=0.5;
   const tx=o.pos.x+o.forward().x*o.speed*d/t.v.mv,tz=o.pos.z+o.forward().z*o.speed*d/t.v.mv;
   // aim error is held for ~0.6 s and shrinks as the gunner settles (same spread as before, no per-frame twitch)
   const err=b.aimErr*Math.max(1.2,1.3-b.lock*0.4);t.aimYaw=Math.atan2(tx-t.pos.x,tz-t.pos.z)+ex[0]*err*0.004*(1+d/400);

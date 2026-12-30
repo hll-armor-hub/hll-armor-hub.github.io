@@ -12,6 +12,9 @@ const GUNS=A.GUNS={
  garand:{name:'M1 Garand',mag:8,gap:0.135,reload:2.1,dmg:RIFLE,ping:1,shape:'garand'},
  carbine:{name:'M1 Carbine',mag:15,gap:0.115,reload:2.2,dmg:[210,78,42],rise:0.6,kick:1.6,cone:0.03,res:120,adsIn:0.14,mob:1.04,shape:'garand'},
  bar:{...mgun,name:'BAR',sk:'bar',mag:20,gap:0.11,reload:2.6,rise:0.5,cone:0.09,mob:0.92,res:200,shape:'garand'},
+ // submachine guns (kind 'smg'): pistol rounds, so weaker hits than a rifle, but fast and handy
+ thompson:{name:'Thompson M1A1',mag:30,gap:0.086,auto:1,reload:2.3,dmg:[200,54,36],rise:0.46,hip:2.2,cone:0.13,kick:1.3,res:180,adsIn:0.15,mob:1.02,trace:0,snd1:'thompson',shape:'m16'},
+ mp40:{name:'MP 40',mag:32,gap:0.12,auto:1,reload:2.9,dmg:[185,50,33],rise:0.34,hip:2,cone:0.11,kick:1.0,res:192,adsIn:0.15,mob:1.04,trace:0,snd1:'mp40',shape:'m16'},
  kar98:{name:'Karabiner 98k',mag:5,gap:1.05,bolt:1,reload:2.9,dmg:RIFLE,rise:1.5,kick:3,res:60,shape:'kar98'},
  enfield:{name:'Lee-Enfield',mag:10,gap:0.82,bolt:1,clip:5,reload:3.1,dmg:RIFLE,rise:1.4,kick:2.9,res:60,shape:'enfield'},
  mosin:{name:'Mosin-Nagant',mag:5,gap:1.05,bolt:1,reload:2.9,dmg:RIFLE,rise:1.5,kick:3,res:60,shape:'mosin'},
@@ -30,12 +33,12 @@ const GUNS=A.GUNS={
  f1:{name:'F1 SMG',mag:34,gap:0.1,auto:1,reload:2.2,dmg:[180,45,30],rise:0.4,cone:0.12,kick:1.1,res:170,trace:0,shape:'m16'}}; // 9 mm, ~600 rpm; dmg PLACEHOLDER
 for(const k in GUNS)GUNS[k]=Object.assign({},base,GUNS[k],{key:k});
 // what this side carries: kind is 'rifle' or 'mg'
-A.gunFor=function(team,kind,era,allies){const mg=kind==='mg'||kind==='bar';if(era!=='vn'&&team!=='GER'&&allies!=='UK'&&allies!=='SOV'&&(kind==='carbine'||kind==='bar'))return GUNS[kind];if(era==='vn'&&team==='US'&&allies==='AUS')return GUNS[mg?'m60':kind==='smg'?'f1':'slr']; // Australians: SLR, F1 for 'smg', the M60 as section gun
+A.gunFor=function(team,kind,era,allies){if(kind==='smg'&&era!=='vn'){if(team==='GER'?A.axis!=='JPN':allies!=='UK'&&allies!=='SOV')return GUNS[team==='GER'?'mp40':'thompson']}const mg=kind==='mg'||kind==='bar';if(era!=='vn'&&team!=='GER'&&allies!=='UK'&&allies!=='SOV'&&(kind==='carbine'||kind==='bar'))return GUNS[kind];if(era==='vn'&&team==='US'&&allies==='AUS')return GUNS[mg?'m60':kind==='smg'?'f1':'slr']; // Australians: SLR, F1 for 'smg', the M60 as section gun
  if(era==='vn')return GUNS[team==='US'?(mg?'m60':'m16'):(mg?'rpd':'ak')];if(team==='GER')return A.axis==='JPN'?GUNS[mg?'type99':'arisaka']:GUNS[mg?'mg42':'kar98'];
  return GUNS[allies==='UK'?(mg?'bren':'enfield'):allies==='SOV'?(mg?'dp':'mosin'):(mg?'m1919':'garand')]};
 
 // ---------- firing ----------
-S.gunInit=function(){const G=this.gun;this.gMag=G.mag;this.gRes=G.res;this.gT=0;this.gQ=0;this.gRl=0;this.gRlM=G.reload;this.gHeat=0;this.gN=0;this.gBolt=0;this.rcT=0;this.rcS=0;this.fl=0;this.man={team:this.team,own:1,clip:0};(A.gunBuild||buildGun)(this)};
+S.gunInit=function(){const G=this.gun;this.gMag=G.mag;this.gRes=G.res;this.gT=0;this.gQ=0;this.gRl=0;this.gRlM=G.reload;this.gHeat=0;this.gN=0;this.gBolt=0;this.rcT=0;this.rcS=0;this.fl=0;this.man={team:this.team,own:1,clip:0,gk:G.snd1};(A.gunBuild||buildGun)(this)};
 S.gunTrigger=function(){if(this.gMag<=0){if(this.gRl<=0){if(window.SFX)SFX.click();if(this.gRes>0)this.gunReload();else this.say('No ammunition left: restock on a point your side holds','bad')}return}
  if(this.gRl>0&&this.gMag>0&&this.gRl<this.gRlM*0.75)this.gRl=0; // a press breaks off a reload while rounds are left
  this.gQ=this.gun.bolt?0.45:0.2};

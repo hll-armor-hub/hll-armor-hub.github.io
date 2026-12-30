@@ -93,6 +93,7 @@ A.realFeats.blk=(x,z,y,o)=>{if(!Q)Q=new T.PlaneGeometry(1,1);const [w,h0,d0]=[o[
    if(K===0){for(const s of[-1,1]){b.add(Q,G,0,yy,s*(d/2+.05),0,s>0?0:Math.PI,0,w*.92,fh*.5,1);b.add(Q,G,s*(w/2+.05),yy,0,0,s*Math.PI/2,0,d*.92,fh*.5,1)}} // long bands of glass, split by pillars below
    else{for(const s of[-1,1]){for(let k=0,m=Math.max(2,Math.round(w/4.6));k<m;k++)b.add(Q,G,-w/2+w*(k+.5)/m,yy,s*(d/2+.05),0,s>0?0:Math.PI,0,1.7,fh*.58,1);for(let k=0,m=Math.max(2,Math.round(d/4.6));k<m;k++)b.add(Q,G,s*(w/2+.05),yy,-d/2+d*(k+.5)/m,0,s*Math.PI/2,0,1.7,fh*.58,1)}}}
   if(K===0)for(const s of[-1,1]){for(let k=1,m=Math.max(2,Math.round(w/6));k<m;k++)box(b,0xc6c3b9,-w/2+w*k/m,-.5,s*(d/2+.07),.55,h-1,.22);for(let k=1,m=Math.max(2,Math.round(d/6));k<m;k++)box(b,0xc6c3b9,s*(w/2+.07),-.5,-d/2+d*k/m,.22,h-1,.55)}
+  if(K===1&&o[5]){const n=Math.round(h/3.4),s=o[5];for(let k=0;k<n;k++)box(b,k%4===1?0x3a332d:0x14120f,w*.2+((k*37%5)-2)*.7,-h/2+(k+.5)*h/n,s*(d/2-.2),5+(k*53%4)*1.3+k*.35,h/n+.05,.7);for(let k=0;k<4;k++)box(b,0x857f74,w*.2+(k-1.5)*2.2,-h/2+.7,s*(d/2+1),2.4,1.5,2,k,.3,.2)} // the front torn open from roof to street, as on the 1943 photo
   if(K===1)for(let k=0;k<7;k++)box(b,k%2?0x6d675e:0x857f74,-w/2+w*(k+.5)/7,h/2+.3+(k*37%5)*.4,(k%2?1:-1)*(d/2-.4),w/7,1+(k*53%4)*.6,.8);
   else{box(b,0xe3e7ea,0,h/2+.1,0,w-.4,.25,d-.4);if(w>12&&d>12)box(b,C,w*.18,h/2+1.6,0,Math.min(9,w*.3),3,Math.min(8,d*.4))}
   if(br)for(let k=0;k<3;k++){const L=17,yy=-h/2+13+k*7.5;box(b,0xb0ada3,br*(w/2+L/2-.3),yy,(k%2?-1:1)*4.5,L,3.2,3.4);for(const s of[-1,1])b.add(Q,G,br*(w/2+L/2),yy+.2,(k%2?-1:1)*4.5+s*1.75,0,s>0?0:Math.PI,0,L-1,1.4,1)} // glazed walkways over the street
@@ -103,9 +104,11 @@ A.realFeats.kobzar=(x,z,y)=>W.addChunk(A.scene,x,z,y,5,9,5,0x5f5a56,'landmark',9
 
 // Ponyri: the round brick water tower by the station, and the wire and minefield signs round the settlement
 (function(A){const T=THREE,W=A._w;
-A.realChurches.ponyri=c=>{const x=c.x-A.HALF,z=c.y-A.HALF,B=0x8b4c3a,K=0x23211f;
- const t=W.addChunk(A.scene,x,z,c.yaw||0,5.4,17,5.4,B,'landmark',99999,undefined,{plain:1,extra:(b,w,h,d)=>{b.cyl(4.1,.5,8,0xa09684,0,h/2+.1,0);b.cyl(4,5,8,0x5d4a38,0,h/2+2.7,0);for(let k=0;k<8;k++){const a=k*Math.PI/4;b.box(.3,5,.3,0x3f3226,Math.sin(a)*4,h/2+2.7,Math.cos(a)*4,0,a,0)}
-  b.add(new T.ConeGeometry(4.6,2.6,8),0x4a4540,0,h/2+6.5,0);for(const s of[-1,1])for(let k=0;k<4;k++){b.box(.8,1.5,.1,K,0,-h/2+3+k*3.6,s*(d/2+.04));b.box(.1,1.5,.8,K,s*(w/2+.04),-h/2+3+k*3.6,0)}b.box(1.3,2.3,.12,0x3b2e22,0,-h/2+1.2,d/2+.07);b.box(w+.5,.8,d+.5,0x857a68,0,-h/2+.4,0)}});
+A.realChurches.ponyri=c=>{const x=c.x-A.HALF,z=c.y-A.HALF,ST=0x6a625a,LT=0x7a7268; // the station's lattice water tower of the Shukhov type; the brick one that stands there today is from the late 1940s
+ const t=W.addChunk(A.scene,x,z,c.yaw||0,5.2,17,5.2,ST,'landmark',99999,undefined,{bare:1,extra:(b,w,h,d)=>{const y0=-h/2+.2,bar=(p,q,r,cl)=>{const a=new T.Vector3(...p),e=new T.Vector3(...q),l=a.distanceTo(e),g=new T.BoxGeometry(r,l,r);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),e.clone().sub(a).normalize()));g.translate((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2);b.add(g,cl,0,0,0,0,0,0,1,1,1)};
+  const at=(r,a,y)=>[Math.sin(a)*r,y,Math.cos(a)*r],N=14;for(let k=0;k<N;k++)for(const s of[-1,1])bar(at(3.7,k/N*6.2832,y0),at(2.5,k/N*6.2832+s*1.15,h/2),.15,s>0?ST:LT);
+  for(const v of[.16,.34,.52,.7,.86,1]){const y=y0+(h/2-y0)*v,p=at(3.7,0,0),q=at(2.5,1.15,0),r=Math.hypot(p[0]+(q[0]-p[0])*v,p[2]+(q[2]-p[2])*v);for(let k=0;k<N;k++)bar(at(r,k/N*6.2832,y),at(r,(k+1)/N*6.2832,y),.13,ST)}
+  b.cyl(.28,h,6,0x4c4843,0,0,0);b.cyl(4,.6,14,0x8d877a,0,-h/2+.3,0);b.cyl(3.1,.25,14,0x55504a,0,h/2+.1,0);b.cyl(3.3,1.5,14,0x5c5650,0,h/2+.95,0);for(let k=0;k<14;k++){const a=(k+.5)/14*6.2832,H=[2.9,2.8,3,2.7,1.2,.5,1.5,2.4,2.9,2.6,.9,2.2,3,2.9][k],m=k===4||k===6||k===10?.35:0;b.add(W.bgeo(),k%3?0x5c5650:0x544c45,Math.sin(a)*(3.2+m),h/2+1.6+H/2,Math.cos(a)*(3.2+m),m,a,0,1.5,H,.1)}b.add(W.bgeo(),0x4d4a46,-1,h/2+4.5,-1,.12,.4,-.1,3.4,.1,3.2);b.add(W.bgeo(),0x544c45,3.6,h/2+3.2,1.4,.3,1,.9,2,1.5,.1);for(let k=0;k<4;k++)bar([.25,y0+k*4,-.9],[.25,y0+(k+1)*4,-.9],.09,LT)}});
  W.fallable(t,{stump:6,cuts:[11],axis:'z',kick:2.6})};
 A.realFeats.eastwire=()=>W.eastWire(A.M);
 })(window.AH);

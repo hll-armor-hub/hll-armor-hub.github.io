@@ -23,8 +23,8 @@ function norm(P,F){const N=new Float32Array(P.length);for(let i=0;i<F.length;i+=
 // ---------- putting a figure together. o collects corners; a corner = a point in one clay ----------
 const acc=()=>({P:[],N:[],C:[],I:[],n:0});
 // pal: clay number -> colour. o2: {part, mir, only(clay), skin, f(point), fn(normal), mot}
-function add(o,n,pal,q2){const q=mesh(n);if(!q)return;const{part=0,mir,only,skin,f,mot}=q2||{},K=new Map(),s=mir?-1:1;
- for(let t=0;t<q.f;t++){const m=q.m?q.m[t]:0;if(only&&!only(m))continue;let col=q.m?(m===SK&&skin!==undefined?skin:pal[m]):0;if(col===undefined)col=0x808080;
+function add(o,n,pal,q2){const q=mesh(n);if(!q)return;const{part=0,mir,only,skin,f,mot,skip}=q2||{},K=new Map(),s=mir?-1:1;
+ for(let t=0;t<q.f;t++){const m=q.m?q.m[t]:0;if(only&&!only(m))continue;if(skip&&skip(t))continue;if(o.M)o.M.push(m);let col=q.m?(m===SK&&skin!==undefined?skin:pal[m]):0;if(col===undefined)col=0x808080;
   if(mot&&m===101){const a=q.F[t*3]*3,r=Math.sin(floor(q.P[a]*17)*12.9+floor(q.P[a+1]*17)*7.3+floor(q.P[a+2]*17)*78.2)*43758.5,k=r-floor(r);col=k<.28?mot[0]:k<.46?mot[1]:col}
   const id=[0,0,0];for(let j=0;j<3;j++){const v=q.F[t*3+j],key=v*0x1000000+(q.m?col:0);let i=K.get(key);if(i===undefined){i=o.n++;K.set(key,i);let p=[q.P[v*3]*s,q.P[v*3+1],q.P[v*3+2]],nn=[q.N[v*3]*s,q.N[v*3+1],q.N[v*3+2]];
      if(f){const e=.004,p1=f([p[0]+nn[0]*e,p[1]+nn[1]*e,p[2]+nn[2]*e]);p=f(p);nn=[p1[0]-p[0],p1[1]-p[1],p1[2]-p[2]];const l=hypot(...nn)||1;nn=nn.map(x=>x/l)}
@@ -45,15 +45,17 @@ const noSkin=m=>m!==SK,onlySkin=m=>m===SK;
 const sets=new Map();
 function build(key){let q=sets.get(key);if(q)return q;const c=N[key],p=palOf(c),b=acc();
  const limbs=(o,l,only,sk)=>{for(const s of[-1,1]){add(o,c.b+'_leg_'+l,p,{part:s<0?LEGR:LEGL,mir:s<0,only,skin:sk});add(o,c.b+'_arm_'+l,p,{part:s<0?ARMR:ARML,mir:s<0,only,skin:sk})}};
- limbs(b,0,noSkin);add(b,c.b+'_torso_0',p,{part:BODY,only:m=>m!==9&&m!==10});add(b,'gun'+c.gun+'_0',p,{part:GUN});
+ limbs(b,0,noSkin);add(b,c.b+'_torso_0',p,{part:BODY,only:m=>m!==9&&m!==10});
  q={body:indexed(b),heads:[],far:[]};
  for(let i=0;i<X.heads;i++){const o=acc(),n=headOf(c,i);add(o,n,null,{part:HEAD});hatOn(o,c,i,HEAD,0);limbs(o,0,onlySkin,skin(n));q.heads.push(indexed(o))}
- const tone=[null,null];for(let i=0;i<X.heads;i++){const d=dark(c,i)?1:0;if(!tone[d]){const o=acc(),sk=skin(headOf(c,i));add(o,c.b+'_torso_1',p,{part:BODY,only:m=>m!==9&&m!==10});limbs(o,1,null,sk);add(o,'farhead_'+c.h+'_0',p,{part:HEAD,skin:sk});add(o,'hat'+c.hat+'_1',hatPal(c,c.hat),{part:HEAD,mot:c.mot});add(o,'gun'+c.gun+'_1',p,{part:GUN});tone[d]=indexed(o)}q.far.push(tone[d])}
+ const tone=[null,null];for(let i=0;i<X.heads;i++){const d=dark(c,i)?1:0;if(!tone[d]){const o=acc(),sk=skin(headOf(c,i));add(o,c.b+'_torso_1',p,{part:BODY,only:m=>m!==9&&m!==10});limbs(o,1,null,sk);add(o,'farhead_'+c.h+'_0',p,{part:HEAD,skin:sk});add(o,'hat'+c.hat+'_1',hatPal(c,c.hat),{part:HEAD,mot:c.mot});tone[d]=indexed(o)}q.far.push(tone[d])}
  sets.set(key,q);return q}
 // ---------- a man keeps his face, alive, wounded and dead ----------
 X.id=s=>s?s._cf===undefined?s._cf=floor(Math.random()*X.heads):s._cf:floor(Math.random()*X.heads);
 const keyOf=new WeakMap(); // the standing man -> his side
-X.shape=(r,plain,s)=>{const k=keyOf.get(r);if(!k)return null;const q=build(k),i=X.id(s);return plain?[q.far[i]]:(near++,[q.body,q.heads[i]])};
+const RG=A.REALGUNS,held=new Map(); // his gun is a drawing of its own (realguns.js): one for all men who carry it
+function gunGeo(k,lod){const id=k+lod;let g=held.get(id);if(!g){const o=acc();add(o,'og_'+k+'_'+lod,RG.pal,{part:GUN});held.set(id,g=indexed(o))}return g}
+X.shape=(r,plain,s,d)=>{const k=keyOf.get(r);if(!k)return null;const q=build(k),i=X.id(s),g=gunGeo(RG.of(s),plain||d>RG.near?1:0);return plain?[q.far[i],g]:(near++,[q.body,q.heads[i],g])};
 // a packed crowd right in front of you: with more than X.most detailed men the simple shape starts nearer, so no crowd costs more than it did
 X.most=150;let near=0,pull=1,lim=48;X.begin=()=>{if(near>X.most)pull=Math.max(.3,pull*.95);else if(near<X.most*.8)pull=Math.min(1,pull*1.02);near=0;lim=(A.sel&&A.sel.q==='low'?X.farLow:X.far)*pull};X.limit=()=>lim;
 // ---------- the stiff standing man (riders, and devices that can't bend bodies): legs first, both the same length ----------
@@ -62,7 +64,7 @@ const armTo=(s,h,out)=>v=>{const sx=v[0]>0?.33:-.33,k=(1.36-v[1])/.57,d=[h[0]-s[
 const st0=A.ps.stand,po0=A.ps.pose,stands=new Map(),poses=new Map();
 A.ps.stand=function(g,ek){const k=X.on&&nat(ek);if(!k)return st0.apply(this,arguments);let r=stands.get(ek);if(r)return r;const c=N[k],p=palOf(c),o=acc(),n=headOf(c,0),sk=skin(n);
  for(const s of[-1,1])add(o,c.b+'_leg_0',p,{mir:s<0});const leg=o.I.length/2;add(o,c.b+'_torso_0',p);
- add(o,c.b+'_arm_0',p,{mir:true,skin:sk,f:armTo([-.27,1.36,.02],HL,[-.09,-.1,-.02])});add(o,c.b+'_arm_0',p,{skin:sk,f:armTo([.27,1.36,.02],HR,[.07,-.03,-.11])});add(o,n,null);hatOn(o,c,0,0,0);add(o,'gun'+c.gun+'_0',p);
+ add(o,c.b+'_arm_0',p,{mir:true,skin:sk,f:armTo([-.27,1.36,.02],HL,[-.09,-.1,-.02])});add(o,c.b+'_arm_0',p,{skin:sk,f:armTo([.27,1.36,.02],HR,[.07,-.03,-.11])});add(o,n,null);hatOn(o,c,0,0,0);add(o,'og_'+RG.rifle(/GER|NVA|JPN/.test(ek)?'GER':'US')+'_0',RG.pal);
  r=loose(o,[0,0,0]);r.userData.leg=leg;stands.set(ek,r);keyOf.set(r,k);return r};
 // ---------- the jointed body (wounded, dead, medics' patients, crews, villagers) ----------
 const back=v=>[.15+(v[1]-1.1),1.12+(v[2]-.23)*.98,-.30-(v[0]-.26)]; // the rifle slung on his back
@@ -73,16 +75,19 @@ A.ps.pose=function(G,ek,kind){const k=X.on&&nat(ek),civ=X.on&&/^civ/.test(kind||
  if(crew){const a=col(G.tor),b=col(G.leg);body='CIVM';legs=CREW[k]||'VUS';p=h(legs,{[CL]:a,[TR]:b,[SH]:a,[12]:0x1c1a18,[BO]:0x2c241c})}
  const one=(off,f)=>{const o=acc();f(o);return loose(o,off)},T0=[0,.82,0],H0=[0,1.58,0],AR=[.33,1.38,.04],LG=[.12,.82,0];
  const tor=o=>{if(crew){const y=o.n;raw(o,G.tor,T0,1,2)}};
- q={mg:G.mg,faces:[],arms:[],tor:one(T0,o=>{add(o,body+'_torso_0',p);tor(o);if(!crew&&!civ&&c.gun!=='ppsh')add(o,'gun'+c.gun+'_0',p,{f:back});if(kind==='civ1'){const g=G.tor,a=g.attributes;for(let i=72;i<a.position.count;i++){for(let j=0;j<3;j++){o.P.push(a.position.array[i*3+j]+T0[j]);o.N.push(a.normal.array[i*3+j]);o.C.push(a.color.array[i*3+j]*255)}o.I.push(o.n++)}}}),
+ q={mg:G.mg,faces:[],arms:[],tor:one(T0,o=>{add(o,body+'_torso_0',p);tor(o);if(kind==='civ1'){const g=G.tor,a=g.attributes;for(let i=72;i<a.position.count;i++){for(let j=0;j<3;j++){o.P.push(a.position.array[i*3+j]+T0[j]);o.N.push(a.normal.array[i*3+j]);o.C.push(a.color.array[i*3+j]*255)}o.I.push(o.n++)}}}),
   hole:one(T0,o=>{add(o,body+'_hole_0',p);tor(o)}),leg:one(LG,o=>add(o,legs+'_leg_0',p))};
  for(let i=0;i<X.heads;i++){const n=headOf(c,i);q.faces.push(one(H0,o=>{add(o,n,null);if(crew)raw(o,G.hd,H0,2);else hatOn(o,c,i,0,0)}));q.arms.push(one(AR,o=>add(o,body+'_arm_0',p,{skin:skin(n)})))}
- q.hd=q.faces[0];q.arm=q.arms[0];poses.set(id,q);return q};
+ q.hd=q.faces[0];q.arm=q.arms[0];
+ // the same chest with each gun slung on it. gunT: from this triangle on it is the gun (ragdoll.js lets it fall)
+ if(!crew&&!civ){const tors=new Map();q.torOf=gk=>{let t=tors.get(gk);if(!t){const o=acc();add(o,body+'_torso_0',p);const n=o.I.length/3;add(o,'og_'+gk+'_0',RG.pal,{f:back});t=loose(o,T0);t.userData.gunT=n;tors.set(gk,t)}return t};q.tor=q.torOf(RG.rifle(/GER|NVA|JPN/.test(ek)?'GER':'US'))}poses.set(id,q);return q};
 // units.js asks this for every body it hands out: whose is it
-X.face=(m,s)=>{const b=m.geo0||m.geo;if(!b||!b.faces)return;m.geo0=b;const i=X.id(s);m.geo=Object.assign({},b,{hd:b.faces[i],arm:b.arms[i]});m.head.geometry=m.geo.hd;for(const a of m.arms)a.children[0].geometry=m.geo.arm};
+X.face=(m,s)=>{const b=m.geo0||m.geo;if(!b||!b.faces)return;m.geo0=b;const i=X.id(s);m.geo=Object.assign({},b,{hd:b.faces[i],arm:b.arms[i]});if(b.torOf&&s&&s.team){m.geo.tor=b.torOf(RG.of(s));m.tor.geometry=m.geo.tor}m.head.geometry=m.geo.hd;for(const a of m.arms)a.children[0].geometry=m.geo.arm};
 // ---------- the surface: soft lumps, a few thumbprints. Four fields of one metre by two, 128 dots a metre ----------
 X.sheet=()=>{let s=4177;const R=()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296},W=512,Hh=256,d=new Uint8Array(W*Hh*4),G=n=>{const g=Array.from({length:n*n},R);return(x,y)=>{const u=x*n,v=y*n,i=floor(u),j=floor(v),e=u-i,f=v-j,a=e*e*(3-2*e),b=f*f*(3-2*f),q=(p,r)=>g[(r%n)*n+p%n];return(q(i,j)*(1-a)+q(i+1,j)*a)*(1-b)+(q(i,j+1)*(1-a)+q(i+1,j+1)*a)*b}},A1=G(9),A2=G(23),A3=G(61);
  const V=new Float32Array(W*Hh);for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const u=(x&127)/128,v=(y&127)/128,k=(x>>7)*.13+(y>>7)*.37,a=A1((u+k)%1,v),b=A2((u+k)%1,v),c=A3(u,v);V[y*W+x]=.51+(a-.5)*.20+(b-.5)*.17+(c-.5)*.07}
  for(let k=0;k<38;k++){const pg=k&3,cx=pg*128+14+R()*100,cy=8+R()*232,t=R()*3.14,rx=5+R()*3,ry=rx*1.45,ct=Math.cos(t),st=Math.sin(t),am=.03+R()*.03;for(let y=-14;y<=14;y++)for(let x=-14;x<=14;x++){const X0=floor(cx+x),Y0=floor(cy+y);if(X0>>7!==pg||Y0<0||Y0>=Hh)continue;const u=(x*ct+y*st)/rx,v=(-x*st+y*ct)/ry,r=hypot(u,v);if(r>1.15)continue;const e=1-Math.max(0,(r-.8)/.35);V[Y0*W+X0]+=e*(-.045+am*Math.sin(hypot(u*rx,(v+1.1)*ry*.8)*2.5))+(r>.95?.03:0)}} // pressed in, with ridges
  for(let i=0;i<W*Hh;i++){const v=max(0,min(255,V[i]*255));d[i*4]=d[i*4+1]=d[i*4+2]=v;d[i*4+3]=255}const t=new T.DataTexture(d,W,Hh,T.RGBAFormat);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t};
+X.kit={N,nat,acc,add,mesh,headOf,hatOn,skin,palOf,armTo,HL,HR,back,loose,indexed,gunGeo:typeof gunGeo==='function'?gunGeo:null}; // for faceitems.js
 X.stats=k=>{const q=build(k),n=g=>[g.index.count/3,g.attributes.position.count];return{body:n(q.body),head:q.heads.map(n),far:n(q.far[0]),dark:q.far.filter((g,i)=>dark(N[k],i)).length}};
 })(window.AH);

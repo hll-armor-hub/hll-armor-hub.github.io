@@ -49,7 +49,7 @@ $('cfgQuit').addEventListener('click',()=>{shutOver();A.toLobby()});
 // ---------- the menu during a match: Esc, or the button by the map ----------
 let pausing=false,pauseAt=0,askedOut=-1e4;if(document.exitPointerLock){const out=document.exitPointerLock;document.exitPointerLock=function(){askedOut=performance.now();return out.call(document)}}
 function openPause(){if(!running||RP||paintOn||A.rangeOpen||cfgOpen)return;if(bigMap)toggleMap();releaseAll();halt();pauseAt=performance.now();cfgOpen=pausing=true;document.body.classList.add('cfg');sureUI(false);
- $('pNote').textContent=A.NET&&A.NET.mode?'Your friends play on while this is open. Your tank stands still.':'The match waits for you.';$('pPaint').querySelector('b').textContent=A.player.fly?'CUSTOMIZE HELICOPTER':'CUSTOMIZE TANK';show('pause');$('pResume').focus();if(document.exitPointerLock)document.exitPointerLock()}
+ $('pNote').textContent=A.NET&&A.NET.mode?'Your friends play on while this is open. Your tank stands still.':'The match waits for you.';$('pPaint').querySelector('b').textContent=A.player.fly?'CUSTOMIZE HELICOPTER':A.player.foot?'CUSTOMIZE SOLDIER AND GUNS':'CUSTOMIZE TANK';$('pPaint').querySelector('small').textContent=A.player.foot&&!A.player.fly?'Uniform, face, helmet, gear and gun skins':'Camo, markings, netting and kit';show('pause');$('pResume').focus();if(document.exitPointerLock)document.exitPointerLock()}
 let sure=false;const sureUI=v=>{sure=v;$('pQuit').innerHTML=v?'<b>REALLY LEAVE?</b><small>Press again to leave this match</small>':'<b>MAIN MENU</b><small>Leave this match</small>'};
 const fsOn=()=>!!(document.fullscreenElement||document.webkitFullscreenElement),fsCan=()=>!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
 function toggleFs(){if(fsOn()){try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}else goFs()}
@@ -70,7 +70,7 @@ function openPaint(){const p=A.player;if(!running||RP||paintOn||A.rangeOpen||!p|
  if(q.inside)toggleInside();capture=null;cfgOpen=true;document.body.classList.add('cfg');$('cfgQuit').classList.add('hide');$('cfgPaint').classList.add('hide');r.innerHTML='';$('custom').classList.toggle('live',live);document.body.classList.toggle('painting',live);show('custom');
  const onClose=()=>endPaint();
  if(p.fly&&p.alive&&A.HELI)q.ui=safe('heli.menu',()=>A.HELI.menu(r,{type:p.gunKind,onClose}));
- else q.ui=safe('custom.menu',()=>A.custom.menu(r,{veh:live||VEH[p.key]&&VEH[p.key].dim?p.key:sel.veh,onClose,live:live?(k,look)=>{q.look=look;if(!q.t)q.t=setTimeout(()=>{q.t=0;putPaint(q)},80);clearTimeout(q.s);q.s=setTimeout(()=>keepPaint(q),500)}:null}));
+ else q.ui=safe('custom.menu',()=>A.custom.menu(r,{veh:live||VEH[p.key]&&VEH[p.key].dim?p.key:sel.veh,foot:p.foot&&!p.fly,onClose,live:live?(k,look)=>{q.look=look;if(!q.t)q.t=setTimeout(()=>{q.t=0;putPaint(q)},80);clearTimeout(q.s);q.s=setTimeout(()=>keepPaint(q),500)}:null}));
  if(!q.ui){endPaint();return}
  if(live){let best=-1e9;for(let i=0;i<16;i++){const a=p.yaw+0.7+i*Math.PI/8,c=camClear(p.pos.x,p.pos.y+1.2,p.pos.z,a,11,3.6),s=Math.min(1,c.d/11)-0.35*c.veg-i*0.002;if(s>best){best=s;q.ang=a}}}
  if(document.exitPointerLock)document.exitPointerLock()}
@@ -96,7 +96,7 @@ function paintFrame(dt){const q=paintOn,p=q.p;if(A.NET&&A.NET.mode){halt();A.ste
  c.addEventListener('wheel',e=>{const q=paintOn;if(q&&q.live&&!e.target.closest('.cz-root'))q.z=A.clamp(q.z*(e.deltaY<0?0.9:1.1),0.55,1.6)},{passive:true})}
 $('pResume').addEventListener('click',()=>closeCfg());$('pPaint').addEventListener('click',()=>{shutOver();openPaint()});$('pSet').addEventListener('click',()=>show('settings'));$('pHow').addEventListener('click',()=>show('howto'));
 $('pQuit').addEventListener('click',()=>{if(!sure){sureUI(true);return}shutOver();A.toLobby()});
-$('mPaint').addEventListener('click',()=>{if(!A.custom||!A.custom.menu)return;show('custom');const r=$('custroot');r.innerHTML='';safe('custom.menu',()=>A.custom.menu(r,{veh:sel.veh,onClose:()=>show('menu')}))});
+$('mPaint').addEventListener('click',()=>{if(!A.custom||!A.custom.menu)return;show('custom');const r=$('custroot');r.innerHTML='';safe('custom.menu',()=>A.custom.menu(r,{veh:sel.veh,foot:!!sel.foot&&sel.foot!=='huey'&&sel.foot!=='cobra',onClose:()=>show('menu')}))});
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.fsb'))toggleFs()});
 $('autoFs').addEventListener('click',()=>{sel.autoFs=sel.autoFs===false;fsSync();save()});
 $('cfgPaint').addEventListener('click',()=>{shutOver();openPaint()});$('deadPaint').addEventListener('click',()=>openPaint());A.openPaint=openPaint;
@@ -178,10 +178,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 // one tap: spend the points and spawn in that vehicle
 function redeploy(k){if(!running||A.player.alive||!VEH[k])return;const c=cost(k);if(c>A.myPoints)return;grab();A.myPoints-=c;A.nextKey=k;$('dead').classList.add('hide');if(A.player.foot){A.toTank(k);A.infCap=A.crowd.cap()}else A.respawn(A.player);sel.foot=null;onSpawn();co('newtank',{delay:2,ttl:6});SFX.click()}
 // ---------- on foot in a match ----------
-const FOOTS=[['rifle','ON FOOT · RIFLE','rockets and a satchel against tanks'],['carbine','ON FOOT · CARBINE','light and quick, 15 rounds, weaker hits'],['bar','ON FOOT · AUTOMATIC RIFLE','fires bursts, 20 rounds, lighter than the machine gun'],['mg','ON FOOT · MACHINE GUN','slower, fires without a break'],['sniper','ON FOOT · SNIPER','real scope, one shot at a time']];
+const FOOTS=[['rifle','ON FOOT · RIFLE','rockets and a satchel against tanks'],['carbine','ON FOOT · CARBINE','light and quick, 15 rounds, weaker hits'],['smg','ON FOOT · SUBMACHINE GUN','fast fire up close, weaker hits, quick to move'],['bar','ON FOOT · AUTOMATIC RIFLE','fires bursts, 20 rounds, lighter than the machine gun'],['mg','ON FOOT · MACHINE GUN','slower, fires without a break'],['sniper','ON FOOT · SNIPER','real scope, one shot at a time']];
 const GUNNAMES={US:['M1 Garand','M1919A6'],UK:['Lee-Enfield','Bren'],SOV:['Mosin-Nagant','DP-27'],GER:['Karabiner 98k','MG 42'],JPN:['Arisaka Type 99','Type 99 LMG'],vnUS:['M16A1','M60'],vnGER:['Type 56','RPD']}; // guns.js is only loaded once you go on foot
-const footKinds=team=>team==='US'&&curEra()!=='vn'&&curAllies()!=='UK'&&curAllies()!=='SOV'?['rifle','carbine','bar','mg','sniper']:['rifle','mg','sniper'],footKind=(team,g)=>footKinds(team).indexOf(g)>=0?g:g==='bar'?'mg':'rifle';
-function footGun(team,g){if(g==='carbine')return 'M1 Carbine';if(g==='bar')return 'BAR';if(g==='sniper')return curEra()==='vn'?team!=='US'?'Mosin-Nagant, 3.5x PU scope':curAllies()==='AUS'?'Lithgow Lee-Enfield, 3x scope':'M40, 3-9x scope':team!=='US'?curAxis()==='JPN'?'Type 99, 4x scope':'Karabiner 98k, 4x scope':curAllies()==='UK'?'No. 4 Mk I (T), 3x scope':curAllies()==='SOV'?'Mosin-Nagant, 3.5x PU scope':'M1903A4, 2.5x scope';const vn=curEra()==='vn';return GUNNAMES[vn?'vn'+team:team==='US'?curAllies():curAxis()==='JPN'?'JPN':'GER'][g==='mg'?1:0]}
+const footKinds=team=>team==='US'&&curEra()!=='vn'&&curAllies()!=='UK'&&curAllies()!=='SOV'?['rifle','carbine','smg','bar','mg','sniper']:team==='GER'&&curEra()!=='vn'&&curAxis()!=='JPN'?['rifle','smg','mg','sniper']:['rifle','mg','sniper'],footKind=(team,g)=>footKinds(team).indexOf(g)>=0?g:g==='bar'?'mg':'rifle';
+function footGun(team,g){if(g==='carbine')return 'M1 Carbine';if(g==='bar')return 'BAR';if(g==='smg')return team==='US'?'Thompson M1A1':'MP 40';if(g==='sniper')return curEra()==='vn'?team!=='US'?'Mosin-Nagant, 3.5x PU scope':curAllies()==='AUS'?'Lithgow Lee-Enfield, 3x scope':'M40, 3-9x scope':team!=='US'?curAxis()==='JPN'?'Type 99, 4x scope':'Karabiner 98k, 4x scope':curAllies()==='UK'?'No. 4 Mk I (T), 3x scope':curAllies()==='SOV'?'Mosin-Nagant, 3.5x PU scope':'M1903A4, 2.5x scope';const vn=curEra()==='vn';return GUNNAMES[vn?'vn'+team:team==='US'?curAllies():curAxis()==='JPN'?'JPN':'GER'][g==='mg'?1:0]}
 const footCap=()=>A.crowd.cap();
 // helicopters: Vietnam, US side. Models and paint are in heli-paint.js, flying in fly.js
 const isFly=k=>k==='huey'||k==='cobra',flyOk=(era,team)=>!!A.HELI&&era==='vn'&&team==='US';

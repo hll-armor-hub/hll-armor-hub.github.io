@@ -93,8 +93,8 @@ A.rayBox=function(px,py,pz,dx,dy,dz,o,maxT,nOut){const t=rayWalls(px,py,pz,dx,dy
  if(r<0||(t>=0&&t<=r))return t;if(nOut)nOut.set(0,1,0);return r};
 // the pitched roof: a wedge on top of the walls, half span a, half length b, rise h
 function rayRoof(px,py,pz,dx,dy,dz,o,maxT){const R=o.roof,rx=px-o.x,rz=pz-o.z;let u=rx*o.c-rz*o.s,w=rx*o.s+rz*o.c,du=dx*o.c-dz*o.s,dw=dx*o.s+dz*o.c;if(R.x){let q=u;u=w;w=q;q=du;du=dw;dw=q}
- const y=py-o.y-o.hy,k=R.h/R.a;let t0=-1e9,t1=1e9;
- for(const [d,v] of [[-y,-dy],[w-R.b,dw],[-w-R.b,-dw],[y+u*k-R.h,dy+du*k],[y-u*k-R.h,dy-du*k]]){if(Math.abs(v)<1e-9){if(d>0)return -1;continue}const t=-d/v;if(v<0){if(t>t0)t0=t}else if(t<t1)t1=t;if(t0>t1)return -1}
+ const y=py-o.y-o.hy,k=R.h/R.a,j=(R.hip||0)/R.h;let t0=-1e9,t1=1e9;
+ for(const [d,v] of [[-y,-dy],[w+y*j-R.b,dw+dy*j],[-w+y*j-R.b,-dw+dy*j],[y+u*k-R.h,dy+du*k],[y-u*k-R.h,dy-du*k]]){if(Math.abs(v)<1e-9){if(d>0)return -1;continue}const t=-d/v;if(v<0){if(t>t0)t0=t}else if(t<t1)t1=t;if(t0>t1)return -1}
  return t0<0||t0>maxT?-1:t0}
 function rayWalls(px,py,pz,dx,dy,dz,o,maxT,nOut){const rx=px-o.x,rz=pz-o.z,lx=rx*o.c-rz*o.s,lz=rx*o.s+rz*o.c,ly=py-o.y,ex=dx*o.c-dz*o.s,ez=dx*o.s+dz*o.c,T=o.tops;
  if(!T)return slab(lx,ly,lz,ex,dy,ez,-o.hx,o.hx,-o.hy+(o.gap||0),o.hy,o.hz,maxT,nOut);
@@ -204,6 +204,36 @@ function stripFlat(x,z,h,M){for(const s of M.airstrips){const ax=s[0],az=s[1],bx
   const t=(x-ax)*ux+(z-az)*uz,d=Math.abs(-(x-ax)*uz+(z-az)*ux);const e=Math.max(0,-t,t-L);if(d>w/2+16||e>16)continue;
   const tc=A.clamp(t,0,L);const tg=baseH(ax+ux*tc,az+uz*tc,M);const k=A.clamp(1-(d-w/2-3)/13,0,1)*A.clamp(1-(e-3)/13,0,1);h+=(tg-h)*k}return h}
 A.paddyAt=paddyAt;
+// Roads lie smoothly on the ground (Kevin, 12-29: "phl the main road is a bit weirdly bumpy"): each road gets an even profile along its length, level from side to side, and the ground beside it
+// slopes back to where it was. Heights still come from HG alone, so tanks, men, shells and friends all get the same ground. Carentan and the Vietnam maps are left as they were.
+const ROADS=M=>M.real?M.real.streets:M.roads.map(p=>({pts:p,w:8}));
+let RD=null; // grid cells a road keeps dry
+function gradeRoads(M){RD=null;if(A.tropical||A.mapKey==='carentan')return;const H0=HG.slice(),W0=WG.slice(),ST=4,L=[];
+ const add=(pts,w,sg,rail)=>{const P=[];for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(l/ST));for(let k=i?1:0;k<=n;k++)P.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}if(P.length>2)L.push({P,w,sg,rail,sk:P.map(p=>{
+   if(Math.abs(p[0])>HALF||Math.abs(p[1])>HALF)return 0;const wet=gridAt(W0,p[0],p[1])===1;let br=1e9;for(const b of A.bridges)br=Math.min(br,Math.hypot(b[0]-p[0],b[1]-p[1]));
+   return br<(wet?34:15)?2:A.beachOn&&A.beachOn(M.real,p[0],p[1])?3:wet?1:0})})}; // 2: carried over the water by a bridge, 1: a ford (even banks, stays wet), 3: beach, left alone
+ for(const s of ROADS(M))add(s.pts,s.w,s.w>6?3.2:2.4,0);if(!A.iwo)for(const r of M.rails)add(r,M.real?9:5,4,1);
+ for(let pass=0;pass<3;pass++){
+  for(const r of L){const n=r.P.length,h=r.P.map(p=>A.H(p[0],p[1]));
+   // the banks just before and after a bridge carry the deck: straight line between them
+   for(let i=0;i<n;i++)if(r.sk[i]===2){let j=i;while(j<n&&r.sk[j]===2)j++;const a=i?h[i-1]:j<n?h[j]:h[i],b=j<n?h[j]:a;for(let k=i;k<j;k++)h[k]=a+(b-a)*(k-i+1)/(j-i+1);i=j}
+   const s=pass?1.6:r.sg,R=Math.ceil(s*2.6);r.h=h.map((_,i)=>{let v=0,q=0;for(let k=-R;k<=R;k++){let j=i+k,x;if(j<0)x=2*h[0]-h[Math.min(n-1,-j)];else if(j>=n)x=2*h[n-1]-h[Math.max(0,2*n-2-j)];else x=h[j];const g=Math.exp(-k*k/(2*s*s));v+=x*g;q+=g}return v/q})}
+  const S=new Float64Array(GN*GN),Q=new Float64Array(GN*GN),K=new Float32Array(GN*GN),K2=new Float32Array(GN*GN),D=new Uint8Array(GN*GN);
+  for(const r of L){const flat=r.w/2+3.2,ease=9,far=flat+15,P=r.P;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz||1;if(r.sk[i]===3&&r.sk[i+1]===3)continue;const fd=r.sk[i]===1||r.sk[i+1]===1;
+    const x0=Math.max(0,Math.ceil((Math.min(a[0],b[0])-far+HALF)/GS)),x1=Math.min(GN-1,Math.floor((Math.max(a[0],b[0])+far+HALF)/GS)),z0=Math.max(0,Math.ceil((Math.min(a[1],b[1])-far+HALF)/GS)),z1=Math.min(GN-1,Math.floor((Math.max(a[1],b[1])+far+HALF)/GS));
+    for(let j=z0;j<=z1;j++)for(let q=x0;q<=x1;q++){const x=-HALF+q*GS-a[0],z=-HALF+j*GS-a[1];let t=(x*dx+z*dz)/l2;t=t<0?0:t>1?1:t;const d=Math.hypot(x-dx*t,z-dz*t);if(d>=far)continue;const k=j*GN+q;
+     if(W0[k]===1&&d>=flat)continue;let e=d<=flat?1:Math.max(0,1-(d-flat)/ease),e2=d<=flat?1:1-(d-flat)/15;e=e*e*(3-2*e);e2=e2*e2*(3-2*e2);if(e2>K2[k])K2[k]=e2;const g=1/(.4+d*d*d*d/90)*(r.rail?.5:1);S[k]+=(r.h[i]+(r.h[i+1]-r.h[i])*t)*g;Q[k]+=g;if(e>K[k])K[k]=e;if(d<flat&&!fd)D[k]=1}}}
+  RD=new Uint8Array(GN*GN);for(let k=0;k<GN*GN;k++)if(Q[k]>0){const df=S[k]/Q[k]-H0[k],hi=A.clamp((Math.abs(df)-1.5)/1.5,0,1);HG[k]=H0[k]+df*(K[k]+(K2[k]-K[k])*hi); // a high bank gets a longer slope
+  if(D[k]){RD[k]=1;WG[k]=0;if(K[k]>.999)MG[k]=0}}}}
+// one strip per road, five lanes across (edge, rut, crown, rut, edge) with rounded, mitred bends: no loose tiles, nothing flickering through
+function roadInto(V,C,I,pts,w,y0,col,rut){const c=new T.Color(col),c2=new T.Color(rut===undefined?col:rut),P=[];
+ for(let i=0;i<pts.length;i++){const p=pts[i],a=pts[i-1],b=pts[i+1];if(!a||!b){P.push(p);continue}const la=Math.hypot(p[0]-a[0],p[1]-a[1]),lb=Math.hypot(b[0]-p[0],b[1]-p[1]),k=Math.min(5,la*.45,lb*.45);if(la<.5||lb<.5)continue;
+  const s=[p[0]+(a[0]-p[0])/la*k,p[1]+(a[1]-p[1])/la*k],e=[p[0]+(b[0]-p[0])/lb*k,p[1]+(b[1]-p[1])/lb*k];for(const t of[0,.33,.67,1])P.push([(1-t)*(1-t)*s[0]+2*t*(1-t)*p[0]+t*t*e[0],(1-t)*(1-t)*s[1]+2*t*(1-t)*p[1]+t*t*e[1]])}
+ const X=[];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.05)continue;const n=Math.max(1,Math.ceil(l/4));for(let k=0;k<n;k++)X.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}X.push(P[P.length-1]);if(X.length<2)return;
+ const O=rut===undefined?[-.5*w,0,.5*w].map(o=>[o,0]):[[-.5*w,0],[-2.2,0],[-2,1],[-1.3,1],[-1.1,0],[1.1,0],[1.3,1],[2,1],[2.2,0],[.5*w,0]],m=O.length,b0=V.length/3;let s1=1;
+ for(let i=0;i<X.length;i++){const a=X[Math.max(0,i-1)],b=X[Math.min(X.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l;s1+=((.9+.2*(Math.sin(X[i][0]*.7+X[i][1]*.31)*.5+.5))-s1)*.5;
+  for(const [o,r] of O){const x=X[i][0]+nx*o,z=X[i][1]+nz*o,q=r?c2:c;V.push(x,A.H(x,z)+y0,z);C.push(q.r*s1,q.g*s1,q.b*s1)}
+  if(i)for(let k=0;k<m-1;k++){const e=b0+(i-1)*m+k,f=e+m;I.push(e,e+1,f,e+1,f+1,f)}}}
 // ---------- map build ----------
 A.buildMap=function(key,scene){
  const M=JSON.parse(JSON.stringify(window.MAPS[key]));for(const k of['rivers','flood','rails','roads','bridges','towns','landmarks','pois','bumps','compounds','woods'])M[k]=M[k]||[];A.mapKey=key;A.M=M;A.scene=scene;A.srand(key.length*977+13);
@@ -233,6 +263,7 @@ A.buildMap=function(key,scene){
   HG[j*GN+i]=h;WG[j*GN+i]=wet}
  // bridges: keep a dry deck height over water
  for(const b of A.bridges){for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const x=-HALF+i*GS,z=-HALF+j*GS;const d=Math.hypot(x-b[0],z-b[1]);if(d<13){HG[j*GN+i]=Math.max(HG[j*GN+i],baseH(x,z,M)-0.3);WG[j*GN+i]=0}}}
+ gradeRoads(M);
  if(!A.HEADLESS)buildTerrainMesh(scene,M);
  if(A.iwo){A.iwoBuild(scene,M);if(A.coverUp)A.coverUp(scene,M);buildVegetation(scene,M);A.buildTiles();if(!A.HEADLESS)A.iwoRibbons(scene,M);return M}
  buildTowns(scene,M);buildCompounds(scene,M);if(A.coverUp)A.coverUp(scene,M);buildVegetation(scene,M);buildProps(scene,M);buildPoles(scene,M);if(A.dday)A.ddBuild(scene,M);A.buildTiles();
@@ -299,7 +330,7 @@ function buildTerrainMesh(scene,M){
  geo.setAttribute('color',new T.BufferAttribute(col,3));geo.computeVertexNormals();
  const m=new T.Mesh(geo,A.mat(0xffffff,{vc:1,gnd:1}));m.receiveShadow=A.shadows;scene.add(m);A.terrain=m;if(A.drape)A.drape(m,'ground');
  // water surfaces
- if(!A.dday)for(const r of M.rivers){if(r.frozen)scene.add(ribbon(r.pts,r.w-1,(x,z)=>baseH(x,z,M)-0.62,A.mat(0xa9bcc7)));else scene.add(ribbon(r.pts,r.w+1,(x,z)=>Math.min(baseH(x,z,M)-1.1,Math.abs(x)<HALF&&Math.abs(z)<HALF?A.H(x,z)+0.9:1e9),A.mat(A.desert?0x3d6a70:A.tropical?0x5a5338:0x4b5a5a),8))}
+ if(!A.dday)for(const r of M.rivers){if(r.frozen)scene.add(ribbon(r.pts,r.w-1,(x,z)=>baseH(x,z,M)-0.62,A.mat(0xa9bcc7)));else scene.add(ribbon(r.pts,r.w+1,(x,z)=>RD&&gridAt(RD,x,z)?A.H(x,z)-0.5:Math.min(baseH(x,z,M)-1.1,Math.abs(x)<HALF&&Math.abs(z)<HALF?A.H(x,z)+0.9:1e9),A.mat(A.desert?0x3d6a70:A.tropical?0x5a5338:0x4b5a5a),8))}
  // flooded fields: a sheet that follows the ground cell by cell and dips under the dry edge, so it never hangs over a dip a tank can drive into
  if(!A.tropical&&M.flood.length){const v=[],ix=[],at=new Map(),inF=(i,j)=>{const x=-HALF+i*GS,z=-HALF+j*GS;return MG[j*GN+i]===1&&!WG[j*GN+i]&&!A.onBridge(x,z)};
   const vert=(i,j)=>{const k=j*GN+i;let n=at.get(k);if(n===undefined){n=v.length/3;at.set(k,n);v.push(-HALF+i*GS,HG[k]+(inF(i,j)?0.15:-0.25),-HALF+j*GS)}return n};
@@ -429,13 +460,15 @@ function roofGeo(){ // gable prism: ridge along z, unit size, base at y=0, apex 
 let rg=null,rgw=null;A.baseH=baseH;
 function roofGeoW(){ // same prism with outward winding, so the slopes facing you are drawn and catch the light
  const g=roofGeo(),P=g.attributes.position;for(let i=0;i<P.count;i+=3){const x=P.getX(i+1),y=P.getY(i+1),z=P.getZ(i+1);P.setXYZ(i+1,P.getX(i+2),P.getY(i+2),P.getZ(i+2));P.setXYZ(i+2,x,y,z)}g.computeVertexNormals();return g}
+const hipG={};function hipGeo(e){const k=Math.round(e*50);if(hipG[k])return hipG[k];e=k/50;const v=[-.5,0,-.5,.5,0,-.5,.5,0,.5,-.5,0,.5,0,1,-.5+e,0,1,.5-e],g=new T.BufferGeometry(); // the same roof with sloping ends; the ridge is shorter by e at each end
+ g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex([0,4,1, 2,5,3, 1,4,5, 1,5,2, 3,5,4, 3,4,0]);const n=g.toNonIndexed();n.computeVertexNormals();return hipG[k]=n}
 // one merged, vertex-coloured mesh per chunk: walls, roof, windows, door, chimney (cheap on phones)
 function addChunk(scene,x,z,yaw,w,h,d,col,kind,hp,roof,opt){opt=opt||{};
  const y=A.H(x,z);const o=A.addSolid({x,y:y+h/2-0.3,z,hx:w/2,hy:h/2,hz:d/2,yaw,kind,hp,max:hp});
- if(roof!==undefined)o.roof={x:!!opt.ridgeX,a:(opt.ridgeX?d:w)*0.54,b:(opt.ridgeX?w:d)*0.53,h:h*(opt.flat?0.15:0.45)};
+ if(roof!==undefined)o.roof={x:!!opt.ridgeX,a:(opt.ridgeX?d:w)*0.54,b:(opt.ridgeX?w:d)*0.53,h:opt.rise||h*(opt.flat?0.15:0.45)};if(opt.hip)o.roof.hip=opt.hip;
  if(!A.HEADLESS){const b=new A.GB();if(opt.plain)b.add(bgeo(),col,0,0,0,0,0,0,w,h,d);else if(!opt.bare)b.box(w,h,d,col,0,0,0);else b.add(bgeo(),col,0,0,0,0,0,0,w*.5,h*.9,d*.5);
   if(roof!==undefined&&A.winter){const rw=(opt.ridgeX?d:w)*1.08,rd=(opt.ridgeX?w:d)*1.06;b.box(opt.ridgeX?rd:rw,0.22,opt.ridgeX?rw:rd,0x3f3b38,0,h/2+0.06,0);roof=SNOWROOF[(Math.abs(Math.round(x*7+z*3)))%SNOWROOF.length]}
-  if(roof!==undefined){rgw=rgw||roofGeoW();b.add(rgw,roof,0,h/2,0,0,opt.ridgeX?Math.PI/2:0,0,(opt.ridgeX?d:w)*1.08,h*(opt.flat?0.15:0.45),(opt.ridgeX?w:d)*1.06);if(opt.chimney)b.box(0.7,1.6,0.7,0x6e6660,w*0.25,h/2+h*0.3,d*0.2)}
+  if(roof!==undefined){rgw=rgw||roofGeoW();b.add(opt.hip?hipGeo(opt.hip/((opt.ridgeX?w:d)*1.06)):rgw,roof,0,h/2,0,0,opt.ridgeX?Math.PI/2:0,0,(opt.ridgeX?d:w)*1.08,opt.rise||h*(opt.flat?0.15:0.45),(opt.ridgeX?w:d)*1.06);if(opt.chimney)b.box(0.7,1.6,0.7,0x6e6660,w*0.25,h/2+h*0.3,d*0.2)}
   if(kind==='house'&&!opt.noWin){const wc=0x2a2826;const fl=h>5.5?2:1;
    for(let f=0;f<fl;f++)for(let k=-1;k<=1;k+=2){b.box(w*0.2,h*0.15,0.06,wc,k*w*0.22,-h/2+h*(fl===2?0.3+f*0.4:0.45),d/2+0.02);b.box(w*0.2,h*0.15,0.06,wc,k*w*0.22,-h/2+h*(fl===2?0.3+f*0.4:0.45),-d/2-0.02)}
    if(opt.door)b.box(w*0.18,h*0.32,0.07,0x4a3a2a,0,-h/2+h*0.16,d/2+0.03)}
@@ -454,7 +487,7 @@ function addWall(scene,x,z,yaw,kind){if(wetOrIce(x,z))return;if(A.tropical)retur
  return addChunk(scene,x,z,yaw,4,1.4,0.6,A.winter?0x8a8478:WALLC,'wall',320,undefined,{extra:(b,w,h,d)=>b.box(w*1.03,0.12,d*1.15,A.winter?0xd5dadd:0x857d6e,0,h/2,0)})}
 A.addWall=addWall;
 function wallLine(scene,x0,z0,x1,z1,kind,gapEvery){const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/(kind==='sand'?3:4))),yaw=Math.atan2(x1-x0,z1-z0)+Math.PI/2;
- for(let i=0;i<n;i++){if(gapEvery&&i%gapEvery===gapEvery-1)continue;const k=(i+0.5)/n;addWall(scene,x0+(x1-x0)*k,z0+(z1-z0)*k,yaw,kind)}}
+ for(let i=0;i<n;i++){if(gapEvery&&i%gapEvery===gapEvery-1)continue;const k=(i+0.5)/n,X=x0+(x1-x0)*k,Z=z0+(z1-z0)*k;if(kind!=='sand'&&!A.tropical&&A.mapKey!=='carentan'&&A.M&&roadGap(X,Z)<.4)continue;addWall(scene,X,Z,yaw,kind)}}
 function free(x,z,r){const tmp=[];A.solidsNear(x,z,r+8,tmp);for(const o of tmp){if(Math.hypot(o.x-x,o.z-z)<r+o.r*0.8)return false}return !wetOrIce(x,z)}
 const stoneCols=[0x8e877a,0x7f786c,0x9a9282,0x857f75,0xa09685,0x77716a,0x8b8273],stoneBarn=[0x847c70,0x766f65,0x8e8679];
 const houseCols=[0xb8ad96,0xa89f8c,0xc4b9a0,0x9d9585,0xb3a58a,0xc2b28f,0x9f9a8e],roofCols=[0x4e4a48,0x6b4236,0x5a5550,0x73493a,0x8a4a36,0x403e3c];
@@ -499,9 +532,23 @@ function buildTowns(scene,M){
    if(house(scene,x,z,yaw,rr<R*0.5?'town':'cottage',ci++))placed++}}
  buildSpawnCover(scene,M);buildFeatures(scene,M);buildLandmark(scene,M)}
 // spawn cover: a row of solid farm buildings and a wall in front of each HQ, so the far side can't see into the spawn
+// metres from a point to the nearest road edge; below 0 is on the road
+function roadGap(x,z){let g=99;for(const s of ROADS(A.M))g=Math.min(g,A.polyDist(x,z,s.pts)-s.w/2);return g}
+// the nearest free place for a box that would stand on a road: first sideways, then forwards or back; the old place if there is none
+const _nr=[];A.offRoad=(x,z,yaw,hx,hz,max)=>{if(A.tropical||A.mapKey==='carentan'||!A.M)return[x,z];const R=Math.hypot(hx,hz),c=Math.cos(yaw),s=Math.sin(yaw),P=[];for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)P.push([i*hx/2,j*hz/2]);
+ const on=(X,Z)=>roadGap(X,Z)<R+1&&P.some(p=>roadGap(X+p[0]*c+p[1]*s,Z-p[0]*s+p[1]*c)<.3);if(max<0)return on(x,z);if(!on(x,z))return[x,z];
+ const free=(X,Z)=>{if(Math.abs(X)>A.HALF-34||Math.abs(Z)>A.HALF-34||wetOrIce(X,Z)||on(X,Z))return false;A.solidsNear(X,Z,R+1,_nr);for(const o of _nr)if(o.kind!=='wall'&&P.some(p=>A.circleBox(X+p[0]*c+p[1]*s,Z-p[0]*s+p[1]*c,.6,A.H(X,Z),o)))return false;return true};
+ for(let d=1;d<=max;d+=.5)for(const q of [[d,0],[-d,0],[0,-d],[0,d],[d*.7,-d*.7],[-d*.7,-d*.7]]){const X=x+q[0]*c+q[1]*s,Z=z-q[0]*s+q[1]*c;if(free(X,Z))return[X,Z]}return[x,z]};
+A.onRoad=(x,z,yaw,hx,hz)=>!A.tropical&&A.mapKey!=='carentan'&&A.offRoad(x,z,yaw,hx,hz,-1)===true;
+// a start has to stay hidden, so where a road runs straight into it a barricade of logs, earth and sandbags closes the view; tanks pass on both sides
+function roadblock(scene,x,z,yaw){const S=A.desert?0xb59a6a:0x8f7f58,E=A.desert?0xa88d60:0x5b4c38,L=0x5a4531,c=addChunk(scene,x,z,yaw,12,3.7,4,E,'landmark',99999,undefined,{bare:1,extra:(b,w,h,d)=>{const g=bgeo(),y=-h/2,q=(k,m)=>((k*37+m*17)%10)/10-.5;
+  b.add(g,E,0,y+1.1,0,0,0,0,w,2.2,d);b.add(g,E,0,y+2.5,0,0,0,0,w*.94,.9,d*.62);
+  for(const s of[-1,1]){for(let k=0;k<5;k++)b.add(g,k%2?L:0x6a5239,q(k,1)*.5,y+.3+k*.46,s*(d/2+.02),0,0,q(k,2)*.02,w+.5+q(k,3),.4,.34);for(let k=0;k<6;k++)b.add(g,0x4a3827,-w/2+.5+k*(w-1)/5,y+1.35,s*(d/2+.25),s*.05,0,0,.3,2.9,.3)}
+  for(let r=0;r<3;r++)for(let k=0;k<11;k++)b.add(g,(k+r)%3?S:0x7f7050,-w*.45+(k+(r%2)*.5)*w*.086,y+2.95+r*.27,q(k,r)*.3,0,q(k,r+4)*.2,0,.95,.26,1.5-r*.25)}});if(c)c.chip=true;return c}
 function buildSpawnCover(scene,M){for(const k of['US','GER']){const h=M.hq[k],e=M.hq[k==='US'?'GER':'US'];const a=Math.atan2(e[0]-h[0],e[1]-h[1]);const fx=Math.sin(a),fz=Math.cos(a),rx=Math.cos(a),rz=-Math.sin(a);
   // two staggered rows with 13 m lanes: tanks drive out between them, but nothing far away can see straight in
-  const spots=[[58,-26],[58,0],[58,26],[76,-13],[76,13]];spots.forEach(([dist,lat],n)=>{const x=h[0]+fx*dist+rx*lat,z=h[1]+fz*dist+rz*lat;if(A.isWater(x,z))return;if(A.beachOn&&A.beachOn(M.real,x,z)){A.realFeats.craft(x,z,a+Math.PI/2+(n%2?.12:-.08),1);return}
+  const spots=[[58,-26],[58,0],[58,26],[76,-13],[76,13]];spots.forEach(([dist,lat],n)=>{const x0=h[0]+fx*dist+rx*lat,z0=h[1]+fz*dist+rz*lat,[x,z]=A.offRoad(x0,z0,a,6,4,4.5);if(A.isWater(x,z))return;
+   if(A.onRoad&&A.onRoad(x,z,a,6,4)&&!(A.beachOn&&A.beachOn(M.real,x,z))){roadblock(scene,x,z,a);return}if(A.beachOn&&A.beachOn(M.real,x,z)){A.realFeats.craft(x,z,a+Math.PI/2+(n%2?.12:-.08),1);return}
    if(A.desert){const c=addChunk(scene,x,z,a,12,n<3?6:5.5,8,DSPAWN[n%3],'landmark',99999,undefined,{extra:(b,w,h,d)=>flatTop(b,w,h,d,0xd8c8a6)});c.chip=true;return}
    const c=addChunk(scene,x,z,a,12,n<3?6:5.5,8,(A.tropical?[0x7d6a4a,0x6a6646,0x86724f]:[0x8f7e66,0x7c6d58,0x9a8a70])[n%3],'landmark',99999,(A.tropical?[0x7c7b74,0x6f5843]:[0x5a5550,0x6b4236])[n%2],{door:0,noWin:1});c.chip=true})}}
 // ---------- tropical buildings (Khe Sanh): stilt houses, tin-roof huts, base hooches, sandbag and log bunkers, the control tower, a wrecked transport ----------
@@ -1279,7 +1326,7 @@ A.updateSolids=function(dt){for(let i=A.towerDown.length-1;i>=0;i--)if(updateTow
 A._w={tchunk,flatTop,dome,drums,jerrycans,dcrates:crates,free,nearestRoad,fallable,featureFor,wreckTank,roofGeoW,eastWire:M=>{DW.lines=[];DW.signs=[]; // wire and minefield signs on Eastern Front maps, same as in the desert
   for(const P of M.minefields)for(const sd of[-1,1]){const O=P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[p[0]-(b[1]-a[1])/L*sd*9,p[1]+(b[0]-a[0])/L*sd*9]});DW.lines.push(O);
    for(let i=0;i<O.length-1;i++){const a=O[i],b=O[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=18;t<L;t+=40)DW.signs.push([a[0]+(b[0]-a[0])*t/L,a[1]+(b[1]-a[1])*t/L,Math.atan2(-(b[1]-a[1])*sd,(b[0]-a[0])*sd)])}}
-  for(const P of M.wire)DW.lines.push(P);wireMesh(A.scene,M)},gunPit,farm,cemetery,foxholes,bunker,windmill,checkpoint,ferry,railBridge,factory,dugoutBarn,addChunk,wallLine,fallable,buildSpawnCover,bgeo,geoVerts,vertsGeo,cutVerts,dirty,free,tchunk,ribbon,stripInto,mergedStrips,visMesh}; // for iwo.js
+  for(const P of M.wire)DW.lines.push(P);wireMesh(A.scene,M)},gunPit,farm,cemetery,foxholes,bunker,windmill,checkpoint,ferry,railBridge,factory,dugoutBarn,addChunk,wallLine,fallable,buildSpawnCover,bgeo,geoVerts,vertsGeo,cutVerts,dirty,free,tchunk,ribbon,stripInto,roadInto,mergedStrips,visMesh}; // for iwo.js
 A.LAYOUTS=[2654435761,29,22,53,55,36,32,49];
 {const build=A.buildMap,KEY='ahlay';A.buildMap=function(key,scene){const keep=A.rand,N=A.LAYOUTS.length;let last={},i=A.resumeLay;A.resumeLay=null;
  try{last=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}

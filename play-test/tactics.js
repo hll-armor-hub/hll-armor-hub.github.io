@@ -124,7 +124,7 @@ function think(g){const now=A.time;centre(g);sense(g);g.next=now+R(...C.think);i
   if(g.mv>=0){g.mv=-1;g.till=now+R(...C.pause);return}
   let e=1;const A0=half(g,0),B0=half(g,1);if(!B0.length)e=0;else if(A0.length){const D=L=>{let m=0;for(const s of L)m+=hyp(s.x-f.x,s.z-f.z);return m/L.length};if(D(A0)>D(B0)+11||fearOf(g,1)>C.pinned&&fearOf(g,0)<C.pinned*0.6)e=0}
   if(fearOf(g,e)>C.pinned){g.till=now+R(1,1.8);return} // pinned: wait for it to slacken
-  const w=d>45?(round?-round*R(0.6,1):g.side*(g.job.k==='flank'?R(0.45,0.85):run?R(0,0.25):R(0.1,0.5))):0,a=Math.atan2(f.x-g.x,f.z-g.z)+w,l=Math.min(R(...(d<C.near?C.boundNear:C.bound))*(run?1.35:d>90&&us>=foes?1.25:1),Math.max(6,d-12)),ux=Math.sin(a),uz=Math.cos(a);S.rush++;
+  const w=d>45?(round?round*R(0.6,1):g.side*(g.job.k==='flank'?R(0.45,0.85):run?R(0,0.25):R(0.1,0.5))):0,a=Math.atan2(f.x-g.x,f.z-g.z)+w,l=Math.min(R(...(d<C.near?C.boundNear:C.bound))*(run?1.35:d>90&&us>=foes?1.25:1),Math.max(6,d-12)),ux=Math.sin(a),uz=Math.cos(a);S.rush++;
   // never leave cover for a place without any, unless the enemy's fire is beaten down
   const go1=e?B0.length?B0:A0:A0,beaten=us>=foes*1.5||fearThere(g,f)>0.4||(g.stuckN||0)>2;let ok=0;const P0=go1.map(s=>{const x=s.x+ux*l+R(-2,2),z=s.z+uz*l+R(-2,2),c=cover(g,s,x,z,f.x,f.z);if(c&&c.cov)ok++;return [s,c,x,z]});
   if(!beaten&&ok<go1.length/2){S.bad++;S.rush--;g.stuckN=(g.stuckN||0)+1;g.side=-g.side;for(const s of g.m)s.shootT=Math.min(s.shootT,R(0,0.8));g.till=now+R(1.2,2.2);return}g.stuckN=0;

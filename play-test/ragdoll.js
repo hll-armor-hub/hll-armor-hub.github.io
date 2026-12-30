@@ -48,7 +48,7 @@ function cut(g,c,up,dy){const ks=KS.filter(k=>g.attributes[k]),A3=ks.map(k=>g.at
 function loose(g){const ks=KS.filter(k=>g.attributes[k]),p=g.attributes.position.array,n=p.length/9,par=new Int32Array(n),seen=new Map(),find=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i};for(let t=0;t<n;t++)par[t]=t;
  for(let t=0;t<n;t++)for(let j=0;j<3;j++){const i=t*9+j*3,k=q(p[i],p[i+1],p[i+2]);if(seen.has(k))par[find(t)]=find(seen.get(k));else seen.set(k,t)}
  const lo={},hi={};for(let t=0;t<n;t++){const r=find(t);for(let j=0;j<3;j++){const y=p[t*9+j*3+1];lo[r]=Math.min(lo[r]??9,y);hi[r]=Math.max(hi[r]??-9,y)}}
- const long=t=>{const r=find(t);return hi[r]-lo[r]>.9},a={},b={};let any=false;ks.forEach(k=>{a[k]=[];b[k]=[]});for(let t=0;t<n;t++){const L=long(t);any=any||L;for(const k of ks){const s=g.attributes[k].array;for(let j=0;j<9;j++)(L?b:a)[k].push(s[t*9+j])}}
+ const gT=g.userData.gunT,long=t=>{if(gT!==undefined)return t>=gT;const r=find(t);return hi[r]-lo[r]>.9},a={},b={};let any=false;ks.forEach(k=>{a[k]=[];b[k]=[]});for(let t=0;t<n;t++){const L=long(t);any=any||L;for(const k of ks){const s=g.attributes[k].array;for(let j=0;j<9;j++)(L?b:a)[k].push(s[t*9+j])}}
  if(!any)return {body:g,gun:null};const gg=build(b,ks);gg.computeBoundingBox();const c=gg.boundingBox.getCenter(v3());gg.translate(-c.x,-c.y,-c.z);return {body:build(a,ks),gun:gg}}
 const once=(g,k,f)=>{let c=cache.get(g);if(!c)cache.set(g,c={});return c[k]||(c[k]=f())};
 const chestOf=g=>once(g,'chest',()=>cut(once(g,'loose',()=>loose(g)).body,.16,true,0)),pelOf=g=>once(g,'pel',()=>cut(once(g,'loose',()=>loose(g)).body,.24,false,0));

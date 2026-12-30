@@ -7,7 +7,7 @@ const AUTO={k:'auto',n:'AUTO',pips:3},ONE={k:'one',n:'SINGLE',pips:1,one:1};
 const M=A.FIREMODE={guns:{
  bar:[{k:'fast',n:'FAST AUTO',pips:3},ONE,{k:'slow',n:'SLOW AUTO',pips:2,gap:.16}], // the M1918A2 had 300-450 and 500-650 a minute and no single shot, the M1918 had single and fast; all three is Kevin's wish
  bren:[AUTO,ONE],m16:[AUTO,ONE],ak:[AUTO,ONE],
- f1:[AUTO,ONE]}, // the F1 had no lever: half a pull on the trigger gave single shots
+ f1:[AUTO,ONE],thompson:[AUTO,ONE]}, // the F1 had no lever: half a pull on the trigger gave single shots
  last:{},glow:1.4};
 const of=M.of=p=>p&&p.foot&&!p.fly&&!p.roof&&p.gun?M.guns[p.gun.key]||null:null;
 const can=p=>p.alive&&p.cur==='gun'&&!p.next&&!p.car&&!p.climb&&!p.inTank&&!p.fly&&!p.roof;

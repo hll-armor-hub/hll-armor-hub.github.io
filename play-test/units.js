@@ -473,8 +473,8 @@ const isMAR=team=>team==='US'&&A.axis==='JPN'&&A.era!=='vn'; // and the US Marin
 A.axisOf=k=>{const e=A.mapEntry&&A.mapEntry(k),M=window.MAPS&&window.MAPS[k];return (e&&e.axis)||(M&&M.axis)||null};
 const natKey=team=>isJPN(team)?'JPN':isMAR(team)?'MAR':isUK(team)?'UK':isSOV(team)?'SOV':isAUS(team)?'AUS':team; // geometry cache key per nation
 const isDesert=()=>A.era!=='vn'&&!!(A.desert||(A.M&&A.M.biome==='desert')||(A.mapEntry&&A.mapKey&&(A.mapEntry(A.mapKey)||{}).biome==='desert')); // desert maps: Afrika Korps and khaki drill
-A.isDesertMap=isDesert;A.infMesh=t=>infMesh(t);
-function infMesh(team){if(A.HEADLESS)return null;const uk=isUK(team),sv=isSOV(team),ds=isDesert(),ek=(isVN()?'vn':'')+natKey(team)+(ds?'D':'');if(!infGeo[ek]){const parts=[];const vn=isVN();
+A.isDesertMap=isDesert;A.infMesh=(t,look)=>infMesh(t,look);
+function infMesh(team,look){if(A.HEADLESS)return null;const uk=isUK(team),sv=isSOV(team),ds=isDesert(),ek=(isVN()?'vn':'')+natKey(team)+(ds?'D':'');if(!infGeo[ek]){const parts=[];const vn=isVN();
   const jp=isJPN(team),mr=isMAR(team),col=jp?[0x857c50,0x7a7149,0xcfa583]:mr?[0x6f7655,0x68704f,0xd2ae8c]:vn?(isAUS(team)?[0x4f5a3c,0x4b5539,0xd2ae8c]:team==='US'?[0x5d6140,0x575a3c,0xd2ae8c]:[0x70724f,0x6a6c4a,0xd2ae8c]):sv?[0x7f7b52,0x6a6846,0xd2ae8c]:uk?(ds?[0xa48d60,0x9b855a,0xd2ae8c]:[0x7b6e4b,0x6e6243,0xd2ae8c]):ds&&team==='GER'?[0x8a7f56,0x837850,0xd2ae8c]:team==='US'?[0x8a7d55,0x5e5a3e,0xd2ae8c]:[0x66766c,0x4e5a54,0xd2ae8c];
   const add=(w,h,d,x,y,z,c)=>{const g=new T.BoxGeometry(w,h,d);g.translate(x,y,z);const cc=new T.Color(c);const n=g.attributes.position.count;const ca=new Float32Array(n*3);for(let i=0;i<n;i++){ca[i*3]=cc.r;ca[i*3+1]=cc.g;ca[i*3+2]=cc.b}g.setAttribute('color',new T.BufferAttribute(ca,3));parts.push(g)};
   // legs, torso, arms, head, team-shaped helmet, pack and rifle, so a soldier reads at range
@@ -520,7 +520,7 @@ function infMesh(team){if(A.HEADLESS)return null;const uk=isUK(team),sv=isSOV(te
   else{add(0.34,0.15,0.36,0,1.74,0,0x4c5550);add(0.46,0.05,0.48,0,1.64,0.02,0x4c5550);add(0.06,0.12,0.4,-0.22,1.62,0,0x4c5550);add(0.06,0.12,0.4,0.22,1.62,0,0x4c5550);add(0.14,0.38,0.1,0.18,1.0,-0.2,0x3a3a30)}
   if(!vn&&!sv)add(0.06,0.07,1.1,0.26,1.12,0.3,0x3a2c20);
   const merged=mergeGeos(parts);infGeo[ek]=merged}
- const ps=!!A.ps,m=new T.Mesh(ps?A.ps.stand(infGeo[ek],ek):infGeo[ek],A.mat(0xffffff,ps?{vc:1,man:1}:{vc:1}));m.scale.setScalar(1.1);A.scene.add(m);return m}
+ const ps=!!A.ps,m=new T.Mesh(ps?look&&A.SKINS?A.SKINS.dress(infGeo[ek],'stand',look,ek):A.ps.stand(infGeo[ek],ek):infGeo[ek],A.mat(0xffffff,ps?{vc:1,man:1}:{vc:1}));m.scale.setScalar(1.1);A.scene.add(m);return m}
 function mergeGeos(gs){let n=0;gs.forEach(g=>{g=g.toNonIndexed?g:g;n+=g.toNonIndexed().attributes.position.count});const pos=new Float32Array(n*3),col=new Float32Array(n*3),nor=new Float32Array(n*3);let o=0;
  gs.forEach(g0=>{const g=g0.toNonIndexed();g.computeVertexNormals();pos.set(g.attributes.position.array,o*3);col.set(g.attributes.color.array,o*3);nor.set(g.attributes.normal.array,o*3);o+=g.attributes.position.count});
  const r=new T.BufferGeometry();r.setAttribute('position',new T.BufferAttribute(pos,3));r.setAttribute('color',new T.BufferAttribute(col,3));r.setAttribute('normal',new T.BufferAttribute(nor,3));return r}
@@ -656,8 +656,8 @@ else if(crew&&sv){cbox(hd,0.3,0.15,0.33,0,0.89,0,0x2b2720);for(const x of[-0.08,
  for(const x of[-0.092,0.092])cbox(hole,0.02,0.21,0.31,x,0.37,0,0x4a0d09);for(const y of[0.275,0.465])cbox(hole,0.19,0.02,0.31,0,y,0,0x4a0d09);
  const hg=mergeGeos(hd);hg.translate(0,-0.76,0);
  PGEO[k]={hd:hg,hole:mergeGeos(hole),tor:mergeGeos(tor),arm:mergeGeos(arm),leg:mergeGeos(lg),mg:mg.length?mergeGeos(mg):null};return PGEO[k]}
-function poseMesh(team,kind,who){if(A.HEADLESS)return null;const pk=(isVN()?'vn':'')+natKey(team)+(!isVN()&&isDesert()?'D':'')+kind+(A.ps?'R':'');const pl=POOL[pk]||(POOL[pk]=[]);let m=pl.pop();
- if(!m){const ps=!!A.ps,G=ps?A.ps.pose(poseGeo(team,kind),(isVN()?'vn':'')+natKey(team)+(!isVN()&&isDesert()?'D':''),kind):poseGeo(team,kind),mat=A.mat(0xffffff,ps?{vc:1,man:1}:{vc:1});m=new T.Group();m.rotation.order='YXZ';m.userData.pool=pk;
+function poseMesh(team,kind,who){if(A.HEADLESS)return null;const look=who&&kind==='body'&&A.SKINS?A.SKINS.of(who):null;const pk=(isVN()?'vn':'')+natKey(team)+(!isVN()&&isDesert()?'D':'')+kind+(A.ps?'R':'')+(look?JSON.stringify(look):'');const pl=POOL[pk]||(POOL[pk]=[]);let m=pl.pop();
+ if(!m){const ps=!!A.ps,G=ps?look?A.SKINS.dress(poseGeo(team,kind),'pose',look,(isVN()?'vn':'')+natKey(team)+(!isVN()&&isDesert()?'D':'')):A.ps.pose(poseGeo(team,kind),(isVN()?'vn':'')+natKey(team)+(!isVN()&&isDesert()?'D':''),kind):poseGeo(team,kind),mat=A.mat(0xffffff,ps?{vc:1,man:1}:{vc:1});m=new T.Group();m.rotation.order='YXZ';m.userData.pool=pk;
   const hips=new T.Group();hips.position.y=0.82;m.add(hips);m.tor=new T.Mesh(G.tor,mat);hips.add(m.tor);m.head=new T.Mesh(G.hd,mat);m.head.position.y=0.76;hips.add(m.head);m.geo=G;
   const arms=[-0.33,0.33].map(x=>{const a=new T.Group();a.position.set(x,0.56,0.04);a.add(new T.Mesh(G.arm,mat));hips.add(a);return a});
   const legs=[-0.12,0.12].map(x=>{const l=new T.Group();l.position.set(x,0.82,0);l.add(new T.Mesh(G.leg,mat));m.add(l);return l});

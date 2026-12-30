@@ -83,7 +83,7 @@ function enter(s,t){const v=t.v.dim;t.sync();t.mesh.updateMatrixWorld(true);cons
 A.leaveTank=function(){const t=A.player;if(!t||t.foot||!t.alive||A.range||act||!t.tu)return false;if(Math.abs(t.speed)>2){A.flash('Stop the tank to climb out','bad');return false}
  t.sync();t.mesh.updateMatrixWorld(true);const at=way(t);if(!at){A.flash('No room to climb out here','bad');return false}
  if(A.uiLeave)A.uiLeave();const look=A._cam?Math.atan2(-A._cam.matrixWorld.elements[8],-A._cam.matrixWorld.elements[10]):t.yaw+t.tur;let s=man&&man.team===t.team?man:null;man=null;
- if(!s){A.player={foot:true,team:t.team,charges:[],rockets:[],dispose(){}};s=A.toFoot(A.sel&&['mg','carbine','bar','sniper'].indexOf(A.sel.footGun)>=0?A.sel.footGun:'rifle',-1)} // the first time out: a fresh kit
+ if(!s){A.player={foot:true,team:t.team,charges:[],rockets:[],dispose(){}};s=A.toFoot(A.sel&&['mg','carbine','bar','sniper','smg'].indexOf(A.sel.footGun)>=0?A.sel.footGun:'rifle',-1)} // the first time out: a fresh kit
  else s.hp.hull=Math.min(100,s.hp.hull+(A.time-s.inAt)*20);
  s.inTank=false;s.look0=null;s.arcs=[];s.hitT=-99;s.firedT=-99;A.player=s;
  // your crew stays behind and holds

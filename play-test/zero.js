@@ -22,10 +22,11 @@ const Z=A.ZERO={tap:250,idle:500,show:2.5,def:200,guns:{
  m60:{u:'m',set:seq(300,1000),z:-.0963,front:-.650,how:'L'},
  ak:{u:'m',set:seq(100,800),z:-.150,front:-.524,how:'T',leaf:-.209},
  rpd:{u:'m',set:seq(100,1000),z:-.1132,front:-.7167,how:'T',leaf:-.1753},
+ mp40:{u:'m',set:[100,200],z:-.100,front:-.457,how:'S'},
  slr:{u:'yd',set:seq(200,600),z:.1064,front:-.4497,how:'S'},
  // telescopes: the drum on top. Like before, they start at 200
  a4s:{u:'yd',set:seq(100,1000)},m40:{u:'yd',set:seq(100,1000)},no4t:{u:'yd',set:seq(100,1000)},hts:{u:'yd',set:seq(200,1000)},kar98s:{u:'m',set:seq(100,1000)},pus:{u:'m',set:seq(100,1000)}},
- none:{f1:'The sights of the F1 are fixed',t99s:'This scope cannot be adjusted. It is set for 200 m'}};
+ none:{thompson:'The sights of the Thompson are fixed',f1:'The sights of the F1 are fixed',t99s:'This scope cannot be adjusted. It is set for 200 m'}};
 const of=Z.of=p=>p&&p.foot&&!p.fly&&p.gun?Z.guns[p.gun.key]||null:null;
 // how far the shot has to point up (tangent) to come back to the line of sight at m metres: the game's own bullet, 820 m/s
 const memo={};Z.up=m=>{if(memo[m]!==undefined)return memo[m];let x=.4,y=0,v=820,w=0;const h=1/480,k=1-.12*h;while(x<m){w=(w-9.81*h)*k;v*=k;x+=v*h;y+=w*h}return memo[m]=-y/m};

@@ -103,12 +103,13 @@ function limb(ja,jb,qa,qc,c,l1,l2,px,py,pz,knee){let dx=c[0]-ja[0],dy=c[1]-ja[1]
  const sg=knee?1:-1; // his front: the side the knee points to, or away from the elbow's point
  for(let s=0;s<2;s++){const A0=s?jb:ja,B0=s?c:jb,L=s?l2:l1;vy[0]=(A0[0]-B0[0])/L;vy[1]=(A0[1]-B0[1])/L;vy[2]=(A0[2]-B0[2])/L;let zx=px*sg,zy=py*sg,zz=pz*sg;const m=zx*vy[0]+zy*vy[1]+zz*vy[2];zx-=m*vy[0];zy-=m*vy[1];zz-=m*vy[2];const l=sqrt(zx*zx+zy*zy+zz*zz)||1;vz[0]=zx/l;vz[1]=zy/l;vz[2]=zz/l;
   vx[0]=vy[1]*vz[2]-vy[2]*vz[1];vx[1]=vy[2]*vz[0]-vy[0]*vz[2];vx[2]=vy[0]*vz[1]-vy[1]*vz[0];qb(s?qc:qa,vx,vy,vz)}}
+let lhY=-.02,lhZ=.30; // where this man's gun wants his left hand
 function solve(p,out){const add=(j,a,q,x,y,z)=>{rot(q,x,y,z,v0);j[0]=a[0]+v0[0];j[1]=a[1]+v0[1];j[2]=a[2]+v0[2];return j};
  J[0][0]=p[0];J[0][1]=max(.09,p[1]);J[0][2]=p[2];qe(BQ[0],p[3],p[4],p[5]);qe(BQ[1],p[6],p[7],p[8]);qe(BQ[2],p[9],p[10],p[11]);
  add(J[1],J[0],BQ[0],0,.18,0);add(J[2],J[1],BQ[1],0,.45,0);add(J[3],J[1],BQ[1],-.285,.36,.02);add(J[5],J[1],BQ[1],.285,.36,.02);
  const g=J[13];g[0]=p[0]+p[28];g[1]=p[1]+p[29];g[2]=p[2]+p[30];qe(BQ[13],p[31],p[32],p[33]);
  hR[0]=g[0];hR[1]=g[1]-.015;hR[2]=g[2];if(p[44]<1)for(let i=0;i<3;i++)hR[i]=mix(p[45+i],hR[i],p[44]);
- add(hL,g,BQ[13],0,-.02,.30);if(p[34]<1)for(let i=0;i<3;i++)hL[i]=mix(p[35+i],hL[i],p[34]);
+ add(hL,g,BQ[13],0,lhY,lhZ);if(p[34]<1)for(let i=0;i<3;i++)hL[i]=mix(p[35+i],hL[i],p[34]);
  limb(J[3],J[4],BQ[3],BQ[4],hR,.26,.31,p[38],p[39],p[40],false);limb(J[5],J[6],BQ[5],BQ[6],hL,.26,.31,p[41],p[42],p[43],false);
  for(let s=0;s<2;s++){const b=7+s*3,i=12+s*8;add(J[b],J[0],BQ[0],s?.105:-.105,.0,0);const c=J[b+2];c[0]=p[i];c[1]=max(.075,p[i+1]);c[2]=p[i+2];limb(J[b],J[b+1],BQ[b],BQ[b+1],c,.39,.34,p[i+5],p[i+6],p[i+7],true);qe(BQ[b+2],p[i+3],p[i+4],0)}
  for(let b=0;b<NB;b++){const o=b*8,q=BQ[b],v=PIV[b];out[o]=q[0];out[o+1]=q[1];out[o+2]=q[2];out[o+3]=q[3];rot(q,v[0],v[1],v[2],v0);out[o+4]=J[b][0]-v0[0];out[o+5]=J[b][1]-v0[1];out[o+6]=J[b][2]-v0[2]}}
@@ -116,7 +117,7 @@ function solve(p,out){const add=(j,a,q,x,y,z)=>{rot(q,x,y,z,v0);j[0]=a[0]+v0[0];
 const ang=a=>atan2(sin(a),cos(a)),stanceOf=s=>s.engT>0&&!s.cov?s.stance|0:0;
 const fresh=s=>s.mv={x:s.x,z:s.z,vx:0,vz:0,v:0,ph:Math.random(),mx:0,mz:1,q:stanceOf(s)===2?3:stanceOf(s),aim:0,yaw:s.yaw||0,ap:0,kick:0,b:0,id:Math.random(),n:0,out:null,t:-9,m:null,air:0};
 let last=-1;function tick(){const now=A.time||0;if(now===last)return;let dt=now-last;last=now;const jump=dt<0||dt>.5;dt=cl(dt,0,.1);
- for(const s of A.inf){if(!s.alive)continue;const m=s.mv||fresh(s);const X=s.x-m.x,Z=s.z-m.z;m.x=s.x;m.z=s.z;if(jump||X*X+Z*Z>9){m.vx=m.vz=0;continue}
+ for(const s of A.REALGUNS?A.REALGUNS.men():A.inf){if(!s.alive)continue;const m=s.mv||fresh(s);const X=s.x-m.x,Z=s.z-m.z;m.x=s.x;m.z=s.z;if(jump||X*X+Z*Z>9){m.vx=m.vz=0;continue}
   const st=stanceOf(s),want=st===2?3:st;if(m.q!==want)m.q=m.q<want?min(want,m.q+dt*C.down):max(want,m.q-dt*C.up);
   const k=1-exp(-dt*10);if(dt>0){m.vx+=(cl(X/dt,-7,7)-m.vx)*k;m.vz+=(cl(Z/dt,-7,7)-m.vz)*k}m.v=hypot(m.vx,m.vz);
   const y=s.yaw||0;m.yaw+=ang(y-m.yaw)*(1-exp(-dt*(m.q>1.6?C.turnLow:C.turn)));
@@ -140,7 +141,7 @@ function pose(s,m,now,near){let p=blend(P,m,m.v);if(s.gp&&s.alive&&A.gunPose)A.g
  // boots and belly on the slope, for men close enough to see it
  let tilt=0;const low=s.alive?ss(1.2,2.6,m.q):ss(.2,.6,s.deadT||0);if(!s.lift&&A.H){const fx=sin(m.yaw),fz=cos(m.yaw),h0=A.H(s.x,s.z);if(low>0){const L=!s.alive&&m.dead===2&&m.q<.6?-1.4:1.5;tilt=-atan2((A.H(s.x+fx*L,s.z+fz*L)-h0)/L,1)*low;tilt=cl(tilt,-.7,.7)}
   if(near&&low<1&&abs(s.y-h0)<.3){let d=0;for(let i=12;i<21;i+=8){const x=p[i]*K,z=p[i+2]*K,h=cl((A.H(s.x+x*fz+z*fx,s.z-x*fx+z*fz)-h0)/K,-.22,.22)*(1-low);p[i+1]+=h;d=min(d,h)}p[1]+=d;}}
- m.tilt=tilt;solve(p,m.out);
+ m.tilt=tilt;if(A.REALGUNS){const l=A.REALGUNS.spot(A.REALGUNS.of(s)).l;lhY=l[0];lhZ=l[1]}solve(p,m.out);
  const j=m.j||(m.j=new Float32Array(NB*3+6));for(let b=0;b<NB;b++){j[b*3]=J[b][0];j[b*3+1]=J[b][1];j[b*3+2]=J[b][2]}for(let i=0;i<3;i++){j[NB*3+i]=hR[i];j[NB*3+3+i]=hL[i]}}
 // ---------- drawing: called by crowd.js instead of its own three draws ----------
 const sets=new Map();let home=null;
@@ -154,8 +155,8 @@ function roads(M){RM=M;RD=null;if(!M)return;RD=new Uint8Array(RN*RN);const H=RN/
   for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const X=x+.5-H,Z=z+.5-H,t=cl(((X-a[0])*dx+(Z-a[1])*dz)/L2,0,1);if(hypot(X-a[0]-dx*t,Z-a[1]-dz*t)<R){const k=z*RN+x;if(RD[k]<h)RD[k]=h}}}};
  if(M.real&&M.real.streets)for(const q of M.real.streets){line(q.pts,q.w+(q.town?2.3:0),q.town?32:27)}else for(const r of M.roads||[])line(r,8,32);for(const r of M.rails||[])line(r,5,36);for(const q of M.airstrips||[])line([[q[0],q[1]],[q[2],q[3]]],q[4],22)}
 G.road=(x,z)=>{const i=floor(x+RN/2),j=floor(z+RN/2);return RD&&i>=0&&j>=0&&i<RN&&j<RN?RD[j*RN+i]/100:0};
-let frame=0;G.draw=function(far,o){if(home!==A.scene){home=A.scene;sets.clear()}tick();const t0=performance.now(),now=A.time||0,{fr,sp,zoomK,cx,cz,plain}=o;frame++;G.posed=0;let men=0;const stp=A.sel&&A.sel.stopmo&&A.CLAY?A.CLAY.fps:0;if(A.CLAY)A.CLAY.begin();for(const q of sets.values())q.n=0;if(A.M!==RM)roads(A.M);need(max(64,A.inf.length));
- for(let i=0;i<A.inf.length;i++){const s=A.inf[i],r=s.mesh;if(!r||!r.isMesh)continue;if(s.legs||!r.visible||r.parent!==home){r.layers.set(0);continue}const pos=r.position,D=hypot(pos.x-cx,pos.z-cz),Z=D*zoomK,cy=A.CLAY&&A.CLAY.on?A.CLAY.shape(r.geometry,Z>A.CLAY.limit(),s):null,g=cy?cy[0]:shape(r.geometry,Z>plain);if(!g){r.layers.set(0);continue}r.layers.mask=0;
+let frame=0;G.draw=function(far,o){if(home!==A.scene){home=A.scene;sets.clear()}tick();const t0=performance.now(),now=A.time||0,{fr,sp,zoomK,cx,cz,plain}=o;frame++;G.posed=0;let men=0;const stp=A.sel&&A.sel.stopmo&&A.CLAY?A.CLAY.fps:0;if(A.CLAY)A.CLAY.begin();for(const q of sets.values())q.n=0;if(A.M!==RM)roads(A.M);const all=A.REALGUNS?A.REALGUNS.men():A.inf;need(max(64,all.length));
+ for(let i=0;i<all.length;i++){const s=all[i],r=s.mesh;if(!r||!r.isMesh)continue;if(s.legs||!r.visible||r.parent!==home){r.layers.set(0);continue}const pos=r.position,D=hypot(pos.x-cx,pos.z-cz),Z=D*zoomK,cy=A.CLAY&&A.CLAY.on?A.CLAY.shape(r.geometry,Z>A.CLAY.limit(),s,Z):null,g=cy?cy[0]:shape(r.geometry,Z>plain);if(!g){r.layers.set(0);continue}r.layers.mask=0;
   if(D>far)continue;sp.center.set(pos.x,pos.y+.9,pos.z);sp.radius=2.2;const vis=fr.intersectsSphere(sp);sp.radius=1.5;if(!vis)continue;
   const m=s.mv||fresh(s);if(!m.out){m.out=new Float32Array(NB*8);m.t=-9}
   const ev=Z>C.quarter?4:Z>C.half?2:1;const sf=stp?floor(now*stp+m.id):0;if(m.t<-1||now<m.t||now!==m.t&&(stp?sf!==m.sf:(frame+i)%ev===0||now-m.t>.12)&&!(!s.alive&&s.deadT>1&&m.done)){m.sf=sf;pose(s,m,now,Z<C.near);m.t=now;m.done=!s.alive&&s.deadT>1;G.posed++}
@@ -163,12 +164,12 @@ let frame=0;G.draw=function(far,o){if(home!==A.scene){home=A.scene;sets.clear()}
   // the figure stands on the ground: the hop and the squeeze other files give the old stiff man don't count
   const rd=s.lift?0:G.road(s.x,s.z);m.rd=m.rd===undefined||Z>C.half?rd:m.rd+(rd-m.rd)*.22;const y=m.rd+(abs(pos.y-s.y)<.3||s.alive&&!s.entry?abs(pos.y-s.y)<.9?s.y:pos.y:pos.y),e=q.im.instanceMatrix.array,k=q.n*16,c=cos(m.yaw)*K,d=sin(m.yaw)*K,a=cos(m.tilt||0),b=sin(m.tilt||0);
   e[k]=c;e[k+1]=0;e[k+2]=-d;e[k+3]=0;e[k+4]=d*b;e[k+5]=K*a;e[k+6]=c*b;e[k+7]=0;e[k+8]=d*a;e[k+9]=-K*b;e[k+10]=c*a;e[k+11]=0;e[k+12]=pos.x;e[k+13]=y;e[k+14]=pos.z;e[k+15]=1;m.y=y;
-  bones.set(m.out,men*W*4);q.row.array[q.n]=men;q.n++;if(cy&&cy[1]){const u=setFor(cy[1],r.material);if(u.n>=u.cap)grow(u,u.cap*2);const w=u.im.instanceMatrix.array,j=u.n*16;for(let a=0;a<16;a++)w[j+a]=e[k+a];u.row.array[u.n++]=men}men++}
+  bones.set(m.out,men*W*4);q.row.array[q.n]=men;q.n++;if(cy)for(let h=1;h<cy.length;h++){const u=setFor(cy[h],r.material);if(u.n>=u.cap)grow(u,u.cap*2);const w=u.im.instanceMatrix.array,j=u.n*16;for(let a=0;a<16;a++)w[j+a]=e[k+a];u.row.array[u.n++]=men}men++}
  for(const q of sets.values()){q.im.count=q.n;q.im.visible=q.n>0;if(q.n){q.im.instanceMatrix.needsUpdate=true;q.row.needsUpdate=true}}if(men)BT.value.needsUpdate=true;G.ms+=(performance.now()-t0-G.ms)*.05;return men};
 // ---------- handing over to the jointed bodies (gore.js, ragdoll.js) ----------
 const world=(m,x,y,z,o,i)=>{const a=cos(m.tilt||0),b=sin(m.tilt||0),Y=y*a-z*b,Z=y*b+z*a,c=cos(m.yaw),d=sin(m.yaw);o[i]=m.x+K*(x*c+Z*d);o[i+1]=(m.y||0)+K*Y;o[i+2]=m.z+K*(-x*d+Z*c)};
 // where the muzzle is, for the flash; null when he isn't being drawn
-const mz=[0,0,0];G.muzzle=s=>{const m=s.mv;if(!m||!m.out||!s.mesh||!s.mesh.isMesh||A.time-m.t>.3||s.legs)return null;const b=m.out,o=13*8;rot([b[o],b[o+1],b[o+2],b[o+3]],.26,1.12,.93,v0);world(m,v0[0]+b[o+4],v0[1]+b[o+5],v0[2]+b[o+6],mz,0);return mz};
+const mz=[0,0,0];G.muzzle=s=>{const m=s.mv;if(!m||!m.out||!s.mesh||!s.mesh.isMesh||A.time-m.t>.3||s.legs)return null;const b=m.out,o=13*8;const z=A.REALGUNS?A.REALGUNS.spot(A.REALGUNS.of(s)).m:[1.12,.89];rot([b[o],b[o+1],b[o+2],b[o+3]],.26,z[0],z[1]+.04,v0);world(m,v0[0]+b[o+4],v0[1]+b[o+5],v0[2]+b[o+6],mz,0);return mz};
 // the joints a ragdoll starts from (same order as ragdoll.js; its left is -x)
 G.joints=(s,X)=>{const m=s.mv;if(!m||!m.j||A.time-m.t>.3)return false;const j=m.j,b=m.out,w=(k,i)=>world(m,j[k*3],j[k*3+1],j[k*3+2],X,i*3),off=(bn,x,y,z,i)=>{const o=bn*8;rot([b[o],b[o+1],b[o+2],b[o+3]],x,y,z,v0);world(m,v0[0]+b[o+4],v0[1]+b[o+5],v0[2]+b[o+6],X,i*3)};
  off(2,0,1.70,0,0);off(1,-.33,1.38,.02,1);off(1,.33,1.38,.02,2);off(1,0,1.02,0,3);w(7,4);w(10,5);w(4,6);w(6,7);w(14,8);w(15,9);w(8,10);w(11,11);w(9,12);w(12,13);off(1,0,1.2,-.2,14);off(13,.26,1.1,-.12,15);off(13,.26,1.1,.83,16);return true};

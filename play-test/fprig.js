@@ -75,7 +75,7 @@ F.warmed='';F.warm=function(team,kind){const G=A.gunFor(team,kind,A.era,A.allies
   if(!def._m){def._m=def.make();yield}
   const me=A.player;if(!me||me.foot||!A.renderer)return;let s=null;try{s=new A.Soldier(kit,me.pos.x,me.pos.z,0,30,G);yield;const rn=A.renderer,was=rn.getRenderTarget(),small=new T.WebGLRenderTarget(16,16);try{rn.setRenderTarget(small);s.render(rn)}finally{rn.setRenderTarget(was);small.dispose()}}catch(e){console.log('[guns] warm-up',e.message)}}());
  if(!busy){busy=1;setTimeout(work,60)}};
-setInterval(()=>{const p=A.player;if(!p||p.foot||!p.alive||A.range||A.NET&&A.NET.mode||!A.Soldier||!A.toFoot||!A.isRunning||!A.isRunning())return;const g=A.sel&&A.sel.footGun;F.warm(p.team,g==='mg'||g==='carbine'||g==='bar'||g==='sniper'?g:'rifle')},2000);
+setInterval(()=>{const p=A.player;if(!p||p.foot||!p.alive||A.range||A.NET&&A.NET.mode||!A.Soldier||!A.toFoot||!A.isRunning||!A.isRunning())return;const g=A.sel&&A.sel.footGun;F.warm(p.team,g==='mg'||g==='carbine'||g==='bar'||g==='sniper'||g==='smg'?g:'rifle')},2000);
 // ---------- every frame ----------
 const old=S.gunPose,VAL=['bolt','turn','clip','lift','side','mago','ch','cover','belt','seen'];
 S.gunPose=function(h,rl){const G=this.gun,n=h.gun;if(!n.fp)return old.call(this,h,rl);const d=n.def,now=this.swayT,dt=clamp(now-(n.at||now),0,.1);n.at=now;

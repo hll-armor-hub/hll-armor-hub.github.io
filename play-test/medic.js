@@ -143,7 +143,7 @@ function rising(v,dt){const D=v.down,d=v.doll;if(!D||!d||d.gone)return true;D.up
  if(t<1)return false;
  // he fights on; without an arm he keeps the jointed body, bandage and all
  const m=d.m,L=lostArm(m),by=D.by,wk=v.walk;v.yaw=D.yaw;off(v);A.dollStop(d);v.doll=null;v.dollNo=0;if(by&&by.med)done(by);v.lie=null;v.hurt=0;v.deadT=0;v.net=0;v.savedT=A.time;v.keep=0;
- if(L>=0||!wk&&!guest()){A.dollUnrig(m);v.maimed=1;m.position.set(x,y,z);m.rotation.set(0,v.yaw,0);v.mesh=m}else{A.freeMesh(m);v.mesh=wk||A.infMesh(v.team);const w1=v.mesh;w1.visible=true;w1.position.set(x,y,z);w1.rotation.set(0,v.yaw,0);w1.scale.setScalar(K);A.scene.add(w1)}
+ if(L>=0||!wk&&!guest()){A.dollUnrig(m);v.maimed=1;m.position.set(x,y,z);m.rotation.set(0,v.yaw,0);v.mesh=m}else{A.freeMesh(m);v.mesh=wk||A.infMesh(v.team,A.SKINS&&A.SKINS.of(v));const w1=v.mesh;w1.visible=true;w1.position.set(x,y,z);w1.rotation.set(0,v.yaw,0);w1.scale.setScalar(K);A.scene.add(w1)}
  v.walk=null;v.alive=true;v.goal=null;v.wp=null;v.trail=[];v.ck=null;v.cov=null;v.inCov=false;v.engT=0;v.stance=0;v.hold=.4;v.burst=0;v.shootT=1.5;v.ft=null;M.stats.saved++;if(!guest()&&v.sq&&A.squadOf&&A.squadOf(v.sq).some(o=>o!==v&&o.slot===v.slot))v.sq=null;return true}
 M.stats={down:0,saved:0,died:0};
 // a one-armed man walks with the jointed body
@@ -244,7 +244,7 @@ A.medNet={
   const d=s.doll;if(!d)return !!s.dollWas;s.dollWas=1;const m=s.mesh;if(dn&&f&24&&!D.lost&&m.arms){D.lost=1;if(A.sel.gore!==false&&A.goreLimbs&&whole(m)){const g=m.tor.geometry,w=m.tor.userData.whole;A.goreLimbs(s,[f&8?'armL':'armR'],{x:rnd(-1,1),z:rnd(-1,1)},3);m.tor.geometry=g;m.tor.userData.whole=w}}
   if(dn)follow(d,x,z,dt,!!D.h);A.lieDown(s,dt);return true},
  // he stands again
- up(s){const D=s.down;if(D&&D.up!==undefined)return;if(D)off(s);const m=s.mesh;if(s.doll)A.dollStop(s.doll);s.doll=null;if(m&&m.hips){A.freeMesh(m);s.mesh=A.infMesh(s.team);A.scene.add(s.mesh)}s.alive=true;s.deadT=0;s.lie=null;s.dollNo=0;s.dollWas=0;s.flat=false},
+ up(s){const D=s.down;if(D&&D.up!==undefined)return;if(D)off(s);const m=s.mesh;if(s.doll)A.dollStop(s.doll);s.doll=null;if(m&&m.hips){A.freeMesh(m);s.mesh=A.infMesh(s.team,A.SKINS&&A.SKINS.of(s));A.scene.add(s.mesh)}s.alive=true;s.deadT=0;s.lie=null;s.dollNo=0;s.dollWas=0;s.flat=false},
  // he leaves this page's list
  gone(s){rest(s);const i=UP.indexOf(s);if(i>=0)UP.splice(i,1);if(s.down)off(s);const m=s.mesh;if(s.doll)A.dollStop(s.doll);if(m&&m.hips){A.freeMesh(m);s.mesh=null}},
  // flags the host puts on a man who is down

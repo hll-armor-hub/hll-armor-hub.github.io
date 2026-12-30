@@ -376,8 +376,9 @@ const CSS=`.cz-root{position:absolute;inset:0;display:flex;flex-direction:column
 .cz-live .cz-prev,.cz-live .cz-top .cz-btn:not(.cz-keep){display:none}.cz-live .cz-title{flex:1;overflow:hidden;text-overflow:ellipsis}.cz-live .cz-vehs{display:none}.cz-vehs .cz-btn{flex:0 0 auto}`;
 function el(tag,cls,txt,par){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(par)par.appendChild(e);return e}
 const hex=c=>'#'+c.map(x=>('0'+Math.round(cl(x,0,1)*255).toString(16)).slice(-2)).join('');
+A.custom.css=()=>{if(!document.getElementById('cz-css')){const st=document.createElement('style');st.id='cz-css';st.textContent=CSS;document.head.appendChild(st)}};
 A.custom.menu=function(rootEl,opt){opt=opt||{};if(!rootEl||typeof document==='undefined')return{close(){}};
- if(!document.getElementById('cz-css')){const st=document.createElement('style');st.id='cz-css';st.textContent=CSS;document.head.appendChild(st)}
+ A.custom.css();
  rootEl.innerHTML='';const R=el('div','cz-root',null,rootEl);const V=VEHS();const keys=Object.keys(V).filter(k=>MKOK(k)&&(!opt.live||k===opt.veh));let ready=false,tabWas='';if(opt.live)R.classList.add('cz-live');
  const drafts={};let side=SIDENAME[opt.team]?opt.team:(opt.veh&&team(opt.veh))||'US';let cur=opt.veh&&V[opt.veh]?opt.veh:keys.find(k=>team(k)===side);side=team(cur);let tab='camo',closed=false;
  const W=k=>drafts[k]||(drafts[k]=A.custom.get(k));

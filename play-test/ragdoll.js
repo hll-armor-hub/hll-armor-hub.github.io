@@ -130,6 +130,13 @@ function step(d){const X=d.X,P=d.P,g=R.grav*H*H,vm=R.vmax*H,dm=d.c>3?.990:.9985;
  if(d.v<R.sleep*3&&d.c>4){d.still+=H;if(!d.pin&&!d.keep)for(let o=0;o<N*3;o++)P[o]+=(X[o]-P[o])*.25}else d.still=0} // almost at rest: the last trembling is taken out
 // bodies on top of each other
 function pile(d){for(const e of LIVE){if(e===d||e.gone)continue;for(const i of[W,HD,SL,SR])for(const j of[W,HD,SL,SR]){const a=i*3,b=j*3,dx=d.X[a]-e.X[b],dy=d.X[a+1]-e.X[b+1],dz=d.X[a+2]-e.X[b+2],r=RAD[i]+RAD[j],l2=dx*dx+dy*dy+dz*dz;if(l2<r*r&&l2>1e-6){const l=Math.sqrt(l2),k=(r-l)*.5;touch(d,i,dx/l,dy/l,dz/l,k)}}}}
+// does anything still carry him: ground, something solid, or another body
+const REST5=[HD,SL,SR,W,PL,PR];
+function held(d){const X=d.X;for(const i of REST5){const o=i*3;if(X[o+1]<A.H(X[o],X[o+2])+RAD[i]+.12)return true}around(d);
+ for(const s of d.S)for(const i of REST5){const o=i*3;if(ball(s,X[o],X[o+1],X[o+2],RAD[i]+.12,X[o],X[o+1],X[o+2]))return true}
+ for(const e of LIVE)if(e!==d&&!e.gone&&e.m.visible)for(const i of REST5)for(let j=0;j<FL;j++){const a=i*3,b=j*3,r=RAD[i]+RAD[j]+.12,x=X[a]-e.X[b],y=X[a+1]-e.X[b+1],z=X[a+2]-e.X[b+2];if(y>0&&x*x+y*y+z*z<r*r)return true}
+ return false}
+function drop(d){d.P.set(d.X);wake(d);d.c=0}
 const count=()=>{let n=0;for(const d of LIVE)if(!d.sleep)n++;return n};
 // start: q = whoever falls (x, y, z, mesh with joints). v = speed he had
 A.dollStart=function(q,vx,vz,force){if(A.HEADLESS||!R.on||!q.mesh||!q.mesh.hips)return null;if(!force&&count()>=R.max())return null;
@@ -148,8 +155,9 @@ A.dollTick=function(d,dt){const q=d.q,m=d.m,L=q.lie;if(q.gone||q.mesh!==m||!m.pa
  if(!d.sleep){d.t+=dt;d.acc=Math.min(d.acc+dt,H*6);let n=0;if(--d.sT<=0)around(d);const w=W*3,nn=A.normalAt(d.X[w],d.X[w+2]);d.nx=nn.x;d.ny=nn.y;d.nz=nn.z;
   while(d.acc>=H){d.acc-=H;step(d);n++}if(n&&R.bodies)pile(d);
   if(!isFinite(d.X[0]+d.X[W*3+1])){A.dollStop(d);m.visible=false;return}
-  if(!d.pin&&!d.keep&&(d.still>.35||d.t>R.awake&&d.v<1.2||d.t>R.awake*2))d.sleep=true;
+  if(!d.pin&&!d.keep&&(d.still>.35||d.t>R.awake&&d.v<1.2||d.t>R.awake*2)){d.sleep=true;d.on=held(d);d.chk=A.time+.4+Math.random()*.4}
   const sp=A.CLAY&&A.CLAY.step?A.CLAY.step():0,f=sp?Math.floor(A.time*sp+d.tx):0;if(!sp||d.sleep||d.pin||d.keep||f!==d.sf||m.tor.geometry===m.geo.hole){d.sf=f;skin(m,d.X)}} // stop motion: a falling man moves in the same steps
+ else if(d.on&&A.time>d.chk&&(d.chk=A.time+.6,!held(d)))drop(d);
  else if(!m.rag||m.tor.geometry===m.geo.hole)skin(m,d.X);
  else if(!m.rag.bake&&baked!==A.time&&!d.keep){baked=A.time;bake(d)}
  q.x=d.X[W*3];q.z=d.X[W*3+2];q.y=A.floorAt?A.floorAt(q.x,q.z,d.X[W*3+1]):A.H(q.x,q.z);if(L){L.y=Math.max(0,d.X[W*3+1]-q.y-.3);L.dir=0}};

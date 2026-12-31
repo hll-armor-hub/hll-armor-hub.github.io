@@ -207,6 +207,7 @@ function install(){if(ready||!A.Soldier||!A.CLIMB)return;ready=true;const S=A.So
  A.medLay=p=>lay(p,true);A.medFall=(p,b,t)=>fall(p,b,t);
  function lay(p,force){if(p.body||p.fly||p.car||p.inTank||p.climb)return null;const b={team:p.team,yaw:p.yaw,x:p.pos.x,y:p.pos.y,z:p.pos.z,mesh:null,me:p,alive:false,deadT:0,hold:1,stance:p.crouched?1:0,engT:p.crouched?1:0,lie:{dir:1,p:[0,0,0,0,0],y:0,vy:0,vx:0,vz:0}};if(!A.dollPose(b)||!A.dollStart(b,p.vel.x,p.vel.z,true)){if(b.mesh)A.freeMesh(b.mesh);return null}if(p===A.player)b.mesh.head.visible=false;b.doll.keep=1;p.body=b;return b}
  const clear_=p=>{const b=p.body;if(!b)return;p.body=null;off(b);if(b.doll)A.dollStop(b.doll);if(b.mesh){b.mesh.head.visible=true;A.freeMesh(b.mesh)}};
+ A.medClear=p=>{if(p&&p.body){p.down=null;clear_(p)}};
  S.die=function(what,by){if(!this.alive||this.rng||!this.noDown&&A.inSpawn(this))return o.die.apply(this,arguments);let_(this);if(this.medCome)done(this.medCome);
   if(live()&&!this.noDown&&!this.fly&&!this.car&&!this.inTank&&!this.climb&&this.hp.hull>-110&&!/your own|tracks|crash/.test(what)&&!(this.savedT&&A.time-this.savedT<8)){const p=this;if(A.inf.some(s=>fit(s,p)&&hyp(s.x-p.pos.x,s.z-p.pos.z)<70)){const v0=[p.vel.x,p.vel.z],b=lay(p,true);if(b){fall(p,b,M.mine);p.downWhy=[what,by];p.say('YOU ARE DOWN','bad');tell(0,p,M.mine);return}}}
   const r=o.die.apply(this,arguments);if(!this.alive)lay(this,true);return r};
@@ -252,7 +253,7 @@ A.medNet={
  flags:s=>s.down?64|(s.mesh&&s.mesh.arms?(!s.mesh.arms[0].visible?8:0)|(!s.mesh.arms[1].visible?16:0):0):0,
  // from the host. h, v: numbers; get: number to man, player's soldier or null
  job(h,v,st){if(st)JOBS.set(h,{h,v,st,n:0});else{const q=JOBS.get(h);if(q)q.end=1}},
- down(p,t){if(!p||!p.foot||p.down)return;const b=A.medLay&&A.medLay(p);if(!b)return;A.medFall(p,b,t);if(p===A.player){let_1(p);p.say('YOU ARE DOWN','bad')}},
+ down(p,t){if(!p||!p.foot||p.down)return;const b=p.body||A.medLay&&A.medLay(p);if(!b||!b.doll)return;A.medFall(p,b,t);if(p===A.player){let_1(p);p.say('YOU ARE DOWN','bad')}},
  dead(p){if(!p||!p.down)return;const b=p.body;p.down=null;if(b)off(b);p.alive=true},
  back(p,x,z){if(!p||!p.down)return;back(p);p.pos.set(x,A.H(x,z),z)},
  rise(s){if(s&&s.down&&s.doll&&s.down.up===undefined)rise(s,null)},

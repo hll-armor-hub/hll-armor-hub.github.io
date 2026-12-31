@@ -31,7 +31,7 @@ const build0=A.buildMap;A.buildMap=function(){const low=A.sel&&A.sel.q==='low';i
  try{return sameMath(()=>build0.apply(this,arguments))}finally{if(low)A.sel.q='low';A.rand=r0;A.solids.forEach((o,i)=>{o.nid=i;o.hp0=o.hp});N.solids=A.solids.slice();N.mh=hash(N.solids.map(o=>[o.x,o.z,o.hy].map(v=>Math.round(v*20)).join()).join(';'))}};
 const hash=str=>{let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return h>>>0};
 const mapHash=()=>N.mh;if(A.CROWD)A.CROWD.friends=150; // men a side with friends
-const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],29])); // both must run the same version of the game
+const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],30])); // both must run the same version of the game
 
 // ---- connection ----
 // limiter: n messages a second with a burst of b; false when over it
@@ -252,7 +252,7 @@ function withMen(p,c,near){MEN=76-2*Math.max(0,A.tanks.length-10);let L=menL;if(
   if(near||!p.nearM){const D=L.map(s=>[(s.x-o.x)*(s.x-o.x)+(s.z-o.z)*(s.z-o.z),s]).sort((a,b)=>a[0]-b[0]);p.nearM=new Set(D.slice(0,MEN).map(q=>q[1]));if(near)L=[...p.nearM]}
   if(!near){const F=L.filter(s=>!p.nearM.has(s)).sort((a,b)=>a.nid-b.nid);let i=F.findIndex(s=>s.nid>(p.farN||0));if(i<0)i=0;L=F.slice(i,i+MEN);if(L.length<MEN)L=L.concat(F.slice(0,Math.min(i,MEN-L.length)));p.farN=L.length?L[L.length-1].nid:0}}
  const n=c.byteLength,out=new Uint8Array(n+1+L.length*8),v=new DataView(out.buffer);out.set(new Uint8Array(c));let o=n;const c5=x=>clamp(Math.round(x*50),-32767,32767);v.setUint8(o++,L.length);
- for(const s of L){v.setUint16(o,s.nid);v.setInt16(o+2,c5(s.x));v.setInt16(o+4,c5(s.z));v.setUint8(o+6,q16(s.yaw||0)>>8);v.setUint8(o+7,(s.down&&A.medNet?(s.team==='US'?1:0)|(s.mg?4:0)|A.medNet.flags(s):(s.team==='US'?1:0)|(s.alive?2:0)|(s.mg?4:0)|((A.rooms&&A.rooms.up(s)?3:s.engT>0&&!s.cov?s.stance||0:0)<<3)|(s.burst>0?32:0)|(s.hold>0?64:0)|(s.snp&&s.snp.st===1&&!(s.snp.wild>0)&&s.snp.o&&s.snp.see?128:0)));o+=8}return out.buffer}
+ for(const s of L){v.setUint16(o,s.nid);v.setInt16(o+2,c5(s.x));v.setInt16(o+4,c5(s.z));v.setUint8(o+6,q16(s.yaw||0)>>8);v.setUint8(o+7,(s.down&&A.medNet?(s.team==='US'?1:0)|(s.mg?4:0)|A.medNet.flags(s):(s.team==='US'?1:0)|(s.alive?2:0)|(s.mg?4:0)|((A.rooms&&A.rooms.up(s)?3:s.engT>0&&!s.cov?s.stance||0:0)<<3)|(s.burst>0?32:0)|(s.alive&&s.hold>0?64:0)|(s.snp&&s.snp.st===1&&!(s.snp.wild>0)&&s.snp.o&&s.snp.see?128:0)));o+=8}return out.buffer}
 const CIV=['walk','work','flee','cower'];
 const OWNB=54;
 function stateFor(p,c){if(p.man)return p.man.fly?flyState(p,c):footState(p,c);const out=new Uint8Array(5+OWNB+c.byteLength),v=new DataView(out.buffer),t=A.tanks[p.idx];let o=0;v.setUint8(o,2);o++;v.setUint32(o,Math.round(A.time*1000));o+=4;
@@ -604,7 +604,7 @@ function menAfter(dt){const tick=N.tickT+dt>=1/HZ; // a friend's steps arrive in
   const g=p.g,k=hyp(g.x-s.x,g.z-s.z)>4?1:1-Math.exp(-dt/0.05),en=s.ride&&A.TOG&&A.TOG.ghost(p.id,g);if(en)figure(g,s,en[0],en[1],en[2],dt);else figure(g,s,g.x+(s.x-g.x)*k,g.y+(s.y-g.y)*k,g.z+(s.z-g.z)*k,dt);if(A.medNet)A.medNet.figure(s,g,dt)}}
 // the figure of another player: the same model as the game's soldiers, so footmatch.js gives him walking legs
 function figure(g,s,x,y,z,dt){const team=s.team,pr=A.prone&&A.prone(s),st=pr?2:s.crouched?1:0;if(pr){x-=Math.sin(s.yaw)*1.6;z-=Math.cos(s.yaw)*1.6;y=A.H(x,z)}if(!g.mesh&&A.infMesh){menLooks();g.mesh=A.infMesh(team,g.look);if(g.mesh)g.mesh.rotation.order='YXZ'}const v=dt>0?hyp(x-g.x,z-g.z)/dt:0;g.team=team;g.x=x;g.y=y;g.z=z;g.yaw=s.yaw;g.engT=1;g.cov=null;g.stance=st;g.bob=(g.bob||0)+dt*Math.min(v,7)*2;const m=g.mesh;
- if(!s.alive){if(g.alive!==false){g.alive=false;g.deadT=0;const o=g.of;if(o&&A.medLay&&!o.body&&!o._car)A.medLay(o)}g.deadT+=dt;if(g.of&&g.of.body&&g.of.body.doll){if(m)m.visible=false;return}if(m){m.visible=true;m.scale.setScalar(1.1);m.position.set(x,A.H(x,z)+0.1,z);m.rotation.set(Math.min(Math.PI/2,g.deadT*4),g.yaw,0)}return}g.alive=true;if(!m)return;
+ if(!s.alive){if(g.alive!==false){g.alive=false;g.deadT=0;const o=g.of;if(o&&A.medLay&&!o.body&&!o._car)A.medLay(o)}g.deadT+=dt;if(g.of&&g.of.body&&g.of.body.doll){if(m)m.visible=false;return}if(m){m.visible=true;m.scale.setScalar(1.1);m.position.set(x,A.H(x,z)+0.1,z);m.rotation.set(Math.min(Math.PI/2,g.deadT*4),g.yaw,0)}return}g.alive=true;if(g.of&&g.of.body&&!g.of.down&&A.medClear)A.medClear(g.of);if(!m)return;
  m.visible=!s.car;m.position.set(x,y+(st===2?0.2:Math.abs(Math.sin(g.bob))*0.06*Math.min(1,v/3)),z);m.rotation.set(st===2?1.5:st?0.12:0,g.yaw,0);m.scale.set(1.1,st===1&&!g.legs?0.74:1.1,1.1)}
 // players on foot and jeeps, at the end of every state
 const JP=j=>j.hi>=0;
@@ -656,7 +656,7 @@ function dropGhost(id){const g=N.gh.get(id);if(!g)return;N.gh.delete(id);if(g.g.
 // ---- medics (medic.js decides on the host, these are the messages) ----
 // a man is his number, a player -10 and down. 'd',0 player,seconds: he is down; 'd',1 helper,wounded,what; 'd',2 who[,x,z]: back on his feet
 const MEDST=[0,'run','grab','drag','near','gag','patch','come','tend'],medId=x=>!x?0:x.me?code(x.me):x.foot?code(x):x.nid||0,medGet=(n,fig)=>n>0?N.men.get(n)||null:n===-10-N.id?N.man:fig?(N.gh.get(-10-n)||{}).g||null:(N.gh.get(-10-n)||{}).s||null;
-A.medOthers=()=>{if(!hosting())return[];const L=[];for(const p of N.peers)if(p.man&&!p.man.fly)L.push(p.man);return L};
+A.medOthers=()=>{if(visiting())return N.gh?[...N.gh.values()].map(g=>g.s).filter(s=>s&&s.body):[];if(!hosting())return[];const L=[];for(const p of N.peers)if(p.man&&!p.man.fly)L.push(p.man);return L};
 A.medTell=e=>{if(!hosting())return;const k=e[0],a=medId(e[1]);if(!a)return;if(k===0)N.ev.push(['d',0,a,e[2]]);else if(k===2)N.ev.push(['d',2,a,...e.slice(2).map(r2)]);else{const b=medId(e[2]),i=Math.max(0,MEDST.indexOf(e[3]));if(b||!i)N.ev.push(['d',1,a,b,i])}};
 A.medAsk=a=>{if(visiting())put(N.r,JSON.stringify({t:'med',a}))};
 function medEvent(n){if(!fin(...n)||n.length>5||!Number.isInteger(n[1]))return;const M=A.medNet;if(n[0]===0){const s=n[1]<=-10&&medGet(n[1]);if(s)M.down(s,clamp(n[2],1,60))}else if(n[0]===1){if(n[3]&&!MEDST[n[3]])return;M.job(n[1],n[2],MEDST[n[3]]||0)}else if(n[0]===2){const s=medGet(n[1]);if(!s)return;if(n[1]>0)M.rise(s);else if(n.length===4&&Math.abs(n[2])<=A.HALF&&Math.abs(n[3])<=A.HALF){M.back(s,n[2],n[3]);if(s===A.player){N.hist=[];N.pend=[]}}}}

@@ -7,7 +7,8 @@ const T=window.THREE,D2R=Math.PI/180,clamp=A.clamp,V3=T.Vector3;
 // Feel, all in one place. Speeds in m/s.
 const M=A.FOOT_FEEL={run:4.6,sprint:6.9,crouch:2.4,aim:2.6,back:0.85,side:0.92, // the launcher is heavy, so a little below Call of Duty's rifle speeds
  accel:15,brake:18,air:2.2,jump:4.3,grav:13,slideV:9.2,slideEnd:3,slideT:0.8,slideCd:0.35,
- eye:1.68,eyeCrouch:1.08,eyeSlide:0.74,eyeK:14,adsIn:0.2,adsOut:0.16,sprintOut:0.16,swap:0.34,fov:65,fovAds:42,fovSprint:5};
+ eye:1.68,eyeCrouch:1.08,eyeSlide:0.74,eyeK:14,adsIn:0.2,adsOut:0.16,sprintOut:0.16,swap:0.34,fov:65,fovAds:42,fovSprint:5,zoomIron:1.8,zoomScope:1.3}; // zoomIron, zoomScope: how much larger the gun and its sights are drawn while aiming
+const HANDS=Math.tan(27.5*D2R);
 const HIP_SPREAD=1.7*D2R,PLANT=0.9,REACH=2.4,SAT_KILL_TANK=3; // satchel on the ground this close to a hull still kills it: a guess
 const D=A.dmg; // damage helpers shared by units.js
 
@@ -150,14 +151,14 @@ class Soldier{
  render(rn){if(!this.alive)return;const h=this.hands,a=ease(this.ads),k=this.kit,sat=this.cur==='satchel',G=this.cur==='gun'?this.gun:null,g=h.g;
   const idle=1-a,t=this.swayT,sw=this.swT>0?Math.sin(Math.PI*clamp(this.swT/(M.swap*2),0,1)):0,rl=G?(this.gRl>0?1-this.gRl/this.gRlM:-1):this.reloadT>0?1-this.reloadT/k.reload:-1,s=ease(this.spr),sl=this.slideT>0?1:0;h.sl=(h.sl||0)+(sl-(h.sl||0))*0.2;
   const H=sat?[0.14,-0.37,-0.72]:G?G.hip:k.hip,S=sat?H:G?h.sightAt:k.sight,b=this.bob*(1-a*0.9);let x=H[0]+(S[0]-H[0])*a,y=H[1]+(S[1]-H[1])*a,z=H[2]+(S[2]-H[2])*a;
-  x+=Math.cos(this.ph)*0.014*b+Math.sin(t*0.9)*0.002*idle-this.lagX*0.14*(1-a*0.7);y+=-Math.abs(Math.sin(this.ph))*0.016*b+Math.sin(t*1.6)*0.0025*idle+this.lagY*0.14*(1-a*0.7)-this.land*0.5;z+=this.kick*0.06;const st=G?1-a*0.9:1; // the sights of a gun stay on the aim while the view turns
+  x+=Math.cos(this.ph)*0.014*b+Math.sin(t*0.9)*0.002*idle-this.lagX*0.14*(1-a*(G?0.93:0.7));y+=-Math.abs(Math.sin(this.ph))*0.016*b+Math.sin(t*1.6)*0.0025*idle+this.lagY*0.14*(1-a*(G?0.93:0.7))-this.land*0.5;z+=this.kick*0.06;const st=G?1-a*0.9:1; // the sights of a gun stay on the aim while the view turns
   let rx=0.02*idle+this.kick*(G?0.03*(1-a*0.55):0.05)-this.lagY*0.35*st,ry=0.07*idle-this.lagX*0.45*st,rz=-this.lagX*0.25*st;
   rx-=s*0.3;ry+=s*0.55;x-=s*0.05;y-=s*0.09;rz+=h.sl*0.35;y-=h.sl*0.03;y-=sw*0.55;rx-=sw*0.7;
   if(this.plant){const q=ease(clamp(this.plant/PLANT,0,1));z-=0.32*q;y+=0.1*q;x-=0.1*q}
   let lh=0;if(G){const q=this.gunPose(h,rl);x+=q[0];y+=q[1];z+=q[2];rx+=q[3];ry+=q[4];rz+=q[5]}else if(rl>=0){const dip=Math.sin(Math.PI*clamp(rl*1.04,0,1)),e=Math.min(1,dip*1.7);if(k.toss){const out=rl<0.42;y-=out?ease(rl/0.42)*0.9:(1-ease((rl-0.42)/0.35>1?1:(rl-0.42)/0.35))*0.8;rz+=out?rl*2:0;h.ext&&(h.ext.position.z=out?0:0.22*(1-ease(clamp((rl-0.78)/0.12,0,1))))}else{y-=0.1*e;rx+=0.42*e;rz+=0.3*e;x-=0.05*e;lh=e}}
   g.position.set(x,y,z);g.rotation.set(rx,ry,rz);if(h.war)h.war.visible=this.loaded||rl>0.62;if(h.load){h.load.visible=!k.toss&&rl>0.25&&rl<0.66;h.load.position.z=k.front?-1.25+0.3*clamp((rl-0.25)/0.4,0,1):0.95-0.75*clamp((rl-0.25)/0.4,0,1)}
   if(h.left){h.left.position.y=h.ly-lh*0.05;h.left.position.z=h.lz+(k.front?-0.25:0.3)*lh}
-  if(A.FPK)A.FPK.arms(this);this.handLight(h);h.cam.aspect=innerWidth/innerHeight;h.cam.updateProjectionMatrix();if(A.FPK)A.FPK.light(rn,h);const ac=rn.autoClear;rn.autoClear=false;rn.clearDepth();rn.render(h.scene,h.cam);rn.autoClear=ac}
+  if(A.FPK)A.FPK.arms(this);this.handLight(h);h.cam.aspect=innerWidth/innerHeight;h.cam.fov=2*Math.atan(HANDS/(1+((G?G.scope?M.zoomScope:M.zoomIron:1)-1)*a))/D2R;h.cam.updateProjectionMatrix();if(A.FPK)A.FPK.light(rn,h);const ac=rn.autoClear;rn.autoClear=false;rn.clearDepth();rn.render(h.scene,h.cam);rn.autoClear=ac}
  // the hands take the light of the world around them: dark at night, green through the Starlight scope
  handLight(h){const nv=A.nv&&A.nv.on,n=A.night&&A.night(),k=nv?0.55:n?0.3:1;if(h.lk===k&&h.ln===nv)return;h.lk=k;h.ln=nv;if(A.FPK)A.FPK.world(nv,n);h.hemi.intensity=0.95*k;h.sun.intensity=0.85*k;h.hemi.color.setHex(nv?0x7dff8a:n?0xa9b8d8:0xe4ebe8);h.sun.color.setHex(nv?0x7dff8a:n?0xb8c4e0:0xfff1da)}
  // rockets in the air: the body, its motor glow and a thin trail of smoke
@@ -173,7 +174,7 @@ class Soldier{
    c.font='15px VT323,monospace';c.textAlign='left';c.textBaseline='middle';let ly=y+8;for(const q of this.drops){const yy=y+px(q.a);if(yy>H-40||yy<ly)continue;ly=yy+13;line(x-7,yy,x+7,yy,1.5,col);c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.7)';c.strokeText(q.r,x+12,yy);c.fillStyle=col;c.fillText(q.r,x+12,yy)}c.globalAlpha=1}
   if(this.cur==='satchel'){c.fillStyle='#fff';c.beginPath();c.arc(x,y,2.5,0,7);c.fill();if(this.plant){c.strokeStyle='#ffe9a8';c.lineWidth=4;c.beginPath();c.arc(x,y,20,-1.571,-1.571+6.283*this.plant/PLANT);c.stroke()}}
   if(this.cur==='gun')this.gunCross(c,x,y,line,px);if(this.drawMore)this.drawMore(c,W,H,cam);
-  if(this.mk>0){const k=this.mk/0.45,r=7+(1-k)*3,e=r+(this.mkKind>1?13:9);c.globalAlpha=Math.min(1,k*2);const col=this.mkKind>1?'#ff4a3a':this.mkKind?'#fff':'#b9b4a4';for(const [i,j] of[[1,1],[1,-1],[-1,1],[-1,-1]])line(x+i*r,y+j*r,x+i*e,y+j*e,this.mkKind>1?3:2,col);c.globalAlpha=1}
+  if(this.mk>0){const k=this.mk/0.45,u=Math.max(1,H/800),r=(6+Math.max(0,k-0.7)*22)*u,e=r+(this.mkKind>1?17:12)*u;c.globalAlpha=Math.min(1,k*2);const col=this.mkKind>1?'#ff4a3a':this.mkKind?'#fff':'#b9b4a4';for(const [i,j] of[[1,1],[1,-1],[-1,1],[-1,-1]])line(x+i*r,y+j*r,x+i*e,y+j*e,this.mkKind>1?3:2,col);c.globalAlpha=1}
   for(const q of this.charges){const p=q.at(),d=p.distanceTo(this.pos);p.y+=0.4;p.project(cam);if(p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1)continue;const X=(p.x+1)/2*W,Y=(1-p.y)/2*H-10,t=`${Math.ceil(q.t)} s`;c.font='bold 20px VT323,monospace';c.textAlign='center';c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.75)';c.strokeText(t,X,Y);c.fillStyle=d<SAFE?'#ff8a6a':'#a5e573';c.fillText(t,X,Y)}
   c.textAlign='left';c.textBaseline='alphabetic'}
  // what the thing under the crosshair would take: used by the aim helper line

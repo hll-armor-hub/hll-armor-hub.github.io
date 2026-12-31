@@ -6,31 +6,31 @@ const ease=k=>{k=clamp(k,0,1);return k*k*(3-2*k)};
 // Damage against a man with 100 health: head, body, legs. Rates, magazines and reload types are the real guns'; damage and recoil are tuning.
 const RIFLE=[300,120,60],AUTO=[220,55,36],HEAVY=[250,72,45];
 // rise: degrees the aim climbs per shot; hip: spread from the hip in degrees; cone: spread while aiming; mob: speed with it in hand
-const base={rise:0.9,hip:2.1,cone:0.02,fov:44,adsIn:0.17,aimV:2.7,mob:1,sway:0.55,kick:2.4,back:9,res:80,hipAt:[0.13,-0.155,-0.3]};
-const mgun={auto:1,mg:1,dmg:HEAVY,rise:0.36,hip:3.4,cone:0.16,fov:48,adsIn:0.26,aimV:1.9,mob:0.88,sway:0.75,kick:1.5,back:6,trace:3,hipAt:[0.15,-0.175,-0.3]};
+const base={rise:0.9,hipS:1.5,cone:0.01,fov:44,adsIn:0.17,aimV:2.9,mob:1,sway:0.2,kick:2.4,back:7,res:80,hipAt:[0.13,-0.155,-0.3]};
+const mgun={auto:1,mg:1,dmg:HEAVY,rise:0.36,hipS:2.6,cone:0.08,fov:48,adsIn:0.24,aimV:1.9,mob:0.88,sway:0.3,kick:1.5,back:6,trace:3,hipAt:[0.15,-0.175,-0.3]};
 const GUNS=A.GUNS={
  garand:{name:'M1 Garand',mag:8,gap:0.135,reload:2.1,dmg:RIFLE,ping:1,shape:'garand'},
- carbine:{name:'M1 Carbine',mag:15,gap:0.115,reload:2.2,dmg:[210,78,42],rise:0.6,kick:1.6,cone:0.03,res:120,adsIn:0.14,mob:1.04,shape:'garand'},
- bar:{...mgun,name:'BAR',sk:'bar',mag:20,gap:0.11,reload:2.6,rise:0.5,cone:0.09,mob:0.92,res:200,shape:'garand'},
+ carbine:{name:'M1 Carbine',mag:15,gap:0.115,reload:2.2,dmg:[210,78,42],rise:0.6,kick:1.6,cone:0.015,res:120,adsIn:0.14,mob:1.04,shape:'garand'},
+ bar:{...mgun,name:'BAR',sk:'bar',mag:20,gap:0.11,reload:2.6,rise:0.5,cone:0.05,mob:0.92,res:200,shape:'garand'},
  // submachine guns (kind 'smg'): pistol rounds, so weaker hits than a rifle, but fast and handy
- thompson:{name:'Thompson M1A1',mag:30,gap:0.086,auto:1,reload:2.3,dmg:[200,54,36],rise:0.46,hip:2.2,cone:0.13,kick:1.3,res:180,adsIn:0.15,mob:1.02,trace:0,snd1:'thompson',shape:'m16'},
- mp40:{name:'MP 40',mag:32,gap:0.12,auto:1,reload:2.9,dmg:[185,50,33],rise:0.34,hip:2,cone:0.11,kick:1.0,res:192,adsIn:0.15,mob:1.04,trace:0,snd1:'mp40',shape:'m16'},
+ thompson:{name:'Thompson M1A1',mag:30,gap:0.086,auto:1,reload:2.3,dmg:[200,54,36],rise:0.46,hipS:1.3,cone:0.07,kick:1.3,res:180,adsIn:0.15,mob:1.02,trace:0,snd1:'thompson',shape:'m16'},
+ mp40:{name:'MP 40',mag:32,gap:0.12,auto:1,reload:2.9,dmg:[185,50,33],rise:0.34,hipS:1.2,cone:0.06,kick:1.0,res:192,adsIn:0.15,mob:1.04,trace:0,snd1:'mp40',shape:'m16'},
  kar98:{name:'Karabiner 98k',mag:5,gap:1.05,bolt:1,reload:2.9,dmg:RIFLE,rise:1.5,kick:3,res:60,shape:'kar98'},
  enfield:{name:'Lee-Enfield',mag:10,gap:0.82,bolt:1,clip:5,reload:3.1,dmg:RIFLE,rise:1.4,kick:2.9,res:60,shape:'enfield'},
  mosin:{name:'Mosin-Nagant',mag:5,gap:1.05,bolt:1,reload:2.9,dmg:RIFLE,rise:1.5,kick:3,res:60,shape:'mosin'},
- m16:{name:'M16A1',mag:20,gap:0.08,auto:1,reload:2.1,dmg:AUTO,rise:0.42,cone:0.07,kick:1.3,res:180,trace:0,shape:'m16'},
- ak:{name:'Type 56',mag:30,gap:0.1,auto:1,reload:2.4,dmg:AUTO,rise:0.55,cone:0.1,kick:1.7,res:180,trace:0,shape:'ak'},
+ m16:{name:'M16A1',mag:20,gap:0.08,auto:1,reload:2.1,dmg:AUTO,rise:0.42,cone:0.035,kick:1.3,res:180,trace:0,shape:'m16'},
+ ak:{name:'Type 56',mag:30,gap:0.1,auto:1,reload:2.4,dmg:AUTO,rise:0.55,cone:0.05,kick:1.7,res:180,trace:0,shape:'ak'},
  m1919:{...mgun,name:'M1919A6',sk:'m1919',mag:100,gap:0.12,reload:4.6,res:300,shape:'m1919'},
- mg42:{...mgun,name:'MG 42',mag:50,gap:0.05,reload:3.8,rise:0.27,cone:0.3,dmg:[220,55,36],res:300,snd:'mg42',shape:'mg42'},
- bren:{...mgun,name:'Bren',mag:30,gap:0.12,reload:3,cone:0.1,res:240,shape:'bren'},
+ mg42:{...mgun,name:'MG 42',mag:50,gap:0.05,reload:3.8,rise:0.27,cone:0.15,dmg:[220,55,36],res:300,snd:'mg42',shape:'mg42'},
+ bren:{...mgun,name:'Bren',mag:30,gap:0.12,reload:3,cone:0.05,res:240,shape:'bren'},
  dp:{...mgun,name:'DP-27',mag:47,gap:0.11,reload:3.6,res:235,shape:'dp'},
  m60:{...mgun,name:'M60',mag:100,gap:0.109,reload:4.6,res:300,snd:'m60_loop',shape:'m60'},
  rpd:{...mgun,name:'RPD',mag:100,gap:0.092,reload:4.4,res:300,shape:'rpd'},
  arisaka:{name:'Arisaka Type 99',mag:5,gap:1.05,bolt:1,reload:2.9,dmg:RIFLE,rise:1.4,kick:2.8,res:60,shape:'kar98'}, // Iwo Jima; the first-person models are the closest ones we have
- type99:{...mgun,name:'Type 99 LMG',mag:30,gap:0.08,reload:3,cone:0.12,res:240,shape:'bren'},
+ type99:{...mgun,name:'Type 99 LMG',mag:30,gap:0.08,reload:3,cone:0.06,res:240,shape:'bren'},
  // Australian (allies:'AUS', anzac.js). Shapes reuse existing first-person models until real ones are made: PLACEHOLDER looks.
  slr:{name:'L1A1 SLR',mag:20,gap:0.16,reload:2.5,dmg:RIFLE,rise:1.1,kick:2.8,res:100,ping:0,shape:'garand'}, // semi-auto 7.62 mm; gap/res PLACEHOLDER
- f1:{name:'F1 SMG',mag:34,gap:0.1,auto:1,reload:2.2,dmg:[180,45,30],rise:0.4,cone:0.12,kick:1.1,res:170,trace:0,shape:'m16'}}; // 9 mm, ~600 rpm; dmg PLACEHOLDER
+ f1:{name:'F1 SMG',mag:34,gap:0.1,auto:1,reload:2.2,dmg:[180,45,30],rise:0.4,cone:0.06,kick:1.1,res:170,trace:0,shape:'m16'}}; // 9 mm, ~600 rpm; dmg PLACEHOLDER
 for(const k in GUNS)GUNS[k]=Object.assign({},base,GUNS[k],{key:k});
 // what this side carries: kind is 'rifle' or 'mg'
 A.gunFor=function(team,kind,era,allies){if(kind==='smg'&&era!=='vn'){if(team==='GER'?A.axis!=='JPN':allies!=='UK'&&allies!=='SOV')return GUNS[team==='GER'?'mp40':'thompson']}const mg=kind==='mg'||kind==='bar';if(era!=='vn'&&team!=='GER'&&allies!=='UK'&&allies!=='SOV'&&(kind==='carbine'||kind==='bar'))return GUNS[kind];if(era==='vn'&&team==='US'&&allies==='AUS')return GUNS[mg?'m60':kind==='smg'?'f1':'slr']; // Australians: SLR, F1 for 'smg', the M60 as section gun
@@ -43,11 +43,11 @@ S.gunTrigger=function(){if(this.gMag<=0){if(this.gRl<=0){if(window.SFX)SFX.click
  if(this.gRl>0&&this.gMag>0&&this.gRl<this.gRlM*0.75)this.gRl=0; // a press breaks off a reload while rounds are left
  this.gQ=this.gun.bolt?0.45:0.2};
 S.gunReload=function(){const G=this.gun;if(!this.alive||this.gRl>0||this.gMag>=G.mag||(this.gRes<=0&&!this.rng)||this.swT>0||this.cur!=='gun')return;this.gRl=this.gRlM=G.reload*(this.gMag>0||G.bolt?0.9:1);this.gQ=0;if(window.SFX&&!A.gunBuild)SFX.clip('inf_reload',this.eyePos(),0.9,30,clamp(3.6/G.reload,0.85,1.5))};
-S.gunSpread=function(){const G=this.gun,a=ease(this.ads),mv=clamp(this.speed/4.6,0,1.4),h=G.hip*(this.crouched&&this.ground?0.62:1)*(1+mv*0.55)*(this.ground?1:1.9)+this.gHeat*(G.mg?1.1:1.5);return (h*(1-a)+(G.cone*(this.crouched?0.55:1)*(1+mv)+this.gHeat*(G.mg?0.12:0.05))*a)*D2R};
+S.gunSpread=function(){const G=this.gun,a=ease(this.ads),mv=clamp(this.speed/4.6,0,1.4),h=G.hipS*(this.crouched&&this.ground?0.62:1)*(1+mv*0.55)*(this.ground?1:1.9)+this.gHeat*(G.mg?1.1:1.5);return (h*(1-a)+(G.cone*(this.crouched?0.55:1)*(1+mv)+this.gHeat*(G.mg?0.12:0.05))*a)*D2R};
 S.gunTick=function(dt){const G=this.gun;this.gT-=dt;this.gQ-=dt;if(this.gT<-0.05)this.gT=-0.05;this.gBolt=Math.max(0,this.gBolt-dt);this.fl=Math.max(0,this.fl-dt);
  this.gHeat=Math.max(0,this.gHeat-dt*(this.gT>-0.04?0.8:3.2));
  // recoil: the aim climbs at once and settles back by itself; pulling the mouse down takes it out for good
- if(this.gT<=-0.04)this.rcT*=Math.exp(-G.back*dt);this.rcP+=(this.rcT-this.rcP)*(1-Math.exp(-34*dt));this.rcS*=Math.exp(-9*dt);this.rcY+=(this.rcS-this.rcY)*(1-Math.exp(-34*dt));
+ if(this.gT<=(G.auto&&!this.fmOne?-0.04:(this.fmGap||G.gap)-0.07))this.rcT*=Math.exp(-G.back*dt);this.rcP+=(this.rcT-this.rcP)*(1-Math.exp(-34*dt));this.rcS*=Math.exp(-9*dt);this.rcY+=(this.rcS-this.rcY)*(1-Math.exp(-34*dt));
  if(this.cur!=='gun')return;
  if(this.gRl>0){this.gRl-=dt;if(this.gRl<=0){this.gRl=0;const n=this.rng?G.mag-this.gMag:Math.min(G.mag-this.gMag,this.gRes);this.gMag+=n;if(!this.rng)this.gRes-=n;this.fresh=0.2;if(window.SFX&&!A.gunBuild)SFX.click()}return}
  if(this.swT>0||this.plant)return;const want=G.auto&&!this.fmOne&&this.inp.fire||this.gQ>0;
@@ -55,7 +55,7 @@ S.gunTick=function(dt){const G=this.gun;this.gT-=dt;this.gQ-=dt;if(this.gT<-0.05
  if(!want||this.spr>0.3)return;for(let n=0;n<3&&this.gT<=0&&this.gMag>0;n++){this.gT+=this.fmGap||G.gap;this.shoot();if(!G.auto||this.fmOne){this.gQ=0;break}}};
 const _r=new V3(),_u=new V3();
 S.shoot=function(){const G=this.gun,d=this.dir(new V3()),sp=this.gunSpread();this.gMag--;this.gN++;this.gE=0;
- if(sp>0){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*Math.tan(sp);_r.set(-Math.cos(this.yaw),0,Math.sin(this.yaw));_u.crossVectors(_r,d).normalize();d.addScaledVector(_r,Math.cos(a)*r).addScaledVector(_u,Math.sin(a)*r).normalize()}
+ if(sp>0){const K=this.gMag+this.gRes*7,h=q=>{const v=Math.sin(q)*43758.5453;return v-Math.floor(v)},a=h(K*12.9898+78.233)*6.283,r=Math.sqrt(h(K*39.346+11.135))*Math.tan(sp);_r.set(-Math.cos(this.yaw),0,Math.sin(this.yaw));_u.crossVectors(_r,d).normalize();d.addScaledVector(_r,Math.cos(a)*r).addScaledVector(_u,Math.sin(a)*r).normalize()}
  const e=this.eyePos(new V3()),s=A.spawnShell(this,e.clone().addScaledVector(d,0.05),d.clone().multiplyScalar(820),'MG',8);s.bul=G;if(!(G.trace&&this.gN%G.trace===0))s.dim=1;
  // a tracer starts at the muzzle, not between the eyes
  const mz=e.clone().addScaledVector(d,1).addScaledVector(_r.set(-Math.cos(this.yaw),0,Math.sin(this.yaw)),0.14*(1-this.ads));mz.y-=0.09;s.org=mz.clone();
@@ -77,11 +77,11 @@ A.manHit=function(q,p0,d,len){const dx=q.x-p0.x,dz=q.z-p0.z,a=dx*d.x+dz*d.z;if(a
  const k=st===1?0.76:1.1;put(cap(p0,d,len,q.x,y+1.58*k,q.z,q.x,y+1.72*k,q.z,0.19),0);put(cap(p0,d,len,q.x,y+0.95*k,q.z,q.x,y+1.36*k,q.z,0.31),1);put(cap(p0,d,len,q.x,y+0.1,q.z,q.x,y+0.85*k,q.z,0.22),2);return best};
 // the player's bullet in a soldier. One of your own: a plain hit mark, no kill sound and no mark on the gun
 A.bulletMan=function(s,q,z,hp,d){const me=s.owner,G=s.bul,k=clamp(1.15-s.p.distanceTo(s.org0||s.org)/900,0.6,1);q.hurt=(q.hurt||0)+G.dmg[z]*k;const kind=G.mg?'MG':'rifle';
- if(q.hurt>=100){A.killInf(q,me,kind);if(A.wound)A.wound(q,kind,hp,d,0);const own=q.team===me.team;me.mark(own?1:z===0?3:2);if(window.SFX)SFX.hitTick(own?1:z===0?3:2,s.p.distanceTo(s.org0||s.org))}
+ if(q.hurt>=(q.med?A.MEDIC.life:100)){A.killInf(q,me,kind);if(A.wound)A.wound(q,kind,hp,d,0);const own=q.team===me.team;me.mark(own?1:z===0?3:2);if(window.SFX)SFX.hitTick(own?1:z===0?3:2,s.p.distanceTo(s.org0||s.org))}
  else{me.mark(1);if(window.SFX)SFX.hitTick(z===0?3:1,s.p.distanceTo(s.org0||s.org));for(let i=0;i<3;i++)A.fx('blood',hp.x,hp.y,hp.z,d.x*2+A.rand(-1,1),A.rand(0.2,1.4),d.z*2+A.rand(-1,1),0.5,0.07,0,7);if(A.footSeen&&q.team!==me.team)A.footSeen(q,true)}};
 
 // ---------- the crosshair ----------
-S.gunCross=function(c,x,y,line,px){if(this.ads>=0.55||this.spr>=0.6||this.gRl>0)return;const g=px(this.gunSpread())+2,l=this.gun.mg?10:7,o=1-this.ads/0.55;c.globalAlpha=o;const col=this.onFriend&&!this.gun.scope?'#7dff8a':'#fff';line(x-g-l,y,x-g,y,2,col);line(x+g,y,x+g+l,y,2,col);line(x,y+g,x,y+g+l,2,col);if(this.gun.mg)line(x,y-g-l,x,y-g,2,col);c.globalAlpha=1};
+S.gunCross=function(c,x,y,line,px){if(this.ads>=0.55||this.spr>=0.6||this.gRl>0)return;const u=Math.max(1,innerHeight/800),g=px(this.gunSpread())+2,l=(this.gun.mg?14:11)*u,o=1-this.ads/0.55;c.globalAlpha=o;const col=this.onFriend&&!this.gun.scope?'#7dff8a':'#fff';line(x-g-l,y,x-g,y,2.5*u,col);line(x+g,y,x+g+l,y,2.5*u,col);line(x,y+g,x,y+g+l,2.5*u,col);if(this.gun.mg)line(x,y-g-l,x,y-g,2.5*u,col);c.globalAlpha=1};
 // ---------- the hands: reload, bolt and flash ----------
 S.gunPose=function(h,rl){const G=this.gun,n=h.gun;let x=0,y=0,z=0,rx=0,ry=0,rz=0;
  if(n.flash){n.flash.visible=this.fl>0;if(this.fl>0&&n.fN!==this.gN){n.fN=this.gN;n.flash.rotation.z=Math.random()*6.283;n.flash.scale.setScalar(A.rand(0.7,1.25)*(G.mg?1.2:1))}}

@@ -4,7 +4,7 @@
 (function(A){
 const T=window.THREE,D2R=Math.PI/180,clamp=A.clamp,V3=T.Vector3,S=A.Soldier.prototype;
 // All tuning in one place. Health is 100 and comes back by itself after a few seconds without a hit: these are guesses, tuned for feel
-const F=A.FOOT={regenAfter:4.5,regen:32,rifle:30,mg:18,tankMg:13,near:140,shooters:5,grace:3.5};
+const F=A.FOOT={regenAfter:4.5,regen:32,rifle:60,mg:40,tankMg:30,aim:0.7,near:140,shooters:5,grace:3.5};
 A.footMe=()=>{const p=A.player;return p&&p.foot&&p.alive&&!A.range?p:null};
 const other=t=>t==='US'?'GER':'US',hyp=Math.hypot;
 // what may stand between two points: ground, buildings, low walls and smoke. Unlike A.los it goes all the way, so cover right in front of you counts
@@ -43,7 +43,7 @@ A.toTank=function(key){const o=A.player,team=o.team,k=A.tanks.findIndex(t=>t.tea
 
 // ---------- how the enemy deals with you ----------
 A.engageFoot=p=>{p.firedT=A.time};
-A.footSeen=(q,hit)=>{q.shootT=Math.min(q.shootT,hit?0.25:0.6);if(!q.ft||!q.ft.foot){q.footT=A.time}};
+A.footSeen=(q,hit)=>{q.shootT=hit?Math.max(q.shootT,0.8):Math.min(q.shootT,0.6);if(!q.ft||!q.ft.foot){q.footT=A.time}};
 const eyeOf=s=>s.y+(s.engT>0&&!s.cov?(s.stance===2?0.35:1.1):1.55);
 const dark=()=>A.night&&A.night()?0.62:1;
 const sight=me=>A.time-me.firedT<3?230:(me.crouched&&me.speed<1?62:me.speed>5?150:112)*dark();
@@ -53,7 +53,7 @@ A.footTarget=function(s,bd){const me=A.footMe();if(!me||s.team===me.team||A.time
  if(!clear(s.x,eyeOf(s),s.z,me.pos.x,me.pos.y+me.eye,me.pos.z)||!A.seesMan(s,me))return null;if(!mine)s.footT=A.time;return {o:me,d}};
 // one round at you: true when it hits. Aim settles over two seconds; running, crouching and cover all spoil it
 A.footShot=function(s,me,d){const h=eyeOf(s),x=me.pos.x,y=me.pos.y,z=me.pos.z,head=clear(s.x,h,s.z,x,y+me.eye,z),body=clear(s.x,h,s.z,x,y+me.eye*0.6,z);if(!head&&!body)return false;let n=0;for(const q of A.inf)if(q.alive&&q.ft===me&&q.burst>0)n++;
- const p=(s.mg?0.1:0.17)*clamp(1.25-d/190,0.15,1.1)*(me.speed>6?0.42:me.speed>2?0.68:1)*(me.crouched?0.75:1)*Math.min(1,0.12+(A.time-(s.footT||0))/2.2)*Math.min(1,3/Math.max(1,n))*(body?1:head?0.4:0);
+ const p=F.aim*(s.mg?0.1:0.17)*clamp(1.25-d/190,0.15,1.1)*(me.speed>6?0.42:me.speed>2?0.68:1)*(me.crouched?0.75:1)*Math.min(1,0.12+(A.time-(s.footT||0))/2.2)*Math.min(1,3/Math.max(1,n))*(body?1:head?0.4:0);
  if(Math.random()<p&&A.time-me.bornT>F.grace){me.hurt(s.mg?F.mg:F.rifle,s,'a '+who(s.team)+(s.mg?' machine gun':' rifleman'));return true}
  if(window.SFX&&Math.random()<0.85){const a=Math.random()*6.283;SFX.whiz({x:x+Math.sin(a)*2,y:y+me.eye,z:z+Math.cos(a)*2},A.rand(0.6,5))}return false};
 const who=t=>A.era==='vn'?(t==='US'?(A.allies==='AUS'?'Australian':'US'):'North Vietnamese'):t==='GER'?(A.axis==='JPN'?'Japanese':'German'):A.allies==='UK'?'British':A.allies==='SOV'?'Soviet':'American';

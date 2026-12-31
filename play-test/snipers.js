@@ -5,7 +5,7 @@ const T=window.THREE,V3=T.Vector3,D2R=Math.PI/180,clamp=A.clamp,S=A.Soldier.prot
 const ease=k=>{k=clamp(k,0,1);return k*k*(3-2*k)};
 // ---------- numbers ----------
 // mag: how much larger than with the rifle at the eye (iron sights). ret: 0 cross hairs, 1 thick post and side bars, 2 pointed post and wire, 3 cross with marks, 4 Redfield
-const base={mag:5,gap:1.3,bolt:1,reload:3.2,dmg:[400,150,75],rise:1.5,kick:2.2,res:50,hip:3.4,cone:.004,adsIn:.30,aimV:1.7,mob:.94,sway:.62,single:1,back:9,trace:0,fov:44,hipAt:[.13,-.155,-.3]};
+const base={mag:5,gap:1.3,bolt:1,reload:3.2,dmg:[400,150,75],rise:1.5,kick:2.2,res:50,hipS:3,cone:.004,adsIn:.30,aimV:1.7,mob:.94,sway:.62,single:1,back:9,trace:0,fov:44,hipAt:[.13,-.155,-.3]};
 const R={
  a4s:{name:'M1903A4 sniper',shape:'kar98',scope:{mag:2.5,ret:0,name:'M73B1 2.5x'}},
  kar98s:{name:'Karabiner 98k sniper',shape:'kar98',scope:{mag:4,ret:1,name:'ZF 39 4x'}},
@@ -137,7 +137,7 @@ void main(){float r=length(u);if(r>1.)discard;vec2 q=u*(1.+.035*r*r*r*r);vec2 cl
  vec3 c=texture2D(tS,.5+.5*(q+sh)/mg).rgb;
  if(blk>0.){float l=dot(c,vec3(.3,.59,.11));vec3 g=mix(vec3(l),c,.86)*vec3(1.02,.98,.88);g*=mix(1.,.62+.42*smoothstep(.02,.7,l),.8);c=mix(c,g,gr);c=floor(clamp(c,0.,1.)*31.+bay(cl))/31.;}
  c*=vec3(.96,.985,.93);c*=1.-.22*r*r;
- float t=max(aa*.75,.0035),k=0.;
+ float t=max(aa*1.1,.0060),k=0.;
  if(ret<.5)k=max(bar(u,vec2(0.),vec2(1.,t)),bar(u,vec2(0.),vec2(t,1.)));
  else if(ret<1.5){float w=.030,tip=clamp(-u.y/.07,0.,1.);k=max(u.y<0.?1.-smoothstep(w*tip-aa,w*tip+aa,abs(u.x)):0.,max(bar(u,vec2(-(.5+gp),0.),vec2(.5,w*.85)),bar(u,vec2(.5+gp,0.),vec2(.5,w*.85))));}
  else if(ret<2.5){float tip=clamp(-u.y/.16,0.,1.),w=.028*tip;k=max(u.y<0.?1.-smoothstep(w-aa,w+aa,abs(u.x)):0.,bar(u,vec2(0.),vec2(1.,t)));}

@@ -5,7 +5,7 @@
 const S=A.Soldier.prototype,F=A.FPK,clamp=A.clamp,YD=.9144;
 const seq=(a,b,s)=>{const o=[];for(let i=a;i<=b;i+=s||100)o.push(i);return o};
 // u: what the real sight is marked in. set: its marks, stopped at 1000 because the maps are 1240 m wide. z: rear sight, front: front sight, leaf: where a rising ramp hinges (metres on the gun, see fpmodels.js). how: S stretches up, T slides up its ramp, L slides up in its ladder
-const Z=A.ZERO={tap:250,idle:500,show:2.5,def:200,guns:{
+const Z=A.ZERO={front:1.5,tap:250,idle:500,show:2.5,def:200,guns:{
  garand:{u:'yd',set:seq(100,1000),z:.012,front:-.716,how:'S'},
  carbine:{u:'yd',set:[150,300],z:.014,front:-.543,how:'S'},
  bar:{u:'yd',set:seq(300,1000),z:.041,front:-.727,how:'L'},
@@ -50,7 +50,9 @@ if(F&&F.Part&&A.gunBuild){const P=F.Part.prototype,a0=P.add;P.add=function(){con
  const pieces=(def,g)=>{if(def.zp)return def.zp;const L=def.zp=[],[sx,sy]=def.sight;for(const k in def._m){const q=def._m[k];if(!(q instanceof F.Part)||!q.sg)continue;for(const[i,j]of q.sg){let x0=9,x1=-9,y0=9,y1=-9,z0=9,z1=-9;for(let v=i*3;v<j*3;v+=3){const x=q.p[v],y=q.p[v+1],z=q.p[v+2];x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);z0=Math.min(z0,z);z1=Math.max(z1,z)}
    const zc=(z0+z1)/2,hw=(x1-x0)/2;if(Math.abs((x0+x1)/2-sx)>.002||hw>.0145||hw<.004)continue;if(Math.abs(zc-g.z)<.003&&z1-z0<.007&&y1>=sy-.0012&&y0<sy){if(!(g.how==='L'&&y1>sy+.02))L.push([k,i,j,y0,g.how==='S'?y1-y0:0,0])}
    else if(g.how==='T'&&y1>sy-.024&&y1<=sy+.001){if(z1-z0<.0125&&Math.abs(zc-g.z)<.012)L.push([k,i,j,y0,0,0]);else if(hw<.0087&&z0>g.leaf-.004&&z1<g.z+.003&&z1-z0>.03)L.push([k,i,j,z0,z1-z0,1])}}}return L};
- const b0=A.gunBuild;A.gunBuild=function(p){b0.apply(this,arguments);const n=p.hands&&p.hands.gun;p.zU=0;if(n)n.zU=0};
+ const grow=def=>{if(def.fs)return;def.fs=[];const[sx,sy,sz]=def.sight,K=Z.front;for(const k in def._m){const q=def._m[k];if(!(q instanceof F.Part)||!q.sg)continue;for(const[i,j]of q.sg){let x0=9,x1=-9,y1=-9,z0=9,z1=-9;for(let v=i*3;v<j*3;v+=3){const x=q.p[v],y=q.p[v+1],z=q.p[v+2];x0=Math.min(x0,x);x1=Math.max(x1,x);y1=Math.max(y1,y);z0=Math.min(z0,z);z1=Math.max(z1,z)}
+  if(z1>sz-.1||z1-z0>.06||y1<sy-.003||y1>sy+.022||Math.abs((x0+x1)/2-sx)>.014||x1-x0>.04)continue;def.fs.push([k,z1,x1-x0,y1-sy]);for(let v=i*3;v<j*3;v+=3){q.p[v]=sx+(q.p[v]-sx)*K;q.p[v+1]=sy+(q.p[v+1]-sy)*K}}}};
+ const b0=A.gunBuild;A.gunBuild=function(p){const G=p.gun,def=F.GUN[G.key]||F.GUN[G.shape]||F.GUN.garand;if(!G.scope&&def.make){if(!def._m)def._m=def.make();grow(def)}b0.apply(this,arguments);const n=p.hands&&p.hands.gun;p.zU=0;if(n)n.zU=0};
  const pose=(p,n,g,u)=>{const d=n.def,seen=new Set();for(const[k,i,j,o,l,ramp]of pieces(d,g)){const m=n.pt[k];if(!m)continue;const a=m.geometry.attributes.position,q=d._m[k].p;for(let v=i;v<j;v++){const y=q[v*3+1];a.array[v*3+1]=y+u*(ramp?clamp((q[v*3+2]-o)/l,0,1):l?clamp((y-o)/(l*.3),0,1):1)}seen.add(a)}for(const a of seen)a.needsUpdate=true};
  const g0=S.gunPose;S.gunPose=function(h){const q=g0.apply(this,arguments),g=of(this),n=h.gun;if(!g||!g.how||!n||!n.pt)return q;const w=(aimUp(this)-Z.up(g.set[0]*(g.u==='yd'?YD:1)))*Z.show;this.zU=(this.zU||0)+(w-(this.zU||0))*.3;if(Math.abs(w-this.zU)<2e-5)this.zU=w;
   const u=this.zU*(g.z-g.front);if(n.zU!==u){n.zU=u;pose(this,n,g,u)}if(this.zU){const a=this.ads*this.ads*(3-2*this.ads);q[1]+=g.front*this.zU*a;q[3]+=this.zU*a}return q}}

@@ -13,7 +13,7 @@ body #radio{box-sizing:border-box;pointer-events:none}body #radio div{background
 {const s=document.createElement('style');s.textContent=css;document.head.appendChild(s)}
 const $=i=>document.getElementById(i),put=(e,k,v)=>{if(e.style.getPropertyValue(k)!==v||e.style.getPropertyPriority(k)!=='important')e.style.setProperty(k,v,'important')};
 const rect=e=>{if(!e)return null;const b=e.getBoundingClientRect();if(b.width<3||b.height<3)return null;const c=getComputedStyle(e);return c.visibility==='hidden'||c.display==='none'||+c.opacity===0?null:{l:b.left,t:b.top,r:b.right,b:b.bottom,e}};
-const HUD='#tbtn .tb,#bExt,#cfg,#fs,#mini,#pts,#tickets,#clock,#weap,#pfst,#pf,#pfme,#panel,#sightui,#prompt,#rpBtn,#guide,#aiminfo';
+const HUD='#tbtn .tb,#bExt,#cfg,#fs,#mini,#pts,#tickets,#clock,#compass,#compassN,#weap,#pfst,#pf,#pfme,#panel,#sightui,#prompt,#rpBtn,#guide,#aiminfo';
 function tick(){const b=document.body.classList,cw=document.querySelector('.co-wrap'),rad=$('radio'),wrap=$('hudwrap');if(!wrap||wrap.classList.contains('hide')){A.talkRects=[];A.hudRects=[];return}
  const W=innerWidth,H=innerHeight,touch=b.contains('touch'),lens=b.contains('sight')||b.contains('binos'),foot=b.contains('foot'),hud=[...document.querySelectorAll(HUD)].map(rect).filter(Boolean),by=i=>hud.find(q=>q.e.id===i);
  b.toggle('crewbox',!foot&&!!by('pfst')); // the crew box shows who is talking

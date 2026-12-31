@@ -26,7 +26,7 @@ function placeMe(){const r=A.range,team=A.rangeTeam(),i=A.tanks.findIndex(t=>t.i
  if(onFoot()){const K=kit();A.player=new A.Soldier(K,0,LINE,0,r.fuse,A.gunFor(team,r.gun,K.era,K.key==='piat'?'UK':'US'));A.player.slot=0;return} // on foot you are not in the list of tanks
  const t=new A.Tank(r.me,team,true,0,LINE,0);t.slot=0;if(A.nameTank)A.nameTank(t);A.tanks.unshift(t);A.player=t}
 A.rangeSetup=function(){for(const t of A.tanks)drop(t);A.tanks=[];placeMe();placeTarget();posts()};
-A.rangeReset=function(){if(!A.range)return;placeTarget();SFX.click()};
+A.rangeReset=function(){if(!A.range)return;placeTarget();SFX.ui(0)};
 // distance boards every 100 m beside the lane
 function posts(){if(A.HEADLESS)return;for(let d=100;d<=MAX;d+=100){const z=LINE+d,x=-15,y=A.H(x,z);const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.fillStyle='#e9e2c6';g.fillRect(0,0,128,64);g.fillStyle='#1d1c16';g.font='bold 50px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(d,64,35);
   const s=0.8+d/500,m=new T.Mesh(new T.PlaneGeometry(2.4*s,1.2*s),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));m.position.set(x,y+1.6+0.6*s,z);m.rotation.y=Math.PI;A.scene.add(m);

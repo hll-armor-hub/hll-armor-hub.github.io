@@ -55,7 +55,7 @@ A.footTarget=function(s,bd){const me=A.footMe();if(!me||s.team===me.team||A.time
 A.footShot=function(s,me,d){const h=eyeOf(s),x=me.pos.x,y=me.pos.y,z=me.pos.z,head=clear(s.x,h,s.z,x,y+me.eye,z),body=clear(s.x,h,s.z,x,y+me.eye*0.6,z);if(!head&&!body)return false;let n=0;for(const q of A.inf)if(q.alive&&q.ft===me&&q.burst>0)n++;
  const p=(s.mg?0.1:0.17)*clamp(1.25-d/190,0.15,1.1)*(me.speed>6?0.42:me.speed>2?0.68:1)*(me.crouched?0.75:1)*Math.min(1,0.12+(A.time-(s.footT||0))/2.2)*Math.min(1,3/Math.max(1,n))*(body?1:head?0.4:0);
  if(Math.random()<p&&A.time-me.bornT>F.grace){me.hurt(s.mg?F.mg:F.rifle,s,'a '+who(s.team)+(s.mg?' machine gun':' rifleman'));return true}
- if(window.SFX&&Math.random()<0.5){const a=Math.random()*6.283;SFX.whiz({x:x+Math.sin(a)*2,y:y+me.eye,z:z+Math.cos(a)*2},A.rand(0.6,5))}return false};
+ if(window.SFX&&Math.random()<0.85){const a=Math.random()*6.283;SFX.whiz({x:x+Math.sin(a)*2,y:y+me.eye,z:z+Math.cos(a)*2},A.rand(0.6,5))}return false};
 const who=t=>A.era==='vn'?(t==='US'?(A.allies==='AUS'?'Australian':'US'):'North Vietnamese'):t==='GER'?(A.axis==='JPN'?'Japanese':'German'):A.allies==='UK'?'British':A.allies==='SOV'?'Soviet':'American';
 A.footHurt=function(me,s,zone,hp,d){const o=s.owner,n=o&&o.v&&o.v.name||'tank';if(s.type==='MG')me.hurt(F.tankMg*(zone===0?1.6:1),o&&o.pos||hp,`the machine gun of a ${n}`,o);else me.hurt(400,o&&o.pos||hp,`a shell from a ${n}`,o)};
 // a burst nearby: deadly close up, a wall or a fold in the ground takes most of it
@@ -83,7 +83,7 @@ S.vitals=function(dt){if(this.rng)return;for(const a of this.arcs)a.t-=dt;while(
  // restock on a point your side holds without an enemy on it, or at the start line
  if((this.rsT=(this.rsT||0)-dt)<=0){this.rsT=0.4;const G=this.gun,k=this.kit,sat=(k.none?2:1)-this.charges.length,need=this.rk<(k.none?0:k.carry)||this.satchels<sat||this.gRes<G.res*0.85;let at=false;if(need){const h=A.M.hq[this.team];at=hyp(this.pos.x-h[0],this.pos.z-h[1])<62;for(let i=0;i<3&&!at;i++){const p=A.M.points[i];at=hyp(this.pos.x-p.x,this.pos.z-p.z)<45&&A.footHold(this.team,i)}}
   this.rsK=at?(this.rsK||0)+0.4:0;this.rsOn=at;if(this.rsK>=2.4){this.rsK=0;this.rsOn=false;this.rk=k.none?0:k.carry;this.satchels=Math.max(this.satchels,sat);this.gRes=G.res;this.say('Rockets, satchel and ammunition restocked','good');if(window.SFX)SFX.reload()}}};
-A.onFootDead=function(p,by){overlay(0.75);A.feed.unshift({t:A.time,txt:(by&&by.v?by.v.name:'The enemy')+' killed you',team:other(p.team)});if(A.feed.length>5)A.feed.pop();if(A.footDeadUI)A.footDeadUI()};
+A.onFootDead=function(p,by){overlay(0.75);A.feed.unshift({t:A.time,txt:(by&&by.v?by.v.name:by&&by.pname||'The enemy')+' killed you',team:by&&by.team===p.team?p.team:other(p.team)});if(A.feed.length>5)A.feed.pop();if(A.footDeadUI)A.footDeadUI()};
 
 // ---------- on screen ----------
 const _p=new V3();let frT=0;

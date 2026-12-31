@@ -97,10 +97,10 @@ const muzzle=(i,out)=>barrel(i,S.pos,S.plane.rotation,1,out||new T.Vector3());
 function guns(dt){for(let i=0;i<3;i++){const c=S.cd[i];if(c>-1){S.cd[i]=c-dt;if(i===2&&c>0&&S.cd[i]<=0&&S.ammo[2]>0)say('rdy',0,4)}}S.jam=Math.max(0,S.jam-dt);
  const g=GUNS[S.gun],i=S.gun,can=S.intro<=0&&S.end<=0&&S.brk<=0&&!(S.jam>0&&S.jg===i);let on=false;
  if(S.k.fire&&can){if(S.ammo[i]<=0){if(!S.dryT){S.dryT=1;SFX.ui(0);say('dry'+i,2,6)}}else{on=true;let n=0;while(S.cd[i]<=0&&S.ammo[i]>0&&n++<4){S.cd[i]=(S.cd[i]<-0.2?0:S.cd[i])+g.gap;shoot(i,g)}}}if(!S.k.fire)S.dryT=0;
- const spin=on&&i===0;if(spin&&!S.gat)S.gat=play('vulcan',1.1,{loop:true,rate:1,own:1});if(!spin&&S.gat){S.gat.stop(0.06);S.gat=null}}
+ const spin=on&&i===0;if(spin&&!S.gat)S.gat=play('vulcan',3.8,{loop:true,rate:1,own:1});if(!spin&&S.gat){S.gat.stop(0.06);S.gat=null}}
 function shoot(i,g){S.ammo[i]=Math.max(0,S.ammo[i]-g.use);const sd=g.sd*(S.shake>0.3?2:1),o=S.trk&&S.trk.o,ld=o&&o.pos&&Math.hypot(S.trk.p.x-S.eye.x,S.trk.p.z-S.eye.z)<8?(o.speed||0)*g.ft*0.9:0, // on a tracked tank the fire control computer leads it
  x=S.eye.x+gauss()*sd+(ld?Math.sin(o.yaw)*ld:0),z=S.eye.z+gauss()*sd+(ld?Math.cos(o.yaw)*ld:0),to=new T.Vector3(x,A.H(x,z),z),d=S.pos.distanceTo(to);S.rounds.push({i,a:muzzle(i),to,t:0,T:g.ft*d/2745*rnd(0.985,1.015)});if(S.ammo[i]<=0)say('dry'+i,1,6);
- if(i===0)SFX.punch(0.5,0.6,0.15,0.12);if(i===1){play('bof',1.25,{own:1});SFX.punch(0.4,0.5,0.2,0.2);S.kick=Math.max(S.kick||0,0.35)}if(i===2){play('how',2.1,{own:1});play('how',1.7,{own:1,rate:0.55});SFX.punch(0.22,0.32,0.8,0.5);S.kick=1.6;S.thump=1;S.flash=1;S.snow=Math.max(S.snow,0.2)}
+ if(i===0)SFX.punch(0.5,0.6,0.15,0.12);if(i===1){play('bof',2.9,{own:1});SFX.punch(0.4,0.5,0.2,0.2);S.kick=Math.max(S.kick||0,0.35)}if(i===2){play('how',2.1,{own:1});play('how',1.7,{own:1,rate:0.55});SFX.punch(0.22,0.32,0.8,0.5);S.kick=1.6;S.thump=1;S.flash=1;S.snow=Math.max(S.snow,0.2)}
  for(const t of A.tanks)if(t.alive&&t.team==='US'&&Math.hypot(t.pos.x-S.eye.x,t.pos.z-S.eye.z)<(i===2?38:18)){say('near',1,14);break}}
 function rounds(dt){for(let i=S.rounds.length-1;i>=0;i--){const r=S.rounds[i];r.t+=dt;muzzle(r.i,r.a);if(r.t<r.T)continue;S.rounds.splice(i,1);impact(r)}}
 const _d=new T.Vector3();
@@ -251,7 +251,7 @@ function frame(dt){if(!S)return;if(pack&&!pack.ctx)decode();S.t+=dt;tank(dt);con
  if(S.trk){const q=S.trk,k=1-Math.exp(-dt/0.28);if(q.o&&!q.o.alive)S.trk=null;else{S.aim.x=clamp(S.aim.x+(q.p.x+q.ox-S.aim.x)*k,-592,592);S.aim.z=clamp(S.aim.z+(q.p.z+q.oz-S.aim.z)*k,-592,592)}}
  S.aim.y=A.H(S.aim.x,S.aim.z);{const k=1-Math.exp(-dt/0.07);S.eye.x+=(S.aim.x-S.eye.x)*k;S.eye.z+=(S.aim.z-S.eye.z)*k;S.eye.y+=(S.aim.y-S.eye.y)*(1-Math.exp(-dt/0.25))}
  fly(dt);guns(dt);rounds(dt);booms(dt);results(dt);flak(dt);talk(dt);S.capT-=dt;S.snow=Math.max(0,S.snow-dt*(S.snow>1.2?1:1.1));S.shake=Math.max(0,(S.shake||0)-dt*1.4);S.kick=Math.max(0,(S.kick||0)-dt*5);S.thump=Math.max(0,(S.thump||0)-dt*1.5);S.flash=Math.max(0,(S.flash||0)-dt*6);for(let i=S.fl.length-1;i>=0;i--)if((S.fl[i].t-=dt)<=0)S.fl.splice(i,1);
- S.mixT-=dt;if(S.mixT<=0){S.mixT=0.7;S.night=nightK();const v=A.sel&&A.sel.vol||{};SFX.setMix({engine:0,amb:(v.amb===undefined?0.8:v.amb)*0.2});if(!S.hum)S.hum=play('hum',0.5,{loop:true,rate:1});else if(S.hum)S.hum.g.gain.value=0.5*mixOf('engine')}
+ S.mixT-=dt;if(S.mixT<=0){S.mixT=0.7;S.night=nightK();const v=A.sel&&A.sel.vol||{};SFX.setMix({engine:0,amb:(v.amb===undefined?0.8:v.amb)*0.2});if(!S.hum)S.hum=play('hum',0.36,{loop:true,rate:1});else if(S.hum)S.hum.g.gain.value=0.36*mixOf('engine')}
  if(A.weather)try{A.weather.update(dt,listen)}catch(e){}
  if(A.nv)A.nv.on=S.intro<=0&&SENS[S.sen].m===3;if(A.nightTick)try{listen.updateMatrixWorld();A.nightTick(dt,listen);if(S.night>0.5)for(const o of A.scene.children)if(o.isSprite&&o.visible&&o.material.blending===T.AdditiveBlending)o.scale.multiplyScalar(0.3);if(A.lampTick)A.lampTick(dt,listen,null)}catch(e){}if(!S)return;draw(dt);hud(dt)}
 

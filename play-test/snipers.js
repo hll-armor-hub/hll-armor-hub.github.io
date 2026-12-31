@@ -123,7 +123,7 @@ const mag=(p,s)=>s.zoom?s.zoom[p.zoomI||0]:s.mag,IRON=Math.tan(22*D2R);
 // Field of view. Around the lens the view stays the normal one; only the cheap scope narrows it all
 {const f0=S.fov;S.fov=function(){const s=scoped(this);if(!s)return f0.call(this);const g=this.gun,o=g.fov;if(tier()>0)g.fov=62;const v=f0.call(this);g.fov=o;if(tier()===0&&this.ads>.9)return 2*Math.atan(IRON/mag(this,s))/D2R;return v}}
 {const l0=S.look;S.look=function(dx,dy,k){const s=scoped(this);if(s&&tier()>0)k*=1+(1/Math.pow(mag(this,s)*1.55,.85)-1)*ease(this.ads);return l0.call(this,dx,dy,k)}}
-{const w0=S.wheel;S.wheel=function(d){const s=scoped(this);if(s&&this.ads>.5){if(s.zoom){const i=clamp((this.zoomI||0)-d,0,s.zoom.length-1);if(i!==this.zoomI&&window.SFX)SFX.click();this.zoomI=i;SC.n=0}return}return w0.call(this,d)}}
+{const w0=S.wheel;S.wheel=function(d){const s=scoped(this);if(s&&this.ads>.5){if(s.zoom){const i=clamp((this.zoomI||0)-d,0,s.zoom.length-1);if(i!==this.zoomI&&window.SFX)SFX.ui(0);this.zoomI=i;SC.n=0}return}return w0.call(this,d)}}
 // the scope is set to 200 m: closer the shot goes a touch high, farther it drops
 {const s0=S.shoot;S.shoot=function(){const s=scoped(this);if(!s||this.ads<.9)return s0.call(this);const d0=this.dir;this.dir=function(o){d0.call(this,o);o.y+=SC.zero;return o.normalize()};try{return s0.call(this)}finally{delete this.dir}}}
 SC.zero=.5*9.81*200/(820*820);

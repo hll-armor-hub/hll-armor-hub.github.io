@@ -75,10 +75,10 @@ A.manHit=function(q,p0,d,len){const dx=q.x-p0.x,dz=q.z-p0.z,a=dx*d.x+dz*d.z;if(a
  const st=A.gait?A.gait.st(q):q.engT>0&&!q.cov?q.stance:0,fx=Math.sin(q.yaw),fz=Math.cos(q.yaw),y=q.y;
  if(st===2){const at=l=>[q.x+fx*l,y+0.24+l*0.07,q.z+fz*l];put(cap(p0,d,len,...at(1.68),...at(1.8),0.22),0);put(cap(p0,d,len,...at(0.95),...at(1.5),0.3),1);put(cap(p0,d,len,...at(0.1),...at(0.9),0.2),2);return best}
  const k=st===1?0.76:1.1;put(cap(p0,d,len,q.x,y+1.58*k,q.z,q.x,y+1.72*k,q.z,0.19),0);put(cap(p0,d,len,q.x,y+0.95*k,q.z,q.x,y+1.36*k,q.z,0.31),1);put(cap(p0,d,len,q.x,y+0.1,q.z,q.x,y+0.85*k,q.z,0.22),2);return best};
-// the player's bullet in an enemy soldier
+// the player's bullet in a soldier. One of your own: a plain hit mark, no kill sound and no mark on the gun
 A.bulletMan=function(s,q,z,hp,d){const me=s.owner,G=s.bul,k=clamp(1.15-s.p.distanceTo(s.org0||s.org)/900,0.6,1);q.hurt=(q.hurt||0)+G.dmg[z]*k;const kind=G.mg?'MG':'rifle';
- if(q.hurt>=100){A.killInf(q,me,kind);if(A.wound)A.wound(q,kind,hp,d,0);me.mark(z===0?3:2);if(window.SFX)SFX.hitTick(z===0?3:2,s.p.distanceTo(s.org0||s.org))}
- else{me.mark(1);if(window.SFX)SFX.hitTick(z===0?3:1,s.p.distanceTo(s.org0||s.org));for(let i=0;i<3;i++)A.fx('blood',hp.x,hp.y,hp.z,d.x*2+A.rand(-1,1),A.rand(0.2,1.4),d.z*2+A.rand(-1,1),0.5,0.07,0,7);if(A.footSeen)A.footSeen(q,true)}};
+ if(q.hurt>=100){A.killInf(q,me,kind);if(A.wound)A.wound(q,kind,hp,d,0);const own=q.team===me.team;me.mark(own?1:z===0?3:2);if(window.SFX)SFX.hitTick(own?1:z===0?3:2,s.p.distanceTo(s.org0||s.org))}
+ else{me.mark(1);if(window.SFX)SFX.hitTick(z===0?3:1,s.p.distanceTo(s.org0||s.org));for(let i=0;i<3;i++)A.fx('blood',hp.x,hp.y,hp.z,d.x*2+A.rand(-1,1),A.rand(0.2,1.4),d.z*2+A.rand(-1,1),0.5,0.07,0,7);if(A.footSeen&&q.team!==me.team)A.footSeen(q,true)}};
 
 // ---------- the crosshair ----------
 S.gunCross=function(c,x,y,line,px){if(this.ads>=0.55||this.spr>=0.6||this.gRl>0)return;const g=px(this.gunSpread())+2,l=this.gun.mg?10:7,o=1-this.ads/0.55;c.globalAlpha=o;const col=this.onFriend&&!this.gun.scope?'#7dff8a':'#fff';line(x-g-l,y,x-g,y,2,col);line(x+g,y,x+g+l,y,2,col);line(x,y+g,x,y+g+l,2,col);if(this.gun.mg)line(x,y-g-l,x,y-g,2,col);c.globalAlpha=1};

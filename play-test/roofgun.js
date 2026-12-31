@@ -10,6 +10,7 @@ const KIND={
  MG34:{name:'MG 34',rof:0.075,v:760,cal:8,belt:50,box:9,rl:3.2,snd:'mg34',len:1.0,r:0.022,kick:0.5},
  DSHK:{name:'12.7 mm DShK',rof:0.11,v:850,cal:12.7,hmg:1,belt:50,box:7,rl:5.5,snd:'hmg',len:1.45,r:0.036,kick:1}};
 const ON={m26:'M2',kingtiger:'MG34',m4:'M2',j75:'M2',j76:'M2',m105:'M2',m4a3:'M2',m4fl:'M2',grey:'M2',m48:'M2',m5:'M1919',honey:'M1919',centurion:'M1919',fsv:'M1919',pz4:'MG34',panther:'MG34',tiger:'MG34',t54:'DSHK'};
+const ZERO=300; // metres
 const R=A.RG={KIND,ON,up:62*D2R,down:-25*D2R,sh:0.135,back:0.86,near:0.42,low:0.5,high:0.78,cdrRange:200,tell:null,out:null};
 R.kind=k=>KIND[ON[k]]||null;
 R.has=t=>t&&t.v?R.kind(t.key):null;
@@ -47,7 +48,7 @@ R.eye=function(t,d,out){R.aim(t,d);const G=t.tu.rg;if(G.n)G.n.visible=!!(A.night
 R.dirOf=(y,p,out)=>(out||new V3()).set(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p));
 R.where=function(t,down,out){const G=t.tu.rg;world(t);return t.tu.localToWorld((out||new V3()).set(G.g.position.x,G.y0-(down||0),G.g.position.z))}; // the man's hatch
 // ---------- one round. who: the owner of the round; o.rider: a computer soldier; o.own: the player hears it as his own; o.pic: only a picture (friends) ----------
-R.round=function(t,who,d,o){const K=R.has(t),p=R.muzzle(t),s=A.spawnShell(who,p,_a.copy(d).normalize().multiplyScalar(K.v),'MG',K.cal);s.from=t;if(K.hmg)s.hmg=1;if(o.rider)s.rider=o.rider;t.rgL=A.time;t.rgK=1;if(!A.HEADLESS){if(o.own)A.fx('flash',p.x,p.y,p.z,0,0,0,0.05,K.hmg?0.62:0.42);else A.muz(p.x,p.y,p.z,d.x,d.z,0.05,K.hmg?0.62:0.42)}
+R.round=function(t,who,d,o){const K=R.has(t),p=R.muzzle(t),s=A.spawnShell(who,p,_a.copy(d).normalize().multiplyScalar(K.v),'MG',K.cal);s.from=t;if(K.hmg)s.hmg=1;if(o.rider)s.rider=o.rider;t.rgL=A.time;t.rgK=1;if(!A.HEADLESS){if(o.own)A.fx('flash',p.x,p.y,p.z,0,0,0,0.04,K.hmg?0.24:0.17);else A.muz(p.x,p.y,p.z,d.x,d.z,0.05,K.hmg?0.62:0.42)}
  if(window.SFX){SFX.mg(p,!!o.own,!!o.own,K.snd);if(o.own)SFX.casing(p)}if(A.stats)A.stats.roof=(A.stats.roof||0)+1;
  if(R.tell&&!o.pic)R.tell(t,Math.atan2(d.x,d.z),Math.asin(clamp(d.y/(d.length()||1),-1,1)),who);return s};
 // belts, for guns worked by a player. The computer's men pause between bursts instead
@@ -56,7 +57,7 @@ R.reload=function(t){const K=belts(t);if(t.rgR>0||t.rgB<=0||t.rgN>=K.belt)return
 // the player's trigger, called every step. Returns the round that went out
 R.pull=function(t,who,d,on,dt,o){const K=belts(t);t.rgC=Math.max(-0.05,(t.rgC||0)-dt);if(t.rgR>0){if((t.rgR-=dt)<=0){t.rgR=0;if(t.rgB>0){t.rgB--;t.rgN=K.belt}if(o.own&&window.SFX)SFX.click()}return null}
  if(t.rgN<=0){if(t.rgB>0)R.reload(t);else if(on&&o.own&&window.SFX&&A.time-(t.rgE||-9)>0.5){t.rgE=A.time;SFX.click()}return null}
- if(!on||t.rgC>0||(t.rgU||0)<0.9)return null;t.rgC+=K.rof;t.rgN--;const e=o.pure?0:0.0035;_b.copy(d).normalize();if(e){_b.x+=A.rand(-e,e);_b.y+=A.rand(-e,e);_b.z+=A.rand(-e,e)}return R.round(t,who,_b.clone(),o)};
+ if(!on||t.rgC>0||(t.rgU||0)<0.9)return null;t.rgC+=K.rof;t.rgN--;const e=o.pure?0:0.0035;_b.copy(d).normalize();{const q=K.zero||(K.zero=(R.sh+4.905*(ZERO/K.v)**2*1.05)/ZERO),h=hyp(_b.x,_b.z)||1e-6;_b.x-=_b.x/h*_b.y*q;_b.z-=_b.z/h*_b.y*q;_b.y+=h*q;_b.normalize()} /* the barrel points up a touch, so that the round meets the line of sight at ZERO metres */if(e){_b.x+=A.rand(-e,e);_b.y+=A.rand(-e,e);_b.z+=A.rand(-e,e)}return R.round(t,who,_b.clone(),o)};
 R.text=t=>{const K=belts(t);return `<b class="on">${K.name}</b> ${t.rgR>0?'RELOADING':t.rgN<=0?'EMPTY':t.rgN+' / '+t.rgB*K.belt}`};
 // full again at a point your side holds, a belt every 6 s
 function restock(t,dt){const K=belts(t);if(t.rgB>=K.box&&t.rgN>0)return;if((t.rgQ=(t.rgQ||0)+dt)<6)return;t.rgQ=0;const h=A.M.hq&&A.M.hq[t.team];if(A.range||h&&hyp(t.pos.x-h[0],t.pos.z-h[1])<45||A.M.points.some(p=>p.owner===t.team&&hyp(t.pos.x-p.x,t.pos.z-p.z)<45))t.rgB=Math.min(K.box,t.rgB+1)}
@@ -99,7 +100,7 @@ R.foot=function(S,C){
  // the key: up to the gun, or down again. Returns true when it did something
  S.roofUse=function(){if(this.climb)return false;if(this.roof){R.off(this);return true}const t=R.near4(this);if(!t){this.say(this.nearTank()?'This tank has no roof gun':'Stand by a friendly tank with a roof gun','bad');return false}
   if(Math.abs(t.speed)<0.6&&this.nT<C.reach){C.toGun(this,t);return true}t.haltT=A.time+C.wait;this.say(Math.abs(t.speed)<0.6?'Get closer to climb up':'They are stopping for you','good');return true};
- R.mount=function(s,t){if(!useable(t))return R.off(s,t);if(t.rider)riderOff(t);if(s.bp&&s.unmount)s.unmount(true);s.roof=t;t.rgMan=s;t.haltT=0;s.ads=0;s.vel.set(0,0,0);s.crouched=false;s.yaw=t.yaw+t.tur+(t.rgY||0);s.pitch=0;s.rgH=0;s.rgZ=0;if(t.cdr){t.cdr.out=false;t.cdr.wait=9}
+ R.mount=function(s,t){if(!useable(t))return R.off(s,t);if(t.rider)riderOff(t);if(s.bp&&s.unmount)s.unmount(true);s.roof=t;t.rgMan=s;t.haltT=0;s.ads=0;s.vel.set(0,0,0);s.crouched=false;s.yaw=t.yaw+t.tur+(t.rgY||0);s.pitch=0;s.rgH=0;s.rgZ=0;s.rgW=0;if(t.cdr){t.cdr.out=false;t.cdr.wait=9}
   s.snap=()=>{const q=C.way(t)||{x:t.pos.x+Math.cos(t.yaw)*3,z:t.pos.z-Math.sin(t.yaw)*3};return{gun:s.gunKind,alive:s.alive,x:q.x,z:q.z,yaw:s.yaw,pitch:0,hp:s.hp.hull,rk:s.rk,sat:s.satchels+s.charges.length,mag:s.gMag,res:s.gRes}};stand(s,t);if(s.isPlayer&&A.uiRoof)A.uiRoof();return true};
  const drop=s=>{const t=s.roof;s.roof=null;delete s.snap;if(t&&t.rgMan===s){t.rgMan=null;if(t.cdr)t.cdr.wait=4}return t};R.drop=drop;
  // jump off, on the side away from the nearest enemy tank. Returns the place
@@ -113,17 +114,18 @@ R.foot=function(S,C){
    const I=this.inp;t.rgOut=A.time;stand(this,t);this.vel.set(0,0,0);this.speed=this.sprT=this.spr=this.ads=this.queued=this.plant=0;this.gRl=0;this.bob*=0.9;this.roll*=0.9;this.shY=this.shP=this.rcP=this.rcY=0;this.tur=this.yaw;this.pitch=clamp(this.pitch,-25*D2R,R.up);this.rgZ=clamp((this.rgZ||0)+(I.ads?dt:-dt)/0.18,0,1);
    this.punch*=Math.exp(-7*dt);R.dirOf(this.yaw,this.pitch,d);R.aim(t,d);if(R.pull(t,this,d,!!I.fire,dt,{own:!!this.isPlayer&&this===A.player,pure:!this.isPlayer})){this.firedT=A.time;if(this===A.player)A.shake=Math.max(A.shake||0,0.05*R.has(t).kick)}
    this.tickCharges(dt);if(this.mk>0)this.mk-=dt;if(this.vitals)this.vitals(dt)}}
- for(const k of['trigger','crouch','jump','swap','wheel','order']){const f=S[k];if(f)S[k]=function(){if(this.roof)return;return f.apply(this,arguments)}}
+ {const f=S.wheel;S.wheel=function(d){if(!this.roof)return f.apply(this,arguments);const i=clamp((this.rgW||0)-Math.sign(d),0,2);if(i!==(this.rgW||0)&&window.SFX)SFX.click();this.rgW=i}} // the wheel zooms
+ for(const k of['trigger','crouch','jump','swap','order']){const f=S[k];if(f)S[k]=function(){if(this.roof)return;return f.apply(this,arguments)}}
  {const f=S.reload;S.reload=function(){if(this.roof){R.reload(this.roof);return}return f.apply(this,arguments)}}
  {const f=S.use;S.use=function(){if(this.roof){R.off(this);return}return f.apply(this,arguments)}}
  {const f=S.die;S.die=function(){const t=drop(this);if(t){R.where(t,0,this.pos);this.floor=this.pos.y}return f.apply(this,arguments)}}
  {const f=S.dispose;S.dispose=function(){drop(this);return f.apply(this,arguments)}}
  {const f=S.cam;S.cam=function(cm){const t=this.roof;if(t&&this.alive&&t.tu){stand(this,t);R.dirOf(this.yaw,this.pitch,d);R.aim(t,d);const o=f.apply(this,arguments);R.eye(t,d,cm.position);return o}return f.apply(this,arguments)}}
- {const f=S.fov;S.fov=function(){return this.roof?66-26*(this.rgZ||0):f.call(this)}}
+ {const f=S.fov;S.fov=function(){return this.roof?(66-26*(this.rgZ||0))/Math.sqrt([1,2,3.5][this.rgW||0]):f.call(this)}}
  {const f=S.render;S.render=function(){if(this.roof)return;return f.apply(this,arguments)}}
  {const f=S.aimText;S.aimText=function(){return this.roof?'':f.apply(this,arguments)}}
  {const f=S.draw;S.draw=function(c,W,H,cm){if(!this.roof||!this.alive)return f.apply(this,arguments);R.cross(c,W,H,this.roof,cm);if(this.drawMore)this.drawMore(c,W,H,cm)}}
- {const f=S.hint;S.hint=function(key){if(this.roof){const t=this.roof;return t.rgN<=0&&t.rgB<=0?[['bad','No belts left: they come back at a point your side holds'],['ok',`${key('i_roof')} to get down`]]:A.time-(this.rgH=this.rgH||A.time)<8?[['ok',`${key('i_roof')} to get down`]]:[]}
+ {const f=S.hint;S.hint=function(key){if(this.roof){const t=this.roof;return t.rgN<=0&&t.rgB<=0?[['bad','No belts left: they come back at a point your side holds'],['ok',`${key('i_roof')} to get down`]]:A.time-(this.rgH=this.rgH||A.time)<8?[['ok',`${key('i_roof')} to get down, ${key('i_aim')} or wheel to zoom`]]:[]}
    const l=f.apply(this,arguments);if(this.alive&&!this.climb&&!this.inTank&&!this.car&&!this.fly){const t=R.near4(this);if(t&&this.nT<C.reach&&Math.abs(t.speed)<0.6)l.push(['ok',`${key('i_roof')} to man its ${R.has(t).name}`])}return l}}
 };
 // on the screen: nothing for the guns with metal sights, you aim with those. The T-54's glass shows a lit reticle, at any distance on the aim point

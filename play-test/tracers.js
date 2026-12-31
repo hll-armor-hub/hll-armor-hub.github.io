@@ -5,7 +5,7 @@
 (function(A){
 const T=window.THREE,r=(a,b)=>A.rand(a,b);
 const RED=[1,0.09,0.04],GREEN=[0.12,1,0.28],col=team=>team==='GER'?GREEN:RED;
-const N=700,MIN={shell:0.0043,trail:0.0012,mg:0.0027,spark:0.0010,mist:-1},MAX={shell:0.0135,trail:0.0035,mg:0.008,spark:0.004,mist:0.6}; // half widths as a share of the picture height
+const N=700,MIN={shell:0.0043,trail:0.0012,mg:0.0027,hmg:0.005,spark:0.0010,mist:-1},MAX={shell:0.0135,trail:0.0035,mg:0.008,hmg:0.011,spark:0.004,mist:0.6}; // half widths as a share of the picture height
 let G=null,n=0;const ghosts=[],bolts=[],sparks=[],puffs=[];
 const VS=`attribute vec3 iA;attribute vec3 iB;attribute vec3 iC;attribute vec4 iP;uniform vec2 res;varying vec2 vL;varying float vS;varying float vH;varying vec3 vC;varying float vK;varying float vM;
 void main(){vM=iP.z<0.0?1.0:iP.w>0.01?2.0:0.0;vec4 a=viewMatrix*vec4(iA,1.0),b=viewMatrix*vec4(iB,1.0);const float nz=-0.3;
@@ -56,7 +56,7 @@ const fx0=A.updateFX;A.updateFX=function(dt){fx0(dt);if(!G)return;n=0;
  for(const s of A.shells){if(!s.alive||s.t===s.dt||s.type==='ROCKET'||s.dim&&!s.rico)continue;s.dt=s.t;const mg=s.type==='MG',p=s.p,v=s.v,sp=v.length()||1,o=s.org,far=o?Math.hypot(p.x-o.x,p.y-o.y,p.z-o.z):1e9;
   const len=Math.min(far,sp*(mg?0.016:0.019)),k=len/sp,c=side(s),f=s.rico?0.7+0.3*Math.sin(s.t*70):1; // a tumbling ricochet flickers
   if(!mg&&s.tp)ghost(s.tp,p,c,0.06,0.16*f,0.1,'trail');s.tp=p.clone();
-  put(p.x-v.x*k,p.y-v.y*k,p.z-v.z*k,p.x,p.y,p.z,c,mg?0.15:0.29+s.cal/850,(mg?0.85:s.type==='HE'?0.85:1)*f,mg?'mg':'shell')}
+  put(p.x-v.x*k,p.y-v.y*k,p.z-v.z*k,p.x,p.y,p.z,c,mg?(s.hmg?0.24:0.15):0.29+s.cal/850,(mg?(s.hmg?1:0.85):s.type==='HE'?0.85:1)*f,mg?(s.hmg?'hmg':'mg'):'shell')}
  for(let i=ghosts.length-1;i>=0;i--){const g=ghosts[i];g.life-=dt;if(g.life<=0){ghosts.splice(i,1);continue}put(g.ax,g.ay,g.az,g.bx,g.by,g.bz,g.c,g.w,g.k*g.life/g.max,g.kind)}
  for(let i=bolts.length-1;i>=0;i--){const b=bolts[i];b.t+=dt;const h=b.t*620,e=Math.min(h,b.len),a=Math.max(0,h-9);if(a>=b.len){bolts.splice(i,1);continue}
   put(b.x+b.dx*a,b.y+b.dy*a,b.z+b.dz*a,b.x+b.dx*e,b.y+b.dy*e,b.z+b.dz*e,b.c,b.mg?0.11:0.07,b.mg?0.8:0.5,'mg')}

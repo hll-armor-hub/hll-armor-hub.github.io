@@ -33,7 +33,7 @@ const memo={};Z.up=m=>{if(memo[m]!==undefined)return memo[m];let x=.4,y=0,v=820,
 const ix=p=>{const g=of(p);if(!g)return 0;const d=p.gun.scope?Math.max(0,g.set.indexOf(Z.def)):0;return clamp(p.zi===undefined?d:p.zi|0,0,g.set.length-1)};
 Z.metres=p=>{const g=of(p);return g?g.set[ix(p)]*(g.u==='yd'?YD:1):0};
 const aimUp=p=>of(p)?Z.up(Z.metres(p)):0;
-S.zeroStep=function(d){const g=of(this);if(!g||!this.alive||this.cur!=='gun')return;const i=ix(this),j=clamp(i+d,0,g.set.length-1);this.zUsed=Z.known=1;this.zi=j;if(j!==i&&window.SFX)SFX.click()};
+S.zeroStep=function(d){const g=of(this);if(!g||!this.alive||this.cur!=='gun')return;const i=ix(this),j=clamp(i+d,0,g.set.length-1);this.zUsed=Z.known=1;this.zi=j;if(j!==i&&window.SFX)SFX.ui(0)};
 // ---------- the shot ----------
 {const s0=S.shoot,SC=A.SCOPE,z0=SC.zero;S.shoot=function(){const g=of(this);if(this.gun.scope){SC.zero=g?aimUp(this):z0;try{return s0.apply(this,arguments)}finally{SC.zero=z0}}
  const k=g?clamp((this.ads-.5)/.4,0,1):0;if(!k)return s0.apply(this,arguments);const d0=this.dir,up=aimUp(this)*k,own=Object.prototype.hasOwnProperty.call(this,'dir');this.dir=function(o){const r=d0.call(this,o);r.y+=up*Math.hypot(r.x,r.z);return r.normalize()};

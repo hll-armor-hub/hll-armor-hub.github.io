@@ -65,11 +65,17 @@ window.SFX=(function(){
  // one recorded sound at a place; false when it isn't there, so the caller can play the older one
  // sounds of your own hands on the gun: straight to the ear, no echo
  let dry=false;function hand(k,p,vol,rate){dry=true;try{return clip(k,p,vol,30,rate)}finally{dry=false}}
- function clip(k,p,vol,maxD,rate,own){if(!ctx||ctx.state!=='running'||!enabled)return false;const r=sample(k);if(!r)return false;const b=bus(p,vol,maxD,own&&OWN[own],own==='lau');if(own==='lau')punch(...FOOT.l);else if(own)punch(0.3,0.4,0.35,0.25);if(b)buf(b.g,b.t,r,(rate||1)*(0.96+Math.random()*0.08),r.gn||1);return true}
+ // a sound from snd/picks.js at a place; never the same take twice in a row, not more often than every gap seconds
+ const pkL={},pkT={};function pickOf(k){const n=smp[k]&&smp[k].length;if(!n)return null;let i=Math.random()*n|0;if(n>1&&i===pkL[k])i=(i+1)%n;pkL[k]=i;return smp[k][i]}
+ function at(k,p,vol,maxD,gap,wait){const r=pickOf(k),n=ctx.currentTime;if(!r)return false;if(gap&&n<(pkT[k]||0))return true;const b=bus(p,vol,maxD);if(!b)return true;if(gap)pkT[k]=n+gap;buf(b.g,b.t+(wait||0),r,0.97+Math.random()*0.06,r.gn||1);return true}
+ // the same, straight to your own ear
+ function ear(k,vol,gap,out,wait){const r=pickOf(k),n=ctx.currentTime;if(!r)return false;if(gap&&n<(pkT[k]||0))return true;if(gap)pkT[k]=n+gap;const g=ctx.createGain();g.gain.value=vol*(out?1:mix.guns);g.connect(out||ownOut);buf(g,n+0.005+(wait||0),r,0.97+Math.random()*0.06,r.gn||1);setTimeout(()=>g.disconnect(),(r.duration+(wait||0)+1)*1000);return true}
+ function trap(p){if(!ctx||ctx.state!=='running'||!enabled)return;at('baa',p,1.3,220);at('bla',p,1.3,220,0,0.12)}
+ function clip(k,p,vol,maxD,rate,own){if(k==='inf_step'&&ctx){const q=window.AH&&AH.groundK&&p?AH.groundK(p.x,p.y,p.z):'std',r=pickOf(q);if(r&&ctx.state==='running'&&enabled){const b=bus(p,vol,maxD);if(b)buf(b.g,b.t,r,0.95+Math.random()*0.1,r.gn||1);return true}}if(!ctx||ctx.state!=='running'||!enabled)return false;const r=sample(k);if(!r)return false;const b=bus(p,vol,maxD,own&&OWN[own],own==='lau');if(own==='lau')punch(...FOOT.l);else if(own)punch(0.3,0.4,0.35,0.25);if(b)buf(b.g,b.t,r,(rate||1)*(0.96+Math.random()*0.08),r.gn||1);return true}
  function seamless(b){const x=ctx.sampleRate,n=b.length-x,o=ctx.createBuffer(b.numberOfChannels,n,ctx.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const s=b.getChannelData(c),d=o.getChannelData(c);d.set(s.subarray(0,n));for(let i=0;i<x;i++){const k=i/x*Math.PI/2;d[i]=s[i]*Math.sin(k)+s[n+i]*Math.cos(k)}}return o}
  function sample(k){if(LAZY[k]&&!smp[k]&&packRaw[k])unpack(k);const a=smp[k];return a&&a.length?a[Math.random()*a.length|0]:null}
  // a real recording for this gun (snd/guns.js), the far one when it is far; null: the older sound
- const real=(k,d)=>d>90&&sample('g_'+k+'_far')||sample('g_'+k);const OWNREAL={garand:1.9,kar98:1.3,m16:1.7,ak47:1.7,bar:4.6,m30:3.2,mg42:4.4,thompson:1.7,mp40:1.7};
+ const real=(k,d)=>d>90&&sample('g_'+k+'_far')||sample('g_'+k);const OWNREAL={enf:0.95,mos:0.95,ari:0.95,garand:1.9,kar98:1.3,m16:1.7,ak47:1.7,bar:4.6,m30:3.2,mg42:4.4,thompson:1.7,mp40:1.7};
  // a recorded line (mp3 in base64), decoded once and kept; it skips the ducking, so it stays on top. Returns a stop function
  const takes=new Map();
  // every recorded or generated line is brought to the same speech loudness when it is first decoded (ITU BS.1770 weighting, pauses left out),
@@ -122,7 +128,7 @@ window.SFX=(function(){
   if(takes.has(b64))play(takes.get(b64));else{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);ctx.decodeAudioData(u.buffer,b=>{takes.set(b64,b);play(b)},end)}
   return cut}
  // ---------- shells in flight (Kevin's picks, snd/shell.js): what you hear is worked out from the shell you see ----------
- const FLYV=1.15,CLOSEV=1.5,RICV=1.2,OWNRIC=0.5,movers=new Set(),lastOf={};
+ const FLYV=1.8,CLOSEV=1.5,RICV=1.2,OWNRIC=0.5,movers=new Set(),lastOf={};
  // a random take, never the same one twice in a row
  function vary(k){const a=smp[k];if(!a||!a.length)return null;let i=Math.random()*a.length|0;if(a.length>1&&i===lastOf[k])i=(i+1+(Math.random()*(a.length-1)|0))%a.length;lastOf[k]=i;return a[i]}
  // left/right of a point as the camera sees it; right beside your ear it swings through the middle instead of jumping
@@ -174,7 +180,7 @@ window.SFX=(function(){
  function tick2(k){try{uc=uc||new (window.AudioContext||window.webkitAudioContext)();if(uc.state!=='running')uc.resume().catch(()=>{});const t=uc.currentTime+0.005,o=uc.createOscillator(),g=uc.createGain(),d=k?0.09:0.03;o.frequency.setValueAtTime(k?230:1250,t);o.frequency.exponentialRampToValueAtTime(k?120:950,t+d);
   g.gain.setValueAtTime((k?0.12:0.03)*mix.master,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(uc.destination);o.start(t);o.stop(t+d)}catch(e){}}
  // menu buttons: 0 a light tick, 1 a firmer switch. Only the master slider changes them
- function ui(k){if(stopped()&&enabled){tick2(k);return}if(!ctx||ctx.state!=='running'||!enabled)return;const t=ctx.currentTime+0.005,g=ctx.createGain();g.gain.value=k?0.5:0.3;g.connect(SFXpre);const v=0.94+Math.random()*0.12;
+ function ui(k){if(stopped()&&enabled){tick2(k);return}if(!ctx||ctx.state!=='running'||!enabled)return;if(ear('meb',k?1:0.6,0,SFXpre))return;const t=ctx.currentTime+0.005,g=ctx.createGain();g.gain.value=k?0.5:0.3;g.connect(SFXpre);const v=0.94+Math.random()*0.12;
   noise(g,t,k?0.05:0.022,k?2600:3600,k?900:2400,1.4,k?0.7:0.6,'bandpass');tone(g,t,k?0.09:0.03,(k?230:1250)*v,(k?120:950)*v,k?0.6:0.25,'sine');if(k)noise(g,t+0.045,0.03,3200,1600,1.6,0.35,'bandpass');setTimeout(()=>g.disconnect(),400)}
  // a man on fire. Stand-in for recorded screams (pass one as b64): a strained, wavering voice through three vowel bands. Returns {stop,len}
  // recorded screams (snd/scream.js), kind 'burn' or 'shot'; keys scream_<kind>_<voice>. A man keeps his voice while it has a take not heard
@@ -200,11 +206,11 @@ window.SFX=(function(){
   G.setValueAtTime(0.9,t+len*0.65);G.linearRampToValueAtTime(0.45,t+len*0.85);G.exponentialRampToValueAtTime(0.001,t+len+0.3);for(const x of[v,w,ns]){x.start(t);x.stop(t+len+0.35);nodes.push(x)}
   setTimeout(()=>{try{o.disconnect()}catch(e){}},(len+1.5)*1000+(t-now0)*1000);return {stop,len}}
  // a man retching (Vietnam traps): two or three gagging heaves, a wet splash, a ragged breath. Returns its length
- function retch(p,vol){if(!ctx||ctx.state!=='running'||!enabled||!(vol>0))return 0;const b=bus(p,1.2*vol,90);if(!b)return 0;const g=b.g;let t=b.t;const n=2+(Math.random()*2|0),pit=0.85+Math.random()*0.3;
+ function retch(p,vol){if(!ctx||ctx.state!=='running'||!enabled||!(vol>0))return 0;if(at('rea',p,1.2*vol,90))return 1.5;const b=bus(p,1.2*vol,90);if(!b)return 0;const g=b.g;let t=b.t;const n=2+(Math.random()*2|0),pit=0.85+Math.random()*0.3;
   for(let i=0;i<n;i++){const d=0.32+Math.random()*0.25;tone(g,t,d,140*pit,85*pit,0.32,'sawtooth');noise(g,t,d,700*pit,260,4,0.5,'bandpass');noise(g,t+d*0.5,d*0.6,1800,500,2,0.18,'bandpass');t+=d+0.18+Math.random()*0.25}
   noise(g,t,0.55,900,180,0.8,0.55,'lowpass');noise(g,t+0.05,0.35,2400,600,1.2,0.25,'bandpass');t+=0.7;for(let i=0;i<2;i++){noise(g,t,0.45,1100,700,1.5,0.12,'bandpass');t+=0.6}return t-b.t}
  // a body dropping onto stakes or a spring snapping: a dull thud with a wet crack
- function thud(p,vol){if(!ctx||ctx.state!=='running'||!enabled)return;const b=bus(p,1.4*(vol||1),220);if(!b)return;const t=b.t;tone(b.g,t,0.22,95,40,0.7,'sine');noise(b.g,t,0.18,1600,300,1,0.6,'lowpass');noise(b.g,t+0.02,0.09,3200,1800,2,0.35,'bandpass')}
+ function thud(p,vol){if(!ctx||ctx.state!=='running'||!enabled)return;if(at('thb',p,1.4*(vol||1),220))return;const b=bus(p,1.4*(vol||1),220);if(!b)return;const t=b.t;tone(b.g,t,0.22,95,40,0.7,'sine');noise(b.g,t,0.18,1600,300,1,0.6,'lowpass');noise(b.g,t+0.02,0.09,3200,1800,2,0.35,'bandpass')}
  function setListener(p,cam){listener={x:p.x,y:p.y,z:p.z,cam:cam||null};earTick()}
  // ---------- where a sound is (12-29) ----------
  // Left and right: the two ears. Behind you: the top end drops, as your own ears shade it; it comes back as you turn, on headphones and on speakers.
@@ -277,13 +283,14 @@ window.SFX=(function(){
  function blast(dst,t,rate,vol){buf(dst,t,blastBuf,rate,vol)}
  // inharmonic ring of a struck steel plate (free-plate mode ratios), each mode with its own decay
  function plate(dst,t,f,dur,vol,ratios){for(const [m,v,dd] of (ratios||[[1,1,1],[1.47,0.6,0.7],[2.61,0.35,0.45]]))tone(dst,t,dur*dd,f*m,f*m*0.992,vol*v,'sine')}
- const ENGDIE=1.5,GUNV=0.6,MGV=0.55,HEV=1.3,ENGV=1.9,RIFV=1,GARV=0.45,KARV=0.75,PINGV=0.5,TURV=0.8,TRKV=1.9; // levels of the recorded sounds
+ const ENGDIE=1.5,GUNV=0.6,MGV=0.55,HEV=1.3,ENGV=1.9,RIFV=1,GARV=0.45,KARV=0.75,PINGV=0.5,TURV=1.5,TRKV=1.9; // levels of the recorded sounds
  const OWN={can:1.15,mg:4,rif:5.5,kar:3,gar:3,m16:3,ak:2.7,hmg:3.6,rkt:0.95,tick:1,fmg:8.5,fm42:6,fm60:5.5,lau:1.1,fl:1.1}; // how far the player's own weapons sit above the level above
  // Gun voice: calibre sets weight, muzzle velocity sets the supersonic crack.
  function cannon(p,cal,mv,first){
   if(!ctx||!enabled)return;const b=bus(p,first?1.6:1.3,0,first&&OWN.can);if(!b)return;if(first)punch(0.3,0.4,0.28,0.22);const t=b.t,g=b.g;
   const w=Math.min(1,cal/120), hv=Math.min(1,Math.max(0,(mv-500)/450)), rate=Math.min(2.4,Math.max(0.6,75/Math.max(30,cal)));
   if(cal<=25){ // 20mm autocannon: short dry bang
+   const q=pickOf('a20');if(q){buf(g,t,q,0.97+Math.random()*0.06,q.gn||1);return}
    blast(g,t,3.2,0.9);noise(g,t,0.08,5000,800,1,0.6,'lowpass');noise(g,t,0.05,700,200,1,0.4,'lowpass');return}
   const rec=sample(b.d>450?'far':'cannon');
   if(rec){buf(g,t,rec,Math.min(1.35,Math.max(0.78,1.25-w*0.5))*(0.97+Math.random()*0.06),GUNV);
@@ -306,7 +313,7 @@ window.SFX=(function(){
   blast(g,t,3.8+Math.random()*0.8,0.6*v);noise(g,t,0.035,6000,900,0.8,0.5*v,'lowpass');noise(g,t+0.003,0.07,1300,280,1.4,0.3*v,'bandpass');
   if(b.d<40)noise(g,t+0.028+Math.random()*0.012,0.02,3400,2600,5,0.16,'bandpass')}
  // the rifle a man carries: M1 Garand for WWII Americans (the clip pings out after 8 shots), Mauser 98k for Germans, the general one for everyone else
- function rifle(p,man){const A=window.AH,ww2=man&&A.era!=='vn',vn=man&&A.era==='vn'&&!(man.team!=='GER'&&A.allies==='AUS')&&sample(man.team==='GER'?'ak47':'m16'),k=ww2&&man.team==='GER'&&A.axis!=='JPN'?'kar98':ww2&&man.team==='US'&&A.allies!=='UK'&&A.allies!=='SOV'?'garand':'rifle',last=k==='garand'&&!man.gk&&!man.np&&!man.snp&&!man._sn&&(man.clip=(man.clip||0)+1)%8===0,gk=man&&man.gk||(vn?(man.team==='GER'?'ak47':'m16'):k),gr=ctx&&enabled&&real(gk,p?dist(p):0);
+ function rifle(p,man){const A=window.AH,ww2=man&&A.era!=='vn',vn=man&&A.era==='vn'&&!(man.team!=='GER'&&A.allies==='AUS')&&sample(man.team==='GER'?'ak47':'m16'),k=ww2&&man.team==='GER'&&A.axis!=='JPN'?'kar98':ww2&&man.team==='US'&&A.allies!=='UK'&&A.allies!=='SOV'?'garand':'rifle',last=k==='garand'&&!man.gk&&!man.np&&!man.snp&&!man._sn&&(man.clip=(man.clip||0)+1)%8===0,gk=man&&man.gk||(vn?(man.team==='GER'?'ak47':'m16'):k==='rifle'&&man?(A.era==='vn'?'enf':man.team==='GER'?'ari':A.allies==='SOV'?'mos':'enf'):k),gr=ctx&&enabled&&(man&&man.own&&gk==='ak47'&&pickOf('g_akown')||real(gk,p?dist(p):0));
   if(!ctx||!enabled)return;const me=man&&man.own,b=gunBus(p,me?0.62:0.35*side(man,gk),me&&(gr?OWNREAL[gk]:vn?man.team==='GER'?OWN.ak:OWN.m16:k==='garand'?OWN.gar:k==='kar98'?OWN.kar:OWN.rif),me&&(gr?'clean':true));if(!b)return;if(me)punch(...FOOT.r);if(b.d<14&&!(man&&man.own)&&Math.random()<0.4){casing(p);curB=b}if(gr){curB=b;buf(b.g,b.t,gr,0.97+Math.random()*0.06,gr.gn);if(last&&b.d<90){const g=sample('garand_ping');if(g)buf(b.g,b.t+0.12,g,1,PINGV)}return}if(vn){const r=man.team!=='GER'&&!man.own&&Math.random()<0.12&&sample('m16_burst')||vn;curB=b;buf(b.g,b.t,r,0.96+Math.random()*0.08,r.gn);return}const rec=sample(k)||sample('rifle');if(rec){buf(b.g,b.t,rec,(k==='rifle'?0.95:0.97)+Math.random()*0.06,k==='garand'?GARV:k==='kar98'?KARV:RIFV);if(last&&b.d<90){const g=sample('garand_ping');if(g)buf(b.g,b.t+0.12,g,1,PINGV)}return}blast(b.g,b.t,5+Math.random(),0.5);noise(b.g,b.t,0.1,3500,300,1,0.55,'lowpass')}
  // the machine gun a man fires, n shots left in his burst: MG 42 for WWII Germans, M60 for Vietnam Americans, as one sound per burst.
  // Everyone else and every tank gun use the shot-by-shot sounds above
@@ -332,7 +339,11 @@ window.SFX=(function(){
    const s=ctx.createBufferSource(),e=ctx.createGain();s.buffer=r;s.loop=true;s.playbackRate.value=0.97+Math.random()*0.06;e.gain.setValueAtTime(0,now);e.gain.linearRampToValueAtTime(1,now+0.12);s.connect(e);e.connect(b.g);s.start(now,Math.random()*r.duration);f={s,e,b,own:!!own,c:ctx,t0:now,at:0,end:now+0.5};flames.set(id,f)}
   if(own)punch(0.4,0.5,0.15,0.25);if(now-f.at<0.05)return;f.at=now;const g=f.e.gain,h=now+0.22;if(now-f.t0>0.15){g.cancelScheduledValues(now);g.setValueAtTime(1,now);g.setValueAtTime(1,h);g.linearRampToValueAtTime(0,h+0.28)}
   f.end=h+0.28;f.b.end=f.end+0.1;f.b.keep=true;if(!own){const q=dist(p);f.b.loud=1.5/(1+q/45);f.b.g.gain.setTargetAtTime(f.b.loud,now,0.08)}try{f.s.stop(f.end+0.05)}catch(e){}}
- let hg=null;function handMg(p,k){const gr=k==='mg42'&&real(k),r=gr||sample(k);if(!ctx||!enabled||!r)return mg(p,true,'foot');punch(...FOOT.m);const now=ctx.currentTime,hold=k==='mg42'?0.075:0.125;
+ const M42=[.112,.16,.206,.249,.297,.353,.399,.445,.491,.541,.591,.639,.686,.732,.778,.83,.878,.924,.97];let m42T=null,m42I=0;
+ function shot42(p,r){const b=bus(p,0.62,900,OWNREAL.mg42,'clean');if(!b)return;punch(...FOOT.m);const t=b.t,lv=MGV*(r.gn||1),seg=(at,off,len,v,fade)=>{const s=ctx.createBufferSource(),e=ctx.createGain(),q=e.gain;s.buffer=r;s.playbackRate.value=0.985+Math.random()*0.03;q.setValueAtTime(0,at);q.linearRampToValueAtTime(v,at+0.002);q.setValueAtTime(v,at+len-fade);q.linearRampToValueAtTime(0,at+len);s.connect(e);e.connect(b.g);s.start(at,off);s.stop(at+len+0.02);return {s,e,at}};
+  if(m42T&&m42T.c===ctx){const g=m42T.e.gain;try{if(m42T.at>t)m42T.s.stop(t);else{g.cancelScheduledValues(t);g.setTargetAtTime(0,t,0.008);m42T.s.stop(t+0.05)}}catch(e){}}
+  let i=Math.random()*M42.length|0;if(i===m42I)i=(i+1)%M42.length;m42I=i;seg(t,M42[i]-0.004,0.066,lv*(0.94+Math.random()*0.12),0.016);m42T=seg(t+0.05,1.36,0.9,lv*0.55,0.85);m42T.c=ctx;b.end=t+1.1}
+ let hg=null;function handMg(p,k){if(k==='mg42'&&ctx&&enabled){const r=real(k);if(r)return shot42(p,r)}const gr=k==='mg42'&&real(k),r=gr||sample(k);if(!ctx||!enabled||!r)return mg(p,true,'foot');punch(...FOOT.m);const now=ctx.currentTime,hold=k==='mg42'?0.075:0.125;
   if(!hg||hg.c!==ctx||hg.k!==k||hg.end<now){const b=bus(p,0.62,900,gr?OWNREAL.mg42:k==='mg42'?OWN.fm42:OWN.fm60,gr?'clean':true);if(!b)return;const s=ctx.createBufferSource(),e=ctx.createGain();s.loop=true;if(k==='mg42'){const L=burstLoop(r);s.buffer=L.b;s.loopStart=L.a;s.loopEnd=L.z}else s.buffer=r;const lv=MGV*(r.gn||1);e.gain.setValueAtTime(0,now);e.gain.linearRampToValueAtTime(lv,now+0.002);s.connect(e);e.connect(b.g);s.start(now);hg={s,e,k,b,lv,c:ctx,t0:now,end:0}}
   const g=hg.e.gain;if(hg.t0<now){g.cancelScheduledValues(now);g.setValueAtTime(hg.lv,now)}g.setValueAtTime(hg.lv,now+hold);g.linearRampToValueAtTime(0,now+hold+0.06);hg.end=now+hold+0.06;hg.b.end=hg.end+0.1;try{hg.s.stop(hg.end+0.05)}catch(e){}} // stopped by the audio clock: a timer could cut a burst when the page stutters
  // small dry ticks for the shooter: 1 hit, 2 kill, 3 head
@@ -349,12 +360,17 @@ window.SFX=(function(){
   if(on){if(!tm.t0)tm.t0=t;tm.off=t}else if(tm.t0&&t-tm.off>0.12){if(tm.off-tm.t0>0.9){const r=sample('turret_stop');if(r){const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=r;g.gain.value=TURV*0.6;s.connect(g);g.connect(loops);s.onended=()=>g.disconnect();s.start()}}tm.t0=0}
   const G=tm.g.gain;G.cancelScheduledValues(t);G.setTargetAtTime(on?TURV*(0.45+0.55*Math.min(1,f)):0,t,on?0.07:0.05);G.setTargetAtTime(0,t+0.3,0.08);tm.s.playbackRate.setTargetAtTime(0.82+0.2*Math.min(1,f),t,0.1)}
  // penetration: one heavy bang through the hull, the plate ringing low, then the spall rush; small variations each time
- function whiz(p,m){if(!ctx||!enabled)return;const k=Math.max(0,1-m/9),rec=k>0&&sample('whiz'),b=rec&&bus(p,0.9*k,60);if(b)buf(b.g,b.t,rec,0.9+Math.random()*0.2,1)}
- let splatT=0;function splat(p){if(!ctx||!enabled||ctx.currentTime<splatT)return;const rec=sample('splat'),b=rec&&bus(p,1,160);if(b){splatT=ctx.currentTime+0.12;buf(b.g,b.t,rec,0.9+Math.random()*0.2,1)}}
+ function whiz(p,m,v){if(!ctx||!enabled)return;const ck=m<4&&!(v<343)&&smp.crack&&smp.crack.length,k=Math.max(0,1-m/14)*(ck?0.25:1),rec=k>0&&sample('whiz'),b=rec&&bus(p,1.7*k,60);if(b)buf(b.g,b.t,rec,0.9+Math.random()*0.2,1);if(ck){const c=pickOf('crack'),q=c&&bus(p,1.8,60);if(q)buf(q.g,q.t,c,0.95+Math.random()*0.1,c.gn||1)}}
+ // ringing ears after a blast right beside you on foot (Settings, "Ringing ears"; saved as sel.ring). k: 0 to 1
+ let rngT=0;function ringing(k){if(!ctx||ctx.state!=='running'||!enabled||!(k>0)||window.AH&&AH.sel&&AH.sel.ring===false)return;const t=ctx.currentTime;if(t<rngT)return;rngT=t+2.5;const L=2.5+3*k,g=ctx.createGain(),q=g.gain;q.setValueAtTime(0,t);q.linearRampToValueAtTime(0.2*k+0.06,t+0.08);q.setTargetAtTime(0,t+0.5,L/3.5);g.connect(ownOut);
+  for(const [f,v] of[[5280,1],[7130,0.35],[5296,0.5]]){const o=ctx.createOscillator(),e=ctx.createGain();o.frequency.value=f;e.gain.value=v;o.connect(e);e.connect(g);o.start(t);o.stop(t+L+1)}setTimeout(()=>g.disconnect(),(L+1.5)*1000);punch(0.3,0.4,0.5+0.8*k,1.1)}
+ let splatT=0;function splat(p){if(!ctx||!enabled||ctx.currentTime<splatT)return;const rec=pickOf('bla')||sample('splat'),b=rec&&bus(p,1,160);if(b){splatT=ctx.currentTime+0.12;buf(b.g,b.t,rec,0.9+Math.random()*0.2,1)}}
  // the player's own shells: a cue for what they hit, the same strength at any range and at the moment of impact.
  // Close by, the real impact is loud anyway, so the cue steps back
  function own(kind,p){if(!ctx||ctx.state!=='running'||!enabled)return;const t=ctx.currentTime+0.005,g=ctx.createGain(),d=p&&kind!=='fly'?dist(p):0;curB=null;
   g.gain.value=(kind==='fly'?0.35:0.35+0.65*Math.min(1,d/150))*mix.guns*1.25;g.connect(ownOut);setTimeout(()=>g.disconnect(),2600);
+  if(kind==='pen'&&!(ctx.currentTime-hitAt<0.02&&hitK==='track')){const r=bell();if(r){if(ctx.currentTime-hitAt<0.02&&hitB)hitB.g.gain.value=0;hitB=null;punch(0.45,0.55,0.3,0.2);buf(g,t,r,0.98+Math.random()*0.04,0.9*(r.gn||1));return}}
+  if(kind==='pen'&&hitK==='track'&&ctx.currentTime-hitAt<0.02){const r=pickOf('trd');if(r){if(hitB)hitB.g.gain.value=0;hitB=null;punch(0.45,0.55,0.3,0.2);buf(g,t,r,0.98+Math.random()*0.04,r.gn||1);return}}
   if(kind==='pen'){steelRing(g,t,0.9);blast(g,t,1.1,0.8);noise(g,t,0.5,2600,140,0.7,0.9,'lowpass');tone(g,t,0.35,95,42,0.9,'sine');plate(g,t+0.01,210,0.6,0.3)}
   else if(kind==='ric'){noise(g,t,0.05,9000,3500,2,0.8,'highpass');tone(g,t,0.2,2000,1500,0.4,'triangle');plate(g,t,700+Math.random()*200,0.6,0.3);
    if(!smp.sh_ric||!smp.sh_ric.length){const f=2600+Math.random()*700;tone(g,t+0.06,1,f,f*0.28,0.28,'sine')}} // its whistle: whistleOff
@@ -364,13 +380,14 @@ window.SFX=(function(){
    e.gain.setValueAtTime(0,t);e.gain.setValueAtTime(0,t+0.1);e.gain.linearRampToValueAtTime(0.16*(r.gn||1),t+0.15);e.gain.setTargetAtTime(0,t+0.17,0.28);s.connect(e);e.connect(g);s.start(t+0.1);s.stop(t+1.5)}else tone(g,t+0.12,0.9,1900,620,0.1,'sine')}} // the shell going out; p = its speed
  function steelRing(g,t,v){const r=sample('ping');if(r)buf(g,t,r,0.45,v);blast(g,t,1.5,0.6*v)}
  // the player's own tank is hit (Unreal's sounds, levels and times): k bell or track. The last ring gives way, everything else steps back for a third of a second
- let bellB=null,bellI=-1;function hullHit(k,duckIt){if(!ctx||!enabled)return;let r=null;if(k==='track')r=sample('hit_track_0');else{let i=Math.random()*3|0;if(i===bellI)i=(i+1)%3;bellI=i;r=sample('hit_bell_'+i)}if(!r)return;
+ let bellB=null,bellI=-1;function hullHit(k,duckIt){if(!ctx||!enabled)return;let r=null;if(k==='track')r=pickOf('trd')||sample('hit_track_0');else{let i=Math.random()*3|0;if(i===bellI)i=(i+1)%3;bellI=i;r=sample('hit_bell_'+i)}if(!r)return;
   if(bellB){const n=bellB.g.gain;n.cancelScheduledValues(ctx.currentTime);n.setTargetAtTime(0,ctx.currentTime,0.033)}dry=true;let b;try{b=bus(null,1,0,1.1)}finally{dry=false}if(!b)return;bellB=b;if(duckIt!==false)punch(0.35,0.35,0.35,0.18);buf(b.g,b.t,r,0.98+Math.random()*0.04,r.gn||1)}
  // the engine is knocked out: its loop sinks between 0.2 and 1.6 s while the recorded motor dies; repaired, it comes back within a second
  let engOff=null,engT=0,dyS=null;function engineDead(on,now){if(!ctx)return;const t=ctx.currentTime;engOff=on?1:0;engT=now?-9:t;if(dyS){const s=dyS;dyS=null;s.g.gain.setTargetAtTime(0,t,0.08);try{s.s.stop(t+0.4)}catch(e){}}
   const r=on&&!now&&sample('engine_dies');if(r){const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=r;g.gain.value=ENGDIE*(r.gn||1);s.connect(g);g.connect(loops);s.start(t+0.6);s.onended=()=>g.disconnect();dyS={s,g}}}
  const engVol=()=>{if(engOff===null)return 1;const a=ctx.currentTime-engT;return engOff?1-Math.max(0,Math.min(1,(a-0.2)/1.4)):Math.min(1,Math.max(0,a))};
- function pen(p){if(!ctx||!enabled)return;const b=bus(p,1.7);if(!b)return;const v=Math.random()*0.15;
+ let hitAt=-1,hitB=null,hitK='';function bell(){let i=Math.random()*3|0;if(i===bellI)i=(i+1)%3;bellI=i;return sample('hit_bell_'+i)}
+ function pen(p){if(!ctx||!enabled)return;{const r=bell(),q=r&&bus(p,1.7);hitAt=ctx.currentTime;hitK='pen';hitB=q||null;if(q)buf(q.g,q.t,r,0.98+Math.random()*0.04,r.gn||1);if(r)return}const b=bus(p,1.7);if(!b)return;const v=Math.random()*0.15;
   blast(b.g,b.t,0.9+v,1.0);noise(b.g,b.t,0.9,3000,120,0.7,0.9,'lowpass');tone(b.g,b.t,0.3,60+v*20,38,0.6,'sine');
   steelRing(b.g,b.t,1);plate(b.g,b.t,190+v*120,0.5,0.32);noise(b.g,b.t,0.18,1800+v*900,900,6,0.5,'bandpass')}
  // Ricochet: metal clang, then the tumbling-shell whine that falls in pitch as it flies off (wobble = the shell tumbling).
@@ -399,32 +416,36 @@ window.SFX=(function(){
  function ping(p){if(!ctx||!enabled)return;const st=sample('steel');if(st){const d=dist(p),n=ctx.currentTime;if(n-steelT<0.045&&d>=steelD-5)return;const b=bus(p,0.5,500);if(!b)return;steelT=n;steelD=d;buf(b.g,b.t+Math.random()*0.025,st,0.98+Math.random()*0.04,st.gn*Math.pow(10,(Math.random()*4-3)/20));return}
   const b=bus(p,0.5,500);if(!b)return;const rec=sample('ping');if(rec){buf(b.g,b.t,rec,0.95+Math.random()*0.15,0.8);return}const f=2400+Math.random()*2200;
   noise(b.g,b.t,0.012,9000,4000,1,0.25,'highpass');plate(b.g,b.t,f,0.12,0.2,[[1,1,1],[1.47,0.4,0.6]])}
- function heBurst(p,size){if(!ctx||!enabled)return;const b=bus(p,1.3+size*0.6);if(!b)return; // blast pulse, dull whump, earth thrown up
+ function heBurst(p,size){if(!ctx||!enabled)return;{const P=window.AH&&AH.player,d=P&&P.foot&&P.alive&&size>=0.7?dist(p):99,R=9+size*4;if(d<R)ringing(1-d/R*0.7)}const b=bus(p,1.3+size*0.6);if(!b)return; // blast pulse, dull whump, earth thrown up
   const rec=sample(b.d>450?'far':'blast');if(rec){buf(b.g,b.t,rec,Math.max(0.75,1.3-size*0.22)*(0.95+Math.random()*0.1),HEV);const dr=b.d<160&&sample('dirt');if(dr)buf(b.g,b.t+0.5,dr,1,1.2);if(size>1.2)noise(b.g,b.t+0.08,2.2,400,40,0.5,0.6,'lowpass');return}
   blast(b.g,b.t,Math.max(0.5,1.1-size*0.25),1.1);noise(b.g,b.t,0.5+size*0.5,200,40,1.1,0.8,'lowpass');noise(b.g,b.t,0.7+size*1.3,1100-size*400,60,0.6,0.9,'lowpass');
   if(size>1.2)noise(b.g,b.t+0.08,2.2,400,40,0.5,0.6,'lowpass')}
- function trackHit(p){if(!ctx||!enabled)return;const b=bus(p,1.2);if(!b)return;
+ function trackHit(p){if(!ctx||!enabled)return;hitAt=ctx.currentTime;hitK='track';hitB=null;const b=bus(p,1.2);if(!b)return;{const r=pickOf('trd');if(r){hitB=b;buf(b.g,b.t,r,0.98+Math.random()*0.04,r.gn||1);return}}
   blast(b.g,b.t,2.2,0.6);noise(b.g,b.t,0.35,2200,300,4,0.8,'bandpass');plate(b.g,b.t,330,0.35,0.3);noise(b.g,b.t+0.12,0.25,1500,400,5,0.5,'bandpass')}
  function divot(p){if(!ctx||!enabled)return;const b=bus(p,0.8,700);if(!b)return;const rec=sample('dirt');if(rec)buf(b.g,b.t,rec,1.1,1);noise(b.g,b.t,0.4,900,80,0.6,0.8,'lowpass')}
- function crumble(p){if(!ctx||!enabled)return;const b=bus(p,1.6);if(!b)return;
+ function crumble(p){if(!ctx||!enabled)return;if(at('hod',p,1.6))return;const b=bus(p,1.6);if(!b)return;
   noise(b.g,b.t,2.4,900,50,0.5,1.0,'lowpass');for(let i=0;i<6;i++)noise(b.g,b.t+0.2+i*0.25*Math.random()*2,0.3,1200,200,3,0.5,'bandpass');
   noise(b.g,b.t,1.2,160,35,1.2,0.9,'lowpass')}
  // a falling landmark: 0 stone cracking under load, 1 it breaks away, 2 a piece lands, 3 the bell lands
  // mat: 'steel' groans and clangs, 'wood' cracks like timber
- function tower(p,k,mat){if(!ctx||!enabled)return;const b=bus(p,k?2:1.3,1500);if(!b)return;const g=b.g,t=b.t;
+ function tower(p,k,mat){if(!ctx||!enabled)return;
+  if(mat==='steel'){if(k<2?at('sta',p,1.3,1500,4):at('trf',p,2,1500,0.5))return}
+  else if(mat==='wood'){if(k===0?at('ckc',p,1.3,1500,4):k===1?at('wda',p,1.6,1500,4):at('cka',p,1.2,1500,0.6))return}
+  else if(k<2?at('ckc',p,1.3,1500,4):at('cka',p,2,1500,0.4)){if(k===3)at('bel',p,2,1500,1,0.12);return}
+  const b=bus(p,k?2:1.3,1500);if(!b)return;const g=b.g,t=b.t;
   if(mat==='steel'){if(k<2){for(let i=0;i<4;i++){const f=90+Math.random()*120;tone(g,t+i*0.35+Math.random()*0.2,0.9,f,f*(0.7+Math.random()*0.7),0.3,'sawtooth')}for(let i=0;i<3;i++)plate(g,t+Math.random()*1.2,200+Math.random()*200,0.25,0.5)}
    else for(let i=0;i<6;i++)plate(g,t+i*0.14*(1+Math.random()),130+Math.random()*260,0.5/(1+i*0.3),0.9)}
   else if(mat==='wood')for(let i=0;i<(k<2?6:12);i++)noise(g,t+Math.random()*(k<2?1.3:0.9),0.09,2600,800,4,0.7,'bandpass');
   if(k<2){for(let i=0;i<7;i++)noise(g,t+Math.random()*1.4,0.12,2200,500,3,0.6,'bandpass');noise(g,t,1.8,140,50,1,0.9,'lowpass');if(k)noise(g,t,3.2,700,60,0.6,0.9,'lowpass');return}
   tone(g,t,0.9,62,26,1.0,'sine');noise(g,t,3,1100,50,0.5,1.1,'lowpass');for(let i=0;i<8;i++)noise(g,t+0.1+Math.random()*1.6,0.25,1500,250,3,0.5,'bandpass');
   if(k===3)for(const [w,m] of[[0,1],[0.55,0.5],[0.9,0.3]])for(const [f,v,d] of[[196,0.5,3],[392,0.35,2.4],[466,0.3,1.8],[587,0.2,1.3],[784,0.15,0.9]])tone(g,t+w,d,f,f*0.995,v*m,'sine')}
- function tree(p){if(!ctx||!enabled)return;dry=true;const b=bus(p,0.7,400);dry=false;if(!b)return;
+ function tree(p){if(!ctx||!enabled)return;if(at('tec',p,0.7,400,0.35))return;dry=true;const b=bus(p,0.7,400);dry=false;if(!b)return;
   for(let i=0;i<4;i++)noise(b.g,b.t+i*0.06,0.08,3000,900,4,0.6,'bandpass');noise(b.g,b.t+0.5,0.6,600,80,0.5,0.7,'lowpass')}
  function wall(p){if(!ctx||!enabled)return;const b=bus(p,1.0,600);if(!b)return;noise(b.g,b.t,0.9,1400,90,0.7,1.0,'lowpass');noise(b.g,b.t,0.2,2500,600,3,0.6,'bandpass')}
  // Main-gun reload heard from inside your own tank, timed to the reload: breech opens and the spent case rings on the floor,
  // the loader pulls a round from the rack and rams it, the breech block slams shut, then the ready click. Bigger gun = heavier, lower.
  // Returns a stop function (death, new match). mag: a clip-fed autocannon (Luchs 20 mm): magazine out, new one in, bolt charged.
- function loadSeq(sec,cal,mag){if(!ctx||!enabled||!(sec>0.8))return null;curB=null;const g=ctx.createGain();g.gain.value=0.75;g.connect(master);
+ function loadSeq(sec,cal,mag){if(!ctx||!enabled||!(sec>0.8))return null;curB=null;const g=ctx.createGain();g.gain.value=1.7*mix.guns;g.connect(ownOut);
   const t=ctx.currentTime,T=sec,w=Math.min(1,Math.max(0,((cal||75)-37)/68)),lo=1-w*0.35; // w: 0 for 37 mm, 1 for 105 mm
   const at=x=>t+x;
   if(mag||cal<=25){
@@ -451,8 +472,8 @@ window.SFX=(function(){
   }
   let done=false;const stop=()=>{if(done)return;done=true;try{g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setValueAtTime(g.gain.value,ctx.currentTime);g.gain.linearRampToValueAtTime(0,ctx.currentTime+0.05);setTimeout(()=>{try{g.disconnect()}catch(e){}},120)}catch(e){}};
   setTimeout(()=>{if(!done){done=true;try{g.disconnect()}catch(e){}}},(T+1.5)*1000);return stop}
- function reload(){if(!ctx||!enabled)return;curB=null;const t=ctx.currentTime;noise(master,t,0.12,1500,500,5,0.35,'bandpass');noise(master,t+0.25,0.15,900,300,6,0.4,'bandpass')}
- function click(){if(!ctx)return;curB=null;tone(master,ctx.currentTime,0.03,1800,1500,0.15,'square')}
+ function reload(k){if(!ctx||!enabled)return;if(k==='fix'?ear('rata',1,3.1):ear('box_b',1,0.4))return;curB=null;const t=ctx.currentTime;noise(master,t,0.12,1500,500,5,0.35,'bandpass');noise(master,t+0.25,0.15,900,300,6,0.4,'bandpass')}
+ function click(){if(!ctx)return;if(ctx.state==='running'&&enabled&&ear('clb',1,0.05))return;curB=null;tone(master,ctx.currentTime,0.03,1800,1500,0.15,'square')}
  // press camera: kind 'speed' (Speed Graphic: the big focal-plane curtain thunks, then the dark slide scrapes), 'leica' (soft cloth-shutter tick, knob wind),
  // 'nikon' (Nikon F: mirror slap and shutter, then the lever's ratchet as the film advances)
  function shutter(p,kind){if(!ctx||ctx.state!=='running'||!enabled)return;const b=bus(p,1.0,90);if(!b)return;const g=b.g;let t=b.t;
@@ -484,7 +505,7 @@ window.SFX=(function(){
   for(let k=1;k<H;k++){const a=1/0.1,wk=2*Math.PI*k;const den=a*a+wk*wk;re[k]=a/den;im[k]=wk/den} // one link strike per period, 10% decay
   return clankW=ctx.createPeriodicWave(re,im)}
  let eng=null,oth=null;
- function makeEngine(base,out,type,ger){type=ENG[type]?type:engType(base);const E=ENG[type];
+ function makeEngine(base,out,type,ger){const jp=type==='jeep'&&Math.random()<0.6&&sample('jeep_go'),ji=jp&&sample('jeep_idle');type=ENG[type]?type:engType(base);const E=ENG[type];
   const g=ctx.createGain();g.gain.value=0;
   const o=ctx.createOscillator();o.setPeriodicWave(cycleWave(type));o.frequency.value=E.idle/120;
   const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=400;lp.Q.value=0.5;
@@ -506,9 +527,9 @@ window.SFX=(function(){
   const sf=ctx.createBiquadFilter();sf.type='bandpass';sf.frequency.value=2900;sf.Q.value=9;const sqg=ctx.createGain();sqg.gain.value=0;s.connect(sf);sf.connect(sqg);sqg.connect(out); // squeal
   const nodes=[o,js,s,wh,gb,c1,c2];
   // recorded engine: the loop is the motor itself, the synthesized tracks, squeal and whine stay on top
-  const rb=sample(ger?'engine_ger':'engine_us');let rs=null,rg=null;if(rb){rs=ctx.createBufferSource();rs.buffer=rb;rs.loop=true;rs.playbackRate.value=0.72;rg=ctx.createGain();rg.gain.value=0;rs.connect(rg);rg.connect(out);nodes.push(rs)}
+  const rb=jp||sample(ger?'engine_ger':'engine_us');let rs=null,rg=null,is=null,ig=null;if(ji){is=ctx.createBufferSource();is.buffer=ji;is.loop=true;ig=ctx.createGain();ig.gain.value=0;is.connect(ig);ig.connect(out);nodes.push(is)}if(rb){rs=ctx.createBufferSource();rs.buffer=rb;rs.loop=true;rs.playbackRate.value=0.72;rg=ctx.createGain();rg.gain.value=0;rs.connect(rg);rg.connect(out);nodes.push(rs)}
   nodes.forEach(n=>n.start());
-  return {rs,rg,g,o,lp,cf,cg,cm,wh,whg,gb,gbg,tg,lg,c1,c2,sqg,sf,E,type,base,vmax:base*0.32,gear:0,shift:-9,rpm:E.idle,nodes,out}}
+  return {is,ig,jp:!!jp,rs,rg,g,o,lp,cf,cg,cm,wh,whg,gb,gbg,tg,lg,c1,c2,sqg,sf,E,type,base,vmax:base*0.32,gear:0,shift:-9,rpm:E.idle,nodes,out}}
  function setEngine(e,speedFrac,throttle,steer,vol){const t=ctx.currentTime,E=e.E,s=Math.max(0,Math.min(1,speedFrac)),th=Math.min(1,throttle||0);
   // gearbox: rpm climbs through each gear, drops on the upshift (with a short throttle lift)
   let gi=e.gear;if(gi<4&&s>GEAR[gi]*0.94){gi++;e.shift=t}else if(gi>0&&s<GEAR[gi-1]*0.6){gi--;e.shift=t}e.gear=gi;
@@ -516,7 +537,8 @@ window.SFX=(function(){
   const rf=Math.min(1,Math.max(th*0.32*(gi===0?1:0.4),inGear*0.93)),rpm=E.idle+(E.max-E.idle)*rf;e.rpm=rpm;
   e.o.frequency.setTargetAtTime(rpm/120,t,0.07);
   e.lp.frequency.setTargetAtTime(260+rf*700+load*800,t,0.1);
-  if(e.rs){const w=Math.min(1,rf*0.75+load*0.25);e.rs.playbackRate.setTargetAtTime(0.72+0.62*w,t,0.12);e.rg.gain.setTargetAtTime((0.35+0.4*w)*ENGV*vol,t,0.1);e.g.gain.value=0}
+  if(e.jp){const w=Math.min(1,rf*0.75+load*0.25),m=Math.max(0,Math.min(1,s*6+load*0.7));e.rs.playbackRate.setTargetAtTime(0.8+0.4*w,t,0.12);e.rg.gain.setTargetAtTime(m*(0.16+0.19*w)*ENGV*vol,t,0.15);if(e.is){e.is.playbackRate.setTargetAtTime(1+0.5*rf,t,0.12);e.ig.gain.setTargetAtTime((1-0.85*m)*0.3*ENGV*vol,t,0.15)}e.g.gain.value=0}
+  else if(e.rs){const w=Math.min(1,rf*0.75+load*0.25);e.rs.playbackRate.setTargetAtTime(0.72+0.62*w,t,0.12);e.rg.gain.setTargetAtTime((0.35+0.4*w)*ENGV*vol,t,0.1);e.g.gain.value=0}
   else e.g.gain.setTargetAtTime((0.2+load*0.16+rf*0.06)*E.lv*vol,t,0.08);
   e.cf.frequency.setTargetAtTime(380+rf*900+E.kn*1600,t,0.15);e.cg.gain.setTargetAtTime(0.07+rf*0.05,t,0.15);e.cm.gain.setTargetAtTime(0.09+load*0.18+E.kn*0.1,t,0.1);
   const v=s*e.vmax;e.wh.frequency.setTargetAtTime(30+v*38,t,0.2);e.whg.gain.setTargetAtTime(Math.min(1,s*2.5)*0.014*vol,t,0.3);
@@ -555,6 +577,6 @@ window.SFX=(function(){
  setInterval(()=>{try{watch()}catch(e){}},700);
  // one sound that fails is skipped; it never stops the game step or the sounds after it
  const safe=(n,f)=>(...a)=>{try{return f(...a)}catch(e){if(!safe[n]){safe[n]=1;console.warn('[audio] '+n,e)}return null}};
- const api={hullHit,engineDead,hushVoices,from,cover,usePack,addPack,clip,hand,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,hold,peek,held:()=>hk,setMix,duck,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
+ const api={ringing,trap,hullHit,engineDead,hushVoices,from,cover,usePack,addPack,clip,hand,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,hold,peek,held:()=>hk,setMix,duck,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
  return Object.defineProperties(api,Object.getOwnPropertyDescriptors({get spatial(){return spatial},set spatial(v){spatial=!!v},coverStats:cSt,get ctx(){return ctx},get ambOut(){return ambOut},get musOut(){return musOut},get menuOut(){return menuOut},get preOut(){return SFXpre},get ownOut(){return ownOut},get footOut(){return footOut},punch:safe('punch',punch),ui:safe('ui',ui),radio:safe('radio',radio),netDip:safe('netDip',netDip),netSet(n){if(NETS[n])netLv=n;return netLv},netLevels:NETS,evenGain,get health(){return {nsrc,live:live.length,own:mine.length,rebuilds,state:ctx&&ctx.state}},set enabled(v){enabled=v}}));
 })();

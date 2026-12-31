@@ -62,14 +62,14 @@ E.engine=(kind,v)=>{E.hull(kind==='boat'?.75:0);const x=window.SFX&&SFX.ctx;if(!
  EN.g.gain.setTargetAtTime(v,x.currentTime,.3)};
 const tone=(f0,f1,sec,v,type)=>{const x=window.SFX&&SFX.ctx,o=x&&(SFX.footOut||SFX.ownOut||SFX.ambOut);if(!o||x.state!=='running')return;try{const s=x.createOscillator(),g=x.createGain(),t=x.currentTime;s.type=type||'sine';s.frequency.setValueAtTime(f0,t);s.frequency.linearRampToValueAtTime(f1,t+sec);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.setValueAtTime(v,t+sec*.6);g.gain.exponentialRampToValueAtTime(.0001,t+sec);s.connect(g);g.connect(o);s.start(t);s.stop(t+sec+.05)}catch(e){}};
 // recorded sounds of the boat (snd/sea.js). pan: -1 left, 1 right
-const snd=(k,v,pan,rate)=>{const x=window.SFX&&SFX.ctx,b=x&&x.state==='running'&&SFX.sample(k),o=b&&(SFX.footOut||SFX.ambOut);if(!o)return false;try{const s=x.createBufferSource(),g=x.createGain();s.buffer=b;s.playbackRate.value=rate||1;g.gain.value=v;s.connect(g);if(pan&&x.createStereoPanner){const p=x.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(o)}else g.connect(o);s.start();return{s,g,x,b}}catch(e){return false}};E.snd=snd;
+const snd=(k,v,pan,rate)=>{const x=window.SFX&&SFX.ctx,b=x&&x.state==='running'&&SFX.sample(k),o=b&&(SFX.footOut||SFX.ambOut);if(!o)return false;try{const s=x.createBufferSource(),g=x.createGain();s.buffer=b;s.playbackRate.value=rate||1;g.gain.value=v*(b.gn||1);s.connect(g);if(pan&&x.createStereoPanner){const p=x.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(o)}else g.connect(o);s.start();return{s,g,x,b}}catch(e){return false}};E.snd=snd;
 // waves along the hull all the way in: pieces that fade into each other
 let HU=null;E.hull=v=>{const x=window.SFX&&SFX.ctx;if(!v||!x){if(HU){const h=HU;HU=null;try{h.g.gain.cancelScheduledValues(h.x.currentTime);h.g.gain.setTargetAtTime(0,h.x.currentTime,.3);h.s.stop(h.x.currentTime+1.5)}catch(e){}}return}
  const t=x.currentTime;if(HU&&t<HU.end)return;const h=snd('hull',0);if(!h)return;const d=h.b.duration;h.g.gain.setValueAtTime(0,t);h.g.gain.linearRampToValueAtTime(v,t+.8);h.g.gain.setValueAtTime(v,t+d-1);h.g.gain.linearRampToValueAtTime(0,t+d);h.end=t+d-1;HU=h};
 // a wave slaps the side; a big one comes over the edge, onto the men and into your face
 E.slap=(r,big)=>{const s=Math.random()<.5?-1:1,c=r.c;snd('slap',big?1.1:R(.45,.8),s*.6,R(.85,1.12));for(let i=0;i<(big?34:12);i++)A.fx('splash',c.x+s*(c.W/2+R(-.1,.3)),c.y+R(1.2,2.1),c.z+R(-4,4),-s*R(big?1:-1,big?4.5:1.2),R(2,big?5.5:4),R(-1.5,.5),R(.6,1),R(.14,.34),.4,9);if(!big)return;snd('wash',1,s*.3,R(.9,1.1));E.wet(1);pour();A.shake=Math.max(A.shake||0,.45);E.duck(r.crew,.9)};
-E.whistle=()=>{if(snd('whistle',.55))return;for(const f of[2350,2480])tone(f,f+60,.9,.05,'triangle')};
-E.ring=()=>tone(5300,5150,3.6,.035);
+E.whistle=()=>{if(snd('boat_whistle',.55))return;for(const f of[2350,2480])tone(f,f+60,.9,.05,'triangle')};
+E.ring=()=>{if(window.SFX&&SFX.ringing)SFX.ringing(.8)};
 E.buzzer=()=>tone(210,210,.8,.07,'square');
 // ---------- running ----------
 const paused=()=>['pause','settings','custom','howto'].some(i=>{const e=$(i);return e&&!e.classList.contains('hide')});

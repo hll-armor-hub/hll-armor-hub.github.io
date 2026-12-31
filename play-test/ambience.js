@@ -59,6 +59,7 @@ function side(x,z){const c=S.camP,l=Math.hypot(x-c.x,z-c.z)||1;return cl(((x-c.x
 function panned(c,p){if(!c.createStereoPanner||p===undefined)return AU.bus;const n=c.createStereoPanner();n.pan.value=p;n.connect(AU.bus);return n}
 // far small arms: a machine gun's rattle or a few rifle cracks, dulled by distance
 function rattle(p){const c=au();if(!c||AU.rat>3)return;
+ if(!S.vn){const n=c.currentTime,big=n>(AU.fgt||0)&&Math.random()<0.25,r=SFX.sample(big?'sma':'smc');if(!r||!big&&Math.random()<0.55)return;if(big)AU.fgt=n+25;AU.rat=(AU.rat||0)+1;const o=recOut(c,p);play(c,r,n+0.05,rnd(0.95,1.05),rnd(0.5,1)*r.gn,rnd(2500,6000),o,()=>{AU.rat--;o!==AU.rec&&o.disconnect()});return}
  if(S.vn&&Math.random()<0.45){const rp=Math.random()<0.15,r=SFX.sample(rp?'rpg':'distant_gunfire');if(r){AU.rat=(AU.rat||0)+1;const o=recOut(c,p);play(c,r,c.currentTime+0.05,rnd(0.92,1.05),(rp?0.6:rnd(0.4,0.9))*r.gn*RATV,rnd(1100,2600),o,()=>{AU.rat--;o.disconnect()});return}}
  if(SFX.sample('mg')){AU.rat=(AU.rat||0)+1;const out=recOut(c,p),mg=Math.random()<0.65,n=mg?5+(Math.random()*14|0):1+(Math.random()*4|0),gap=rnd(0.055,0.11),v=rnd(0.35,1)*RATV,lp=rnd(900,2000);let x=c.currentTime+0.05;for(let i=0;i<n;i++){play(c,SFX.sample(mg?'mg':S.vn&&SFX.sample('ak47')?(i%2?'ak47':'m16'):'rifle')||SFX.sample('mg'),x,rnd(0.92,1),v*rnd(0.8,1),lp,out,i===n-1?()=>{AU.rat--;out.disconnect()}:null);x+=mg?gap:rnd(0.15,0.7)}return}
  try{AU.rat=(AU.rat||0)+1;const t=c.currentTime+0.05,mg=Math.random()<0.65,n=mg?5+(Math.random()*14|0):1+(Math.random()*4|0),gap=mg?rnd(0.055,0.11):0,src=c.createBufferSource();src.buffer=AU.noise;src.loop=true;src.playbackRate.value=2.2;
@@ -75,7 +76,7 @@ function boom(d,big,pan,gun){const c=au();if(!c||AU.booms>=18)return;const vg=gu
  const out=panned(c,pan);src.connect(lp);lp.connect(g);g.connect(out);o.connect(og);og.connect(out);{const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=rnd(240,420)/(1+d/9000);bp.Q.value=0.9;const mg=c.createGain();mg.gain.setValueAtTime(0.0001,t);mg.gain.exponentialRampToValueAtTime(pk*1.1,t+0.02);mg.gain.exponentialRampToValueAtTime(pk*0.18,t+0.35);mg.gain.exponentialRampToValueAtTime(0.0001,t+dur*0.7);src.connect(bp);bp.connect(mg);mg.connect(out);setTimeout(()=>{try{bp.disconnect();mg.disconnect()}catch(e){}},(dur+3)*1000)}src.start(t,Math.random()*1.5);src.stop(t+dur+0.1);o.start(t);o.stop(t+(huge?2.3:1.3));
  src.onended=()=>{AU.booms--;try{src.disconnect();lp.disconnect();g.disconnect();o.disconnect();og.disconnect();if(out!==AU.bus)out.disconnect()}catch(e){}}}catch(e){}}
 // recorded sounds take a clean path of their own: the bus above adds overtones for the synthesized ones, which would distort them
-const JUNV=0.7,DROV=1.6,FARV=2.6,BEDV=2.2,RATV=1,WHV=1.6,STUV=0.9;
+const JUNV=0.7,DROV=1.6,FARV=2.6,BEDV=4,RATV=1,WHV=1.6,STUV=0.9;
 function recOut(c,p){if(AU.rc!==c){AU.rc=c;AU.rec=c.createGain();AU.rec.connect(SFX.ambOut||c.destination)}if(!c.createStereoPanner||p===undefined)return AU.rec;const n=c.createStereoPanner();n.pan.value=p;n.connect(AU.rec);return n}
 function play(c,b,t,rate,vol,lpf,out,done){const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;s.playbackRate.value=rate;f.type='lowpass';f.frequency.value=lpf;g.gain.value=vol;s.connect(f);f.connect(g);g.connect(out);s.start(t);s.onended=()=>{g.disconnect();done&&done()}}
 // a bomb falling beyond the map edge: only audible when it comes down near
@@ -101,8 +102,8 @@ function stepDive(dt,R){const D=S.dive;if(!D){S.dvm.count=0;return}D.t+=dt;const
  else if(D.t<L+Td+P+C){const u=(D.t-L-Td-P)/C;h=130+u*600;alt=380+u*520;pitch=-0.35}
  else{S.dive=null;S.dvm.count=0;return}
  setInst(S.dvm,0,D.tx+D.dx*h,D.gy+alt,D.tz+D.dz*h,D.yaw,pitch,roll,2,R,0x6e6a52);S.dvm.count=1;S.dvm.instanceMatrix.needsUpdate=true;if(S.dvm.instanceColor)S.dvm.instanceColor.needsUpdate=true}
-function bedStart(){const c=au();if(!c||AU.bed)return;try{const src=c.createBufferSource();src.buffer=AU.noise;src.loop=true;src.playbackRate.value=0.45;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=180;const g=c.createGain();g.gain.value=0.0001;g.gain.setTargetAtTime(0.16,c.currentTime,1.5);
- const rec=SFX.sample('barrage');if(rec){src.buffer=rec;src.playbackRate.value=1;lp.frequency.value=6000}AU.bedK=rec?BEDV:1;AU.bedRec=!!rec;g.gain.setTargetAtTime(0.16*AU.bedK,c.currentTime,1.5);
+function bedStart(){const c=au();if(!c||AU.bed)return;try{const rec=SFX.sample('barrage'),src=c.createBufferSource();src.buffer=rec||AU.noise;src.loop=true;src.playbackRate.value=0.45;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=180;const g=c.createGain();g.gain.value=0.0001;g.gain.setTargetAtTime(0.16,c.currentTime,1.5);
+ if(rec){src.playbackRate.value=1;lp.frequency.value=6000}AU.bedK=rec?BEDV:1;AU.bedRec=!!rec;g.gain.setTargetAtTime(0.16*AU.bedK,c.currentTime,1.5);
  src.connect(lp);lp.connect(g);g.connect(rec?recOut(c):AU.bus);src.start(0,rec?Math.random()*rec.duration:0);AU.bed={src,lp,g}}catch(e){}}
 // the jungle itself on Vietnam maps, under the guns: birds and insects by day, the night forest at dusk and after dark
 function jungle(){const c=au();if(!c||!S.vn||AU.jg&&AU.jg.c===c)return;const wn=(A.weather&&A.weather.name)||'',r=SFX.sample(/night|dusk/i.test(wn)?'jungle_night':'jungle_day');if(!r)return;const s=c.createBufferSource(),g=c.createGain();s.buffer=r;s.loop=true;g.gain.value=0.0001;g.gain.setTargetAtTime(JUNV,c.currentTime,2);s.connect(g);g.connect(recOut(c));s.start(0,Math.random()*r.duration);AU.jg={c,s,g}}
@@ -149,7 +150,7 @@ function build(scene,mapKey,q){const t=T(),cp=CAPS[q],H=A.HALF||620;
  S.cols=[];const sky=!!(A.M&&A.M.skyline),nc=cp.cols+(S.desert?2:0)+(sky?Math.ceil(cp.cols*0.7):0);for(let i=0;i<nc;i++){let a=sky&&i%2?rnd(0,6.283):S.front+rnd(-1.4,1.4)+(i===0&&mapKey==='utah'?Math.PI:0);const r=H*1.25+rnd(300,1700);if(seaR&&Math.cos(a)*S.seaX[1]+Math.sin(a)*S.seaX[0]>0.3)a+=Math.PI;const x=Math.sin(a)*r,z=Math.cos(a)*r;
   S.cols.push(S.desert||sky||(S.east&&i%3===0)?{x,z,y:A.H(x,z),h:rnd(200,380),per:rnd(14,22),w:rnd(0.7,1.1),dark:rnd(0.07,0.15),fire:1}:{x,z,y:A.H(x,z),h:rnd(170,330),per:rnd(16,24),w:rnd(0.8,1.3),dark:rnd(0.18,0.3)})}
  // event timers (seconds); scaled by quality rate
- const R=cp.rate;S.right=[1,0];S.bed=0.16;S.tm={stk:rnd(20,40),form:rnd(3,7),art:rnd(1,3)*R,storm:rnd(8,16)*R,thump:1,guns:rnd(1,3),bed:3,flare:rnd(12,25)*R,glide:rnd(30,60)*R,naval:mapKey==='utah'||seaR?rnd(2,5):1e9};
+ const R=cp.rate;S.right=[1,0];S.bed=0.16;S.tm={stk:rnd(60,140),form:rnd(3,7),art:rnd(1,3)*R,storm:rnd(8,16)*R,thump:1,guns:rnd(1,3),bed:3,flare:rnd(12,25)*R,glide:rnd(30,60)*R,naval:mapKey==='utah'||seaR?rnd(2,5):1e9};
  if(A.iwo)S.tm.stk=1e9;S.isAirborne=mapKey==='sme'||mapKey==='smdm'||mapKey==='carentan';S.zero=0;S.fwd=[0,1];buildExtra(scene,q)}
 function part(){return {on:false,add:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,age:0,life:1,s0:1,s1:1,sx:1,sy:1,r:1,g:1,b:1,a:1,fade:0,sd:0,flk:0}}
 
@@ -204,7 +205,8 @@ function katyusha(){const lau=1+(Math.random()<0.45?1:0),a=S.front+Math.PI+rnd(-
  for(let i=0;i<n;i++){const t=i*rnd(0.09,0.16)+(i>=16?0.8:0),ox=(i>=16?40:0)+rnd(-6,6);later(t,7,p[0]+uz*ox,y+3,p[1]-ux*ox,0);later(t+0.02,8,ux,0,uz,0)}
  katSnd(d,n,pan);
  const fl=L/320+2.5,lx=-uz,lz=ux;for(let i=0;i<n;i++){const o=(i/(n-1||1)-0.5)*rnd(220,380),f=rnd(-120,120),x=tp[0]+lx*o+ux*f,z=tp[1]+lz*o+uz*f;later(fl+i*rnd(0.07,0.14),i%3?2:1,x,ty,z,i%5===0?1:0)}}
-function katSnd(d,n,pan){const c=au();if(!c||(AU.big|0)>=5)return;try{AU.big=(AU.big|0)+1;const t0=c.currentTime+Math.min(d/343,2.6)+0.02,pk=0.6*Math.max(0.45,Math.min(1,1800/(d+600))),out=panned(c,pan),nodes=[],v=Math.min(n,10),span=n*0.12;
+function katSnd(d,n,pan){const c=au();if(!c||(AU.big|0)>=5)return;
+ if(SFX.sample('calliope')&&SFX.sample('kac')){AU.big=(AU.big|0)+1;const t=c.currentTime+Math.min(d/343,2.6)+0.02,v=Math.min(n,12),k=Math.max(0.45,Math.min(1,1800/(d+600))),o=recOut(c,pan),K=SFX.sample('kac');play(c,K,t,1,k*K.gn,7000,o);for(let i=0;i<v;i++){const r=SFX.sample('calliope');play(c,r,t+i*rnd(0.2,0.26),rnd(0.92,1.08),k*0.55*r.gn,rnd(4000,8000),o,i===v-1?()=>{AU.big--;o!==AU.rec&&o.disconnect()}:null)}return}try{AU.big=(AU.big|0)+1;const t0=c.currentTime+Math.min(d/343,2.6)+0.02,pk=0.6*Math.max(0.45,Math.min(1,1800/(d+600))),out=panned(c,pan),nodes=[],v=Math.min(n,10),span=n*0.12;
  for(let i=0;i<v;i++){const t=t0+i*span/v+Math.random()*0.05; // each voice: a burst of rocket roar that sweeps up into a shriek and tails away
   const s=c.createBufferSource();s.buffer=AU.noise;s.loop=true;s.playbackRate.value=rnd(0.9,1.2);const bp=c.createBiquadFilter();bp.type='bandpass';bp.Q.value=rnd(3,6);bp.frequency.setValueAtTime(rnd(260,360),t);bp.frequency.exponentialRampToValueAtTime(rnd(1300,1900),t+rnd(0.9,1.4));bp.frequency.exponentialRampToValueAtTime(rnd(600,800),t+2.8);
   const g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(pk*0.7,t+0.08);g.gain.setValueAtTime(pk*0.7,t+0.9);g.gain.exponentialRampToValueAtTime(0.0001,t+3);
@@ -234,7 +236,7 @@ function step(dt,cam){S.time+=dt;S.camP.copy(cam.position);const R=(cam.far||100
  if((tm.form-=dt)<=0){if(!S.form){formation();tm.form=rnd(18,40)*cp.rate}else tm.form=5}
  if((tm.art-=dt)<=0){artillery();tm.art=rnd(1.8,5)*cp.rate}
  if((tm.storm-=dt)<=0){storm();tm.storm=rnd(12,26)*cp.rate}
- if(!A.tropical&&(tm.stk-=dt)<=0){stukaRun();tm.stk=rnd(60,120)*cp.rate}
+ if((S.desert||S.east)&&(tm.stk-=dt)<=0){stukaRun();tm.stk=rnd(170,320)*cp.rate}
  if(S.dvm)stepDive(dt,R);
  {const e=cam.matrixWorld.elements,l=Math.hypot(e[0],e[2])||1;S.right[0]=e[0]/l;S.right[1]=e[2]/l;const m=Math.hypot(e[8],e[10])||1;S.fwd[0]=-e[8]/m;S.fwd[1]=-e[10]/m}
  // never silent: far thumps with no flash, small arms over the hills, and a rumble that swells and sinks

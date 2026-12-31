@@ -560,6 +560,7 @@ function buildTowns(scene,M){
 // metres from a point to the nearest road edge; below 0 is on the road
 function roadGap(x,z){let g=99;for(const s of ROADS(A.M))g=Math.min(g,A.polyDist(x,z,s.pts)-s.w/2);return g}
 // the nearest free place for a box that would stand on a road: first sideways, then forwards or back; the old place if there is none
+A.groundK=(x,y,z)=>{try{if(A.inHouse&&A.inHouse(x,y,z))return'std';if(A.isMarsh(x,z))return'stm';const wet=/rain|monsoon/.test(A.weather&&A.weather.name||'');if(A.M&&roadGap(x,z)<.2)return A.tropical?(wet?'stm':'std'):'stv';if(wet)return'stm';return A.winter||A.desert||A.iwo||A.dday||A.beachOn&&A.M.real&&A.beachOn(A.M.real,x,z)?'std':'stg'}catch(e){return'std'}};
 const _nr=[];A.offRoad=(x,z,yaw,hx,hz,max)=>{if(A.tropical||A.mapKey==='carentan'||!A.M)return[x,z];const R=Math.hypot(hx,hz),c=Math.cos(yaw),s=Math.sin(yaw),P=[];for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)P.push([i*hx/2,j*hz/2]);
  const on=(X,Z)=>roadGap(X,Z)<R+1&&P.some(p=>roadGap(X+p[0]*c+p[1]*s,Z-p[0]*s+p[1]*c)<.3);if(max<0)return on(x,z);if(!on(x,z))return[x,z];
  const free=(X,Z)=>{if(Math.abs(X)>A.HALF-34||Math.abs(Z)>A.HALF-34||wetOrIce(X,Z)||on(X,Z))return false;A.solidsNear(X,Z,R+1,_nr);for(const o of _nr)if(o.kind!=='wall'&&P.some(p=>A.circleBox(X+p[0]*c+p[1]*s,Z-p[0]*s+p[1]*c,.6,A.H(X,Z),o)))return false;return true};

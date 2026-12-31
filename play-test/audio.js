@@ -298,6 +298,7 @@ window.SFX=(function(){
    // near, middle and far recording, blended by distance (equal power), no hard step
    const d=b.d,st=(x,lo,hi)=>{const k=Math.max(0,Math.min(1,(x-lo)/(hi-lo)));return k},k1=first?0:st(d,60,260),k2=first?0:st(d,380,800),lv={small:.6,s75:.78,l75:.9,g88:1,big:1.2}[F]*1.25,rr=0.985+Math.random()*0.03;
    const nv=Math.cos(k1*Math.PI/2),fv=Math.sin(k2*Math.PI/2),m=Math.sin(k1*Math.PI/2)*Math.cos(k2*Math.PI/2);
+   const ec=F==='g88'&&(first||nv>.25)&&pickOf('tg_echo');if(ec)buf(g,t+0.05,ec,0.97+Math.random()*0.06,first?ec.gn:ec.gn*lv*nv); // 88: a long echo rolls away after a close shot
    if(first){buf(g,t,nr,rr,1);noise(g,t+0.35,0.12,2200,1200,8,0.12,'bandpass')}
    else{if(nv>.02)buf(g,t,nr,rr,lv*nv);if(m>.02)buf(g,t,sample('tg_'+F+'_m'),rr,lv*1.05*m);if(fv>.02)buf(g,t,sample('tg_'+F+'_f'),rr,lv*1.5*fv)}
    return}}
@@ -466,13 +467,13 @@ window.SFX=(function(){
    // breech opens after the recoil: latch, the block drops, the case kicks out and rings across the floor
    noise(g,at(0.3),0.04,3200*lo,2200*lo,6,0.5,'bandpass');
    noise(g,at(0.34),0.16,900*lo,380*lo,4,0.45,'bandpass');tone(g,at(0.34),0.12,170*lo,95*lo,0.25,'triangle');
-   const cf=(560-w*190),sc=sample('shell_case'),sl=sample('shell_load');if(sc)buf(g,at(0.42),sc,1.12-w*0.2,0.5*sc.gn);else{plate(g,at(0.5),cf,0.5,0.22,[[1,1,1],[2.32,0.55,0.6],[3.7,0.3,0.4]]);
+   const cf=(560-w*190),sc=sample('shell_case'),ld=sample('el_load'),sl=ld||sample('shell_load');if(sc)buf(g,at(0.42),sc,1.12-w*0.2,0.5*sc.gn);else{plate(g,at(0.5),cf,0.5,0.22,[[1,1,1],[2.32,0.55,0.6],[3.7,0.3,0.4]]);
    plate(g,at(0.74),cf*1.03,0.32,0.12,[[1,1,1],[2.32,0.5,0.5]]);plate(g,at(0.9),cf*0.98,0.2,0.06,[[1,1,1]]);noise(g,at(0.95),0.4,1800,900,3,0.08,'bandpass')} // bounces, then it rolls
    // the round comes out of the rack: a metal scrape and a grunt of effort carried in the body noise
    const pull=Math.max(1.3,T*0.38);noise(g,at(pull),0.32,1400*lo,700*lo,3,0.28,'bandpass');noise(g,at(pull+0.05),0.25,320,180,1.5,0.18,'lowpass');
    plate(g,at(pull+0.3),720*lo,0.12,0.05,[[1,1,1],[1.9,0.5,0.6]]);
    // ram: the round slides home and the case rim seats
-   const ram=Math.max(pull+0.8,T*0.72);if(sl)buf(g,at(Math.max(pull+0.6,T-0.55)),sl,1.08-w*0.16,0.85*sl.gn);else{noise(g,at(ram),0.22,700*lo,300*lo,2.5,0.32,'bandpass');
+   const ram=Math.max(pull+0.8,T*0.72);if(ld){const lr=1.08-w*0.16;buf(g,at(Math.max(0.5,T-0.3-1.31/lr)),ld,lr,0.85*ld.gn)}else if(sl)buf(g,at(Math.max(pull+0.6,T-0.55)),sl,1.08-w*0.16,0.85*sl.gn);else{noise(g,at(ram),0.22,700*lo,300*lo,2.5,0.32,'bandpass');
    noise(g,at(ram+0.22),0.08,420*lo,160,1.2,0.45,'lowpass');tone(g,at(ram+0.22),0.14,110*lo,62*lo,0.4,'sine')}
    // breech block slams shut, then the ready click
    const shut=Math.max(ram+0.45,T-0.32);if(!sl){noise(g,at(shut),0.05,2600*lo,1600*lo,5,0.55,'bandpass');tone(g,at(shut),0.16,150*lo,78*lo,0.5,'sine');

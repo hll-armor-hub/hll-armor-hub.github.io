@@ -31,7 +31,7 @@ const build0=A.buildMap;A.buildMap=function(){const low=A.sel&&A.sel.q==='low';i
  try{return sameMath(()=>build0.apply(this,arguments))}finally{if(low)A.sel.q='low';A.rand=r0;A.solids.forEach((o,i)=>{o.nid=i;o.hp0=o.hp});N.solids=A.solids.slice();N.mh=hash(N.solids.map(o=>[o.x,o.z,o.hy].map(v=>Math.round(v*20)).join()).join(';'))}};
 const hash=str=>{let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return h>>>0};
 const mapHash=()=>N.mh;if(A.CROWD)A.CROWD.friends=150; // men a side with friends
-const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],31])); // both must run the same version of the game
+const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],32])); // both must run the same version of the game
 
 // ---- connection ----
 // limiter: n messages a second with a burst of b; false when over it
@@ -344,7 +344,7 @@ function guestStep(dt){A.time+=dt;if(N.phase!=='play')return;if(!N.up||A.M!==N.M
   const px=x.x+(go?(y.x-x.x)*go:Math.sin(x.yaw)*x.speed*ex),pz=x.z+(go?(y.z-x.z)*go:Math.cos(x.yaw)*x.speed*ex),yaw=x.yaw+(go?wrap(y.yaw-x.yaw)*go:0),tur=x.tur+(go?wrap(y.tur-x.tur)*go:0),pit=x.pitch+(go?(y.pitch-x.pitch)*go:0);
   if(!t.alive){upd.call(t,dt);return}hp(t,x);t.engineFire=!!(x.f&2);t.mg=!!(x.f&4);t.repairT=x.f&32?1:0;t.extCharges=0;t.pos.x=px;t.pos.z=pz;t.yaw=yaw;t.tur=tur;t.pitch=pit;t.speed=x.speed;t.throttle=x.speed/t.maxV;t.steer=0;t.aimYaw=yaw+tur;t.aimPitch=pit;
   if(t.repairT>0){t.repairT=1;t.immobile=true}upd.call(t,dt);t.pos.x=px;t.pos.z=pz;t.yaw=yaw;t.tur=tur;t.pitch=pit;t.speed=x.speed;t.sync()});if(A.rgTick)A.rgTick(dt,true);
- waysIn(dt);men(dt);civs(dt);ships(dt);if(hooked){flyGuest(dt,a,b,k);ghosts(dt,a,b,k);jeepsGuest(dt,a,b,k);chargesGuest(dt);const all=A.tanks;A.tanks=[];try{A.updateInf(dt)}finally{A.tanks=all}if(A.medNet)A.medNet.frame(dt,medGet)}if(A.snipeGlints&&!A.HEADLESS)A.snipeGlints(); // legs, wheels and climbing men; no AI runs here
+ waysIn(dt);men(dt);civs(dt);ships(dt);if(hooked){flyGuest(dt,a,b,k);ghosts(dt,a,b,k);jeepsGuest(dt,a,b,k);chargesGuest(dt);const all=A.tanks;A.tanks=[];try{A.updateInf(dt)}finally{A.tanks=all}if(A.HEADS)A.HEADS.players([p,...[...N.gh.values()].map(g=>g.s)]);if(A.medNet)A.medNet.frame(dt,medGet)}if(A.snipeGlints&&!A.HEADLESS)A.snipeGlints(); // legs, wheels and climbing men; no AI runs here
  const save=A.tanks.map(t=>[t,{...t.hp},t.turretOut,t.immobile,t.engineFire]);A.updateShells(dt);for(const[t,h,to,im,ef]of save){Object.assign(t.hp,h);t.turretOut=to;t.immobile=im;t.engineFire=ef} // shells here are only pictures
  A.updateFlying(dt);A.updateSmokes(dt);A.updateTracks(dt);A.updateFX(dt);A.updateCraters(dt);A.updateVeg(dt);A.updateSolids(dt);if(A.updateChatter)A.updateChatter(dt);if(A.iwo&&A.iwoStep)A.iwoStep(dt);if(A.flameStep)A.flameStep(dt);if(A.ENT&&A.ENT.frame)A.ENT.frame(dt);
  A.timeLeft=Math.max(0,a.left);A.score.US=a.us;A.score.GER=a.ger;A.hold=a.hold[0]?{team:a.hold[0],left:a.hold[1]}:null;A.ticketShow(...a.tk);
@@ -479,7 +479,7 @@ let hooked=false;function hookFoot(){if(hooked||!A.Soldier||!A.CLIMB||!A.CLIMB.r
  wrap1(A,'jeepShot',f=>function(p0,d,len,s){let b=f.apply(this,arguments);if(hosting()&&s.owner)for(const p of N.peers){const m=p.man;if(!m||!m.alive||m.fly||m===s.owner||!s.bul&&m.team===s.owner.team)continue;const h=A.manHit(m,p0,d,len);if(h&&(!b||h.t<b.t))b={kind:'me',t:h.t,me:m,z:h.z}}return b});
  // a player's rifle against a player: the same damage as against any other man
  wrap1(A,'rocketAt',f=>function(s){return s&&s.owner&&s.owner!==A.player?quiet(()=>f.apply(this,arguments)):f.apply(this,arguments)});
- wrap1(A,'footHurt',f=>function(me,s,z){const G=s.bul,o=s.owner;if(!G||!N.mode)return f.apply(this,arguments);const mate=o.team===me.team,was=me.alive;me.hurt(G.dmg[z]*clamp(1.15-s.p.distanceTo(s.org)/900,0.6,1),o.pos,nameOf(o)+(mate?', your own side,':'')+' with the '+G.name,o);if(mate&&was&&!me.alive&&hosting()){note(nameOf(o)+' killed a teammate: '+nameOf(me)+(o.isPlayer?'':'. Press U to remove players.'),'bad');if(o.net)N.ev.push(['k',code(o),r2(me.x),r2(me.z)]);else if(o.isPlayer&&A.tk&&A.tk.man)A.tk.man(me.x,me.z)}const k=mate||me.alive?1:z===0?3:2,far=s.p.distanceTo(s.org0||s.org);if(o.net)o.net.tick1=far>60?2:1;if(o.mark)o.mark(k);if(o.net)o.net.tick1=0;else if(o===A.player&&window.SFX)SFX.hitTick(k,far)});
+ wrap1(A,'footHurt',f=>function(me,s,z){const G=s.bul,o=s.owner;if(!G||!N.mode)return f.apply(this,arguments);const mate=o.team===me.team,was=me.alive;me.hurt(G.dmg[z]*clamp(1.15-s.p.distanceTo(s.org)/900,0.6,1),o.pos,nameOf(o)+(mate?', your own side,':'')+' with the '+G.name,o);if(mate&&was&&!me.alive&&hosting()){note(nameOf(o)+' killed a teammate: '+nameOf(me)+(o.isPlayer?'':'. Press U to remove players.'),'bad');if(o.net)N.ev.push(['k',code(o),r2(me.x),r2(me.z)]);else if(o.isPlayer&&A.tk&&A.tk.man)A.tk.man(me.x,me.z)}if(A.HEADS&&was&&!me.alive&&hosting())A.HEADS.player(me,G,z,s.v);const k=mate||me.alive?1:z===0?3:2,far=s.p.distanceTo(s.org0||s.org);if(o.net)o.net.tick1=far>60?2:1;if(o.mark)o.mark(k);if(o.net)o.net.tick1=0;else if(o===A.player&&window.SFX)SFX.hitTick(k,far)});
  wrap1(A,'bulletMan',f=>function(s,q,z,hp,d){if(visiting()){for(let i=0;i<3;i++)A.fx('blood',hp.x,hp.y,hp.z,d.x*2+A.rand(-1,1),A.rand(0.2,1.4),d.z*2+A.rand(-1,1),0.5,0.07,0,7);return}const p=s.owner.net;if(p)p.tick1=s.p.distanceTo(s.org0||s.org)>60?2:1;try{return f.apply(this,arguments)}finally{if(p)p.tick1=0}});
  // squads: each player has their own four men
  wrap1(A,'squadForm',f=>function(p,old){if(!hosting())return f.apply(this,arguments);const all=A.inf,keep=new Set(A.inf=all.filter(s=>!s.sq||s.sq===p||s.sq===old));try{return f(p,old)}finally{A.inf=all.concat(A.inf.filter(s=>!keep.has(s)))}});
@@ -658,6 +658,8 @@ function dropGhost(id){const g=N.gh.get(id);if(!g)return;N.gh.delete(id);if(g.g.
 const MEDST=[0,'run','grab','drag','near','gag','patch','come','tend'],medId=x=>!x?0:x.me?code(x.me):x.foot?code(x):x.nid||0,medGet=(n,fig)=>n>0?N.men.get(n)||null:n===-10-N.id?N.man:fig?(N.gh.get(-10-n)||{}).g||null:(N.gh.get(-10-n)||{}).s||null;
 A.medOthers=()=>{if(visiting())return N.gh?[...N.gh.values()].map(g=>g.s).filter(s=>s&&s.body):[];if(!hosting())return[];const L=[];for(const p of N.peers)if(p.man&&!p.man.fly)L.push(p.man);return L};
 A.medTell=e=>{if(!hosting())return;const k=e[0],a=medId(e[1]);if(!a)return;if(k===0)N.ev.push(['d',0,a,e[2]]);else if(k===2)N.ev.push(['d',2,a,...e.slice(2).map(r2)]);else{const b=medId(e[2]),i=Math.max(0,MEDST.indexOf(e[3]));if(b||!i)N.ev.push(['d',1,a,b,i])}};
+// a head shot off (headshot.js): who, which way, seed
+A.headTell=(q,x,z,s)=>{if(!hosting())return;const a=medId(q);if(a)N.ev.push(['hd',a,r2(x),r2(z),s])};
 A.medAsk=a=>{if(visiting())put(N.r,JSON.stringify({t:'med',a}))};
 function medEvent(n){if(!fin(...n)||n.length>5||!Number.isInteger(n[1]))return;const M=A.medNet;if(n[0]===0){const s=n[1]<=-10&&medGet(n[1]);if(s)M.down(s,clamp(n[2],1,60))}else if(n[0]===1){if(n[3]&&!MEDST[n[3]])return;M.job(n[1],n[2],MEDST[n[3]]||0)}else if(n[0]===2){const s=medGet(n[1]);if(!s)return;if(n[1]>0)M.rise(s);else if(n.length===4&&Math.abs(n[2])<=A.HALF&&Math.abs(n[3])<=A.HALF){M.back(s,n[2],n[3]);if(s===A.player){N.hist=[];N.pend=[]}}}}
 function clearFoot(){outs.clear();if(EN()&&N.mode==='guest')EN().clear();if(A.medNet)A.medNet.clear();clearFly();if(!N.gh)N.gh=new Map();for(const id of[...N.gh.keys()])dropGhost(id);N.ch=new Map();N.chq=[];N.loose=[];N.sq=null;N.man=null;N.fm=null}
@@ -684,6 +686,7 @@ function chargeMsg(n){const[nid,own,ti,x,y,z,nx,ny,nz,t]=n;if(n.length!==10||!fi
 const swapBody=f=>Promise.resolve().then(()=>{if(!visiting()||!N.up)return;apply=true;try{f()}catch(e){console.warn('net body',e)}finally{apply=false}});
 function footEvent(k,n){const p=A.player;
  if(k==='d'){if(A.medNet)medEvent(n);return true}
+ if(k==='hd'){if(A.HEADS&&n.length===4&&fin(...n)&&Number.isInteger(n[0])&&Math.abs(n[1])<=1.01&&Math.abs(n[2])<=1.01&&n[3]>0&&n[3]<256)A.HEADS.told(medGet(n[0]),n[1],n[2],n[3]);return true}
  if(k==='k'){if(A.tk&&A.tk.man&&n.length===3&&n.every(Number.isFinite)&&actor(n[0])===A.player)A.tk.man(n[1],n[2]);return true}
  if(k==='M'){if(fin(...n))swapBody(()=>newMan(n[0],n[1],n[2],n[3],n[4],n.slice(5)))}
  else if(k==='I'){if(fin(...n))climbIn(n[0],n[1],clamp(n[2],0.8,5),n[3]===1)}

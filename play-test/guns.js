@@ -69,15 +69,15 @@ S.shoot=function(){const G=this.gun,d=this.dir(new V3()),sp=this.gunSpread();thi
 const cap=(p0,d,len,ax,ay,az,bx,by,bz,r)=>{ // the segment p0 + d*len against a capsule a-b: distance along d of the closest approach within r, or -1
  const ux=bx-ax,uy=by-ay,uz=bz-az,wx=p0.x-ax,wy=p0.y-ay,wz=p0.z-az,b=d.x*ux+d.y*uy+d.z*uz,c=ux*ux+uy*uy+uz*uz,e=d.x*wx+d.y*wy+d.z*wz,f=ux*wx+uy*wy+uz*wz,D=c-b*b;
  let s=D>1e-6?clamp((f-b*e)/D,0,1):0;let t=clamp(s*b-e,0,len);s=c>0?clamp((f+b*t)/c,0,1):0;const x=wx+d.x*t-ux*s,y=wy+d.y*t-uy*s,z=wz+d.z*t-uz*s;return x*x+y*y+z*z<r*r?t:-1};
-A.manHit=function(q,p0,d,len){const dx=q.x-p0.x,dz=q.z-p0.z,a=dx*d.x+dz*d.z;if(a<-3||a>len+3)return null;let best=null;const put=(t,z)=>{if(t>=0&&(!best||t<best.t-(z<best.z?0.3:0)))best={t,z}};
+A.manHit=function(q,p0,d,len){const dx=q.x-p0.x,dz=q.z-p0.z,a=dx*d.x+dz*d.z;if(a<-3||a>len+3)return null;let best=null,chin=q.foot?q.pos.y+q.eye-0.1:1e9;const put=(t,z)=>{if(t>=0&&(!best||t<best.t-(best.face?0.3:0)))best={t,z,face:z===0&&p0.y+d.y*t>chin}};
  if(q.foot){const h=q.eye,y=q.pos.y;put(cap(p0,d,len,q.x,y+h+0.02,q.z,q.x,y+h+0.05,q.z,0.17),0);put(cap(p0,d,len,q.x,y+h*0.52,q.z,q.x,y+h-0.32,q.z,0.27),1);put(cap(p0,d,len,q.x,y+0.1,q.z,q.x,y+h*0.5,q.z,0.2),2);return best}
  if(q.ride){put(cap(p0,d,len,q.x,q.y+0.5,q.z,q.x,q.y+1.5,q.z,0.32),1);return best}
  const st=A.gait?A.gait.st(q):q.engT>0&&!q.cov?q.stance:0,fx=Math.sin(q.yaw),fz=Math.cos(q.yaw),y=q.y;
  if(st===2){const at=l=>[q.x+fx*l,y+0.24+l*0.07,q.z+fz*l];put(cap(p0,d,len,...at(1.68),...at(1.8),0.22),0);put(cap(p0,d,len,...at(0.95),...at(1.5),0.3),1);put(cap(p0,d,len,...at(0.1),...at(0.9),0.2),2);return best}
- const k=st===1?0.76:1.1;put(cap(p0,d,len,q.x,y+1.58*k,q.z,q.x,y+1.72*k,q.z,0.19),0);put(cap(p0,d,len,q.x,y+0.95*k,q.z,q.x,y+1.36*k,q.z,0.31),1);put(cap(p0,d,len,q.x,y+0.1,q.z,q.x,y+0.85*k,q.z,0.22),2);return best};
+ const k=st===1?0.76:1.1;chin=y+1.5*k;put(cap(p0,d,len,q.x,y+1.58*k,q.z,q.x,y+1.72*k,q.z,0.19),0);put(cap(p0,d,len,q.x,y+0.95*k,q.z,q.x,y+1.36*k,q.z,0.31),1);put(cap(p0,d,len,q.x,y+0.1,q.z,q.x,y+0.85*k,q.z,0.22),2);return best};
 // the player's bullet in a soldier. One of your own: a plain hit mark, no kill sound and no mark on the gun
 A.bulletMan=function(s,q,z,hp,d){const me=s.owner,G=s.bul,k=clamp(1.15-s.p.distanceTo(s.org0||s.org)/900,0.6,1);q.hurt=(q.hurt||0)+G.dmg[z]*k;const kind=G.mg?'MG':'rifle';
- if(q.hurt>=(q.med?A.MEDIC.life:100)){A.killInf(q,me,kind);if(A.wound)A.wound(q,kind,hp,d,0);const own=q.team===me.team;me.mark(own?1:z===0?3:2);if(window.SFX)SFX.hitTick(own?1:z===0?3:2,s.p.distanceTo(s.org0||s.org))}
+ if(q.hurt>=(q.med?A.MEDIC.life:100)){A.killInf(q,me,kind);A.hsGun={gun:G,z};if(A.wound)A.wound(q,kind,hp,d,0);A.hsGun=null;const own=q.team===me.team;me.mark(own?1:z===0?3:2);if(window.SFX)SFX.hitTick(own?1:z===0?3:2,s.p.distanceTo(s.org0||s.org))}
  else{me.mark(1);if(window.SFX)SFX.hitTick(z===0?3:1,s.p.distanceTo(s.org0||s.org));for(let i=0;i<3;i++)A.fx('blood',hp.x,hp.y,hp.z,d.x*2+A.rand(-1,1),A.rand(0.2,1.4),d.z*2+A.rand(-1,1),0.5,0.07,0,7);if(A.footSeen&&q.team!==me.team)A.footSeen(q,true)}};
 
 // ---------- the crosshair ----------

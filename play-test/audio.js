@@ -289,11 +289,18 @@ window.SFX=(function(){
  const OWN={can:1.15,mg:4,rif:5.5,kar:3,gar:3,m16:3,ak:2.7,hmg:3.6,rkt:0.95,tick:1,fmg:8.5,fm42:6,fm60:5.5,lau:1.1,fl:1.1}; // how far the player's own weapons sit above the level above
  // Gun voice: calibre sets weight, muzzle velocity sets the supersonic crack.
  function cannon(p,cal,mv,first){
-  if(!ctx||!enabled)return;const b=bus(p,first?1.6:1.3,0,first&&OWN.can);if(!b)return;if(first)punch(0.3,0.4,0.28,0.22);const t=b.t,g=b.g;
+  if(!ctx||!enabled)return;const TG=smp.tg_s75_b&&cal>25,OL=cal<60?.8:cal<=78?(mv>=720?1.05:.95):cal<=95?1.2:1.35;const b=bus(p,first?1.6:1.3,0,first&&(TG?OL:OWN.can),first&&TG?'clean':undefined);if(!b)return;if(first)punch(0.3,0.4,0.28,0.22);const t=b.t,g=b.g;
   const w=Math.min(1,cal/120), hv=Math.min(1,Math.max(0,(mv-500)/450)), rate=Math.min(2.4,Math.max(0.6,75/Math.max(30,cal)));
   if(cal<=25){ // 20mm autocannon: short dry bang
    const q=pickOf('a20');if(q){buf(g,t,q,0.97+Math.random()*0.06,q.gn||1);return}
    blast(g,t,3.2,0.9);noise(g,t,0.08,5000,800,1,0.6,'lowpass');noise(g,t,0.05,700,200,1,0.4,'lowpass');return}
+  {const F=cal<60?'small':cal<=78?(mv>=720?'l75':'s75'):cal<=95?'g88':'big',nr=sample('tg_'+F+'_b');if(nr){
+   // near, middle and far recording, blended by distance (equal power), no hard step
+   const d=b.d,st=(x,lo,hi)=>{const k=Math.max(0,Math.min(1,(x-lo)/(hi-lo)));return k},k1=first?0:st(d,60,260),k2=first?0:st(d,380,800),lv={small:.6,s75:.78,l75:.9,g88:1,big:1.2}[F]*1.25,rr=0.985+Math.random()*0.03;
+   const nv=Math.cos(k1*Math.PI/2),fv=Math.sin(k2*Math.PI/2),m=Math.sin(k1*Math.PI/2)*Math.cos(k2*Math.PI/2);
+   if(first){buf(g,t,nr,rr,1);noise(g,t+0.35,0.12,2200,1200,8,0.12,'bandpass')}
+   else{if(nv>.02)buf(g,t,nr,rr,lv*nv);if(m>.02)buf(g,t,sample('tg_'+F+'_m'),rr,lv*1.05*m);if(fv>.02)buf(g,t,sample('tg_'+F+'_f'),rr,lv*1.5*fv)}
+   return}}
   const rec=sample(b.d>450?'far':'cannon');
   if(rec){buf(g,t,rec,Math.min(1.35,Math.max(0.78,1.25-w*0.5))*(0.97+Math.random()*0.06),GUNV);
    if(b.d<=450&&hv>0.05){buf(g,t,nBuf,1.3-hv*0.5,0.2+hv*0.3);noise(g,t,0.05,9000,3500,2,0.15+hv*0.3,'highpass')}

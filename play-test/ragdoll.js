@@ -153,7 +153,7 @@ let baked=0;
 A.dollTick=function(d,dt){const q=d.q,m=d.m,L=q.lie;if(q.gone||q.mesh!==m||!m.parent){A.dollStop(d);return}
  if(L&&(L.vx||L.vz||L.vy>0)){const v=Math.hypot(L.vx,L.vz),k=v>7?7/v:1;A.dollKick(d,L.vx*k,Math.min(6.5,L.vy),L.vz*k);if(v>1){const o=(Math.random()<.5?SL:HD);A.dollKick(d,L.vx*k*.8,0,L.vz*k*.8,{x:d.X[o*3],y:d.X[o*3+1],z:d.X[o*3+2]},.7)}L.vx=L.vz=L.vy=0;L.y=0}
  if(!d.sleep){d.t+=dt;d.acc=Math.min(d.acc+dt,H*6);let n=0;if(--d.sT<=0)around(d);const w=W*3,nn=A.normalAt(d.X[w],d.X[w+2]);d.nx=nn.x;d.ny=nn.y;d.nz=nn.z;
-  while(d.acc>=H){d.acc-=H;step(d);n++}if(n&&R.bodies)pile(d);
+  if(d.act){d.act(dt);d.acc=0}else while(d.acc>=H){d.acc-=H;step(d);n++} // act: headshot.js moves himif(n&&R.bodies)pile(d);
   if(!isFinite(d.X[0]+d.X[W*3+1])){A.dollStop(d);m.visible=false;return}
   if(!d.pin&&!d.keep&&(d.still>.35||d.t>R.awake&&d.v<1.2||d.t>R.awake*2)){d.sleep=true;d.on=held(d);d.chk=A.time+.4+Math.random()*.4}
   const sp=A.CLAY&&A.CLAY.step?A.CLAY.step():0,f=sp?Math.floor(A.time*sp+d.tx):0;if(!sp||d.sleep||d.pin||d.keep||f!==d.sf||m.tor.geometry===m.geo.hole){d.sf=f;skin(m,d.X)}} // stop motion: a falling man moves in the same steps
@@ -176,7 +176,7 @@ A.dollFor=function(s,force){if(A.HEADLESS||!R.on||s.ride||s.car||!s.mesh||s.doll
 {const l0=A.lieDown;A.lieDown=function(s,dt){if(s.doll){const d=s.doll;A.dollTick(d,dt);if(!d.gone){bleed(s,dt);return}if(!s.gone&&s.mesh)s.mesh.visible=true;return}
   if(!s.dollNo&&s.mesh&&s.mesh.hips&&!s.gone&&close(s)&&s.deadT<.1){s.dollNo=1;const v=s.lie;if(A.dollStart(s,0,0)){A.lieDown(s,dt);return}}return l0.call(this,s,dt)}}
 // blood from what is torn off, for the first seconds
-function bleed(s,dt){const m=s.mesh,sel=A.sel;if(!(s.deadT<2.2)||sel&&sel.blood===false||m.head.visible&&m.arms[0].visible&&m.arms[1].visible&&m.legs[0].visible&&m.legs[1].visible||Math.random()>dt*22)return;const X=s.doll.X,i=!m.head.visible?HD:!m.arms[0].visible?SL:!m.arms[1].visible?SR:!m.legs[0].visible?PL:PR,r=A.rand;A.fx('blood',X[i*3],X[i*3+1],X[i*3+2],r(-1,1),r(.8,2.4),r(-1,1),.6,.09,0,10)}
+function bleed(s,dt){const m=s.mesh,sel=A.sel;if(!(s.deadT<2.2)||sel&&sel.blood===false||m.head.visible&&m.arms[0].visible&&m.arms[1].visible&&m.legs[0].visible&&m.legs[1].visible||Math.random()>dt*22)return;const X=s.doll.X,i=!m.head.visible?HD:!m.arms[0].visible?SL:!m.arms[1].visible?SR:!m.legs[0].visible?PL:PR,r=A.rand,o=j=>i===HD?X[j]*.3+(X[SL*3+j]+X[SR*3+j])*.35:X[i*3+j];if(s.doll.act)return;A.fx('blood',o(0),o(1),o(2),r(-1,1),r(.8,2.4),r(-1,1),.6,.09,0,10)}
 // men who tumbled off a tank and bailed-out crew: the ragdoll takes over where the old fall begins
 {const u0=A.updateInf;A.updateInf=function(dt){u0.apply(this,arguments);if(A.HEADLESS||!R.on)return;for(const s of A.inf)if(!s.alive&&!s.ride&&!s.doll&&!s.dollNo&&!s.gone&&!s.pit&&s.mesh&&s.mesh.hips&&!s.lie){s.dollNo=1;if(close(s)){s.lie={dir:1,p:[0,0,0,0,0],y:0,vy:0,vx:0,vz:0};if(!A.dollStart(s,0,0))s.lie=null}}
   for(let i=LIVE.length-1;i>=0;i--){const d=LIVE[i];if(d.gone||!d.m.parent||d.q.mesh!==d.m)A.dollStop(d)}}}

@@ -6,7 +6,7 @@ const T=window.THREE,E=A.ENT;if(!T||!E)return;
 const R=(a,b)=>a+Math.random()*(b-a),hyp=Math.hypot,cl=(v,a,b)=>v<a?a:v>b?b:v,ez=k=>k*k*(3-2*k),PI=Math.PI;
 const C=A.CHUTE={on:true,
  high:112,speed:48, // the plane: metres up, m/s
- ride:29,skipTo:1.2, // seconds before you jump; what a skip leaves
+ ride:29,wait:7,skipTo:1.2, // seconds before you jump; what a skip leaves
  fall:1.15,down:8.6,steer:4.2, // seconds until the canopy opens, metres a second down, metres a second you can steer
  again:{high:46,ride:1.5,down:10.5}, // the short one after a death
  stick:12,you:6, // men in your plane, and how many jump before you
@@ -17,6 +17,13 @@ for(const m in C.info)E.use(m,'US','chute');
 const on=()=>C.on&&A.M&&!A.range&&!A.HEADLESS&&E.kind('US')==='chute',guest=()=>!!(A.NET&&A.NET.mode==='guest'),hosts=()=>!!(A.NET&&A.NET.mode==='host'&&A.TOG);
 // the same dice on every page
 const dice=(n,i,k)=>{const v=Math.sin(n*12.9898+i*78.233+k*37.719)*43758.5453;return v-Math.floor(v)};
+// frightened men, only lines that are recorded already
+const PANIC={us:['Oh shit, oh shit, oh shit!','I wanna go home! I wanna go the fuck home!','Holy shit, that almost took my head off!',"I just pissed myself and I don't even care!",'Where the fuck is that coming from?!',"God, if you're listening, now would be fucking great!",'Fuck fuck fuck, they\'re shooting at us!','Fuck this! Fuck this! Fuck this!',"They're shooting at us! What assholes!","I'm hit! No, wait. Holy shit, I'm not hit!",'Jesus Christ, they\'re everywhere!','Get down! Get the fuck down!','That one went right past my ear!','That one parted my goddamn hair!'],
+ uk:['Oh crikey, oh crikey, oh crikey!','Gordon Bennett, I want my mum!','Where the devil is that coming from?!','Blimey, that nearly took my head off!','Get down! Get your bloody head down!','Mother of God, that was close!',"Bluddy hell, they're shooting at us!","I'm hit! No, wait. I'm not hit. Phew.",'Strewth! Strewth! Strewth!',"They're everywhere! Steady, steady!",'That one went right past my ear!']},CLEANUS=["They're shooting at us! Rude!","Who's shooting? Somebody find who's shooting!",'Hit the dirt! The dirt hit back!'];
+let deck=[];const fear=n=>{const I=C.info[A.mapKey]||[],L=PANIC[I[2]]||PANIC.us;if(deck.length<4)deck=L.slice().sort(()=>Math.random()-.5);const o=deck.splice(0,n||4);return I[2]==='us'?o.concat(CLEANUS.slice().sort(()=>Math.random()-.5)):o}; // the last ones for when cursing is off
+// everybody has a place on the benches: man i of the stick, the first two nearest the door
+const seatOf=i=>[i%2?.98:-.98,-2.0+(i>>1)*.95];
+const seatMe=r=>{if(r.quick||r.st||!r.p||r.p.dummy)return;const s=seatOf(r.i===undefined?C.you:r.i);if(r.up){r.lx=-.05;return}r.lx=s[0]*.94;r.lz=s[1];r.p.yaw=r.yaw-PI/2*Math.sign(s[0])+.3*Math.sign(-s[0]);r.p.pitch=.02};
 const me=()=>{const p=A.player;return p&&p.ride&&p.ride.ch?p.ride:null};
 let planes=[],down=[],nextT=0,scene=null; // down: canopies lying on the ground
 // ---------- a place to land: dry, open, on the map ----------
@@ -86,7 +93,7 @@ function drift(q,dt,v){const g=A.H(q.x,q.z);q.t+=dt;q.ph=(q.ph||0)+dt;
 // ---------- computer paratroopers: ordinary soldiers of the match who come back into it from the air ----------
 A.pcMan=function(s,dt){const q=s.pc;if(!A.inf.includes(s)){s.pc=null;return false}
  if(q.st===0){const r=q.pl;if(r.gone){free(s);return false}q.yaw=r.yaw+PI;if(q.pos)q.pos(s,q,dt);const w=r.at(q.lx,FL,q.lz);q.x=w[0];q.y=w[1];q.z=w[2]}
- else{const e=drift(q,dt,C.down*(q.k||1));if(e==='open'&&window.SFX&&A.camPos&&hyp(q.x-A.camPos.x,q.z-A.camPos.z)<70)SFX.thud(new T.Vector3(q.x,q.y,q.z),.5);
+ else{const e=drift(q,dt,C.down*(q.k||1));if(e==='open'&&window.SFX&&A.camPos&&hyp(q.x-A.camPos.x,q.z-A.camPos.z)<90)SFX.clip('c47_open',new T.Vector3(q.x,q.y,q.z),.8,130);
   if(e==='down'){const y=A.H(q.x,q.z);lay({x:q.x,y,z:q.z,yaw:q.yaw});s.x=q.x;s.z=q.z;const d=q.dead;if(s.prop)s.pc=null;else free(s);if(d&&!s.prop)kill0.apply(null,d);for(let i=0;i<5;i++)A.fx('dust',q.x,y+.1,q.z,R(-1.5,1.5),R(.3,1),R(-1.5,1.5),1,.3,1);return false}}
  if(s.mv){s.mv.x+=q.x-s.x;s.mv.z+=q.z-s.z}s.x=q.x;s.z=q.z;s.y=q.y;s.lift=q.y-A.H(q.x,q.z);s.yaw=q.st?q.yaw+(q.dead?.3*Math.sin(q.ph):0):q.face===undefined?q.yaw:q.face;s.stance=q.low?1:0;s.engT=q.low?.5:0;s.cov=s.ft=null;s.burst=0;s.shootT=1;s.gh=1;if(s.mesh){s.mesh.position.set(s.x,s.y,s.z);s.mesh.rotation.set(0,s.yaw,0);s.mesh.scale.setScalar(1.1)}return true};
 function free(s){s.pc=null;s.lift=0;s.gh=0;s.stance=0;s.engT=0;s.y=A.H(s.x,s.z);s.goal=s.wp=null;s.trail=[];s.hold=R(.2,1);if(s.mesh)s.mesh.position.set(s.x,s.y,s.z)}
@@ -106,7 +113,7 @@ function cabin(r,dt){const g=r.g;if(r.up)r.ht=(r.ht||0)+dt;if(g.sig){g.gl=Math.m
  const line=(o,i,out,x,z,fx,fz)=>{if(n>=LN*3)return;const h=o.hz=out?(o.hz===undefined?z:o.hz)+cl(-4.0-i*.045-(o.hz===undefined?z:o.hz),-6*dt,6*dt):z,T0=[CAB[0],CAB[1]-.01,h],E1=[CAB[0],CAB[1]-.13,h];bit(T0,E1,.014);const w=Math.sin(A.time*17+i*2.1)*.09;let p=E1;
   for(let k=1;k<SEG;k++){const u=k/(SEG-1);let q;if(out)q=u<.5?[CAB[0]+(1.32-CAB[0])*u*2,E1[1]-1.0*u*2,h+(-4.38-h)*u*2]:[1.32+(u-.5)*1.5,E1[1]-1.0-(u-.5)*.9+w*(u-.4),-4.38-(u-.5)*(7+i*.25)];else{const ex=x-fx*.27-(o.ld?.3:0),ey=FL+(o.y||1.42),ez=z-(o.ld||0)-fz*.27;q=[E1[0]+(ex-E1[0])*u,E1[1]+(ey-E1[1])*u-.22*Math.sin(u*PI),E1[2]+(ez-E1[2])*u]}bit(p,q,.011);p=q}};
  const ht=r.ht||0,call=i=>{if(r===me()&&r.st===0&&!r.quick&&ht-dt<hookAt(i)&&ht>=hookAt(i)&&E.snd)E.snd('c47_hook',i===C.you?.7:.3,cl(((r.i||C.you)-i)*.12,-.6,.6),R(.92,1.08))};
- for(const m of r.men){let q=m.pc;if(q&&q.pl===r)m.pq=q;q=m.pq;if(!q)continue;call(q.i);if(ht<hookAt(q.i))continue;const out=!!q.st||!m.pc,f=(q.face||0)-r.yaw;line(q,q.i,out,q.lx,q.lz+.02,Math.sin(f),Math.cos(f))}
+ for(const m of r.pals?r.men.concat(r.pals):r.men){let q=m.pc;if(q&&q.pl===r)m.pq=q;q=m.pq;if(!q)continue;call(q.i);if(ht<hookAt(q.i))continue;const out=!!q.st||!m.pc,f=(q.face||0)-r.yaw;line(q,q.i,out,q.lx,q.lz+.02,Math.sin(f),Math.cos(f))}
  const arm=g.arm;arm.visible=false;if(!r.p||r.p.dummy||r.p.ride!==r&&r.st===0){}else{const i=r.i||C.you,o=r.own||(r.own={y:1.25}),t=ht-hookAt(i),lead=.56;call(i);o.ld=-lead;if(t>=0||r.quick)line(o,i,r.st>0,r.lx,r.lz-lead,0,-1);
   if(r.st===0&&!r.quick&&t>-.8&&t<2.2&&r.left>1.1){const k=ez(cl((t+.8)/.75,0,1))*(1-ez(cl((t-1.4)/.7,0,1))),ey=FL+(r.eyeH||1.62);arm.visible=true;_a.set(r.lx-.30,ey-.62,r.lz-.12);_b.set(CAB[0]+.03,ey-.75+(CAB[1]-.2-ey+.75)*k,r.lz-lead+.03);arm.position.copy(_b);arm.quaternion.setFromUnitVectors(_z,_b.clone().sub(_a).normalize())}}
  g.ln.geometry.setDrawRange(0,n/3);P.needsUpdate=true}
@@ -140,46 +147,58 @@ C.event=function(e){const[k,x,z,y,yaw,n,...L]=e.slice(1);if(!on()||!guest()||![k
 function aiPlanes(dt){for(let i=planes.length-1;i>=0;i--){const r=planes[i];if(r.gone){planes.splice(i,1);continue}if(r.mine)continue;r.move(dt);
   if(r.burn){r.burn+=dt;r.pitch+=dt*.035;r.bank+=dt*.12*r.burn*.3;r.y-=dt*r.burn*4.5;if(Math.random()<dt*45){const w=r.at(2.9,-.6,0);A.fx('fire',w[0],w[1],w[2],R(-2,2),R(-1,1),R(-2,2),R(.4,.9),R(.9,1.8),1);A.fx('dark',w[0],w[1],w[2],R(-1,1),R(0,2),R(-1,1),R(2,3.5),1.2,2.4)}if(r.y<A.H(cl(r.x,-A.HALF,A.HALF),cl(r.z,-A.HALF,A.HALF))+4||r.burn>14){if(r.y<40){A.burst('he',r.x,Math.max(0,r.y),r.z,4);if(window.SFX)SFX.heBurst({x:r.x,y:r.y,z:r.z},2)}drop(r)}continue}
   if(r.ai){const run=(r.t-15.6)/.42;for(const m of r.men){const q=m.pc;if(q&&q.pl===r&&!q.st&&run>q.i){jump(m,r,r.L?r.L[q.i]:row(r,q.i,r.men.length),r.seed)}}
-   const p=A.camPos;if(p&&!E.live()){const d=hyp(r.x-p.x,r.z-p.z),v=.5*cl(1-(d-60)/520,0,1);hum=Math.max(hum,v)}if(r.t>5&&r.t<26&&Math.random()<dt*1.3)burst(r,R(18,60),.5)}
+   const p=A.camPos;if(r.t>4&&r.t<28&&p&&hyp(r.x-p.x,r.z-p.z)<650){if(Math.random()<dt*3.2)burst(r,R(16,60),.5);if(Math.random()<dt*4)trace(r)}}
   if(r.t>(r.life||38))drop(r)}}
-let hum=0,hummed=false;
+let hum=0,hummed=false,humR=1;
+// the loudest plane near you, a little lower in pitch once it flies away
+function roar(){const p=A.camPos;hum=0;humR=1;if(!p)return;for(const r of planes){if(r.gone)continue;const dx=r.x-p.x,dy=r.y-p.y,dz=r.z-p.z,d=hyp(dx,dy,dz),v=.62*Math.pow(cl(1-(d-25)/560,0,1),1.6);if(v>hum){hum=v;humR=1-.07*(dx*Math.sin(r.yaw)+dz*Math.cos(r.yaw))/(d+1)}}}
 // a burst of flak near plane r
 function burst(r,d,v){const a=R(0,6.283),w=r.at(Math.cos(a)*d,Math.sin(a)*d*.55,R(-6,30));A.fx('flash',w[0],w[1],w[2],0,0,0,.09,2.6);for(let i=0;i<5;i++)A.fx('dark',w[0]+R(-1.4,1.4),w[1]+R(-1.4,1.4),w[2]+R(-1.4,1.4),R(-1,1),R(-.6,.6),R(-1,1),R(3,5),R(1.4,2.6),.5);if(window.SFX)SFX.heBurst({x:w[0],y:w[1],z:w[2]},v)}
-const trace=r=>{if(!E.shot)return;const s=R(-1,1),b=r.at(R(6,40)*(Math.random()<.8?1:-1),R(-9,16),R(-16,20)),x=cl(b[0]+R(-160,160),-590,590),z=cl(b[2]+R(-160,160),-590,590),y=A.H(x,z)+2;for(let i=0;i<5;i++)E.shot([x,y,z],[b[0]+s*i,b[1],b[2]+i],-i*.1)};
+const pop=(x,y,z,v)=>{A.fx('flash',x,y,z,0,0,0,.09,2.6);for(let i=0;i<4;i++)A.fx('dark',x+R(-1.4,1.4),y+R(-1.4,1.4),z+R(-1.4,1.4),R(-1,1),R(-.6,.6),R(-1,1),R(3,5),R(1.4,2.6),.5);if(window.SFX)SFX.heBurst({x,y,z},v)};
+const trace=r=>{if(!E.shot)return;const s=R(-1,1),b=r.at(R(6,40)*(Math.random()<.8?1:-1),R(-9,16),R(-16,20)),x=cl(b[0]+R(-160,160),-590,590),z=cl(b[2]+R(-160,160),-590,590),y=A.H(x,z)+2;const n=r.mine?7:5;for(let i=0;i<n;i++)E.shot([x,y,z],[b[0]+s*i,b[1],b[2]+i],-i*.1);return [x,y,z]};
 // ---------- you ----------
 // quick: the short one. T0: where you would have stood
-function board(p,quick){if(p.entry&&A.ENTRY)A.ENTRY.stopPlayer(p);p.from=null;const o=arguments[2],hum=o?o.men:hosts()?A.TOG.humans():1;const T0=[p.pos.x,p.pos.z],yaw=p.yaw,H0=Math.max(A.H(T0[0],T0[1]),0),hi=quick?C.again.high:C.high,sec=quick?C.again.ride:C.ride,back=quick?30:58,s=Math.sin(yaw),c=Math.cos(yaw);
+function board(p,quick){if(p.entry&&A.ENTRY)A.ENTRY.stopPlayer(p);p.from=null;const o=arguments[2],hum=o?o.men:hosts()?A.TOG.humans():1;const T0=[p.pos.x,p.pos.z],yaw=p.yaw,H0=Math.max(A.H(T0[0],T0[1]),0),hi=quick?C.again.high:C.high,sec=quick?C.again.ride:C.ride+(hum>1?C.wait:0),back=quick?30:58,s=Math.sin(yaw),c=Math.cos(yaw);
  const far=C.speed*sec+back;const r=fly({x:T0[0]-s*far,z:T0[1]-c*far,y:H0+hi,yaw,cabin:true,mine:true});
- Object.assign(r,{ch:1,ent:true,foot:true,p,st:0,quick,left:sec,T:T0,face:yaw,open:0,eye:.8,lx:-.05,lz:quick?-3.6:2.3,ang:0,men:[],wing:[]});
+ Object.assign(r,{sec,ch:1,ent:true,foot:true,p,st:0,quick,left:sec,T:T0,face:yaw,open:0,eye:.8,lx:-.05,lz:quick?-3.6:2.3,ang:0,men:[],wing:[]});
  p.ride=r;p.crouched=false;p.vel.set(0,0,0);p.yaw=quick?yaw+PI/2:yaw+PI+.12;p.pitch=quick?-.12:0;p.sqOn=true; // the squad forms up once you are down
- if(!quick){const n=C.stick;for(let i=0;i<n;i++){if(i>=C.you&&i<C.you+hum)continue;const m=E.spawn();m.sq=m.grp=null;m.snp=null;const k=i<C.you?i:i-1,side=k%2?1:-1,z=k<C.you?-2.0+Math.floor(k/2)*.95:1.3+(k-C.you>>1)*1.0;const jm=i===n-1;m.pc={st:0,pl:r,i,jm,lx:jm?-.98:side*.98,lz:jm?-4.9:z,seat:jm?[-.98,-4.9]:[side*.98,z],low:true,up:0,pos:manAt};r.men.push(m)}
+ if(!quick){const n=C.stick;for(let i=0;i<n;i++){if(i>=C.you&&i<C.you+hum)continue;const m=E.spawn();m.sq=m.grp=null;m.snp=null;const [sx,z]=seatOf(i);const jm=i===n-1;m.pc={st:0,pl:r,i,jm,lx:jm?-.98:sx,lz:jm?-4.9:z,seat:jm?[-.98,-4.9]:[sx,z],low:true,up:0,pos:manAt};r.men.push(m)}
   r.wing.push(fly({x:r.x+c*46-s*14,z:r.z-s*46-c*14,y:r.y+3,yaw,life:C.ride+9}),fly({x:r.x-c*44-s*22,z:r.z+s*44-c*22,y:r.y+7,yaw,life:C.ride+9}));for(const w of r.wing)w.sisters=1}
- sit(p,r);return r}
+ seatMe(r);sit(p,r);return r}
 // where a man of your stick is: on the bench, standing in line, shuffling to the door
 function manAt(s,q,dt){const r=q.pl;if(r.up)q.up=Math.min(1,q.up+dt*1.3);const u=ez(cl(q.up/.75,0,1));if(q.jm){q.low=q.up<.5;q.lx=q.seat[0]+(.42-q.seat[0])*u;q.lz=q.seat[1]-.32*u;q.face=q.up<.4?r.yaw+PI/2:r.yaw+.35;return}q.low=q.up<.55;const line=Math.max(0,q.i-(r.out||0)),x=-.08,z=-3.55+line*.72+(q.i>C.you?.5:0);q.zz=q.zz===undefined?-3.55+q.i*.66:q.zz+cl(z-q.zz,-3*dt,3*dt);q.lx=q.seat[0]+(x+(line<1&&r.go?.75:0)-q.seat[0])*u;q.lz=q.seat[1]+(q.zz-q.seat[1])*u;q.face=q.up<.4?r.yaw-PI/2*Math.sign(q.seat[0]):r.yaw+PI-(line<1?PI/2:0)+.1*Math.sin(A.time*1.3+q.i)}
 const _w=new T.Vector3();
 function sit(p,r){const w=r.at(r.lx,FL,r.lz);p.pos.set(w[0],w[1],w[2]);p.eye=r.eyeH||1.62;p.ground=true;p.vel.set(0,0,0);p.speed=0;p.ads=0;p.spr=0;p.bob=0}
 const say=(w,t,o)=>E.say(w,t,o);
-function start(p,o){const r=board(p,false,o),I=C.info[A.mapKey]||['','',''],us=I[2]==='us',men=r.men,jm=(t,o)=>say('Jumpmaster',t,Object.assign({yell:1,sec:2},o)),clip=(L,sec)=>us?E.manSay(men,L,sec):null;r.eyeH=1.12;
+function start(p,o){const r=board(p,false,o),I=C.info[A.mapKey]||['','',''],us=I[2]==='us',men=r.men,jm=(t,o)=>{r.hush=1.5;return say('Jumpmaster',t,Object.assign({yell:1,sec:2},o))},clip=sec=>{r.hush=1.2;return E.manSay(men.filter(m=>m.pc&&!m.pc.st&&!m.pc.jm).sort(()=>Math.random()-.5),fear(5),sec)};r.eyeH=1.12;
  E.start({kind:'chute',eta:()=>r.left,skip(){if(A.NET&&A.NET.mode&&A.TOG.skip(r))return;r.left=Math.min(r.left,C.skipTo);r.up=1;r.ht=9;r.out=C.you;r.go=1;for(const m of men)if(m.pc&&!m.pc.st){m.pc.up=1;if(m.pc.i<C.you)jump(m,r,near(r,m.pc.i))}r.x=r.T[0]-Math.sin(r.yaw)*(58+C.speed*r.left);r.z=r.T[1]-Math.cos(r.yaw)*(58+C.speed*r.left);for(const w of r.wing)drop(w);r.lz=-3.6;r.lx=-.05;lamp(r,1)},
-  done:()=>r.st>=2||p.ride!==r,dead:false,tick(dt,e){E.engine(r.st?null:'plane',.6);flakTick(r,dt,e)},
-  beats:[[99,()=>E.title(I[0],I[1],5.5)],[25.6,()=>us?clip(["My mom still thinks I'm a cook.",'I joined for the free trip to France. Nobody mentioned the walking.'],3):E.manSay(men,['Is it just me, or is Holland mostly ditches?'],3)],
-   [22.4,()=>{lamp(r,0);E.buzzer();E.shout('GET READY!');jm('Get ready!')}],[19.8,()=>{r.up=1;jm('Stand up!')}],[17.2,()=>{jm('Hook up!')}],
-   [15,()=>{burst(r,16,1.1);shake(r,1)}],[14.2,()=>jm('Check equipment!')],[12.2,()=>{const w=r.wing[0];if(w){w.burn=.01;const a=w.at(2.9,-.6,0);A.burst('he',a[0],a[1],a[2],2);if(window.SFX)SFX.heBurst({x:a[0],y:a[1],z:a[2]},1.3)}shake(r,.8)}],
-   [11.4,()=>clip(['Holy shit, that almost took my head off!','Oh shit, oh shit, oh shit!'],2)||say('Paratrooper',"They're hit! They're going down!",{sec:2})],[9.6,()=>{E.shout('10 SECONDS');jm('Stand in the door!')}],[7,()=>{burst(r,13,1.2);shake(r,1.3);clip(['God, if you\'re listening, now would be fucking great!','Keep your head down, Ohio!'],2)}],
-   [C.you*.55+.5,()=>{lamp(r,1);E.buzzer();r.go=1;E.shout('GO! GO! GO!')}]]});return r}
-const lamp=(r,g)=>{const L=r.g.lamps;if(L){r.g.sig=g?2:1;L[0].material.color.setHex(g?0x3a1512:0xff3a22);L[1].material.color.setHex(g?0x4dff70:0x12331a)}};
+  done:()=>r.st>=2||p.ride!==r,dead:false,tick(dt,e){flakTick(r,dt,e)},
+  beats:[[99,()=>E.title(I[0],I[1],5.5)],[26.2,()=>clip(2.4)],[24.2,()=>clip(2)],
+   [22.4,()=>{lamp(r,0);E.shout('GET READY!');jm('Get ready!')}],[19.8,()=>{r.up=1;jm('Stand up!')}],[17.2,()=>{jm('Hook up!')}],
+   [15,()=>{burst(r,16,1.1);shake(r,1)}],[18.4,()=>clip(1.8)],[14.2,()=>jm('Check equipment!')],[13,()=>clip(1.6)],[12.2,()=>{const w=r.wing[0];if(w){w.burn=.01;const a=w.at(2.9,-.6,0);A.burst('he',a[0],a[1],a[2],2);if(window.SFX)SFX.heBurst({x:a[0],y:a[1],z:a[2]},1.3)}shake(r,.8)}],
+   [11.4,()=>clip(2)||say('Paratrooper',"They're hit! They're going down!",{sec:2})],[9.6,()=>{E.shout('10 SECONDS');jm('Stand in the door!')}],[7,()=>{burst(r,13,1.2);shake(r,1.3);clip(1.8)}],
+   [C.you*.55+.5,()=>{lamp(r,1);r.go=1;E.shout('GO! GO! GO!')}]]});return r}
+let airOn=false,winded=false;
+const lamp=(r,g)=>{const L=r.g.lamps;if(L){r.g.sig=g?2:1;L[0].material.color.setHex(g?0x3a1512:0xff3a22);L[1].material.color.setHex(g?0x4dff70:0x12331a)}if(r===me()&&E.snd&&r.rang!==g){r.rang=g;if(g)E.snd('c47_bell',r.quick?.45:.8);else E.snd('clb',.5)}};
 const shake=(r,k)=>{A.shake=Math.max(A.shake||0,k);r.kick=(r.kick||0)+k*.11*(Math.random()<.5?-1:1)};
 const near=(r,i)=>{const a=(i-C.you)*11+R(-3,3),b=R(8,20)*(Math.random()<.5?-1:1),s=Math.sin(r.yaw),c=Math.cos(r.yaw);return spot(r.T[0]+s*a+c*b,r.T[1]+c*a-s*b,8)||r.T};
-function flakTick(r,dt,e){if(r.st)return;if(e<18&&(r.ft=(r.ft||0)-dt)<=0){r.ft=R(.35,1.3);burst(r,R(20,75),R(.3,.7));if(Math.random()<.35)shake(r,R(.2,.5))}if(e<15&&(r.tt=(r.tt||0)-dt)<=0){r.tt=R(.12,.5);trace(r)}}
+function flakTick(r,dt,e){if(r.st)return;const k=e>25?.3:e>21?.6:1;
+ if((r.ft=(r.ft===undefined?1.5:r.ft)-dt)<=0){r.ft=R(.13,.6)/k;const w=Math.random()<.3&&r.wing.find(w=>!w.gone&&!w.burn);burst(w||r,R(w?10:16,72),R(.3,.7));if(!w&&Math.random()<.25)shake(r,R(.2,.55))}
+ if((r.tt=(r.tt===undefined?2:r.tt)-dt)<=0){r.tt=R(.07,.32)/k;const g=trace(r);if(g&&!(r.gq>0)&&!((r.gr=(r.gr||0))>0)&&Math.random()<.6){r.gr=R(1.1,2.4);r.gq=R(4,8)|0;r.gp={x:r.x+cl(g[0]-r.x,-75,75),y:g[1],z:r.z+cl(g[2]-r.z,-75,75)};r.gt=0}}
+ // the 20 mm guns down there, about seven rounds a second
+ if(r.gr>0)r.gr-=dt;if(r.gq>0&&(r.gt-=dt)<=0){r.gt=.14;r.gq--;if(window.SFX)SFX.cannon(r.gp,20,800,false)}
+ // splinters on the skin of the plane
+ if(e<21&&(r.pt=(r.pt===undefined?1:r.pt)-dt)<=0){r.pt=R(.5,2.6);const s=Math.random()<.5?-1:1,z=R(-3,4),n=R(1,4)|0;for(let i=0;i<n;i++){const w=r.at(s*1.42,R(-.3,.7),z+i*.35);if(window.SFX)SFX.ping({x:w[0],y:w[1],z:w[2]});for(let j=0;j<4;j++)A.fx('spark',w[0],w[1],w[2],Math.sin(r.yaw)*r.v-s*Math.cos(r.yaw)*R(.5,2.5),R(-1,1.5),Math.cos(r.yaw)*r.v+s*Math.sin(r.yaw)*R(.5,2.5),.25,.05,0,7)}}
+ // they shout over each other, but leave the jumpmaster's commands alone
+ r.hush=Math.max(0,(r.hush||0)-dt);if(e<r.sec-1.5&&(r.yt=(r.yt===undefined?.5:r.yt)-dt)<=0){if(r.hush>0)r.yt=r.hush;else{r.yt=R(1.3,2.8)/(k<1?.7:1);E.yell(r.men.filter(m=>m.pc&&!m.pc.st&&!m.pc.jm),fear(5),R(.5,.8))}}}
 // every step while something carries you
 function step(p,r,dt){r.move(dt);if(r.st===0){r.left-=dt;r.kick=(r.kick||0)*Math.exp(-1.1*dt);r.kv=(r.kv||0)+(-r.bank*7-(r.kv||0)*1.6)*dt+r.kick*dt*9;r.bank+=r.kv*dt+Math.sin(r.t*.9)*.0006;r.pitch=.02*Math.sin(r.t*.7);
-   if(r.up){r.u=Math.min(1,(r.u||0)+dt*1.1);r.eyeH=1.12+.5*ez(r.u)}
+   if(r.up){r.u=Math.min(1,(r.u||0)+dt*1.1);r.eyeH=1.12+.5*ez(r.u);if(!r.quick&&(r.tu=(r.tu||0)+dt)<1.3){const w=r.yaw+PI+.12;p.yaw+=Math.atan2(Math.sin(w-p.yaw),Math.cos(w-p.yaw))*Math.min(1,dt*4)}}
    if(r.go&&!r.quick&&!r.sh)for(const m of r.men){const q=m.pc;if(q&&!q.st&&q.pl===r&&q.i<C.you&&r.left<(C.you-q.i)*.55+.2){jump(m,r,near(r,q.i));r.out=q.i+1}}
    if(!r.quick&&r.up){const k=Math.max(0,(r.i||C.you)-(r.out||0)),z=-3.55+k*.72+(k?.45:0);r.lz+=cl(z-r.lz,-3*dt,3*dt);r.lx+=((k?.04:-.05)-r.lx)*dt*2;const t=(r.ht||0)-hookAt(r.i||C.you);if(t>-.9&&t<2)p.pitch+=((t<1.1?.4:.02)-p.pitch)*Math.min(1,dt*4)}
    if(r.left<.55){r.lx+=(1.05-r.lx)*dt*7;const w=r.yaw+PI/2,d=Math.atan2(Math.sin(w-p.yaw),Math.cos(w-p.yaw));p.yaw+=d*Math.min(1,dt*7);p.pitch+=(-.25-p.pitch)*dt*5}
    sit(p,r);
-   if(r.left<=0){if(!r.quick)go(r,C.you);r.st=1;r.t0=0;const w=r.at(2.1,FL-.3,-3.8),s=Math.sin(r.yaw),c=Math.cos(r.yaw),q=r.me={st:1,t:0,fall:r.quick?.45:C.fall,x:w[0],y:w[1],z:w[2],vx:s*r.v*.8,vz:c*r.v*.8,vy:-1.5,T:r.T,ph:0};r.go=1;E.engine(null,0);
+   if(r.left<=0){if(!r.quick)go(r,C.you);r.st=1;r.t0=0;const w=r.at(2.1,FL-.3,-3.8),s=Math.sin(r.yaw),c=Math.cos(r.yaw),q=r.me={st:1,t:0,fall:r.quick?.45:C.fall,x:w[0],y:w[1],z:w[2],vx:s*r.v*.8,vz:c*r.v*.8,vy:-1.5,T:r.T,ph:0};r.go=1;if(E.snd)E.snd('c47_fall',r.quick?.5:.9);
     // the rest of the stick follows you out
     for(const m of r.men){const q=m.pc;if(q&&!q.st)q.wait=(q.i-C.you)*.55}
     r.look=p.yaw}
@@ -189,11 +208,11 @@ function step(p,r,dt){r.move(dt);if(r.st===0){r.left-=dt;r.kick=(r.kick||0)*Math
  if(q.st===2){const s=Math.sin(p.yaw),c=Math.cos(p.yaw),f=I.f||0,d=I.s||0,h=q.y-A.H(q.x,q.z);if(h>9&&(f||d)){const l=Math.max(1,hyp(f,d)),k=C.steer*dt*1.5/l,x=r.T[0]+(s*f-c*d)*k,z=r.T[1]+(c*f+s*d)*k,L=A.HALF-30;if(Math.abs(x)<L&&Math.abs(z)<L)r.T=q.T=[x,z]}
   if(h<(r.ok?14:45)&&(r.ok||0)<2){r.ok=h<14?2:1;if(!good(r.T[0],r.T[1]))r.T=q.T=spot(r.T[0],r.T[1],7)||r.T}}
  const e=drift(q,dt,r.quick?C.again.down:C.down);p.pos.set(q.x,q.y,q.z);p.eye=1.62;p.ground=false;p.vel.set(0,0,0);r.x0=q.x;
- if(e==='open'){r.st=2;A.shake=Math.max(A.shake||0,1.1);r.jolt=1;if(window.SFX){SFX.thud(p.eyePos(new T.Vector3()),1.4);E.wind&&E.wind(.35)}const w=r.face,d=Math.atan2(Math.sin(w-p.yaw),Math.cos(w-p.yaw));r.turn=d}
+ if(e==='open'){r.st=2;A.shake=Math.max(A.shake||0,1.1);r.jolt=1;if(window.SFX){if(!(E.snd&&E.snd('c47_open',1.1)))SFX.thud(p.eyePos(new T.Vector3()),1.4);E.wind(.8);winded=true}const w=r.face,d=Math.atan2(Math.sin(w-p.yaw),Math.cos(w-p.yaw));r.turn=d}
  // the canopy opens and turns you towards the fight
  if(r.st===2&&r.turn){const k=Math.min(1,dt*1.8),d=r.turn*k;r.turn-=d;if(Math.abs(r.turn)<.01)r.turn=0;p.yaw+=d;p.pitch+=(-.3-p.pitch)*dt*1.2}
- if(r.st===2&&!r.quick){if((r.tt=(r.tt||0)-dt)<=0){r.tt=R(.15,.7);const x=q.x+R(-90,90),z=q.z+R(-90,90);if(E.shot)for(let i=0;i<4;i++)E.shot([x,A.H(cl(x,-590,590),cl(z,-590,590))+1.5,z],[q.x+R(-9,9),q.y+R(-3,12),q.z+R(-9,9)],-i*.09);if(window.SFX&&Math.random()<.4)SFX.whiz({x:q.x+R(-3,3),y:q.y+1.6,z:q.z+R(-3,3)},R(1,4))}}
- if(e==='down'){const y=A.H(q.x,q.z);const bk=p.yaw+PI;lay({x:q.x+Math.sin(bk)*3,y,z:q.z+Math.cos(bk)*3,yaw:q.yaw||0},bk);p.ride=null;p.pos.set(q.x,y,q.z);p.floor=y;p.ground=true;p.vel.set(0,0,0);p.land=.16;p.eye=.75;p.punch=.05;p.bornT=A.time;for(const s of A.inf)if(s.sq===p)s.sq=null;p.sqOn=false;A.shake=Math.max(A.shake||0,.7);if(window.SFX){SFX.thud(p.eyePos(new T.Vector3()),1);E.wind&&E.wind(0)}for(let i=0;i<9;i++)A.fx('dust',q.x,y+.1,q.z,R(-2,2),R(.3,1.2),R(-2,2),1.1,.4,1.2);if(!r.sh){r.mine=false;r.life=r.t+6}}}
+ if(r.st===2&&!r.quick){if((r.tt=(r.tt||0)-dt)<=0){r.tt=R(.08,.36);if(Math.random()<.22){const a=R(0,6.283),d=R(35,95);pop(q.x+Math.sin(a)*d,q.y+R(0,45),q.z+Math.cos(a)*d,R(.3,.6))}if(Math.random()<.06)E.yell(r.men.filter(m=>m.pc&&m.pc.st),fear(4),.8);const x=q.x+R(-90,90),z=q.z+R(-90,90);if(E.shot)for(let i=0;i<4;i++)E.shot([x,A.H(cl(x,-590,590),cl(z,-590,590))+1.5,z],[q.x+R(-9,9),q.y+R(-3,12),q.z+R(-9,9)],-i*.09);if(window.SFX&&Math.random()<.25)SFX.whiz({x:q.x+R(-3,3),y:q.y+1.6,z:q.z+R(-3,3)},R(1,4))}}
+ if(e==='down'){const y=A.H(q.x,q.z);const bk=p.yaw+PI;lay({x:q.x+Math.sin(bk)*3,y,z:q.z+Math.cos(bk)*3,yaw:q.yaw||0},bk);p.ride=null;p.pos.set(q.x,y,q.z);p.floor=y;p.ground=true;p.vel.set(0,0,0);p.land=.16;p.eye=.75;p.punch=.05;p.bornT=A.time;for(const s of A.inf)if(s.sq===p)s.sq=null;p.sqOn=false;A.shake=Math.max(A.shake||0,.7);if(window.SFX){SFX.thud(p.eyePos(new T.Vector3()),1);E.wind(0)}for(let i=0;i<9;i++)A.fx('dust',q.x,y+.1,q.z,R(-2,2),R(.3,1.2),R(-2,2),1.1,.4,1.2);if(!r.sh){r.mine=false;r.life=r.t+6}}}
 // ---------- hooks on the player ----------
 function hook(){const S=A.Soldier&&A.Soldier.prototype;if(!S||S.chH)return;S.chH=1;
  for(const k of['bulletMan','wound','killInf'])if(A[k]){const f=A[k],n=k==='bulletMan'?1:0;A[k]=function(){const s=arguments[n];if(s&&s.pc&&!s.pc.st)return;return f.apply(this,arguments)}} /* inside a plane nobody can be hit */ const ch=s=>s.ride&&s.ride.ch?s.ride:null,held=s=>ch(s)||s.ride&&s.ride.en;
@@ -204,13 +223,13 @@ function hook(){const S=A.Soldier&&A.Soldier.prototype;if(!S||S.chH)return;S.chH
  {const f=S.cam;S.cam=function(c){f.call(this,c);const r=ch(this);if(!r)return;if(r.st===0){const a=this.yaw-r.yaw;c.rotateZ(r.bank*Math.cos(a));c.rotateX(r.bank*Math.sin(a))}else{const q=r.me;if(q.st===1){const k=q.t/q.fall;c.rotateZ(1.1*Math.sin(k*2.6));c.rotateX(-.5*Math.sin(k*PI))}else{const a=this.yaw,sx=q.sx||0,sz=q.sz||0;c.rotateZ((sz*Math.cos(a)+sx*Math.sin(a))*.9+.7*Math.max(0,1-q.t*1.6)*Math.sin(q.t*7));c.rotateX((sx*Math.cos(a)-sz*Math.sin(a))*.7)}}}}
  {const f=A.toFoot;if(f)A.toFoot=function(g,i){const o=A.player,d=o.alive===false&&!o.fly,n=f.apply(this,arguments);if(on()&&d&&n&&n!==o&&!o.net&&n.foot&&!n.fly&&n.team==='US'&&!(i>=0)){if(hosts())A.TOG.plane(n,true);else board(n,true);E.shout('GO!');if((C.info[A.mapKey]||[])[2]==='us')E.manSay(A.inf.filter(s=>s.alive&&s.team==='US').slice(0,12),["Jump! Don't land on your rifle!"],2);lamp(n.ride,1);if(n.ride)E.engine('plane',.5)}return n}}}
 // ---------- start, step, reload ----------
-Object.assign(C,{board,start,pass,spot,near,jump,lay,lamp,manAt,FL});
+Object.assign(C,{seatOf,seatMe,board,start,pass,spot,near,jump,lay,lamp,manAt,FL});
 C.reset=()=>{C.more=null;planes=[];down=[];IM=null;hum=0;nextT=R(5,9);scene=A.scene};
 {const f=E.begin;E.begin=function(){C.reset();return f.apply(this,arguments)}}
 {const f=E.other;E.other=function(k){if(k!=='chute')return f?f(k):false;hook();const p=A.player;if(!on())return false;if(!p.foot){nextT=4;return false}start(p);return true}}
-{const f=E.frame;E.frame=function(dt){hook();f.apply(this,arguments);if(!on())return;if(scene!==A.scene)C.reset();hum=0;aiPlanes(dt);const r=me();if(!r){for(const q of planes)if(q.mine&&!q.sh)q.mine=false}
+{const f=E.frame;E.frame=function(dt){hook();f.apply(this,arguments);if(!on())return;if(scene!==A.scene)C.reset();aiPlanes(dt);const r=me(),inside=!!(r&&!r.st);if(inside){hum=r.quick?.5:.6;humR=1}else roar();if(window.SFX&&SFX.air){if(inside)SFX.air(.12,175);else if(airOn)SFX.air(1);airOn=inside}if(!r&&winded){winded=false;E.wind(0)}if(!r){for(const q of planes)if(q.mine&&!q.sh)q.mine=false}
  lightMen();if(guest())for(const s of A.inf.slice())if(s.prop&&s.pc&&!A.pcMan(s,dt)){if(s.mesh)A.scene.remove(s.mesh);const i=A.inf.indexOf(s);if(i>=0)A.inf.splice(i,1)}
- if(hum>.02){E.engine('plane',hum);hummed=true}else if(hummed&&!E.live()&&!(r&&!r.st)){E.engine(null,0);hummed=false}
+ if(hum>.02){E.engine('plane',hum,humR);hummed=true}else if(hummed&&!inside){E.engine(null,0);hummed=false}
  for(let i=down.length-1;i>=0;i--)if((down[i].lie+=dt)>C.lie)down.splice(i,1);
  if(!A.ended&&!guest()&&!(r&&!r.quick)&&(nextT-=dt)<=0)nextT=pass()?R(C.every[0],C.every[1]):8;draw()}}
 // the plane comes from beyond the edge of the map: no minefield warning on the way in

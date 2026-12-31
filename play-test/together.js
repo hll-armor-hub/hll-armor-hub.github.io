@@ -36,7 +36,7 @@ const lane=i=>A.M.hq.US[0]+(kind()==='amtrac'?[-102,102,-119]:[9,-9,18,-18,27,-2
 // a plane on the host: p is you or nobody. Everything the others need to fly the same one is written down
 function plane0(p,quick,r0){const x=r0?r0.T[0]:p.pos.x,z=r0?r0.T[1]:p.pos.z,yaw=r0?r0.yaw:p.yaw,men=quick?0:Math.max(1,Math.min(6,usFriends().length+(p.dummy?0:1))),r=r0||C.board(p,quick,{men});const q=add({n:++seq,k:'chute',q:quick,first:!quick,x,z,yaw,T:A.time+r.left,S:p.dummy?[]:[[0,0,0]],ai:men});if(!quick){q.L=[];for(let i=0;i<C.stick;i++){const t=C.near(r,i);q.L.push(Math.round(t[0]*10)/10,Math.round(t[1]*10)/10)}}
  hang(q,r,p.dummy?-1:0);post(q);return r}
-function hang(q,r,seat){r.rec=q;r.sh=1;r.base=q.T-now();r.i=C.you+Math.max(0,seat);q.r=r;if(seat>0&&!r.p.dummy){r.left=r.base+seat*.55;r.T=C.near(r,C.you+seat)}}
+function hang(q,r,seat){r.rec=q;r.sh=1;r.base=q.T-now();r.i=C.you+Math.max(0,seat);q.r=r;if(seat>=0&&!r.p.dummy)C.seatMe(r);if(seat>0&&!r.p.dummy){r.left=r.base+seat*.55;r.T=C.near(r,C.you+seat)}}
 // called by chute.js when you jump in again, and by entrance.js for the short boat
 G.plane=(p,quick)=>host()?plane0(p,quick):null;
 G.quickBoat=r=>{if(!host()||r.rec)return;const q=add({n:++seq,k:'boat',run:'quick',x:r.x,q:1,T:A.time+tOf('quick',r.s),S:[[0,0,0]]});r.rec=q;r.clk=clockOf(q);q.r=r;post(q)};
@@ -94,7 +94,7 @@ function swap(q,p,s){const r=q.r,z=SEAT[s[1]]||SEAT[0];r.p=p;r.grp=0;r.lz=null;p
 function watch(q){q.on=1;if(q.k==='tank'||q.r)return;if(q.k==='boat'){if(q.T-now()<.2)return;const r=boatRide(q,nobody());if(r)E.crew(r,q.q?9:12);return}
  if(q.T-now()<-2)return;const r=C.board(nobody(q.x,q.z,q.yaw),q.q,{men:q.q?0:q.ai});hang(q,r,-1);place(r)}
 // puts a plane where the clock says it is
-function place(r){const q=r.rec,s=Math.sin(q.yaw),c=Math.cos(q.yaw),d=(q.q?30:58)+C.speed*r.base;r.x=q.x-s*d;r.z=q.z-c*d;r.move(0);for(const w of r.wing||[])if(!w.gone&&!w.burn&&!w.set){w.set=1;const k=C.speed*(r.base-C.ride);w.x-=s*k;w.z-=c*k;w.t+=C.ride-r.base;w.life=C.ride+9}}
+function place(r){const q=r.rec,s=Math.sin(q.yaw),c=Math.cos(q.yaw),d=(q.q?30:58)+C.speed*r.base;r.x=q.x-s*d;r.z=q.z-c*d;r.move(0);for(const w of r.wing||[])if(!w.gone&&!w.burn&&!w.set){w.set=1;const L=r.sec||C.ride,k=C.speed*(r.base-L);w.x-=s*k;w.z-=c*k;w.t+=L-r.base;w.life=L+9}}
 G.frame=function(dt){if(!N().mode||N().phase!=='play'||A.HEADLESS)return;G.fn=(G.fn||0)+1;if(guest()&&N().up&&hi<1.2&&(hi+=dt)>=1.2&&!E.live()&&!(own().ride))E.opening();if(!kind())return;if(host()&&!opened)open();const p=own(),id=me(),t=now();
  if(guest())for(const q of recs){const s=q.S.find(s=>s[0]===id),in1=s&&p.alive&&p.gen===s[2]&&(q.k==='tank'?!p.foot:p.foot&&!p.fly);if(in1&&!q.me&&!over(q)&&(q.k==='chute'?q.T-t>-1:q.T-t>.3)){q.me=1;join(q,s)}
   else if(!q.on&&!s&&!over(q))watch(q);
@@ -110,7 +110,7 @@ const wipe=L=>{for(const s of L||[]){if(s.mesh)A.scene.remove(s.mesh);const i=A.
 function boat(q,r,dt){if(guest()&&r.crew&&!q.wiped){for(const s of r.crew)if(s.dd)E.man(s,dt);if(r.st>=2||r.out){q.wiped=1;const L=r.crew;off.push([.12,()=>wipe(L)])}}
  else if(host()&&r.grp&&r.dir<0&&r.st>=2&&r.crew){for(const s of r.crew)if(s.dd&&s.dd.boat===r)E.off(s);r.crew=null}
  if(r.p.dummy&&r.st>=2)r.p.alive=false}
-function stick(q,r,dt){if(r.gone||q.done)return;if(!r.p.dummy&&r.p.ride!==r){r.p=nobody(q.x,q.z);r.p.ride=r}r.base=q.T-now();const g=guest();if(r.p.dummy){if(r.base<22.4&&r.base>0&&!r.lit){r.lit=1;C.lamp(r,0)}if(r.base<19.8)r.up=1;if(r.base<3.8&&!r.grn){r.grn=1;C.lamp(r,1)}r.move(dt)}if(r.base<3.8)r.go=1;
+function stick(q,r,dt){if(r.gone||q.done)return;if(!r.p.dummy&&r.p.ride!==r){r.p=nobody(q.x,q.z);r.p.ride=r}r.base=q.T-now();const g=guest();if(!q.q&&!r.p.dummy&&r.base<19.8&&!r.up){r.up=1;if(!r.g.sig)C.lamp(r,0)}if(r.p.dummy){if(r.base<22.4&&r.base>0&&!r.lit){r.lit=1;C.lamp(r,0)}if(r.base<19.8)r.up=1;if(r.base<3.8&&!r.grn){r.grn=1;C.lamp(r,1)}r.move(dt)}if(r.base<3.8)r.go=1;
  const d=(q.q?30:58)+C.speed*r.base,e=(q.x-Math.sin(r.yaw)*d-r.x)*Math.sin(r.yaw)+(q.z-Math.cos(r.yaw)*d-r.z)*Math.cos(r.yaw);if(Math.abs(e)>12){r.x+=Math.sin(r.yaw)*e;r.z+=Math.cos(r.yaw)*e}else{r.x+=Math.sin(r.yaw)*e*Math.min(1,dt);r.z+=Math.cos(r.yaw)*e*Math.min(1,dt)}
  if(!r.p.dummy&&r.st===0){const w=r.base+(r.i-C.you)*.55;r.left=Math.abs(w-r.left)>.3?w:r.left+(w-r.left)*Math.min(1,dt)}
  let out=0;for(let i=0;i<C.stick;i++)if(r.base<(C.you-i)*.55+.2)out=i+1;r.out=out;
@@ -129,9 +129,9 @@ function bodies(dt){for(const p of friends()){const s=p.man;if(!s||!s.ride||!s.r
 const seatPos=(r,n)=>{const s=SEAT[n%6],f=r.dir<0?-1:1;return[r.x+s[0]*f,r.c.y+.32,r.c.z+f*(-1.9+s[1])]};
 const spotOn=(r,n,s)=>{const w=seatPos(r,n);s.pos.set(w[0],w[1],w[2]);s.floor=w[1]};
 // a friend's place in the plane: the bench opposite the door, then the line. The same shuffle as everyone else's
-function seatAt(q,r,n){const o=(q.H=q.H||{})[n]=q.H&&q.H[n]||{i:C.you+n,seat:[-.98+(n%2)*1.96,2.3+n*.4],up:0,pl:r,st:0};if(o.f!==G.fn){o.f=G.fn;const dt=o.t?cl(now()-o.t,0,.1):0;o.t=now();if(q.q){o.lx=-.05;o.lz=-3.6}else C.manAt(null,o,dt)}return r.at(o.lx,C.FL,o.lz)}
+function seatAt(q,r,n){const o=(q.H=q.H||{})[n]=q.H&&q.H[n]||{i:C.you+n,seat:C.seatOf(C.you+n),up:r.up&&r.base<18?1:0,pl:r,st:0,pal:1};if(!q.q&&!(r.pals||(r.pals=[])).some(m=>m.pc===o))r.pals.push({pc:o});if(o.f!==G.fn){o.f=G.fn;const dt=o.t?cl(now()-o.t,0,.1):0;o.t=now();if(q.q){o.lx=-.05;o.lz=-3.6}else C.manAt(null,o,dt)}return r.at(o.lx,C.FL,o.lz)}
 // where another player is to be drawn while something carries him; null: where the host's states say
-G.ghost=function(id,g){if(id===me())return null;const a=air.get(id);let w=a?[a.x,a.y,a.z]:null;if(!w)for(let i=recs.length-1;i>=0;i--){const q=recs[i],s=q.S.find(s=>s[0]===id),r=q.r;if(!s||!r||q.k==='tank')continue;if(q.k==='boat'){if(r.st<2&&!r.out&&q.T-now()>-1.3)w=seatPos(r,s[1])}else if(!r.gone&&q.T-now()+s[1]*.55>-.8)w=seatAt(q,r,s[1]);break}
+G.ghost=function(id,g){if(g)g.pc=null;if(id===me())return null;const a=air.get(id);if(a)for(const q of recs)if(q.H){const s=q.S.find(s=>s[0]===id);if(s&&q.H[s[1]])q.H[s[1]].st=1}let w=a?[a.x,a.y,a.z]:null;if(!w)for(let i=recs.length-1;i>=0;i--){const q=recs[i],s=q.S.find(s=>s[0]===id),r=q.r;if(!s||!r||q.k==='tank')continue;if(q.k==='boat'){if(r.st<2&&!r.out&&q.T-now()>-1.3)w=seatPos(r,s[1])}else if(!r.gone&&q.T-now()+s[1]*.55>-.8){w=seatAt(q,r,s[1]);if(g&&!q.q)g.pc=q.H[s[1]]}break}
  if(!w)return null;if(g){if(g.mv){g.mv.x+=w[0]-g.x;g.mv.z+=w[2]-g.z}g.x=w[0];g.y=w[1];g.z=w[2]}return w};
 // corrections from the host wait while something carries you, and until it has heard where you landed
 G.free=()=>{const p=own();return !!(p.foot&&p.ride)||ack>now()};

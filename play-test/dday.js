@@ -92,7 +92,7 @@ function carry(r,dt){const p=r.p,c=r.c,me=p===A.player;
  if(r.st<2){if(!r.see){p.pos.x=r.x+(r.foot&&r.sx||0);r.lz=p.pos.z=z+deck(r)+(r.foot&&r.sz||0);p.speed=0}p.pos.y=c.y+.32;if(r.foot){p.vel.set(0,0,0);p.ground=true;p.floor=p.pos.y}else{if(!r.see)p.yaw=0;p.pitchH=-c.g.rotation.x;p.rollH=-c.g.rotation.z;p.sync()}}
  if(me&&r.st===0){c.sp=(c.sp||0)-dt;if(c.sp<=0){c.sp=.045;for(const s of[-1,1])A.fx('splash',r.x+s*R(1.4,2.5),C.sea+.3,z+c.L/2-R(0,1.5),s*R(1,3.2),R(1.2,3.6),-R(0,3),.6,R(.12,.3),.4,8)}
   if(!r.said&&!r.ent){r.said=1;if(A.flash)A.flash(A.clean&&A.clean.on()?'Coxswain: "Ramp goin\' down! Get on that beach!"':'Coxswain: "Ramp goin\' down! Get your asses on that beach!"','good')}}
- if(land&&r.st===0){r.st=1;r.rt=0;if(me&&window.SFX)SFX.heBurst({x:r.x,y:1,z:z+8},.25)}
+ if(land&&r.st===0){r.st=1;r.rt=0;if(A.ENT)A.ENT.whistle(me?null:{x:r.x,y:1,z:z+4});if(me&&window.SFX)SFX.heBurst({x:r.x,y:1,z:z+8},.25)}
  if(r.st===1){r.rt+=dt;const a=cl(r.rt/.6,0,1);c.r.rotation.x=.1+a*a*1.42;if(a>=1){r.st=2;r.ot=0;if(p.ride===r)p.ride=null;if(!me&&r.grp&&r.crew&&host()){if(c.men)c.men.visible=false;A.ENT.out(r,z)}if(me){A.ddRide=null;if(r.foot){if(c.men)c.men.visible=false;if(host()){const M=r.crew?A.ENT.out(r,z):unload(c,r.x,z,9);if(A.ENT)A.ENT.ddRampAgain(r,M);if(A.squadForm&&!A.inf.some(s=>s.alive&&s.sq)){A.squadForm(p,null);p.sqOn=true}}}}}}
  else if(r.st===2){r.ot+=dt;const front=z+c.L/2-.75,d=front-p.pos.z,inside=p.alive&&Math.abs(p.pos.x-r.x)<c.W/2+1&&d>-(r.foot?.4:2.8)&&d<c.L,y=c.y+.3*cl(1+d/3,0,1);
   if(inside&&!r.out){if(!r.see){const w=c.W/2-(c.lcm?.3:.2)-(r.foot?.35:p.v.dim.W/2);p.pos.x=cl(p.pos.x,r.x-Math.max(.05,w),r.x+Math.max(.05,w));p.pos.z=Math.max(p.pos.z,z-c.L/2+(r.foot?2.9:2.9+p.v.dim.L/2));if(!r.foot)p.yaw=cl(Math.atan2(Math.sin(p.yaw),Math.cos(p.yaw)),-.1,.1)}
@@ -151,6 +151,7 @@ function boats(dt,c){const T0=clock(),cap=usCap();let n=null;for(const v of S.bo
   if(q.st==='sail'&&near<170&&Math.random()<dt*22)A.fx('splash',q.x+R(-1.6,1.6),C.sea+.4,z+b.L/2,R(-2.4,2.4),R(1,3.4),R(-1,1),.6,.24,.5,8);
   if(q.st==='hit'){if(!v.hit){v.hit=true;if(q.e<1.5){flash(q.x,C.sea+2,z,8,.25);plume(q.x+2,z,20);for(let i=0;i<12;i++)A.fx(i%3?'dirt':'fire',q.x,C.sea+1.5,z,R(-6,6),R(4,12),R(-6,6),1.6,R(.3,.8),0,14);heard(q.x,1,z,p=>SFX.heBurst(p,.9))}if(b.men)b.men.visible=false}
    if(Math.random()<dt*5)puff(q.x+R(-1,1),C.sea+1.6,z+R(-3,3),R(-.4,.4),R(2,4),R(-.4,.4),R(5,8),1.3,7,0x24211f);if(q.e<17&&near<260&&Math.random()<dt*14)A.fx('fire',q.x+R(-1,1),C.sea+1.3,z+R(-3,3),0,R(1.4,3),0,.55,R(.5,1.1),1)}
+  if(q.st!=='land')v.wh=false;else if(!v.wh){v.wh=true;if(near<150&&q.u<T1+.5&&A.ENT)A.ENT.whistle({x:q.x,y:1,z:z+4})}
   if(q.st==='land'&&q.u>T1+.7&&!v.done){v.done=true;if(b.men)b.men.visible=false;if(host()&&q.u<T1+4&&!A.ended){if(n===null)n=alive('US');const m=Math.min(S.load,Math.max(n<cap+18?6:0,cap-n));if(m>0){unload(b,q.x,z,m);n+=m}}}}
  for(const v of S.far){const n=CYC,u0=T0+v.i*17+20,u=u0%n,z1=shore(v.x)-6-v.c.L/2;let s=0,rp=.1;if(u<T1)s=C.run*(1-u/T1);else if(u<T1+C.stay)rp=1.5;else{const b=u-T1-C.stay;s=b*b*.75}v.c.g.visible=s<340;v.c.r.rotation.x=rp;if(v.c.men)v.c.men.visible=u<T1+1.5;placeCraft(v.c,v.x,z1-s,ss(0,14,s),s<.1)}}
 let wasOn=false;

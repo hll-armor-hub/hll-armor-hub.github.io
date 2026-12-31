@@ -103,12 +103,32 @@ function kind(team){if(A.era==='vn')return team==='US'?'m35':null;if(team==='GER
 function dispatch(team){const k=kind(team);if(!k)return false;roads=roads||net();if(roads.length<8)return false;const h=A.M.hq[team],g=A.M.hq[other(team)],pts=A.homeIdx[team]===0?[0,1,2]:[2,1,0],f=A.M.points[pts.find(i=>A.M.points[i].owner!==team)??pts[2]];let src=-1,sd=1e9;
  roads.forEach((p,i)=>{if(p.g!==roads.main)return;const edge=Math.abs(p.x)>A.HALF-45||Math.abs(p.z)>A.HALF-45,d=hyp(p.x-h[0],p.z-h[1]);if(d>hyp(p.x-g[0],p.z-g[1]))return;const c=d-(edge?160:0);if(c<sd){sd=c;src=i}});if(src<0){N.why='nosrc';return false}
  // it stops about 130 m short of the point its side fights for next, on its own side of it
- const D0=hyp(f.x-h[0],f.z-h[1]),L=roads.map((p,i)=>[p.g===roads.main?Math.abs(hyp(p.x-f.x,p.z-f.z)-130)+0.4*Math.max(0,hyp(p.x-h[0],p.z-h[1])-D0+60)+Math.random()*25:1e9,i]).filter(q=>q[0]<110).sort((x,y)=>x[0]-y[0]);let r=null;
- for(let i=0,n=0;i<L.length&&n<4&&!r;i+=5){const p=roads[L[i][1]];if(!safe(team,p.x,p.z,85))continue;n++;r=way(src,L[i][1]);if(r&&r.L<60)r=null}if(!r){N.why='noway'+L.length;return false}
+ const D0=hyp(f.x-h[0],f.z-h[1]),L=roads.map((p,i)=>[p.g===roads.main?Math.abs(hyp(p.x-f.x,p.z-f.z)-130)+0.4*Math.max(0,hyp(p.x-h[0],p.z-h[1])-D0+60)+Math.random()*25:1e9,i]).filter(q=>q[0]<110).sort((x,y)=>x[0]-y[0]);let r=null,spare=null;
+ for(let i=0,n=0;i<L.length&&n<6&&!r;i+=5){const p=roads[L[i][1]];if(!safe(team,p.x,p.z,85))continue;n++;r=way(src,L[i][1]);if(r&&r.L<60)r=null;if(r){const e=at(r,r.L-1.5),b=at(r,r.L-5);if(!pulls(e[0],e[1],Math.atan2(e[0]-b[0],e[1]-b[1]),{r,s:r.L-1.5})){spare=spare||r;r=null}}}r=r||spare;if(!r){N.why='noway'+L.length;return false}
  let s=Math.max(0,r.L-C.run);const ok=s=>{const p=at(r,s);return !seen(p[0],p[1])&&safe(team,p[0],p[1],90)};while(s>0&&!ok(s))s=Math.max(0,s-30);if(!ok(s)){N.why='seen';return false}
  const big=Math.min(1,A.infCap/60),c={team,kind:k,r,s,s0:s,v:0,n:Math.round(C.men[0]+(C.men[1]-C.men[0])*big),st:'in',t:0,hp:C.truckHp,pos:new T.Vector3(),yaw:0,spin:0,id:++seq};N.pend[team]+=c.res=Math.ceil(c.n/2);look(c);set(c);N.cars.push(c);if(N.onCar)N.onCar(c);return true}
+function toHQ(team,x,z){roads=roads||net();const h=A.M.hq[team];let a=-1,ad=45,b=-1,bd=1e9;roads.forEach((p,i)=>{if(p.g!==roads.main)return;let d=hyp(p.x-x,p.z-z);if(d<ad){ad=d;a=i}d=hyp(p.x-h[0],p.z-h[1]);if(d<bd){bd=d;b=i}});if(a<0||a===b)return null;const p=roads[a],y=Math.atan2(p.x-x,p.z-z);for(let d=3;d<ad;d+=3)if(!room(x+Math.sin(y)*d,z+Math.cos(y)*d,y,null))return null;const r=way(b,a);return r&&r.W}
 N.truck=dispatch;N.at=at;N.testRoute=()=>{N.ready();roads=roads||net();const o={spots:roads.length,links:roads.reduce((a,p)=>a+p.n.length,0)};for(const t of['US','GER']){let n=0;const why=[];for(let i=0;i<20;i++){const l=N.cars.length;if(dispatch(t)){n++;why.push(Math.round(N.cars[l].r.L-N.cars[l].s));release(N.cars[l]);drop(N.cars[l]);N.cars.length=l}else why.push(N.why)}o[t]=[n,kind(t),why.join(' ')]}return o};
-function set(c){const p=at(c.r,c.s),q=at(c.r,Math.min(c.r.L,c.s+2.2)),b=at(c.r,Math.max(0,c.s-2.2)),f=hyp(q[0]-b[0],q[1]-b[1])>0.5?Math.atan2(q[0]-b[0],q[1]-b[1]):c.yaw;c.yaw=f;const y1=A.H(q[0],q[1]),y0=A.H(b[0],b[1]);c.pos.set(p[0],A.H(p[0],p[1])+0.3,p[1]);c.sn=Math.sin(f);c.cs=Math.cos(f);if(!c.g)return;c.g.position.copy(c.pos);c.g.rotation.set(-Math.atan2(y1-y0,4.4),f,0,'YXZ');for(const w of c.w)w.rotation.x=c.spin}
+function set(c,dt){const p=at(c.r,c.s),q=at(c.r,Math.min(c.r.L,c.s+2.2)),b=at(c.r,Math.max(0,c.s-2.2)),h2=0;let f=hyp(q[0]-b[0],q[1]-b[1])>0.5?Math.atan2(q[0]-b[0],q[1]-b[1]):c.yaw;if(dt===undefined||c.yw===undefined)c.yaw=c.yw=f;else c.yaw=c.yw+=Math.atan2(Math.sin(f-c.yw),Math.cos(f-c.yw))*Math.min(1,dt*6);f=c.yaw;const y1=A.H(q[0],q[1]),y0=A.H(b[0],b[1]);c.pos.set(p[0],A.H(p[0],p[1])+0.3,p[1]);c.sn=Math.sin(f);c.cs=Math.cos(f);if(!c.g)return;c.g.position.copy(c.pos);c.g.rotation.set(-Math.atan2(y1-y0,4.4),f,0,'YXZ');for(const w of c.w)w.rotation.x=c.spin}
+// ---------- turning round and the drive home ----------
+// A truck that has let its men off makes a U-turn when there is room, else it turns in two or three pulls inside the road, else it backs up until one of them fits.
+// Every pull is a short road (r) driven forwards (d 1) or backwards (d -1); each gets a new number, so a friend's page plays it like any other truck
+const TURN=[[8.5,[[1,180]]],[7.5,[[1,90],[-1,90]]],[7.5,[[1,60],[-1,60],[1,60]]],[7,[[1,42],[-1,48],[1,45],[-1,45]]]];
+const road=W=>{const S=[0];for(let i=1;i<W.length;i++)S.push(S[i-1]+hyp(W[i][0]-W[i-1][0],W[i][1]-W[i-1][1]));return {W,S,L:S[S.length-1]}};
+// room for the whole truck here? h: the way it faces. slack: a road it came by is wide enough already
+function room(x,z,h,me,wide){const s=Math.sin(h),c=Math.cos(h);if(Math.abs(x)>A.HALF-8||Math.abs(z)>A.HALF-8)return false;for(const d of[-2.7,0,2.7]){const X=x+s*d,Z=z+c*d;if(A.isWater(X,Z)&&!A.onBridge(X,Z)||A.isMarsh(X,Z)||A.indoors(X,Z,wide||1.35))return false;if(A.tb)for(const i of A.vegNear(A.tb,X,Z)){const t=A.trees[i];if(!t.down&&hyp(t.x-X,t.z-Z)<1.7)return false}}
+ for(const t of A.tanks)if(hyp(t.pos.x-x,t.pos.z-z)<6.5)return false;for(const o of N.cars)if(o!==me&&hyp(o.pos.x-x,o.pos.z-z)<7)return false;return true}
+// the pulls from x, z, facing h; null when something is in the way
+function pulls(x,z,h,me){for(const [R0,P] of TURN)for(const side of[1,-1]){let X=x,Z=z,H=h,ok=true;const L=[];for(const [d,deg] of P){const n=Math.max(4,Math.round(deg/9)),a=deg*Math.PI/180/n,W=[[X,Z]];for(let i=0;i<n&&ok;i++){const m=H+side*a/2,l=2*R0*Math.sin(a/2);X+=Math.sin(m)*l*d;Z+=Math.cos(m)*l*d;H+=side*a;W.push([X,Z]);ok=room(X,Z,H,me)}if(!ok)break;if(d<0)W.reverse();L.push({r:road(W),d})}
+  if(ok){const b=homeway(me,X,Z,H);if(b){L.push({r:b,d:1,home:1});return L}}}return null}
+// back along the way it came, eased onto the road from where the turn ended
+function homeway(c,x,z,h){const o=c.r,s0=Math.min(o.L,c.s),B=[];let bs=s0,bd=1e9;for(let s=s0;s>Math.max(0,s0-40);s-=1){const p=at(o,s),d=hyp(p[0]-x,p[1]-z);if(d<bd){bd=d;bs=s}}
+ if(bs<6)return null;const n=Math.min(bs-2,Math.max(16,bd*3.2)),sx=Math.sin(h),sz=Math.cos(h);for(let d=0;d<n;d+=2){const k=d/n,e=k*k*(3-2*k),p=at(o,bs-d);const X=x+sx*d+(p[0]-x-sx*d)*e,Z=z+sz*d+(p[1]-z-sz*d)*e;B.push([X,Z])}
+ for(let i=1;i<B.length-1;i++)if(!room(B[i][0],B[i][1],Math.atan2(B[i+1][0]-B[i-1][0],B[i+1][1]-B[i-1][1]),c,1.2)&&hyp(...(p=>[p[0]-B[i][0],p[1]-B[i][1]])(at(o,bs-i*2)))>1.2)return null;
+ for(let i=o.S.length-1;i>=0;i--)if(o.S[i]<bs-n-1)B.push(o.W[i]);return B.length>2&&B.length<390?road(B):null}
+function leg(c){const l=c.legs.shift();c.r=l.r;c.dir=l.d;c.home=!!l.home;c.s=l.d>0?0:l.r.L;c.v=0;c.id=++seq;c.lt=0.35;set(c,0)}
+const bend=(r,s)=>{const a=at(r,s),b=at(r,s+4),c=at(r,s+9),d=at(r,s+13);if(hyp(d[0]-c[0],d[1]-c[1])<1||hyp(b[0]-a[0],b[1]-a[1])<1)return 0;const u=Math.atan2(b[0]-a[0],b[1]-a[1])-Math.atan2(d[0]-c[0],d[1]-c[1]);return Math.abs(Math.atan2(Math.sin(u),Math.cos(u)))},ease=(c,w)=>Math.min(w,C.speed/(1+2.2*Math.max(bend(c.r,c.s),bend(c.r,c.s-9))));
+N.pulls=(c)=>pulls(c.pos.x,c.pos.z,c.yaw,c);
 function drop(c){if(c.g&&c.g.parent)c.g.parent.remove(c.g);c.g=null;c.gone=true}
 function release(c){if(c.res){N.pend[c.team]=Math.max(0,N.pend[c.team]-c.res);c.res=0}}
 function out(c){const s=A.spawnInf(c.team);c.n--;if(c.n<=0)release(c);if(!s)return;N.st.truck++;clear(s);const w=(c.n%2?0.5:-0.5),bx=c.pos.x-c.sn*3.4+c.cs*w,bz=c.pos.z-c.cs*3.4-c.sn*w,l=c.n%3-1,nx=-c.sn+c.cs*l*0.6,nz=-c.cs-c.sn*l*0.6,m=hyp(nx,nz);s.outT=A.time;s.entry={k:'jump',t:0,x:bx,z:bz,nx:nx/m,nz:nz/m};move(s,0);if(c.riders)c.riders.forEach((r,i)=>{if(i>=c.n)r.visible=false});if(N.onCarMan)N.onCarMan(c)}
@@ -119,11 +139,18 @@ function boom(c,by){const p=c.pos.clone();p.y+=1;const men=c.n;c.n=0;release(c);
 function cars(dt){for(const t of['US','GER'])if((next[t]-=dt)<=0){next[t]=N.cars.some(c=>c.team===t&&c.st!=='dead')?8:dispatch(t)?R(...C.truckEvery):12}
  for(let i=N.cars.length-1;i>=0;i--){const c=N.cars[i];c.t+=dt;
   if(c.st==='dead'){smoke(c,dt);if(c.t>C.wreck&&(!seen(c.pos.x,c.pos.z)||c.t>C.wreck*4)){drop(c);N.cars.splice(i,1)}continue}
-  let want=0;if(c.st==='in'){const left=c.r.L-c.s;want=Math.min(C.speed,2.5+left*0.55);let stop=left<1.5;if((c.chk=(c.chk||0)-dt)<=0){c.chk=0.5;c.bad=!safe(c.team,c.pos.x+c.sn*12,c.pos.z+c.cs*12,60)}if(c.bad)stop=true;
+  let want=0;if(c.st==='in'){const left=c.r.L-c.s;want=ease(c,Math.min(C.speed,2.5+left*0.55));let stop=left<1.5;if((c.chk=(c.chk||0)-dt)<=0){c.chk=0.5;c.bad=!safe(c.team,c.pos.x+c.sn*12,c.pos.z+c.cs*12,60)}if(c.bad)stop=true;
     if(block(c,1)){want=0;if((c.wait=(c.wait||0)+dt)>3)stop=true}else c.wait=0;if(stop){want=0;if(c.v<1){c.st='out';c.t=0;c.next=0.25}}}
   else if(c.st==='out'){if(c.n>0){if((c.next-=dt)<=0){c.next=0.42;out(c)}}else if(c.t>1&&(c.next-=dt)<-0.8){c.st='back';c.t=0}}
-  else{want=block(c,-1)?0:-Math.min(8,2+c.t*2);if(c.s<=0.5||c.t>4&&c.s<c.r.L-70&&!seen(c.pos.x,c.pos.z)||c.t>90&&!seen(c.pos.x,c.pos.z)){if(!seen(c.pos.x,c.pos.z)){drop(c);N.cars.splice(i,1);continue}want=0}}
-  const a=(Math.abs(want)>Math.abs(c.v)?4:9)*dt;c.v+=cl(want-c.v,-a,a);c.s=cl(c.s+c.v*dt,0,c.r.L);c.spin+=c.v*dt/0.5;set(c);
+  else if(!c.legs){ // empty: look for room to turn, backing up a little at a time while there is none
+   if((c.tt=(c.tt||0)-dt)<=0){c.tt=0.4;if(Math.abs(c.v)<0.3||c.v<0){const L=pulls(c.pos.x,c.pos.z,c.yaw,c);if(L){c.legs=L;c.v=0;leg(c)}}}
+   if(!c.legs){want=block(c,-1)?0:-3;if(c.s<=0.5){if(!seen(c.pos.x,c.pos.z)){drop(c);N.cars.splice(i,1);continue}want=0}}}
+  else{const left=c.dir>0?c.r.L-c.s:c.s;if(c.lt>0){c.lt-=dt;want=0}else if(left<0.12&&c.legs.length){leg(c)}else if(!c.home)want=c.dir*Math.min(4.2,0.6+left*0.9);else{want=ease(c,Math.min(C.speed,3+c.s*0.3,0.4+left*0.55));
+    if((left<1.5||c.s>120)&&!seen(c.pos.x,c.pos.z)){drop(c);N.cars.splice(i,1);continue}if(left<0.5)want=0}
+   if(want&&block(c,c.dir))want=0;
+   // stuck half way for long: let it go when nobody looks
+   c.stk=Math.abs(c.v)<0.2?(c.stk||0)+dt:0;if(c.stk>25&&!seen(c.pos.x,c.pos.z)){drop(c);N.cars.splice(i,1);continue}}
+  const a=(Math.abs(want)>Math.abs(c.v)?4:9)*dt;c.v+=cl(want-c.v,-a,a);c.s=cl(c.s+c.v*dt,0,c.r.L);c.spin+=c.v*dt/0.5;set(c,dt);
   dust(c,dt);
   for(const t of A.tanks){if(!t.alive||Math.abs(t.speed)<1.5)continue;const dx=c.pos.x-t.pos.x,dz=c.pos.z-t.pos.z;if(dx*dx+dz*dz>80)continue;const lx=dx*c.cs-dz*c.sn,lz=dx*c.sn+dz*c.cs;if(Math.abs(lx)<t.v.dim.W/2+0.8&&Math.abs(lz)<t.v.dim.L/2+2.6){if(t.team===c.team)while(c.n>0)out(c);c.ram=1;boom(c,t.team===c.team?null:t);break}}}}
 // a guest: a truck the host told of, and what it does now. Between two words from the host it rolls on by itself
@@ -132,9 +159,9 @@ N.KINDS=['m35','blitz','sdkfz','m3','gmc'];N.ST=ST;
 function burnt(c){if(c.riders)for(const r of c.riders)r.visible=false;if(c.g)c.g.traverse(o=>{if(o.isMesh)o.material=A.mat(0x1d1a17)})}
 N.carIn=function(id,team,kind,W){N.carGone(id);const S=[0];for(let i=1;i<W.length;i++)S.push(S[i-1]+hyp(W[i][0]-W[i-1][0],W[i][1]-W[i-1][1]));const c={id,team,kind,r:{W,S,L:S[S.length-1]},s:0,hs:0,v:0,hv:0,n:6,st:'in',t:0,hp:C.truckHp,pos:new T.Vector3(),yaw:0,spin:0,far:1};look(c);set(c);N.cars.push(c)};
 N.carGone=function(id){const i=N.cars.findIndex(c=>c.id===id);if(i>=0){drop(N.cars[i]);N.cars.splice(i,1)}};
-N.carSet=function(id,st,s,v,n,how){const c=N.cars.find(c=>c.id===id);if(!c||c.st==='dead')return;c.hs=cl(s,0,c.r.L);c.hv=v;if(c.far){c.far=0;c.s=c.hs;c.v=v}c.n=n;if(c.riders)c.riders.forEach((r,i)=>{if(i>=n)r.visible=false});
- if(ST[st]!==c.st){c.st=ST[st];c.t=0}set(c);if(c.st==='dead'){c.v=c.hv=0;burnt(c);if(how===2)c.t=26;else{if(!how)A.burst('he',c.pos.x,c.pos.y+1,c.pos.z,1.4);A.burst('kill',c.pos.x,c.pos.y+1,c.pos.z);if(window.SFX&&!how)SFX.heBurst({x:c.pos.x,y:c.pos.y+1,z:c.pos.z},1)}}};
-N.guest=function(dt){N.ready();for(const c of N.cars){c.t+=dt;if(c.st==='dead'){smoke(c,dt);continue}c.v+=(c.hv-c.v)*Math.min(1,dt*8);c.hs=cl(c.hs+c.hv*dt,0,c.r.L);c.s=cl(c.s+c.v*dt,0,c.r.L);const e=c.hs-c.s;c.s+=Math.abs(e)>8?e:e*Math.min(1,dt*4);c.spin+=c.v*dt/0.5;set(c);dust(c,dt)}doors(dt)};
+N.carSet=function(id,st,s,v,n,how){const c=N.cars.find(c=>c.id===id);if(!c||c.st==='dead')return;c.hs=cl(s,0,c.r.L);c.hv=v;if(c.far){c.far=0;c.s=c.hs;c.v=v;set(c);const o=N.cars.find(o=>o!==c&&o.team===c.team&&o.kind===c.kind&&o.st==='back'&&hyp(o.pos.x-c.pos.x,o.pos.z-c.pos.z)<5);if(o){c.yaw=c.yw=o.yaw;c.spin=o.spin;if(o.g)o.g.visible=false}}c.n=n;if(c.riders)c.riders.forEach((r,i)=>{if(i>=n)r.visible=false});
+ if(ST[st]!==c.st){c.st=ST[st];c.t=0}set(c,0);if(c.st==='dead'){c.v=c.hv=0;burnt(c);if(how===2)c.t=26;else{if(!how)A.burst('he',c.pos.x,c.pos.y+1,c.pos.z,1.4);A.burst('kill',c.pos.x,c.pos.y+1,c.pos.z);if(window.SFX&&!how)SFX.heBurst({x:c.pos.x,y:c.pos.y+1,z:c.pos.z},1)}}};
+N.guest=function(dt){N.ready();for(const c of N.cars){c.t+=dt;if(c.st==='dead'){smoke(c,dt);continue}c.v+=(c.hv-c.v)*Math.min(1,dt*8);c.hs=cl(c.hs+c.hv*dt,0,c.r.L);c.s=cl(c.s+c.v*dt,0,c.r.L);const e=c.hs-c.s;c.s+=Math.abs(e)>8?e:e*Math.min(1,dt*4);c.spin+=c.v*dt/0.5;set(c,dt);dust(c,dt)}doors(dt)};
 N.clear=()=>{for(const c of N.cars)drop(c);N.cars=[]};
 function smoke(c,dt){if(!A.HEADLESS&&c.t<C.wreck&&Math.random()<dt*5){A.fx('dark',c.pos.x+R(-1,1),c.pos.y+2,c.pos.z+R(-1,1),R(-.4,.4),R(2,3.5),R(-.4,.4),5,1.3,1.4);if(c.t<25)A.fx('fire',c.pos.x+R(-1,1),c.pos.y+1,c.pos.z+R(-1.5,1.5),0,R(1,2),0,0.7,1.1,1)}}
 function dust(c,dt){if(!A.HEADLESS&&Math.abs(c.v)>4&&Math.random()<dt*9)A.fx('dust',c.pos.x-c.sn*3,c.pos.y+0.2,c.pos.z-c.cs*3,R(-.5,.5),R(.4,1),R(-.5,.5),1.1,0.5,1.2)}
@@ -167,7 +194,7 @@ N.forPlayer=function(team,x,z,to,reach,man,keep){if(A.NET&&A.NET.mode==='guest'|
 // open ground without a door or a trench: you jump off the back of a truck that stands there. at: where you would have stood
 N.onTruck=function(team,at){const k=!(A.NET&&A.NET.mode==='guest')&&!N.skip&&!A.range&&A.M&&(N.ready(),kind(team));if(!k)return null;const h=A.M.hq[team],g=A.M.hq[other(team)],a0=Math.atan2(g[0]-at.x,g[1]-at.z);
  for(const da of[Math.PI,2.5,-2.5,1.9,-1.9,1.3,-1.3]){const a=a0+da,W=[],S=[];let ok=true;for(let d=-10;d<=70;d+=8){const x=at.x+Math.sin(a)*d,z=at.z+Math.cos(a)*d;if(d<8&&!dry(x,z)||A.indoors(x,z,1.8)||A.tanks.some(t=>hyp(t.pos.x-x,t.pos.z-z)<7)){ok=d>26;break}if(Math.abs(x)>A.HALF-8||Math.abs(z)>A.HALF-8)break;W.push([x,z]);S.push(d+10)}if(!ok||W.length<4)continue;
-  W.reverse();const L=S[S.length-1],r={W,S,L},c={team,kind:k,r,s:L-7,v:0,n:0,st:'out',t:0,next:3.5,hp:C.truckHp,pos:new T.Vector3(),yaw:0,spin:0,id:++seq};look(c);set(c);N.cars.push(c);if(N.onCar)N.onCar(c);
+  W.reverse();const pre=toHQ(team,W[0][0],W[0][1]),r=road(pre?pre.concat(W):W),L=r.L,c={team,kind:k,r,s:L-7,v:0,n:0,st:'out',t:0,next:3.5,hp:C.truckHp,pos:new T.Vector3(),yaw:0,spin:0,id:++seq};look(c);set(c);N.cars.push(c);if(N.onCar)N.onCar(c);
   return {k:'jump',car:c,x:c.pos.x-c.sn*3.3,z:c.pos.z-c.cs*3.3,nx:-c.sn,nz:-c.cs}}return null};
 let porch=null;
 let porchP=null;

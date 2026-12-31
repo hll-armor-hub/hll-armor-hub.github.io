@@ -31,7 +31,7 @@ const build0=A.buildMap;A.buildMap=function(){const low=A.sel&&A.sel.q==='low';i
  try{return sameMath(()=>build0.apply(this,arguments))}finally{if(low)A.sel.q='low';A.rand=r0;A.solids.forEach((o,i)=>{o.nid=i;o.hp0=o.hp});N.solids=A.solids.slice();N.mh=hash(N.solids.map(o=>[o.x,o.z,o.hy].map(v=>Math.round(v*20)).join()).join(';'))}};
 const hash=str=>{let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return h>>>0};
 const mapHash=()=>N.mh;if(A.CROWD)A.CROWD.friends=150; // men a side with friends
-const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],30])); // both must run the same version of the game
+const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],31])); // both must run the same version of the game
 
 // ---- connection ----
 // limiter: n messages a second with a burst of b; false when over it
@@ -601,11 +601,11 @@ function menAfter(dt){const tick=N.tickT+dt>=1/HZ; // a friend's steps arrive in
  const keep=o=>{const H=o.hist||(o.hist=[]);H.push({t:A.time,x:o.x,y:o.y,z:o.z,yaw:0,tur:0});while(H.length>2&&H[1].t<A.time-HIST)H.shift()};
  if(N.peers.some(p=>p.ready))for(const s of A.inf)if(s.alive&&!s.car&&!s.ride)keep(s);if(h.foot&&!h.fly)keep(h);
  for(const p of N.peers){const s=p.man;if(!s||s.fly){if(p.g){if(p.g.mesh)A.scene.remove(p.g.mesh);p.g=null}continue}if(tick||!s.hist.length)keep(s);if(!p.g||p.g.gen!==s.gen){if(p.g&&p.g.mesh)A.scene.remove(p.g.mesh);p.g={gh:1,of:s,sq:'other',gen:s.gen,x:s.x,z:s.z,y:s.y}}
-  const g=p.g,k=hyp(g.x-s.x,g.z-s.z)>4?1:1-Math.exp(-dt/0.05),en=s.ride&&A.TOG&&A.TOG.ghost(p.id,g);if(en)figure(g,s,en[0],en[1],en[2],dt);else figure(g,s,g.x+(s.x-g.x)*k,g.y+(s.y-g.y)*k,g.z+(s.z-g.z)*k,dt);if(A.medNet)A.medNet.figure(s,g,dt)}}
+  const g=p.g;if(!s.ride)g.pc=null;const k=hyp(g.x-s.x,g.z-s.z)>4?1:1-Math.exp(-dt/0.05),en=s.ride&&A.TOG&&A.TOG.ghost(p.id,g);if(en)figure(g,s,en[0],en[1],en[2],dt);else figure(g,s,g.x+(s.x-g.x)*k,g.y+(s.y-g.y)*k,g.z+(s.z-g.z)*k,dt);if(A.medNet)A.medNet.figure(s,g,dt)}}
 // the figure of another player: the same model as the game's soldiers, so footmatch.js gives him walking legs
-function figure(g,s,x,y,z,dt){const team=s.team,pr=A.prone&&A.prone(s),st=pr?2:s.crouched?1:0;if(pr){x-=Math.sin(s.yaw)*1.6;z-=Math.cos(s.yaw)*1.6;y=A.H(x,z)}if(!g.mesh&&A.infMesh){menLooks();g.mesh=A.infMesh(team,g.look);if(g.mesh)g.mesh.rotation.order='YXZ'}const v=dt>0?hyp(x-g.x,z-g.z)/dt:0;g.team=team;g.x=x;g.y=y;g.z=z;g.yaw=s.yaw;g.engT=1;g.cov=null;g.stance=st;g.bob=(g.bob||0)+dt*Math.min(v,7)*2;const m=g.mesh;
+function figure(g,s,x,y,z,dt){const team=s.team,pr=A.prone&&A.prone(s),pc=s.alive&&g.pc||null,st=pr?2:pc?pc.low?1:0:s.crouched?1:0;if(pr){x-=Math.sin(s.yaw)*1.6;z-=Math.cos(s.yaw)*1.6;y=A.H(x,z)}if(!g.mesh&&A.infMesh){menLooks();g.mesh=A.infMesh(team,g.look);if(g.mesh)g.mesh.rotation.order='YXZ'}const v=dt>0?hyp(x-g.x,z-g.z)/dt:0;g.team=team;g.x=x;g.y=y;g.z=z;g.yaw=pc?pc.face:s.yaw;g.engT=1;g.cov=null;g.stance=st;g.bob=(g.bob||0)+dt*Math.min(v,7)*2;const m=g.mesh;
  if(!s.alive){if(g.alive!==false){g.alive=false;g.deadT=0;const o=g.of;if(o&&A.medLay&&!o.body&&!o._car)A.medLay(o)}g.deadT+=dt;if(g.of&&g.of.body&&g.of.body.doll){if(m)m.visible=false;return}if(m){m.visible=true;m.scale.setScalar(1.1);m.position.set(x,A.H(x,z)+0.1,z);m.rotation.set(Math.min(Math.PI/2,g.deadT*4),g.yaw,0)}return}g.alive=true;if(g.of&&g.of.body&&!g.of.down&&A.medClear)A.medClear(g.of);if(!m)return;
- m.visible=!s.car;m.position.set(x,y+(st===2?0.2:Math.abs(Math.sin(g.bob))*0.06*Math.min(1,v/3)),z);m.rotation.set(st===2?1.5:st?0.12:0,g.yaw,0);m.scale.set(1.1,st===1&&!g.legs?0.74:1.1,1.1)}
+ m.visible=!s.car;m.position.set(x,y+(st===2?0.2:Math.abs(Math.sin(g.bob))*0.06*Math.min(1,v/3)),z);m.rotation.set(st===2?1.5:st&&!pc?0.12:0,g.yaw,0);m.scale.set(1.1,st===1&&!pc&&!g.legs?0.74:1.1,1.1)}
 // players on foot and jeeps, at the end of every state
 const JP=j=>j.hi>=0;
 function footCommon(u8,i8,i2,u2){const L=[];if(A.player.foot&&!A.player.fly)L.push([0,A.player]);for(const p of N.peers)if(p.man&&!p.man.fly)L.push([p.id,p.man]);u8(L.length);

@@ -164,7 +164,7 @@ function carry(r,dt){const p=r.p,c=r.c;
   r.near=(r.near==null?2.2:r.near)-dt;if(r.near<=0){r.near=R(1.6,3.4);const s=Math.random()<0.5?-1:1,x=r.x+s*R(13,34),zz=z+R(-34,18);plume(x,zz,R(9,15));if(window.SFX)SFX.heBurst({x,y:1,z:zz},0.45);A.shake=Math.max(A.shake||0,0.5)}
   r.age=(r.age||0)+dt;if(!r.said&&r.age>0.6){r.said=1;A.flash&&A.flash('Landing craft: '+Math.max(1,Math.round(eta(r.s)))+' seconds to the beach','good')}
   if(r.said===1&&r.s<20){r.said=2;A.flash&&A.flash(A.clean.on()?'Coxswain: "Ramp goin\' down! Get on that beach!"':'Coxswain: "Ramp goin\' down! Get your asses on that beach!"','good')}}
- if(land&&r.st===0){r.st=1;r.rt=0;if(me&&window.SFX)SFX.heBurst({x:r.x,y:1,z:z-8},0.3)}
+ if(land&&r.st===0){r.st=1;r.rt=0;if(me&&A.ENT)A.ENT.whistle();if(me&&window.SFX)SFX.heBurst({x:r.x,y:1,z:z-8},0.3)}
  if(r.st===1){r.rt+=dt;const a=cl(r.rt/0.9,0,1);c.r.rotation.x=0.1+a*a*1.42;if(a>=1){r.st=2;r.ot=0;if(p.ride===r)p.ride=null;if(me)A.iwoRide=null;if(r.foot&&me&&!guest())landSquad(r)}}
  else if(r.st===2){r.ot+=dt;const front=z-c.L/2+0.75,d=p.pos.z-front;const inside=p.alive&&Math.abs(p.pos.x-r.x)<c.W/2+1&&d>-(r.foot?0.4:2.8)&&d<c.L;
   if(inside&&!r.out&&r.see){const y=c.y+0.3*cl(1+d/3,0,1);if(p.pos.y<y)p.pos.y=y;p.sync()}

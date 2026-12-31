@@ -54,9 +54,9 @@ const PACK=()=>{const p=A.manVoices&&A.manVoices.pack('US');return 'inf_'+(p||'u
 E.manSay=(men,L,sec)=>{for(const t of A.clean.list(L)){const s=(men||[]).find(q=>q.alive&&(!A.manHas||A.manHas(q,t)));if(!s)continue;let n='';try{n=A.names?A.names.of(s):''}catch(e){}sub(n,t,sec);if(!play(PACK(),t,A.voiceVol?A.voiceVol('inf'):1,s))s.sayTxt=t;return s}return null};
 // ---------- sound made here: the engine under your feet, a whistle, ears that ring ----------
 let EN=null;
-E.engine=(kind,v)=>{E.hull(kind==='boat'?.75:0);const x=window.SFX&&SFX.ctx;if(!v||!x||x.state!=='running'||!SFX.ambOut){if(EN){const q=EN;EN=null;try{q.g.gain.setTargetAtTime(0,q.x.currentTime,.4);for(const s of q.s)s.stop(q.x.currentTime+2)}catch(e){}}return}
+E.engine=(kind,v,rate)=>{E.hull(kind==='boat'?.75:0);const x=window.SFX&&SFX.ctx;if(!v||!x||x.state!=='running'||!SFX.ambOut){if(EN){const q=EN;EN=null;try{q.g.gain.setTargetAtTime(0,q.x.currentTime,.4);for(const s of q.s)s.stop(q.x.currentTime+2)}catch(e){}}return}
  if(EN&&EN.kind!==kind)E.engine(null,0);
- if(kind==='plane'){const b=!EN&&SFX.sample('c47');if(b){const s=x.createBufferSource(),g=x.createGain();s.buffer=b;s.loop=true;s.loopStart=.3;s.loopEnd=.3+10;g.gain.value=0;s.connect(g);g.connect(SFX.ambOut);s.start(0,.3+Math.random()*9);EN={x,g,s:[s],kind}}if(!EN)return;EN.g.gain.setTargetAtTime(v*.85,x.currentTime,.3);return}
+ if(kind==='plane'){const b=!EN&&SFX.sample('c47');if(b){const s=x.createBufferSource(),g=x.createGain();s.buffer=b;s.loop=true;s.loopStart=.3;s.loopEnd=.3+10;g.gain.value=0;s.connect(g);g.connect(SFX.ambOut);s.start(0,.3+Math.random()*9);EN={x,g,s:[s],kind}}if(!EN)return;EN.g.gain.setTargetAtTime(v*.85,x.currentTime,.3);EN.s[0].playbackRate.setTargetAtTime(rate||1,x.currentTime,.25);return}
  if(!EN)try{const n=x.sampleRate*3|0,b=x.createBuffer(1,n,x.sampleRate),d=b.getChannelData(0),f=kind==='plane'?38:23;let lp=0,l2=0;for(let i=0;i<n;i++){const t=i/x.sampleRate,w=Math.random()*2-1,beat=kind==='plane'?.6+.25*Math.sin(6.283*f*t)+.15*Math.sin(6.283*(f+1)*t):Math.pow(.5+.5*Math.sin(6.283*f*t),3);lp+=.09*(w-lp);l2+=.012*(w-l2);d[i]=(lp*1.5*beat+l2*2.4+.22*Math.sin(6.283*f*2*t)*beat+.12*Math.sin(6.283*f*3*t))*.8}
   for(let i=0;i<2400;i++){const k=i/2400;d[i]=d[i]*k+d[n-2400+i]*(1-k)}const s=x.createBufferSource(),g=x.createGain();s.buffer=b;s.loop=true;s.loopEnd=(n-2400)/x.sampleRate;g.gain.value=0;s.connect(g);g.connect(SFX.ambOut);s.start();EN={x,g,s:[s],kind}}catch(e){EN=null;return}
  EN.g.gain.setTargetAtTime(v,x.currentTime,.3)};
@@ -68,14 +68,19 @@ let HU=null;E.hull=v=>{const x=window.SFX&&SFX.ctx;if(!v||!x){if(HU){const h=HU;
  const t=x.currentTime;if(HU&&t<HU.end)return;const h=snd('hull',0);if(!h)return;const d=h.b.duration;h.g.gain.setValueAtTime(0,t);h.g.gain.linearRampToValueAtTime(v,t+.8);h.g.gain.setValueAtTime(v,t+d-1);h.g.gain.linearRampToValueAtTime(0,t+d);h.end=t+d-1;HU=h};
 // a wave slaps the side; a big one comes over the edge, onto the men and into your face
 E.slap=(r,big)=>{const s=Math.random()<.5?-1:1,c=r.c;snd('slap',big?1.1:R(.45,.8),s*.6,R(.85,1.12));for(let i=0;i<(big?34:12);i++)A.fx('splash',c.x+s*(c.W/2+R(-.1,.3)),c.y+R(1.2,2.1),c.z+R(-4,4),-s*R(big?1:-1,big?4.5:1.2),R(2,big?5.5:4),R(-1.5,.5),R(.6,1),R(.14,.34),.4,9);if(!big)return;snd('wash',1,s*.3,R(.9,1.1));E.wet(1);pour();A.shake=Math.max(A.shake||0,.45);E.duck(r.crew,.9)};
-E.whistle=()=>{if(snd('boat_whistle',.55))return;for(const f of[2350,2480])tone(f,f+60,.9,.05,'triangle')};
+// the officer's whistle: the moment a ramp drops (Kevin, 12-31). p: another boat, heard from where it lies
+let whT=-9;E.whistle=p=>{if(p){const t=A.time;if(t-whT<1.2&&t>=whT)return;whT=t;if(window.SFX)SFX.clip('boat_whistle',p,.9,170);return}whT=A.time;if(snd('boat_whistle',.55))return;for(const f of[2350,2480])tone(f,f+60,.9,.05,'triangle')};
 E.ring=()=>{if(window.SFX&&SFX.ringing)SFX.ringing(.8)};
-E.buzzer=()=>tone(210,210,.8,.07,'square');
+// wind under the canopy: a real one, 0 = down
+let WI=null;E.wind=v=>{const x=window.SFX&&SFX.ctx;if(!v){if(WI){const w=WI;WI=null;try{w.g.gain.setTargetAtTime(0,w.x.currentTime,.25);w.s.stop(w.x.currentTime+1.5)}catch(e){}}return}if(!x||x.state!=='running')return;
+ if(WI&&WI.x!==x)WI=null;if(!WI){const b=SFX.sample('c47_wind');if(!b)return;const s=x.createBufferSource(),g=x.createGain();s.buffer=b;s.loop=true;s.loopStart=.3;s.loopEnd=9.3;g.gain.value=0;s.connect(g);g.connect(SFX.ambOut);s.start(0,.3+Math.random()*8);WI={x,s,g}}WI.g.gain.setTargetAtTime(v,x.currentTime,.35)};
+// one more man who shouts, from where he is; nobody is cut off and there are no words on screen. A line only from a man who recorded it
+let yellT=-9;E.yell=(men,L,vol)=>{if(!voiceOn()||A.time-yellT<.9&&A.time>=yellT)return null;const M=(men||[]).filter(s=>s.alive);if(!M.length)return null;const o=Math.random()*M.length|0;for(const t of A.clean.list(L))for(let i=0;i<M.length;i++){const s=M[(o+i)%M.length];if(A.manHas&&!A.manHas(s,t))continue;const c=A.vo.clips(PACK(),[t]);if(!c)break;if(SFX.from)SFX.from(s);const st=A.vo.play(c,(A.voiceVol?A.voiceVol('inf'):1)*vol,()=>YL.delete(st));if(SFX.from)SFX.from();if(st)YL.add(st);yellT=A.time;return t}return null};const YL=new Set();E.yellStop=()=>{for(const f of[...YL])f();YL.clear()};
 // ---------- running ----------
 const paused=()=>['pause','settings','custom','howto'].some(i=>{const e=$(i);return e&&!e.classList.contains('hide')});
 E.start=function(o){if(A.HEADLESS)return null;E.stop();D=Object.assign({i:0,t:0,beats:[]},o);D.beats.sort((a,b)=>b[0]-a[0]);D.pl=A.player;{const e=D.eta(),L=D.beats;D.beats=L.filter(b=>b[0]>=90||b[0]<=e+1)}if(!D.free){const u=ui();u.e.classList.add('on','bars');u.btn.textContent=document.body.classList.contains('touch')?'SKIP':'SPACE  SKIP';document.body.classList.add('entr')}return D};
 // quiet: the picture goes back to normal but the last line stays until it is read
-E.stop=function(quiet){E.engine(null,0);if(!D&&!UI)return;D=null;document.body.classList.remove('entr');if(UI){UI.e.classList.remove('bars');UI.ti.classList.remove('on');if(!quiet){UI.e.classList.remove('on');UI.su.replaceChildren();UI.suT=0;UI.wk=UI.rk=0;UI.wet.style.opacity=UI.red.style.opacity=0;UI.run.classList.remove('on');if(stopV)stopV()}}};
+E.stop=function(quiet){if(!(quiet&&D&&D.kind==='chute'))E.engine(null,0);if(!quiet){E.wind(0);E.yellStop()}if(!D&&!UI)return;D=null;document.body.classList.remove('entr');if(UI){UI.e.classList.remove('bars');UI.ti.classList.remove('on');if(!quiet){UI.e.classList.remove('on');UI.su.replaceChildren();UI.suT=0;UI.wk=UI.rk=0;UI.wet.style.opacity=UI.red.style.opacity=0;UI.run.classList.remove('on');if(stopV)stopV()}}};
 E.skip=function(){if(!D||D.free||D.gone)return;if(D.skip)D.skip();if(!D)return;const e=D.eta();while(D.i<D.beats.length&&D.beats[D.i][0]>e)D.i++;D.gone=true;if(UI){UI.su.replaceChildren();UI.ti.classList.remove('on')}if(stopV)stopV()};
 addEventListener('keydown',e=>{if(e.code!=='Space'||!D||D.free||D.gone||!A.isRunning||!A.isRunning()||paused())return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)E.skip()},true);
 E.step=function(dt){if(A.HEADLESS)return;hookFoot();const u=UI;
@@ -118,7 +123,7 @@ E.ddFirst=function(r){const X=A.ddKit,p=r.p,foot=r.foot,B=E.boat,men=foot?crew(r
  const cox=(t,o)=>E.say('Coxswain',t,o),lt=(t,o)=>E.say(foot?'Lieutenant':'Commander',t,o),B0=[
   [99,()=>{E.title('OMAHA BEACH','6 June 1944 · first wave · Dog Green',6.5)}],
   [34.5,()=>foot?E.manSay(men,["I joined for the free trip to France. Nobody mentioned the walking.","My mom still thinks I'm a cook."],3.4):crewLine("C|Don't think about the beach. Drive.")],
-  [30.3,()=>{E.shout('30 SECONDS');cox('Thirty seconds!',{yell:1,sec:2});E.whistle()}],
+  [30.3,()=>{E.shout('30 SECONDS');cox('Thirty seconds!',{yell:1,sec:2})}],
   [27.8,()=>lt(foot?'Get ready! Clear the ramp fast and spread out!':'Get ready! Gun up, driver, straight off the ramp!',{sec:3})],
   [23.5,()=>near(r,13,1)],
   [22.6,()=>{E.duck(men,3.5);E.manSay(men,['Down! Down! Get down!','Hit the dirt! The dirt hit back!'],2)}],
@@ -130,7 +135,7 @@ E.ddFirst=function(r){const X=A.ddKit,p=r.p,foot=r.foot,B=E.boat,men=foot?crew(r
   [7.6,()=>{if(foot)torn(r,men)}],
   [6.4,()=>{near(r,9,-1);E.duck(men,2.2)}],
   [4.4,()=>lt(foot?"Keep moving! Don't stop on the sand!":'Hold on! Here we go!',{sec:2.2})],
-  [1.9,()=>{E.whistle();cox("Ramp goin' down! Get your asses on that beach!",{clean:"Ramp goin' down! Get on that beach!",yell:1,sec:2.6})}]];
+  [1.9,()=>{cox("Ramp goin' down! Get your asses on that beach!",{clean:"Ramp goin' down! Get on that beach!",yell:1,sec:2.6})}]];
  const e0=eta();if(e0<19)wings[0].gone=true;
  E.start({kind:'boat',eta,beats:B0,r,mg:e0<15?1:0,nt:1,skip(){if(TG()&&TG().skip(r))return;r.s=Math.min(r.s,E.skipTo);wings.forEach(w=>{if(!w.hit&&w.side<0)w.gone=true})},
   done:()=>r.st>=2||r.out,end(){if(r.st<2)return;off(r,men)},
@@ -159,7 +164,7 @@ function torn(r,men){for(let i=0;i<7;i++)late.push([i*.05,()=>rounds(r)]);if(win
 const half=s=>{if(!A.goreLimbs||s.cut||A.sel&&A.sel.gore===false)return;s.cut=1;A.goreLimbs(s,['legL','legR'],{x:R(-.4,.4),y:.3,z:-1},4)};
 // off the ramp: the first men run into the guns, a shell lands close and your ears ring
 const late=[];const after=(t,f)=>late.push([t,f]);
-function off(r,men){const p=r.p;p.bornT=A.time;E.shout('GO! GO! GO!');E.whistle();E.say(r.foot?'Lieutenant':'Commander','Hit the beach! Go, go, go!',{yell:1,sec:2.2});if(!r.foot)return;
+function off(r,men){const p=r.p;p.bornT=A.time;E.shout('GO! GO! GO!');E.say(r.foot?'Lieutenant':'Commander','Hit the beach! Go, go, go!',{yell:1,sec:2.2});if(!r.foot)return;
  const row=guest()?[]:men.filter(s=>s.alive&&s.gi<6).sort(()=>Math.random()-.5).slice(0,E.ramp.hit);row.forEach((s,i)=>after(.45+i*.33,()=>{if(!s.alive)return;const hp={x:s.x,y:s.y+1.2,z:s.z};if(i<2)s.fin=true;A.killInf(s,null,'MG');if(A.wound)A.wound(s,'MG',new THREE.Vector3(hp.x,hp.y,hp.z),new THREE.Vector3(0,-.1,-1),0);if(window.SFX)SFX.splat(hp);if(i<2){half(s);if(i<1)E.red(.6)}}));
  // on a friend's page the same men fall on the host's word
  if(guest()){let n=0;for(let i=1;i<18;i++)after(i*.2,()=>{for(const s of A.inf)if(n<2&&!s.alive&&!s.cut&&s.team==='US'&&!s.prop&&s.deadT<.6&&hyp(s.x-r.x,s.z-r.c.z-7)<9){n++;half(s);if(n<2)E.red(.6)}})}
@@ -171,16 +176,16 @@ function wing(dt){const X=A.ddKit;if(!X||!wings.length)return;const r=D&&D.r;for
   if(w.gone||w.back>300){A.scene.remove(c.g);wings.splice(i,1);continue}
   if(w.hit){if(w.hit<.02){w.hx=w.x;w.hz=c.z;for(let k=0;k<3;k++)X.flash(w.x+R(-1,1),1.5+k,c.z+R(-2,2),9-k*2,.3);X.plume(w.x+1,c.z,22);for(let k=0;k<26;k++)A.fx(k%3?'dirt':'fire',w.x,1,c.z,R(-8,8),R(5,16),R(-8,8),2,R(.3,1),0,13);if(window.SFX)SFX.heBurst({x:w.x,y:1,z:c.z},1.5);A.shake=1.2;E.wet(.5);if(c.men)c.men.visible=false;if(D&&D.r)E.duck(D.r.crew,2)}
    w.hit+=dt;X.placeCraft(c,w.x,w.hz+Math.min(5,w.hit*3),1,false,cl((w.hit-1)/14,0,1));if(Math.random()<dt*9)X.puff(w.x+R(-1,1),.6,c.z+R(-3,3),R(-.4,.4),R(2,5),R(-.4,.4),R(6,10),1.6,9,0x24211f);if(w.hit<13&&Math.random()<dt*20)A.fx('fire',w.x+R(-1,1),.4,c.z+R(-3,3),0,R(1.4,3.4),0,.6,R(.6,1.3),1);if(w.hit>20)w.gone=true;continue}
-  if(w.st===0){w.s=Math.max(0,(w.s||0)-(r?0:dt*7));const s=w.s+(w.s>0?w.off*Math.min(1,w.s/40):0),q=Math.max(0,s);X.placeCraft(c,w.x,z1-q,Math.min(1,q/14),q<.1);if(Math.random()<dt*24)A.fx('splash',w.x+R(-1.6,1.6),-.5,c.z+5,R(-2.4,2.4),R(1,3.4),R(-1,1),.6,.24,.5,8);if(w.s<.05){w.st=1;w.t=0}}
+  if(w.st===0){w.s=Math.max(0,(w.s||0)-(r?0:dt*7));const s=w.s+(w.s>0?w.off*Math.min(1,w.s/40):0),q=Math.max(0,s);X.placeCraft(c,w.x,z1-q,Math.min(1,q/14),q<.1);if(Math.random()<dt*24)A.fx('splash',w.x+R(-1.6,1.6),-.5,c.z+5,R(-2.4,2.4),R(1,3.4),R(-1,1),.6,.24,.5,8);if(w.s<.05){w.st=1;w.t=0;E.whistle({x:w.x,y:1,z:c.z+4})}}
   else if(w.st===1){w.t+=dt;c.r.rotation.x=.1+cl(w.t/.7,0,1)**2*1.42;if(w.t>.7){w.st=2;w.t=0;if(c.men)c.men.visible=false;if(!A.ended&&!guest())X.unload(c,w.x,c.z,8)}}
   else if((w.t+=dt)>7){c.r.rotation.x=Math.max(.1,c.r.rotation.x-dt);w.back+=Math.min(9,(w.t-7)*1.5)*dt;X.placeCraft(c,w.x,z1-w.back,1)}}}
 // ---------- the short one: every landing after the first ----------
 E.ddAgain=function(r){if(E.kind('US')!=='boat')return;if(TG())TG().quickBoat(r);r.quick=true;const men=crew(r,9);after(.6,()=>E.duck(men,1.2));after(.1,()=>{E.shout('GET READY');E.say('Lieutenant','Get ready!',{sec:1.2});E.slap(r,true)});after(1.1,()=>{near(r,R(14,24),Math.random()<.5?-1:1);rounds(r);rounds(r)})};
-E.ddRampAgain=function(r,men){if(!r.quick)return;E.whistle();if(Math.random()<.5)E.say('Lieutenant','Hit the beach! Go, go, go!',{yell:1,sec:2});else E.manSay(men,pickOf([["That's our stop! Go go go!",'Bail off! Spread out!'],['Move your ass! Move your ass!','Dismount! Find cover!'],['Bail off! Spread out!',"That's our stop! Go go go!"]]),2)};
+E.ddRampAgain=function(r,men){if(!r.quick)return;if(Math.random()<.5)E.say('Lieutenant','Hit the beach! Go, go, go!',{yell:1,sec:2});else E.manSay(men,pickOf([["That's our stop! Go go go!",'Bail off! Spread out!'],['Move your ass! Move your ass!','Dismount! Find cover!'],['Bail off! Spread out!',"That's our stop! Go go go!"]]),2)};
 // ---------- Iwo Jima: the ride of iwo.js, with the same calls ----------
 function amtrac(){const r=A.iwoRide;if(!r)return;r.said=2;r.dir=-1;const men=r.foot?crew(r,12):[];const eta=()=>(r.s>14?(r.s-14)/9.2:0)+2*Math.min(r.s,14)/9.2,cox=(t,o)=>E.say('Coxswain',t,o);
  E.start({kind:'amtrac',eta,r:null,skip(){if(TG()&&TG().skip(r))return;r.s=Math.min(r.s,14)},done:()=>r.st>=2,end(){for(const s of men)if(s.dd&&s.dd.boat===r)E.off(s);if(r.st>=2){if(r.foot)ashore(r,r.p);A.player.bornT=A.time;E.shout('GO! GO! GO!');E.manSay(men,["That's our stop! Go go go!",'Bail off! Spread out!'],2.2)}},tick(dt,e){E.engine('boat',.5*cl(e/3,.25,1));waves(D,r,dt,e)},
-  beats:[[99,()=>{E.title('IWO JIMA','19 February 1945 · first wave · Green Beach',5);E.say('Sergeant','Get ready, Marines!',{sec:2.4})}],[12.5,()=>{E.duck(men,2.5);E.say('Sergeant','Off the craft fast, get up that ash!',{sec:2.6})}],[10,()=>{E.shout('10 SECONDS');cox('Ten seconds! Stand by the ramp!',{yell:1,sec:2.2});E.whistle()}],[2.2,()=>cox("Ramp goin' down! Get your asses on that beach!",{clean:"Ramp goin' down! Get on that beach!",yell:1,sec:2.6})]]})}
+  beats:[[99,()=>{E.title('IWO JIMA','19 February 1945 · first wave · Green Beach',5);E.say('Sergeant','Get ready, Marines!',{sec:2.4})}],[12.5,()=>{E.duck(men,2.5);E.say('Sergeant','Off the craft fast, get up that ash!',{sec:2.6})}],[10,()=>{E.shout('10 SECONDS');cox('Ten seconds! Stand by the ramp!',{yell:1,sec:2.2})}],[2.2,()=>cox("Ramp goin' down! Get your asses on that beach!",{clean:"Ramp goin' down! Get on that beach!",yell:1,sec:2.6})]]})}
 // ---------- every other start: place, date and one call. You can move at once ----------
 const CALL={US:['Sergeant','Get ready! Here we go!'],UK:['Sergeant','Stand by, lads! Here we go!'],SOV:['Сержант','Приготовиться! Вперёд!','Get ready! Forward!'],AUS:['Sergeant','Get ready, you blokes! Here we go!'],GER:['Feldwebel','Fertigmachen! Es geht los!','Get ready! Here we go!'],JPN:['軍曹','用意！前へ！','Get ready! Forward!'],NVA:['Tiểu đội trưởng','Chuẩn bị! Tiến lên!','Get ready! Forward!']};
 E.side=team=>team==='GER'?A.era==='vn'?'NVA':A.axis==='JPN'?'JPN':'GER':A.era==='vn'?A.allies==='AUS'?'AUS':'US':A.allies==='UK'||A.allies==='SOV'?A.allies:'US';

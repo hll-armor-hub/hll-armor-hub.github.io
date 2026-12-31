@@ -245,8 +245,10 @@ window.SFX=(function(){
  let nearGun=false;const EVEN={garand:1.5,m16:1.4,ak47:1.4},FRIEND=0.9,FOE=1.25;
  const side=(man,gk)=>{const q=window.AH&&window.AH.player;return !man||man.own?1:(EVEN[gk]||1)*(q&&man.team===q.team?FRIEND:FOE)};
  const gunBus=(p,vol,own,foot)=>{nearGun=true;try{return bus(p,vol,900,own,foot)}finally{nearGun=false}};
+ // inside a plane: sounds from further away than d metres come through at k of their level
+ let airK=1,airD=0;function air(k,d){airK=k;airD=d||0}
  function bus(p,vol,maxD,own,foot,man){
-  const d=own?0:dist(p);if(own)vol*=own*mix.guns*1.25;if(!(d<=(maxD||1600)))return null; // also drops a sound with a broken position
+  const d=own?0:dist(p);if(own)vol*=own*mix.guns*1.25;else if(airK<1&&d>airD)vol*=airK;if(!(d<=(maxD||1600)))return null; // also drops a sound with a broken position
   const now=ctx.currentTime,sp=spatial&&!own&&p&&!!listener.cam&&!!ctx.createStereoPanner,R=!sp||man?45:maxD?Math.max(10,Math.min(45,maxD/9)):60,cv=sp?cover(p):0,loud=vol/(1+d/R)*(sp&&maxD?Math.min(1,(maxD-d)/(0.3*maxD)):1)*(1-(man?0.3:0.45)*cv);if(!Number.isFinite(loud)||!own&&(nsrc>SRCHARD||nsrc>SRCSOFT&&loud<(nearGun&&d<90?0.05:0.5)))return null;
   // a voice is busy only while it sounds; when all are busy the quietest one gives way, so near guns are never the ones dropped
   for(const L of[live,mine])for(let i=L.length-1;i>=0;i--)if(L[i].end<now){L[i].out.disconnect();L[i].send&&L[i].send.disconnect();L.splice(i,1)}
@@ -577,6 +579,6 @@ window.SFX=(function(){
  setInterval(()=>{try{watch()}catch(e){}},700);
  // one sound that fails is skipped; it never stops the game step or the sounds after it
  const safe=(n,f)=>(...a)=>{try{return f(...a)}catch(e){if(!safe[n]){safe[n]=1;console.warn('[audio] '+n,e)}return null}};
- const api={ringing,trap,hullHit,engineDead,hushVoices,from,cover,usePack,addPack,clip,hand,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,hold,peek,held:()=>hk,setMix,duck,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
+ const api={air,ringing,trap,hullHit,engineDead,hushVoices,from,cover,usePack,addPack,clip,hand,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,hold,peek,held:()=>hk,setMix,duck,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
  return Object.defineProperties(api,Object.getOwnPropertyDescriptors({get spatial(){return spatial},set spatial(v){spatial=!!v},coverStats:cSt,get ctx(){return ctx},get ambOut(){return ambOut},get musOut(){return musOut},get menuOut(){return menuOut},get preOut(){return SFXpre},get ownOut(){return ownOut},get footOut(){return footOut},punch:safe('punch',punch),ui:safe('ui',ui),radio:safe('radio',radio),netDip:safe('netDip',netDip),netSet(n){if(NETS[n])netLv=n;return netLv},netLevels:NETS,evenGain,get health(){return {nsrc,live:live.length,own:mine.length,rebuilds,state:ctx&&ctx.state}},set enabled(v){enabled=v}}));
 })();

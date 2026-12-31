@@ -35,7 +35,7 @@ function shot(s,o){const p=pos(o),dx=p.x-s.x,dz=p.z-s.z,d=hyp(dx,dz),q=s.snp;s.y
  if(A.onSnipe)A.onSnipe(s,o,hit);
  if(hit){if(o.foot){C.stats.hitMe++;o.hurt(C.dmg,s,'a '+who(s.team)+' sniper')}else{C.stats.kills++;A.killInf(o,null,'rifle');if(A.wound)A.wound(o,'rifle',{x:ix,y:iy,z:iz},{x:dx,y:0,z:dz})}}
  if(A.HEADLESS)return;const m={x:mx,y:my,z:mz};if(window.SFX){SFX.rifle(m,s);if(o.foot&&!hit&&!wall)SFX.whiz({x:ix,y:iy,z:iz},.8)}
- A.fx('flash',mx,my,mz,0,0,0,.05,.42);const k=w>=0?w/(hyp(ix-mx,iy-my,iz-mz)||1):1,bx=mx+(ix-mx)*k,by=my+(iy-my)*k,bz=mz+(iz-mz)*k;if(wall)A.burst('puff',bx,by,bz);else if(!hit&&!o.foot)A.fx('dust',ix,A.H(ix,iz)+.15,iz,0,1,0,.6,.35,.9)}
+ A.muz(mx,my,mz,dx,dz,.05,.42);const k=w>=0?w/(hyp(ix-mx,iy-my,iz-mz)||1):1,bx=mx+(ix-mx)*k,by=my+(iy-my)*k,bz=mz+(iz-mz)*k;if(wall)A.burst('puff',bx,by,bz);else if(!hit&&!o.foot)A.fx('dust',ix,A.H(ix,iz)+.15,iz,0,1,0,.6,.35,.9)}
 // ---------- each step: his own orders go in before the ordinary soldier code runs, which still does the walking ----------
 function think(s,dt){const q=s.snp;q.t-=dt;
  if(q.wild>0){q.wild-=dt;s.stance=s.stance||0;q.o=null;q.aim=0;return}

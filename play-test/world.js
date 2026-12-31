@@ -188,7 +188,7 @@ A.burst=function(kind,x,y,z,size){size=size||1;
  else if(kind==='collapse'){for(let i=0;i<30;i++)A.fx('stone',x+A.rand(-4,4),y+A.rand(0,5),z+A.rand(-4,4),A.rand(-5,5),A.rand(0,8),A.rand(-5,5),3,A.rand(0.4,1.1),0,16);
   for(let i=0;i<14;i++)A.fx('dust',x+A.rand(-5,5),y+A.rand(0,4),z+A.rand(-5,5),A.rand(-2,2),A.rand(0.5,2.5),A.rand(-2,2),6,1.6,1.1)}
  else if(kind==='chip'){for(let i=0;i<6;i++)A.fx('stone',x,y,z,A.rand(-4,4),A.rand(1,6),A.rand(-4,4),2,0.3,0,16);A.fx('dust',x,y,z,0,0.8,0,2,1,0.9)}
- else if(kind==='muzzle'){A.fx('flash',x,y,z,0,0,0,0.08,1.2*size);for(let i=0;i<3;i++)A.fx('smoke',x,y,z,A.rand(-1,1),A.rand(0,1),A.rand(-1,1),1.5,0.6*size,1.5)}};
+ else if(kind==='muzzle'){if(A.mzDir)A.muz(x,y,z,A.mzDir.x,A.mzDir.z,0.08,1.2*size);else A.fx('flash',x,y,z,0,0,0,0.08,1.2*size);for(let i=0;i<3;i++)A.fx('smoke',x,y,z,A.rand(-1,1),A.rand(0,1),A.rand(-1,1),1.5,0.6*size,1.5)}};
 // ---------- craters: pooled decals that fade over time (cap by quality) ----------
 A.craters=[];A.craterCap=45;let craterGeo=null;
 A.crater=function(x,z,r){if(A.craters.length>=A.craterCap){const o=A.craters.shift();if(o.m)o.m.parent.remove(o.m)}

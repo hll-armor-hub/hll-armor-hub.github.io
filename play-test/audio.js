@@ -235,9 +235,13 @@ window.SFX=(function(){
  function dist(p){if(!p)return 0;const dx=p.x-listener.x,dy=p.y-listener.y,dz=p.z-listener.z;return Math.sqrt(dx*dx+dy*dy+dz*dz)}
  // a spatial bus: gain by distance, lowpass with distance, arrival delayed at 343 m/s for far sounds
  // own = a level from OWN: the player's own shot, always at full strength from the middle, wherever the camera is
+ // rifles and machine guns of both sides: a friend's is clearly there but below an enemy's; the Garand and the Vietnam rifles are quieter recordings than the Mauser, so they are lifted to match
+ let nearGun=false;const EVEN={garand:1.5,m16:1.4,ak47:1.4},FRIEND=0.9,FOE=1.25;
+ const side=(man,gk)=>{const q=window.AH&&window.AH.player;return !man||man.own?1:(EVEN[gk]||1)*(q&&man.team===q.team?FRIEND:FOE)};
+ const gunBus=(p,vol,own,foot)=>{nearGun=true;try{return bus(p,vol,900,own,foot)}finally{nearGun=false}};
  function bus(p,vol,maxD,own,foot,man){
   const d=own?0:dist(p);if(own)vol*=own*mix.guns*1.25;if(!(d<=(maxD||1600)))return null; // also drops a sound with a broken position
-  const now=ctx.currentTime,sp=spatial&&!own&&p&&!!listener.cam&&!!ctx.createStereoPanner,R=!sp||man?45:maxD?Math.max(10,Math.min(45,maxD/9)):60,cv=sp?cover(p):0,loud=vol/(1+d/R)*(sp&&maxD?Math.min(1,(maxD-d)/(0.3*maxD)):1)*(1-(man?0.3:0.45)*cv);if(!Number.isFinite(loud)||!own&&(nsrc>SRCHARD||nsrc>SRCSOFT&&loud<0.5))return null;
+  const now=ctx.currentTime,sp=spatial&&!own&&p&&!!listener.cam&&!!ctx.createStereoPanner,R=!sp||man?45:maxD?Math.max(10,Math.min(45,maxD/9)):60,cv=sp?cover(p):0,loud=vol/(1+d/R)*(sp&&maxD?Math.min(1,(maxD-d)/(0.3*maxD)):1)*(1-(man?0.3:0.45)*cv);if(!Number.isFinite(loud)||!own&&(nsrc>SRCHARD||nsrc>SRCSOFT&&loud<(nearGun&&d<90?0.05:0.5)))return null;
   // a voice is busy only while it sounds; when all are busy the quietest one gives way, so near guns are never the ones dropped
   for(const L of[live,mine])for(let i=L.length-1;i>=0;i--)if(L[i].end<now){L[i].out.disconnect();L[i].send&&L[i].send.disconnect();L.splice(i,1)}
   // the player's own sounds have a list of their own: never dropped, and they never push the battle out. Past 24 the oldest tail fades
@@ -273,7 +277,7 @@ window.SFX=(function(){
  function blast(dst,t,rate,vol){buf(dst,t,blastBuf,rate,vol)}
  // inharmonic ring of a struck steel plate (free-plate mode ratios), each mode with its own decay
  function plate(dst,t,f,dur,vol,ratios){for(const [m,v,dd] of (ratios||[[1,1,1],[1.47,0.6,0.7],[2.61,0.35,0.45]]))tone(dst,t,dur*dd,f*m,f*m*0.992,vol*v,'sine')}
- const GUNV=0.6,MGV=0.55,HEV=1.3,ENGV=1.9,RIFV=1,GARV=0.45,KARV=0.75,PINGV=0.5,TURV=0.8,TRKV=1.9; // levels of the recorded sounds
+ const ENGDIE=1.5,GUNV=0.6,MGV=0.55,HEV=1.3,ENGV=1.9,RIFV=1,GARV=0.45,KARV=0.75,PINGV=0.5,TURV=0.8,TRKV=1.9; // levels of the recorded sounds
  const OWN={can:1.15,mg:4,rif:5.5,kar:3,gar:3,m16:3,ak:2.7,hmg:3.6,rkt:0.95,tick:1,fmg:8.5,fm42:6,fm60:5.5,lau:1.1,fl:1.1}; // how far the player's own weapons sit above the level above
  // Gun voice: calibre sets weight, muzzle velocity sets the supersonic crack.
  function cannon(p,cal,mv,first){
@@ -296,18 +300,18 @@ window.SFX=(function(){
   if(first){noise(g,t+0.02,0.25,500,200,3,0.4,'bandpass');noise(g,t+0.35,0.12,2200,1200,8,0.25,'bandpass');plate(g,t+0.36,410,0.3,0.1,[[1,1,1],[2.32,0.5,0.6]])} // breech clank and the spent case ringing
  }
  // MG shot: a small Friedlander pulse (~2 ms positive phase), gas jet, receiver body and bolt clack, each shot a little different
- function mg(p,first,own,k){if(!ctx||!enabled)return;const hv=k==='hmg',gk=k==='bar'?'bar':k==='mmg'||k==='m1919'?'m30':null,gr=gk&&real(gk,p?dist(p):0),b=bus(p,(first?0.5:0.6)*(hv?1.4:1),hv?1400:900,own&&(own==='foot'?gr?OWNREAL[gk]:gk==='m30'?4.2:OWN.fmg:OWN.mg),own==='foot'&&(gr?'clean':true));if(!b)return;
+ function mg(p,first,own,k,lv){if(!ctx||!enabled)return;const hv=k==='hmg',gk=k==='bar'?'bar':k==='mmg'||k==='m1919'?'m30':null,gr=gk&&real(gk,p?dist(p):0),b=bus(p,(first?0.5:0.6)*(hv?1.4:1)*(lv||1),hv?1400:900,own&&(own==='foot'?gr?OWNREAL[gk]:gk==='m30'?4.2:OWN.fmg:OWN.mg),own==='foot'&&(gr?'clean':true));if(!b)return;
   {const s=gr||(!gr&&gk==="m30"?null:sample(hv?'hmgb':k==='mg34'?'mg34':'mmg'));if(s){if(own==='foot')punch(...FOOT.m);else if(own)punch(0.33,0.42,hv?0.18:0.14,0.12);buf(b.g,b.t,s,0.96+Math.random()*0.08,MGV*(0.8+Math.random()*0.35)*(s.gn||1));if(hv)tone(b.g,b.t,0.16,95,42,0.12,'sine');return}}
   if(own==='foot')punch(...FOOT.m);else if(own)punch(0.33,0.42,0.14,0.12);const t=b.t,g=b.g,v=0.8+Math.random()*0.35,rec=sample('mg');if(rec){buf(g,t,rec,0.96+Math.random()*0.08,MGV*v*(gk==='m30'&&own!=='foot'?own?0.5:b.d>120?0.8:1.3:1));return}
   blast(g,t,3.8+Math.random()*0.8,0.6*v);noise(g,t,0.035,6000,900,0.8,0.5*v,'lowpass');noise(g,t+0.003,0.07,1300,280,1.4,0.3*v,'bandpass');
   if(b.d<40)noise(g,t+0.028+Math.random()*0.012,0.02,3400,2600,5,0.16,'bandpass')}
  // the rifle a man carries: M1 Garand for WWII Americans (the clip pings out after 8 shots), Mauser 98k for Germans, the general one for everyone else
  function rifle(p,man){const A=window.AH,ww2=man&&A.era!=='vn',vn=man&&A.era==='vn'&&!(man.team!=='GER'&&A.allies==='AUS')&&sample(man.team==='GER'?'ak47':'m16'),k=ww2&&man.team==='GER'&&A.axis!=='JPN'?'kar98':ww2&&man.team==='US'&&A.allies!=='UK'&&A.allies!=='SOV'?'garand':'rifle',last=k==='garand'&&!man.gk&&!man.np&&!man.snp&&!man._sn&&(man.clip=(man.clip||0)+1)%8===0,gk=man&&man.gk||(vn?(man.team==='GER'?'ak47':'m16'):k),gr=ctx&&enabled&&real(gk,p?dist(p):0);
-  if(!ctx||!enabled)return;const me=man&&man.own,b=bus(p,me?0.62:0.35,900,me&&(gr?OWNREAL[gk]:vn?man.team==='GER'?OWN.ak:OWN.m16:k==='garand'?OWN.gar:k==='kar98'?OWN.kar:OWN.rif),me&&(gr?'clean':true));if(!b)return;if(me)punch(...FOOT.r);if(b.d<14&&!(man&&man.own)&&Math.random()<0.4){casing(p);curB=b}if(gr){curB=b;buf(b.g,b.t,gr,0.97+Math.random()*0.06,gr.gn);if(last&&b.d<90){const g=sample('garand_ping');if(g)buf(b.g,b.t+0.12,g,1,PINGV)}return}if(vn){const r=man.team!=='GER'&&!man.own&&Math.random()<0.12&&sample('m16_burst')||vn;curB=b;buf(b.g,b.t,r,0.96+Math.random()*0.08,r.gn);return}const rec=sample(k)||sample('rifle');if(rec){buf(b.g,b.t,rec,(k==='rifle'?0.95:0.97)+Math.random()*0.06,k==='garand'?GARV:k==='kar98'?KARV:RIFV);if(last&&b.d<90){const g=sample('garand_ping');if(g)buf(b.g,b.t+0.12,g,1,PINGV)}return}blast(b.g,b.t,5+Math.random(),0.5);noise(b.g,b.t,0.1,3500,300,1,0.55,'lowpass')}
+  if(!ctx||!enabled)return;const me=man&&man.own,b=gunBus(p,me?0.62:0.35*side(man,gk),me&&(gr?OWNREAL[gk]:vn?man.team==='GER'?OWN.ak:OWN.m16:k==='garand'?OWN.gar:k==='kar98'?OWN.kar:OWN.rif),me&&(gr?'clean':true));if(!b)return;if(me)punch(...FOOT.r);if(b.d<14&&!(man&&man.own)&&Math.random()<0.4){casing(p);curB=b}if(gr){curB=b;buf(b.g,b.t,gr,0.97+Math.random()*0.06,gr.gn);if(last&&b.d<90){const g=sample('garand_ping');if(g)buf(b.g,b.t+0.12,g,1,PINGV)}return}if(vn){const r=man.team!=='GER'&&!man.own&&Math.random()<0.12&&sample('m16_burst')||vn;curB=b;buf(b.g,b.t,r,0.96+Math.random()*0.08,r.gn);return}const rec=sample(k)||sample('rifle');if(rec){buf(b.g,b.t,rec,(k==='rifle'?0.95:0.97)+Math.random()*0.06,k==='garand'?GARV:k==='kar98'?KARV:RIFV);if(last&&b.d<90){const g=sample('garand_ping');if(g)buf(b.g,b.t+0.12,g,1,PINGV)}return}blast(b.g,b.t,5+Math.random(),0.5);noise(b.g,b.t,0.1,3500,300,1,0.55,'lowpass')}
  // the machine gun a man fires, n shots left in his burst: MG 42 for WWII Germans, M60 for Vietnam Americans, as one sound per burst.
  // Everyone else and every tank gun use the shot-by-shot sounds above
- function infMg(p,man,n){const vn=window.AH.era==='vn',a=!ctx||!enabled||!man?null:!vn&&man.team==='GER'&&window.AH.axis!=='JPN'?real('mg42')||sample('mg42'):vn&&man.team==='US'?sample('m60_loop'):null;if(!a)return mg(p,n<=0,false,!vn&&man&&man.team==='US'&&!/^(UK|SOV)$/.test(window.AH.allies)?man.gunKind==='bar'&&sample('g_bar')?'bar':'m1919':undefined);
-  const now=ctx.currentTime;if(man.mgEnd>now)return;const dur=Math.max(0.3,(n+1)*0.1);man.mgEnd=now+dur+0.04;const b=bus(p,0.6,900);if(!b)return;const g=b.g,t=b.t;
+ function infMg(p,man,n){const vn=window.AH.era==='vn',a=!ctx||!enabled||!man?null:!vn&&man.team==='GER'&&window.AH.axis!=='JPN'?real('mg42')||sample('mg42'):vn&&man.team==='US'?sample('m60_loop'):null;if(!a)return mg(p,n<=0,false,!vn&&man&&man.team==='US'&&!/^(UK|SOV)$/.test(window.AH.allies)?man.gunKind==='bar'&&sample('g_bar')?'bar':'m1919':undefined,side(man));
+  const now=ctx.currentTime;if(man.mgEnd>now)return;const dur=Math.max(0.3,(n+1)*0.1);man.mgEnd=now+dur+0.04;const b=gunBus(p,0.6*side(man));if(!b)return;const g=b.g,t=b.t;
   if(!vn){buf(g,t,a,0.97+Math.random()*0.06,MGV*a.gn);if(dur>0.75){const r=real('mg42')||a;buf(g,t+0.52,r,0.97+Math.random()*0.06,MGV*r.gn)}return}
   until(t+dur+1.9);const s=ctx.createBufferSource(),e=ctx.createGain();s.buffer=a;s.loop=true;e.gain.setValueAtTime(MGV*a.gn,t);e.gain.setValueAtTime(MGV*a.gn,t+dur-0.03);e.gain.linearRampToValueAtTime(0,t+dur+0.05);s.connect(e);e.connect(g);s.start(t,Math.random()*a.duration*0.9);s.stop(t+dur+0.1);
   const r=sample('m60_burst');if(r){const q=ctx.createBufferSource(),h=ctx.createGain();q.buffer=r;h.gain.value=MGV*r.gn;q.connect(h);h.connect(g);q.start(t+dur-0.02,2.55)}} // the echo after the last shot
@@ -351,16 +355,24 @@ window.SFX=(function(){
  // Close by, the real impact is loud anyway, so the cue steps back
  function own(kind,p){if(!ctx||ctx.state!=='running'||!enabled)return;const t=ctx.currentTime+0.005,g=ctx.createGain(),d=p&&kind!=='fly'?dist(p):0;curB=null;
   g.gain.value=(kind==='fly'?0.35:0.35+0.65*Math.min(1,d/150))*mix.guns*1.25;g.connect(ownOut);setTimeout(()=>g.disconnect(),2600);
-  if(kind==='pen'){blast(g,t,1.1,0.8);noise(g,t,0.5,2600,140,0.7,0.9,'lowpass');tone(g,t,0.35,95,42,0.9,'sine');plate(g,t+0.01,210,0.6,0.3)}
+  if(kind==='pen'){steelRing(g,t,0.9);blast(g,t,1.1,0.8);noise(g,t,0.5,2600,140,0.7,0.9,'lowpass');tone(g,t,0.35,95,42,0.9,'sine');plate(g,t+0.01,210,0.6,0.3)}
   else if(kind==='ric'){noise(g,t,0.05,9000,3500,2,0.8,'highpass');tone(g,t,0.2,2000,1500,0.4,'triangle');plate(g,t,700+Math.random()*200,0.6,0.3);
    if(!smp.sh_ric||!smp.sh_ric.length){const f=2600+Math.random()*700;tone(g,t+0.06,1,f,f*0.28,0.28,'sine')}} // its whistle: whistleOff
   else if(kind==='he'){blast(g,t,0.7,0.7);noise(g,t,0.8,1100,70,0.7,0.9,'lowpass');tone(g,t,0.4,70,34,0.7,'sine')}
   else if(kind==='miss'){noise(g,t,0.32,750,90,0.7,0.9,'lowpass');tone(g,t,0.14,85,45,0.5,'sine')}
   else{noise(g,t+0.12,0.9,2600,500,1.4,0.5,'bandpass');const r=vary('sh_fly');if(r){const s=ctx.createBufferSource(),e=ctx.createGain(),q=Math.pow(Math.max(200,p||750)/750,0.15)*(0.97+Math.random()*0.06);s.buffer=r;s.playbackRate.setValueAtTime(q,t+0.1);s.playbackRate.setTargetAtTime(q*0.74,t+0.12,0.09);
    e.gain.setValueAtTime(0,t);e.gain.setValueAtTime(0,t+0.1);e.gain.linearRampToValueAtTime(0.16*(r.gn||1),t+0.15);e.gain.setTargetAtTime(0,t+0.17,0.28);s.connect(e);e.connect(g);s.start(t+0.1);s.stop(t+1.5)}else tone(g,t+0.12,0.9,1900,620,0.1,'sine')}} // the shell going out; p = its speed
+ function steelRing(g,t,v){const r=sample('ping');if(r)buf(g,t,r,0.45,v);blast(g,t,1.5,0.6*v)}
+ // the player's own tank is hit (Unreal's sounds, levels and times): k bell or track. The last ring gives way, everything else steps back for a third of a second
+ let bellB=null,bellI=-1;function hullHit(k,duckIt){if(!ctx||!enabled)return;let r=null;if(k==='track')r=sample('hit_track_0');else{let i=Math.random()*3|0;if(i===bellI)i=(i+1)%3;bellI=i;r=sample('hit_bell_'+i)}if(!r)return;
+  if(bellB){const n=bellB.g.gain;n.cancelScheduledValues(ctx.currentTime);n.setTargetAtTime(0,ctx.currentTime,0.033)}dry=true;let b;try{b=bus(null,1,0,1.1)}finally{dry=false}if(!b)return;bellB=b;if(duckIt!==false)punch(0.35,0.35,0.35,0.18);buf(b.g,b.t,r,0.98+Math.random()*0.04,r.gn||1)}
+ // the engine is knocked out: its loop sinks between 0.2 and 1.6 s while the recorded motor dies; repaired, it comes back within a second
+ let engOff=null,engT=0,dyS=null;function engineDead(on,now){if(!ctx)return;const t=ctx.currentTime;engOff=on?1:0;engT=now?-9:t;if(dyS){const s=dyS;dyS=null;s.g.gain.setTargetAtTime(0,t,0.08);try{s.s.stop(t+0.4)}catch(e){}}
+  const r=on&&!now&&sample('engine_dies');if(r){const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=r;g.gain.value=ENGDIE*(r.gn||1);s.connect(g);g.connect(loops);s.start(t+0.6);s.onended=()=>g.disconnect();dyS={s,g}}}
+ const engVol=()=>{if(engOff===null)return 1;const a=ctx.currentTime-engT;return engOff?1-Math.max(0,Math.min(1,(a-0.2)/1.4)):Math.min(1,Math.max(0,a))};
  function pen(p){if(!ctx||!enabled)return;const b=bus(p,1.7);if(!b)return;const v=Math.random()*0.15;
   blast(b.g,b.t,0.9+v,1.0);noise(b.g,b.t,0.9,3000,120,0.7,0.9,'lowpass');tone(b.g,b.t,0.3,60+v*20,38,0.6,'sine');
-  plate(b.g,b.t,190+v*120,0.5,0.32);noise(b.g,b.t,0.18,1800+v*900,900,6,0.5,'bandpass')}
+  steelRing(b.g,b.t,1);plate(b.g,b.t,190+v*120,0.5,0.32);noise(b.g,b.t,0.18,1800+v*900,900,6,0.5,'bandpass')}
  // Ricochet: metal clang, then the tumbling-shell whine that falls in pitch as it flies off (wobble = the shell tumbling).
  function ricochet(p,big,shell,own){if(!ctx||!enabled)return;const flew=ctx.state==='running'&&whistleOff(shell,p,own),b=bus(p,1.5,1800);if(!b)return;const t=b.t,g=b.g;
   {const rec=sample('ping');if(rec)buf(g,t,rec,0.45,1.1)}
@@ -517,7 +529,7 @@ window.SFX=(function(){
   const tk=Math.min(1,s*1.6)*vol*(e.rt?0.6:1);e.lg.gain.setTargetAtTime(tk*0.075,t,0.2);e.tg.gain.setTargetAtTime(tk*0.075*0.14+s*0.012*vol,t,0.2);
   const turn=Math.min(1,Math.abs(steer||0))*Math.min(1,s*3+0.25);e.sqg.gain.setTargetAtTime(turn*0.035*vol*(0.88+0.12*Math.sin(t*7)),t,0.15);e.sf.frequency.setTargetAtTime(2600+Math.sin(t*1.7)*500,t,0.3)}
  function engineStart(base,type,ger,wh){engArgs=[base,type,ger,wh];if(!ctx||eng)return;eng=makeEngine(base,loops,type,ger);eng.whl=!!wh}
- function engineSet(speedFrac,throttle,steer){if(!eng)return;setEngine(eng,speedFrac,throttle,steer,1)}
+ function engineSet(speedFrac,throttle,steer){if(!eng)return;setEngine(eng,speedFrac,throttle,steer,engVol())}
  function engineStop(){engArgs=null;if(oth&&ctx)oth.out.gain.setTargetAtTime(0,ctx.currentTime,0.2);if(!eng)return;try{eng.nodes.forEach(n=>n.stop())}catch(e){}eng.g.disconnect();if(eng.rtg)eng.rtg.disconnect();if(eng.rg)eng.rg.disconnect();eng=null}
  // the nearest other moving tank, heard through distance (you hear it before you see it)
  function otherEngine(p,speedFrac,base,type,ger,wh){if(!ctx)return;if(!p){if(oth)oth.out.gain.setTargetAtTime(0,ctx.currentTime,0.4);return}
@@ -543,6 +555,6 @@ window.SFX=(function(){
  setInterval(()=>{try{watch()}catch(e){}},700);
  // one sound that fails is skipped; it never stops the game step or the sounds after it
  const safe=(n,f)=>(...a)=>{try{return f(...a)}catch(e){if(!safe[n]){safe[n]=1;console.warn('[audio] '+n,e)}return null}};
- const api={hushVoices,from,cover,usePack,addPack,clip,hand,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,hold,peek,held:()=>hk,setMix,duck,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
+ const api={hullHit,engineDead,hushVoices,from,cover,usePack,addPack,clip,hand,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,hold,peek,held:()=>hk,setMix,duck,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
  return Object.defineProperties(api,Object.getOwnPropertyDescriptors({get spatial(){return spatial},set spatial(v){spatial=!!v},coverStats:cSt,get ctx(){return ctx},get ambOut(){return ambOut},get musOut(){return musOut},get menuOut(){return menuOut},get preOut(){return SFXpre},get ownOut(){return ownOut},get footOut(){return footOut},punch:safe('punch',punch),ui:safe('ui',ui),radio:safe('radio',radio),netDip:safe('netDip',netDip),netSet(n){if(NETS[n])netLv=n;return netLv},netLevels:NETS,evenGain,get health(){return {nsrc,live:live.length,own:mine.length,rebuilds,state:ctx&&ctx.state}},set enabled(v){enabled=v}}));
 })();

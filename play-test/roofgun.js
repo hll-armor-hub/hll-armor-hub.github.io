@@ -47,7 +47,7 @@ R.eye=function(t,d,out){R.aim(t,d);const G=t.tu.rg;if(G.n)G.n.visible=!!(A.night
 R.dirOf=(y,p,out)=>(out||new V3()).set(Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p));
 R.where=function(t,down,out){const G=t.tu.rg;world(t);return t.tu.localToWorld((out||new V3()).set(G.g.position.x,G.y0-(down||0),G.g.position.z))}; // the man's hatch
 // ---------- one round. who: the owner of the round; o.rider: a computer soldier; o.own: the player hears it as his own; o.pic: only a picture (friends) ----------
-R.round=function(t,who,d,o){const K=R.has(t),p=R.muzzle(t),s=A.spawnShell(who,p,_a.copy(d).normalize().multiplyScalar(K.v),'MG',K.cal);s.from=t;if(K.hmg)s.hmg=1;if(o.rider)s.rider=o.rider;t.rgL=A.time;t.rgK=1;if(!A.HEADLESS)A.fx('flash',p.x,p.y,p.z,0,0,0,0.05,K.hmg?0.62:0.42);
+R.round=function(t,who,d,o){const K=R.has(t),p=R.muzzle(t),s=A.spawnShell(who,p,_a.copy(d).normalize().multiplyScalar(K.v),'MG',K.cal);s.from=t;if(K.hmg)s.hmg=1;if(o.rider)s.rider=o.rider;t.rgL=A.time;t.rgK=1;if(!A.HEADLESS){if(o.own)A.fx('flash',p.x,p.y,p.z,0,0,0,0.05,K.hmg?0.62:0.42);else A.muz(p.x,p.y,p.z,d.x,d.z,0.05,K.hmg?0.62:0.42)}
  if(window.SFX){SFX.mg(p,!!o.own,!!o.own,K.snd);if(o.own)SFX.casing(p)}if(A.stats)A.stats.roof=(A.stats.roof||0)+1;
  if(R.tell&&!o.pic)R.tell(t,Math.atan2(d.x,d.z),Math.asin(clamp(d.y/(d.length()||1),-1,1)),who);return s};
 // belts, for guns worked by a player. The computer's men pause between bursts instead

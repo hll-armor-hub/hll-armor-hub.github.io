@@ -81,7 +81,7 @@ function fire(h,g){const q=g.tg;if(!q||!q.alive||!window.THREE){g.b=0;return}con
  const ty=(q.soft?q.y+(q.soft===1?1.4:0):q.y+(q.stance===2&&q.engT>0?0.25:0.95)),dx=q.x-w[0],dy=ty-my,dz=q.z-w[1],d=Math.hypot(dx,dy,dz)||1,sp=0.012+(h.st==='land'?0:0.01);
  _v.set(dx/d+rnd(-sp,sp),dy/d+rnd(-sp,sp),dz/d+rnd(-sp,sp)).normalize().multiplyScalar(850);_v.x+=h.vx;_v.y+=h.vy;_v.z+=h.vz;_p.set(w[0],my,w[1]);
  A.spawnShell(h.own,_p,_v,'MG',8);H.st.shots++;if(window.SFX&&SFX.mg)SFX.mg({x:w[0],y:my,z:w[1]},g.first);g.first=false;
- if(!A.HEADLESS&&A.fx)A.fx('flash',w[0]+_v.x*0.002,my,w[1]+_v.z*0.002,0,0,0,0.05,0.55)}
+ if(!A.HEADLESS&&A.fx)A.muz(w[0]+_v.x*0.002,my,w[1]+_v.z*0.002,dx,dz,0.05,0.55)}
 // ---------- damage ----------
 // ---------- hit shapes: a helicopter is a few straight-sided parts that follow what you see; a shot between them passes through ----------
 // Parts live in the body's own axes (x left, y up, z to the nose). Each runs from z0 to z1, with sides n=[nx,ny,reach at z0,reach at z1].

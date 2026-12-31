@@ -95,7 +95,7 @@ TP.fireMain=function(){if(!this.canFireMain())return false;const v=this.v;if(v.f
  A.spawnShell(this,m.p,d.clone().multiplyScalar(speed),this.ammo,v.cal);
  if(this.ammo==='AP')this.apLeft--;else this.heLeft--;
  if(v.mag){this.mag--;if(this.mag<=0){this.mag=v.mag;this.reloadT=v.reload}else this.reloadT=1/v.rof}else this.reloadT=v.reload;
- const fc=Math.min(v.cal,150);A.burst('muzzle',m.p.x,m.p.y,m.p.z,fc/60);if(A.onMuzzle)A.onMuzzle(m.p,fc);if(window.SFX)SFX.cannon(m.p,fc,Math.max(v.mv,240),this.isPlayer);
+ const fc=Math.min(v.cal,150);A.gunFlash(this.isPlayer?null:d,()=>A.burst('muzzle',m.p.x,m.p.y,m.p.z,fc/60));if(A.onMuzzle)A.onMuzzle(m.p,fc);if(window.SFX)SFX.cannon(m.p,fc,Math.max(v.mv,240),this.isPlayer);
  this.recoil=0.3;if(this.isPlayer){A.engage(this);A.shake=Math.max(A.shake||0,fc/250);if(window.SFX)SFX.own('fly',speed);if(A.onPlayerFire)A.onPlayerFire()}return true};
 TP.fireMG=function(dt){if(this.turretOut&&this.v.pct)return;this.mgT-=dt;if(!this.alive||this.mgT>0)return;this.mgT=this.v.mgRof||0.11;const m=this.muzzleWorld();
  const d=m.d.clone(),k=this.v.mgSpread||1;d.x+=A.rand(-0.006,0.006)*k;d.y+=A.rand(-0.004,0.006)*k;d.z+=A.rand(-0.006,0.006)*k;d.normalize(); // mgSpread: APC pintle guns, looser than a coax
@@ -433,7 +433,7 @@ function addMark(t,hit,hp,kind,vel){t.holes++;if(A.HEADLESS||!t.mesh||!t.alive&&
  _mx.normalize();_my.crossVectors(_mz,_mx);_mm.makeBasis(_mx,_my,_mz);
  const m=new T.Mesh(markGeo(kind),A.mat(0xffffff,{vc:1,clear:1}));m.userData.mark=kind;m.quaternion.setFromRotationMatrix(_mm);m.position.copy(pt).addScaledVector(_mz,0.004);
  const sc=(parent===t.gp?0.45:1)*(kind==='he'?A.rand(0.8,1.25):A.rand(0.85,1.15));m.scale.setScalar(sc);if(!t.alive)m.material=A.mat(0x2a2724);
- parent.add(m);pushMark(t,m)}
+ parent.add(m);pushMark(t,m);if(kind==='pen'&&A.hotRing)A.hotRing(m,vel)}
 // track hit: a bent or torn-off fender section over the struck track (a dark bent plate; the original fender stays merged in the hull mesh)
 function addFender(t,hit,hp,vel){if(!t.mesh||t.v.wheels)return;const v=t.v,d=v.dim,side=hit.lp.x>=0?1:-1;const front=hit.lp.z>=0;const key=(side>0?'R':'L')+(front?'F':'B');
  t.fenders=t.fenders||{};if(t.fenders[key]||Math.random()<0.4){return addMark(t,{...hit,zone:'hull'},hp,'scuff',vel)}
@@ -598,9 +598,9 @@ function infShot(s,o){if(A.time-(s.seeT||-9)>0.3||s.seeO!==o){s.seeT=A.time;s.se
  const th=os===2?0.25:os===1?0.9:1.25;let ix=o.x,iy=o.y+th,iz=o.z;
  if(hit&&me)iy=o.y+o.eye*0.7;else if(hit){A.ffStats.kills++;A.killInf(o,null,s.mg?'MG':'rifle');if(A.wound)A.wound(o,s.mg?'MG':'rifle',{x:ix,y:iy,z:iz},{x:dx,y:0,z:dz})}
  else{if(A.tac)A.tac.miss(s,o);const sp=1+d*0.02;ix+=A.rand(-sp,sp)+dx/d*A.rand(0,6);iz+=A.rand(-sp,sp)+dz/d*A.rand(0,6);iy=A.H(ix,iz)+A.rand(0,0.6)}
- if(window.SFX&&_ffSnd<16&&A.crowd.shot(s)&&(!A.camPos||Math.hypot(A.camPos.x-s.x,A.camPos.z-s.z)<700)){_ffSnd++;const sp={x:mx,y:my,z:mz};if(s.mg)SFX.infMg(sp,s,s.burst);else SFX.rifle(sp,s)}
+ if(!A.HEADLESS)A.shotEar(s,{x:mx,y:my,z:mz},s.mg);
  if(A.HEADLESS)return;
- const mq=A.gait&&A.gait.muzzle(s);if(mq)A.fx('flash',mq[0],mq[1],mq[2],0,0,0,0.05,s.mg?0.5:0.38);else A.fx('flash',mx,my,mz,0,0,0,0.05,s.mg?0.5:0.38);let wall=false;
+ const mq=A.gait&&A.gait.muzzle(s);if(mq)A.muz(mq[0],mq[1],mq[2],dx,dz,0.05,s.mg?0.5:0.38);else A.muz(mx,my,mz,dx,dz,0.05,s.mg?0.5:0.38);let wall=false;
  if(_ffTr<(A.sel&&A.sel.q==='low'?10:22)&&(s.mg||Math.random()<0.6)){_ffTr++;let bx=ix,by=iy,bz=iz;const w=A.wallHit(mx,my,mz,ix,iy,iz),in1=A.wallHit(s.x,my,s.z,mx,my,mz)>=0;if(w>=0){const k=w/(Math.hypot(ix-mx,iy-my,iz-mz)||1);bx=mx+(ix-mx)*k;by=my+(iy-my)*k;bz=mz+(iz-mz)*k;wall=!hit;A.burst('puff',bx,by,bz)}
   const ex=bx-mx,ey=by-my,ez=bz-mz,el=Math.hypot(ex,ey,ez)||1;_tv.set(ex/el,ey/el,ez/el);if(A.bolt&&el>2.3&&!in1)A.bolt(mx+_tv.x*2,my+_tv.y*2,mz+_tv.z*2,_tv,el-2,s.team,s.mg)}
  if(!hit&&!wall&&Math.random()<0.5&&A.crowd.near(ix,iz,260)&&A.crowd.ok('dust'))A.fx('dust',ix,A.H(ix,iz)+0.15,iz,A.rand(-0.3,0.3),A.rand(0.6,1.4),A.rand(-0.3,0.3),0.6,0.35,0.9)}
@@ -884,7 +884,7 @@ function updRider(s,dt){const r=s.ride,t=r.t;r.k+=dt;const m=r.m;
    else if(r.mgT<=0){r.mgT=0.11;r.burst--;const c=Math.cos(s.yaw),sn=Math.sin(s.yaw);const p=new T.Vector3(s.x+sn*1.45,s.y+0.95,s.z+c*1.45);
     const sp=tg?0.02:r.mode==='tank'?0.035:0.05;const d=new T.Vector3(ap.x-p.x,ap.y-p.y,ap.z-p.z).normalize();d.x+=A.rand(-sp,sp);d.y+=A.rand(-0.4,0.6)*sp;d.z+=A.rand(-sp,sp);d.normalize();
     const sh=A.spawnShell(t,p,d.multiplyScalar(820),'MG',8);sh.rider=s;A.stats&&(A.stats.rshots=(A.stats.rshots||0)+1,A.stats['r_'+(tg?'inf':r.mode)]=(A.stats['r_'+(tg?'inf':r.mode)]||0)+1);
-    if(!A.HEADLESS)A.fx('flash',p.x,p.y,p.z,0,0,0,0.05,0.45);if(window.SFX){if(t.team==='GER'&&A.era!=='vn')SFX.infMg(p,s,r.burst);else if(Math.random()<0.8)SFX.mg(p,false)}}}}
+    if(!A.HEADLESS)A.muz(p.x,p.y,p.z,ap.x-p.x,ap.z-p.z,0.05,0.45);if(window.SFX){if(t.team==='GER'&&A.era!=='vn')SFX.infMg(p,s,r.burst);else if(Math.random()<0.8)SFX.mg(p,false)}}}}
  else r.burst=0;
  return true}
 // ---------- capture points (warfare style: only the next point along your line) ----------

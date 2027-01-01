@@ -247,6 +247,7 @@ window.SFX=(function(){
  const gunBus=(p,vol,own,foot)=>{nearGun=true;try{return bus(p,vol,900,own,foot)}finally{nearGun=false}};
  // inside a plane: sounds from further away than d metres come through at k of their level
  let airK=1,airD=0;function air(k,d){airK=k;airD=d||0}
+ function atMe(p){const P=window.AH&&AH.player,q=P&&P.pos;if(!q||!p)return !p;const x=p.x-q.x,y=p.y-q.y,z=p.z-q.z;return x*x+y*y+z*z<64}
  function bus(p,vol,maxD,own,foot,man){
   const d=own?0:dist(p);if(own)vol*=own*mix.guns*1.25;else if(airK<1&&d>airD)vol*=airK;if(!(d<=(maxD||1600)))return null; // also drops a sound with a broken position
   const now=ctx.currentTime,sp=spatial&&!own&&p&&!!listener.cam&&!!ctx.createStereoPanner,R=!sp||man?45:maxD?Math.max(10,Math.min(45,maxD/9)):60,cv=sp?cover(p):0,loud=vol/(1+d/R)*(sp&&maxD?Math.min(1,(maxD-d)/(0.3*maxD)):1)*(1-(man?0.3:0.45)*cv);if(!Number.isFinite(loud)||!own&&(nsrc>SRCHARD||nsrc>SRCSOFT&&loud<(nearGun&&d<90?0.05:0.5)))return null;
@@ -263,7 +264,7 @@ window.SFX=(function(){
   // the echo is for shots and blasts: nothing that carries 220 m or less (reloads, steps, brass), no voices. Behind a wall it is muffled like the sound itself. A tank gun gets less, it is loud enough; so does the crowd in a street. Indoors your own shot is a bit duller too
   const inside=place==='room';if(own&&foot&&inside)lp.frequency.value=4500;
   let send=null;if(revIn&&!dry&&!man&&place!=='air'&&(own||!maxD||maxD>220)){const sg=send=ctx.createGain();sg.gain.value=(own?PLACE[place][1]*(foot?1:0.6):Math.min(1.2,0.18+d/500)*(place==='street'?0.75:1))/(sp?MONO:1);(cv>0.3?lp2:lp).connect(sg);sg.connect(revIn)}
-  const delay=d>60?d/343:0;
+  const delay=own||d<=60&&atMe(p)?0:d/343; // the speed of sound, from the first meter on; only what happens at the player himself is instant
   curB={g,t:now+delay+0.005,d,out:spot?spot.out:lp2,spot,send,loud,keep:!!own,end:now+delay+0.1};(own?mine:live).push(curB);return curB;
  }
  function until(t){if(curB&&t>curB.end)curB.end=t}

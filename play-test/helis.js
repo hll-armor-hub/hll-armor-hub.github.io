@@ -181,7 +181,7 @@ A.rotorSnd=function(c){if(RS&&RS.c===c)return RS.near&&RS.whop&&RS.down?RS:null;
   c.decodeAudioData(u.buffer,b=>{const n=S[k+'N'];if(!n){R[k]=b;return}const r=b.sampleRate,a=Math.round(S.pad*S.beat*r),N=Math.round(n*S.beat*r),o=c.createBuffer(1,N,r);o.getChannelData(0).set(b.getChannelData(0).subarray(a,a+N));R[k]=o},()=>{})}
  return null};
 // the ship hits the ground: blades, airframe, fuel, scrap
-A.heliCrashSnd=function(x,y,z){const c=ctx();if(!c||!SFX.ambOut||!A.rotorSnd(c)||!RS.crash)return;try{const d=camD(x,y,z),s=c.createBufferSource(),g=c.createGain(),lp=c.createBiquadFilter();s.buffer=RS.crash;g.gain.value=2.2*Math.min(1,45/(d+20));lp.type='lowpass';lp.frequency.value=Math.max(500,15000*Math.exp(-d/220));s.connect(lp);lp.connect(g);g.connect(SFX.ambOut);s.start(c.currentTime+Math.min(1.5,d/340))}catch(e){}};
+A.heliCrashSnd=function(x,y,z){const c=ctx();if(!c||!SFX.ambOut||!A.rotorSnd(c)||!RS.crash)return;try{const d=camD(x,y,z),s=c.createBufferSource(),g=c.createGain(),lp=c.createBiquadFilter();s.buffer=RS.crash;g.gain.value=2.2*Math.min(1,45/(d+20));lp.type='lowpass';lp.frequency.value=Math.max(500,15000*Math.exp(-d/220));s.connect(lp);lp.connect(g);g.connect(SFX.ambOut);s.start(c.currentTime+d/343)}catch(e){}};
 // ---------- rotor (stand-in): a looped buffer of blade slaps, two a turn (the first harder), with a low thump; doppler, distance lowpass, pan ----------
 function rotorBuf(c){if(RB&&RB.c===c)return RB.b;const sr=22050,n=16,per=1/REV,N=Math.round(sr*per*n),b=c.createBuffer(1,N,sr),d=b.getChannelData(0);let lp=0,lp2=0;
  for(let i=0;i<N;i++){const nz=Math.random()*2-1;lp+=(nz-lp)*0.08;d[i]=lp*0.25} // turbine and wash

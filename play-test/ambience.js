@@ -80,7 +80,7 @@ const JUNV=0.7,DROV=1.6,FARV=2.6,BEDV=4,RATV=1,WHV=1.6,STUV=0.9;
 function recOut(c,p){if(AU.rc!==c){AU.rc=c;AU.rec=c.createGain();AU.rec.connect(SFX.ambOut||c.destination)}if(!c.createStereoPanner||p===undefined)return AU.rec;const n=c.createStereoPanner();n.pan.value=p;n.connect(AU.rec);return n}
 function play(c,b,t,rate,vol,lpf,out,done){const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;s.playbackRate.value=rate;f.type='lowpass';f.frequency.value=lpf;g.gain.value=vol;s.connect(f);f.connect(g);g.connect(out);s.start(t);s.onended=()=>{g.disconnect();done&&done()}}
 // a bomb falling beyond the map edge: only audible when it comes down near
-function falling(d){const c=au(),b=c&&SFX.sample('whistle'),k=Math.pow(cl(1-d/900,0,1),1.5);if(b&&k>0.03)play(c,b,c.currentTime,1,k*WHV,4000,recOut(c))}
+function falling(d){const c=au(),b=c&&SFX.sample('whistle'),k=Math.pow(cl(1-d/900,0,1),1.5);if(b&&k>0.03)play(c,b,c.currentTime+d/343,1,k*WHV,4000,recOut(c))}
 function siren(d,pan,dur){const c=au();if(!c||AU.sir)return;const rec=SFX.sample('stuka');if(rec){AU.sir=1;const out=recOut(c,pan);play(c,rec,c.currentTime+0.05,Math.min(1.3,Math.max(1,rec.duration/(dur+3))),STUV*Math.max(0.45,Math.min(1,1400/(d+500))),6000,out,()=>{AU.sir=0;out.disconnect()});return}try{AU.sir=1;const t=c.currentTime+0.05,v=0.5*Math.max(0.45,Math.min(1,1400/(d+500))),out=panned(c,pan),ns=[];
  const g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v*0.3,t+1.2);g.gain.exponentialRampToValueAtTime(v,t+dur*0.8);g.gain.setValueAtTime(v,t+dur);g.gain.exponentialRampToValueAtTime(0.0001,t+dur+1.8);
  const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=900;bp.Q.value=0.7;bp.connect(g);g.connect(out);
@@ -139,7 +139,7 @@ function build(scene,mapKey,q){const t=T(),cp=CAPS[q],H=A.HALF||620;
  S.paras=[];for(let i=0;i<cp.para;i++)S.paras.push({on:false,x:0,y:0,z:0,sw:0,gy:0,yaw:0});
  S.gliders=[];for(let i=0;i<cp.glide;i++)S.gliders.push({on:false,x:0,y:0,z:0,dx:0,dz:0,vy:0,gy:0,yaw:0});
  S.pa=[];for(let i=0;i<cp.add;i++)S.pa.push(part());S.pn=[];for(let i=0;i<cp.norm;i++)S.pn.push(part());
- S.pend=[];for(let i=0;i<150;i++)S.pend.push({on:false,t:0,k:0,x:0,y:0,z:0,a:0}); // delayed events (shell arrivals, ripples)
+ S.pend=[];for(let i=0;i<220;i++)S.pend.push({on:false,t:0,k:0,x:0,y:0,z:0,a:0}); // delayed events (shell arrivals, ripples)
  // ships off Utah
  const seaR=S.desert&&A.M&&(A.M.rivers||[]).find(r=>r.sea); // Tobruk: the Mediterranean along one edge, ships offshore
  if(seaR){let mx=0,mz=0;for(const p of seaR.pts){mx+=p[0];mz+=p[1]}S.seaX=Math.abs(mx)>=Math.abs(mz)?[Math.sign(mx)||1,0]:[0,Math.sign(mz)||1]}
@@ -162,6 +162,12 @@ function gunFlash(x,y,z,big){emit(S.pa,true,x,y,z,opt(0.18,big?40:26,big?70:40,1
 function burst(x,y,z,big){emit(S.pa,true,x,y+6,z,opt(0.26,big?70:48,big?130:90,1,0.78,0.42,1));emit(S.pa,true,x,y+20,z,opt(0.9,180,320,1,0.48,0.2,0.5));
  emit(S.pn,false,x,y+25,z,opt(2.6,30,55,0.22,0.19,0.15,0.75,22,0,0.55,2.2));emit(S.pn,false,x,y+18,z,opt(14,40,150,0.3,0.28,0.25,0.6,4,0.2))}
 function later(dt,k,x,y,z,a){for(const e of S.pend)if(!e.on){e.on=true;e.t=dt;e.k=k;e.x=x;e.y=y;e.z=z;e.a=a||0;return}}
+// far explosions: the sound leaves at the flash and arrives at the speed of sound. The players below schedule only the last seconds (2.6, a carpet of bombs 9),
+// the time before that waits in S.pend, so direction and distance are right when it arrives, and a pause or the end of the match holds it too
+function lateBoom(x,y,z,big,gun){const w=camDist(x,y,z)/343-2.6;if(w>0)later(w,gun?12:9,x,y,z,big);else boom(camDist(x,y,z),big,side(x,z),gun)}
+function lateKat(x,y,z,n){const w=camDist(x,y,z)/343-2.6;if(w>0)later(w,13,x,y,z,n);else katSnd(camDist(x,y,z),n,side(x,z))}
+function lateNapalm(x,y,z){const w=camDist(x,y,z)/343-2.6;if(w>0)later(w,10,x,y,z);else napalmSnd(camDist(x,y,z),side(x,z))}
+function lateCarpet(x,z,gaps){const w=camDist(x,0,z)/343-9;if(w>0)later(w,11,x,0,z,gaps);else carpetSnd(camDist(x,0,z),gaps,side(x,z))}
 function camDist(x,y,z){const c=S.camP;const dx=x-c.x,dy=y-c.y,dz=z-c.z;return Math.sqrt(dx*dx+dy*dy+dz*dz)}
 function farPoint(a,r){const x=S.camP.x*0.3+Math.sin(a)*r,z=S.camP.z*0.3+Math.cos(a)*r;return [x,z]}
 function artillery(){const n=1+(Math.random()*4|0),a=S.front+rnd(-0.9,0.9)+(Math.random()<0.35?Math.PI:0),r=rnd(2200,4200);
@@ -203,7 +209,7 @@ function katyusha(){const lau=1+(Math.random()<0.45?1:0),a=S.front+Math.PI+rnd(-
  const ta=S.front+rnd(-0.6,0.6),tp=farPoint(ta,rnd(1800,3200)),ty=A.H(cl(tp[0],-S.H,S.H),cl(tp[1],-S.H,S.H));const dx=tp[0]-p[0],dz=tp[1]-p[1],L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L;
  const n=Math.min(lau*16,S.cp.add>100?32:S.cp.add>60?24:14),d=camDist(p[0],y,p[1]),pan=side(p[0],p[1]);
  for(let i=0;i<n;i++){const t=i*rnd(0.09,0.16)+(i>=16?0.8:0),ox=(i>=16?40:0)+rnd(-6,6);later(t,7,p[0]+uz*ox,y+3,p[1]-ux*ox,0);later(t+0.02,8,ux,0,uz,0)}
- katSnd(d,n,pan);
+ lateKat(p[0],y,p[1],n);
  const fl=L/320+2.5,lx=-uz,lz=ux;for(let i=0;i<n;i++){const o=(i/(n-1||1)-0.5)*rnd(220,380),f=rnd(-120,120),x=tp[0]+lx*o+ux*f,z=tp[1]+lz*o+uz*f;later(fl+i*rnd(0.07,0.14),i%3?2:1,x,ty,z,i%5===0?1:0)}}
 function katSnd(d,n,pan){const c=au();if(!c||(AU.big|0)>=5)return;
  if(SFX.sample('calliope')&&SFX.sample('kac')){AU.big=(AU.big|0)+1;const t=c.currentTime+Math.min(d/343,2.6)+0.02,v=Math.min(n,12),k=Math.max(0.45,Math.min(1,1800/(d+600))),o=recOut(c,pan),K=SFX.sample('kac');play(c,K,t,1,k*K.gn,7000,o);for(let i=0;i<v;i++){const r=SFX.sample('calliope');play(c,r,t+i*rnd(0.2,0.26),rnd(0.92,1.08),k*0.55*r.gn,rnd(4000,8000),o,i===v-1?()=>{AU.big--;o!==AU.rec&&o.disconnect()}:null)}return}try{AU.big=(AU.big|0)+1;const t0=c.currentTime+Math.min(d/343,2.6)+0.02,pk=0.6*Math.max(0.45,Math.min(1,1800/(d+600))),out=panned(c,pan),nodes=[],v=Math.min(n,10),span=n*0.12;
@@ -247,11 +253,12 @@ function step(dt,cam){S.time+=dt;S.camP.copy(cam.position);const R=(cam.far||100
  if((tm.flare-=dt)<=0){flare();tm.flare=rnd(20,45)*cp.rate}
  if((tm.glide-=dt)<=0){if(S.isAirborne&&!S.gliders.some(g=>g.on))gliders();tm.glide=rnd(70,140)*cp.rate}
  for(const e of S.pend){if(!e.on)continue;if(e.k===2&&e.t>3.4&&e.t-dt<=3.4)falling(camDist(e.x,e.y,e.z));if((e.t-=dt)>0)continue;e.on=false;
-  if(e.k===1){emit(S.pa,true,e.x,e.y+4,e.z,opt(0.2,90,150,1,0.8,0.45,1));emit(S.pa,true,e.x,e.y+40,e.z,opt(0.75,380,560,1,0.5,0.2,0.5));if(Math.random()<0.5)emit(S.pa,true,e.x,e.y+120,e.z,opt(0.45,800,1100,0.9,0.55,0.28,0.26));boom(camDist(e.x,e.y,e.z),!!e.a,side(e.x,e.z),true)}
-  else if(e.k===2){burst(e.x,e.y,e.z,e.a);boom(camDist(e.x,e.y,e.z),!!e.a,side(e.x,e.z))}
-  else if(e.k===3){gunFlash(e.x,e.y,e.z,true);boom(camDist(e.x,e.y,e.z),true,side(e.x,e.z))}
+  if(e.k===1){emit(S.pa,true,e.x,e.y+4,e.z,opt(0.2,90,150,1,0.8,0.45,1));emit(S.pa,true,e.x,e.y+40,e.z,opt(0.75,380,560,1,0.5,0.2,0.5));if(Math.random()<0.5)emit(S.pa,true,e.x,e.y+120,e.z,opt(0.45,800,1100,0.9,0.55,0.28,0.26));lateBoom(e.x,e.y,e.z,!!e.a,true)}
+  else if(e.k===2){burst(e.x,e.y,e.z,e.a);lateBoom(e.x,e.y,e.z,!!e.a)}
+  else if(e.k===9)boom(camDist(e.x,e.y,e.z),e.a,side(e.x,e.z));else if(e.k===12)boom(camDist(e.x,e.y,e.z),e.a,side(e.x,e.z),true);else if(e.k===13)katSnd(camDist(e.x,e.y,e.z),e.a,side(e.x,e.z));else if(e.k===10)napalmSnd(camDist(e.x,e.y,e.z),side(e.x,e.z));else if(e.k===11)carpetSnd(camDist(e.x,e.y,e.z),e.a,side(e.x,e.z))
+  else if(e.k===3){gunFlash(e.x,e.y,e.z,true);lateBoom(e.x,e.y,e.z,true)}
   else if(e.k===4){if(A.onBlaze)A.onBlaze(e.x,e.y,e.z);emit(S.pa,true,e.x,e.y+18,e.z,opt(rnd(2.4,3.4),45,rnd(150,200),1,rnd(0.5,0.62),0.14,0.95,rnd(14,22),0,1.35,1));emit(S.pa,true,e.x,e.y+8,e.z,opt(0.45,90,220,1,0.82,0.48,0.85));
-   emit(S.pn,false,e.x,e.y+60,e.z,opt(rnd(16,22),70,rnd(260,340),0.05,0.045,0.04,0.85,rnd(12,18),0.07));if(e.a)napalmSnd(camDist(e.x,e.y,e.z),side(e.x,e.z))}
+   emit(S.pn,false,e.x,e.y+60,e.z,opt(rnd(16,22),70,rnd(260,340),0.05,0.045,0.04,0.85,rnd(12,18),0.07));if(e.a)lateNapalm(e.x,e.y,e.z)}
   else if(e.k===5){const dk=S.dark?1:0.4;emit(S.pa,true,e.x,e.y+6,e.z,opt(0.22,80,150,1,0.8,0.5,dk));if(e.a)emit(S.pn,false,e.x,e.y+30,e.z,opt(10,50,170,0.38,0.33,0.27,0.5,6,0.2))}
   else if(e.k===7){emit(S.pa,true,e.x,e.y,e.z,opt(0.25,30,60,1,0.75,0.4,1));emit(S.pn,false,e.x,e.y+4,e.z,opt(rnd(7,11),14,rnd(60,90),0.62,0.6,0.56,0.55,2,0.1));S.kx=e.x;S.ky=e.y;S.kz=e.z}
   else if(e.k===8){const o=opt(rnd(2.2,3),9,5,1,0.7,0.3,1,90);o.vx=e.x*110;o.vz=e.z*110;emit(S.pa,true,S.kx,S.ky+4,S.kz,o)}
@@ -407,8 +414,8 @@ function carpetSnd(d,gaps,pan){const c=au();if(!c||(AU.big|0)>=5)return;try{AU.b
 // ---- events ----
 function carpet(){const a=S.front+rnd(-1.3,1.3)+(Math.random()<0.3?Math.PI:0),r=rnd(2800,5600),p=farPoint(a,r),la=rnd(0,6.283),lx=Math.sin(la),lz=Math.cos(la),n=10+(Math.random()*16|0),sp=rnd(25,45),gaps=[];let t=0;
  for(let i=0;i<n;i++){const gp=i?rnd(0.07,0.26):0;gaps.push(gp);t+=gp;const x=p[0]+lx*(i-n/2)*sp+rnd(-15,15),z=p[1]+lz*(i-n/2)*sp+rnd(-15,15);later(t,5,x,A.H(cl(x,-S.H,S.H),cl(z,-S.H,S.H)),z,i%3===0?1:0)}
- carpetSnd(camDist(p[0],0,p[1]),gaps,side(p[0],p[1]))}
-function bigBoom(){const a=rnd(0,6.283),p=farPoint(a,rnd(2400,6000)),y=A.H(cl(p[0],-S.H,S.H),cl(p[1],-S.H,S.H));if(S.dark||Math.random()<0.4)later(0,6,p[0],y,p[1]);boom(camDist(p[0],y,p[1]),2,side(p[0],p[1]))}
+ lateCarpet(p[0],p[1],gaps)}
+function bigBoom(){const a=rnd(0,6.283),p=farPoint(a,rnd(2400,6000)),y=A.H(cl(p[0],-S.H,S.H),cl(p[1],-S.H,S.H));if(S.dark||Math.random()<0.4)later(0,6,p[0],y,p[1]);lateBoom(p[0],y,p[1],2)}
 function flier(kind,mesh,x0,z0,dx,dz,y0,v,len,ox,oz,voice){const f=S.fl.find(q=>!q.on);if(!f)return null;Object.assign(f,{on:true,kind,mesh,x0,z0,dx,dz,y0,v,len,ox,oz,s:0,drop:-1,dropped:false,climb:0,V:null,K:voice==='jet'?0.85:voice==='heli'?0.5:0.6,ref:voice==='heli'?140:180,br:voice==='heli'?500:700,hx:0,hz:0,fire:null});if(voice){const r=vRec(voice,f);f.V=r===null?vStart(voice):r||null}return f}
 // napalm: a jet comes in low along the edge of the map, its canisters tumble ahead and the jungle beyond goes up in a rolling wall of fire
 function napalm(){const c=S.camP;let a,p;if(S.front2){const e=S.front2;a=Math.atan2(e[0],e[1]);p=rayEdge(c.x,c.z,e[0],e[1],rnd(1.12,1.22))}else{a=Math.random()<0.7?S.front+rnd(-1.3,1.3):rnd(0,6.283);p=rayEdge(0,0,Math.sin(a),Math.cos(a),rnd(1.08,1.3))}
@@ -440,7 +447,7 @@ function impact(C){const x=C.tx,z=C.tz,y=C.ty,b=C.big?1.4:C.heli?0.9:1;
  for(let i=0;i<4;i++)emit(S.pa,true,x+rnd(-8,8)*b,y+rnd(4,12),z+rnd(-8,8)*b,opt(rnd(1.2,1.9),14*b,rnd(40,60)*b,1,rnd(0.42,0.58),0.13,0.95,rnd(6,12)));
  for(let i=0;i<4;i++)emit(S.pn,false,x+rnd(-10,10),y+rnd(10,25),z+rnd(-10,10),opt(rnd(8,13),18*b,rnd(80,120)*b,0.07,0.065,0.06,0.75,rnd(5,9),0.22));
  emit(S.pn,false,x,y+4,z,opt(3.5,22*b,70*b,0.46,0.41,0.33,0.6,3,0.5,1.7,0.6));
- const d=camDist(x,y,z);boom(d,2,side(x,z));try{if(window.SFX&&SFX.heBurst)SFX.heBurst({x,y,z},C.big?2.8:2.3)}catch(e){}if(d<450)A.shake=Math.max(A.shake||0,0.45*(1-d/450));
+ const d=camDist(x,y,z);lateBoom(x,y,z,2);try{if(window.SFX&&SFX.heBurst)SFX.heBurst({x,y,z},C.big?2.8:2.3)}catch(e){}if(d<450)A.shake=Math.max(A.shake||0,0.45*(1-d/450));
  const du=S.dummy,i=S.wk;du.position.set(x,y-0.2,z);du.rotation.set(0,C.hd+rnd(-0.4,0.4),0);du.scale.setScalar(C.big?1.6:C.heli?1.05:1.1);du.updateMatrix();S.wreck.setMatrixAt(i,du.matrix);S.wreck.setColorAt(i,S.col.setHex(0x2e2c28).multiplyScalar(rnd(0.85,1.1)));
  S.wk=(i+1)%S.xc.wrecks;S.nwk=Math.min(S.xc.wrecks,S.nwk+1);S.wreck.count=S.nwk;S.wreck.visible=true;S.wreck.instanceMatrix.needsUpdate=true;if(S.wreck.instanceColor)S.wreck.instanceColor.needsUpdate=true;
  const f=fireSlot();if(f)setFire(f,x+rnd(-1.5,1.5),z+rnd(-1.5,1.5),rnd(4.5,6.5)*(C.big?1.3:1),rnd(80,130),S.xc.colP,rnd(0.05,0.1),rnd(80,140),40,false)}

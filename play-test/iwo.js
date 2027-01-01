@@ -209,7 +209,7 @@ function dot(m,n,x,y,z,c,a,s){const g=m.geometry.attributes,p=g.position.array,t
 function sent(m,n){const g=m.geometry;g.setDrawRange(0,n);for(const k of['position','tint','size'])g.attributes[k].needsUpdate=true}
 const S={cap:150,time:0};
 // a far bang is heard late and from its own side, close enough to carry
-function heard(x,y,z,f){const c=A.camPos;if(!c||!window.SFX)return;const d=hyp(x-c.x,z-c.z),k=Math.min(1,190/Math.max(1,d));S.q.push({t:d/340,p:{x:c.x+(x-c.x)*k,y:c.y+(y-c.y)*k,z:c.z+(z-c.z)*k},f})}
+function heard(x,y,z,f){const c=A.camPos;if(!c||!window.SFX)return;const d=hyp(x-c.x,z-c.z),k=Math.min(1,190/Math.max(1,d));S.q.push({t:(d-Math.min(d,190))/343,p:{x:c.x+(x-c.x)*k,y:c.y+(y-c.y)*k,z:c.z+(z-c.z)*k},f})}
 A.iwoInit=function(scene,cam,quality){rides=[];CR.length=0;G=null;ships=[];smoke=[];fire=[];shots=[];waves=[];flag=null;S.q=[];S.done=false;S.time=0;S.cap={low:70,med:130,high:190}[quality]||130;if(A.HEADLESS)return;A.fxAsh();
  cam.far=Math.max(cam.far,2100);cam.updateProjectionMatrix();const mt=A.mat(0xffffff,{vc:1});
  // ships: painted through the haze a little, so they stay readable at their range

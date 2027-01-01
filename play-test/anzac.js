@@ -15,8 +15,7 @@ const on=()=>A.era==='vn'&&A.allies==='AUS';
 const byText={},decks={};let S={spawn:false,contact:false,t:0},stop=null;
 function list(cat){const L=window.AUS_LINES&&window.AUS_LINES[cat];return Array.isArray(L)?L.filter(e=>e&&e.text):[]}
 // a shuffled deck per category so lines don't repeat back to back; nothing is said for an empty category
-function pick(cat,s){let L=A.clean.list(list(cat));cat+=A.clean.tag();if(s&&A.manHas){L=L.filter(e=>A.manHas(s,e.text));cat+=A.manVoice(s)}if(!L.length)return null;let d=decks[cat];
- if(!d||!d.length){d=decks[cat]=L.slice();for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}}return d.pop()}
+function pick(cat,s){let L=A.clean.list(list(cat));cat+=A.clean.tag();if(s&&A.manHas){L=L.filter(e=>A.manHas(s,e.text));cat+=A.manVoice(s)}if(!L.length)return null;const must=/^(enemyTank|ambush|trap|medic|contact)/.test(cat),t=L.map(e=>e.text);if(!must&&!A.fresh.pace('aus '+cat,t))return null;const x=A.fresh.choose(t,must?30:undefined);if(x)A.fresh.said('aus '+cat);return x?L.find(e=>e.text===x):null}
 // units.js draw(): the line for an Australian soldier, or null to use the default lines
 A.ausLine=function(kind,s){if(!on())return null;const e=pick(KIND[kind]||kind,s);if(!e)return null;byText[e.text]=e;if(FIGHT[kind])S.contact=true;return e.text};
 // clips: base64 / data URI go straight into the pack; a file path is fetched once and converted

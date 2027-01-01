@@ -66,7 +66,7 @@ function wave(o){o=o||{};const n=o.n||(Math.random()<0.55?2:1),lz=pickLZ(o),fx=l
   h.own={team:'US',isPlayer:false,heli:h,alive:true,v:{cls:'Heli',ap:0,name:'UH-1'},pos:window.THREE?new THREE.Vector3():{x:0,y:0,z:0}};
   h.spk={team:'US',alive:true,x:0,y:0,z:0,mesh:true,sayT:0,sayTxt:null};mesh(h);if(h.g)h.g.visible=false;H.list.push(h)}}
 // ---------- lines through the infantry bubble and voice path ----------
-function speak(h,k,force){if(!A.onChatter||(!force&&H.cd>0))return;const d=camD(h.x,h.y,h.z);if(d>320)return;const L=A.clean.list(LINES[k]);if(!L.length)return;let l=L[Math.random()*L.length|0];if(l===H.lastL)l=L[(L.indexOf(l)+1)%L.length];H.lastL=l;
+function speak(h,k,force){if(!A.onChatter||(!force&&H.cd>0))return;const d=camD(h.x,h.y,h.z);if(d>320)return;const L=A.clean.list(LINES[k]);if(!L.length)return;const l=A.fresh.choose(L,/^(hot|down|tail)$/.test(k)?0:undefined);if(!l)return;
  const s=h.spk;s.x=h.x;s.y=h.y-1.2;s.z=h.z;s.sayT=3.4;s.mesh=h.g||true;H.cd=rnd(5,8);H.st.lines++;try{A.onChatter(s,l,d)}catch(e){}}
 // ---------- door guns: M60 bursts as real MG rounds (shells.js path), tracers come with them ----------
 const _p=window.THREE?new THREE.Vector3():null,_v=window.THREE?new THREE.Vector3():null;

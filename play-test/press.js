@@ -107,7 +107,7 @@ function spawnPh(){const pl=A.player;if(!pl)return null;const side=pl.team,vn=P.
  const ph={x,z,y:ground(x,z),yaw:pl.yaw||0,team:side,alive:true,press:true,kit,shirt,sayT:0,sayTxt:null,duck:0,up:0,bob:0,lift:0,frame:1+(Math.random()*6|0),mesh:null};
  if(!A.HEADLESS&&A.poseMesh&&A.scene){try{ph.mesh=A.poseMesh(side,'body');A.scene.add(ph.mesh);dress(ph)}catch(e){ph.mesh=null}}return ph}
 function say(kind){const ph=P.ph;if(!ph||ph.off||!A.onChatter||!A.camPos)return;const L=A.clean.list(lines()[kind]);if(!L||!L.length)return;const d=Math.hypot(ph.x-A.camPos.x,ph.z-A.camPos.z);if(d>80)return;
- if(kind==='duck'){if(A.time<P.duckLineT)return;P.duckLineT=A.time+R(9,14)}ph.sayT=3.4;ph.sayTxt=null;P.lineT=R(22,40);try{A.onChatter(ph,pick(L),d)}catch(e){}}
+ if(kind==='duck'){if(A.time<P.duckLineT)return;P.duckLineT=A.time+R(9,14)}P.lineT=R(22,40);const line=A.fresh.choose(L);if(!line)return;ph.sayT=3.4;ph.sayTxt=null;try{A.onChatter(ph,line,d)}catch(e){}}
 function enemyNear(ph,r){for(const s of A.inf||[])if(s.alive&&s.team!==ph.team&&Math.abs(s.x-ph.x)<r&&Math.hypot(s.x-ph.x,s.z-ph.z)<r)return true;
  for(const t of A.tanks||[])if(t.alive&&t.team!==ph.team&&Math.hypot(t.pos.x-ph.x,t.pos.z-ph.z)<r*1.8)return true;return false}
 function move(dt){const ph=P.ph,pl=A.player;if(!ph||!pl)return;ph.sayT-=dt;

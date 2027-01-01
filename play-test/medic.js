@@ -17,7 +17,7 @@ const cam=(x,z)=>A.camPos?hyp(x-A.camPos.x,z-A.camPos.z):1e9;
 // ---------- voices: text for now, a clip as soon as one is recorded under the same words ----------
 let sayT=0,last='';
 function say(s,kind,force){if(!A.onChatter||!A.camPos||!force&&A.time<sayT&&sayT-A.time<9)return;const d=cam(s.x,s.z);if(d>55)return;const p=s.team==='GER'?(A.era==='vn'?'nva':A.axis==='JPN'?'jpn':'ger'):A.era==='vn'?(A.allies==='AUS'?'aus':'vus'):A.allies==='UK'?'uk':A.allies==='SOV'?'sov':'us',L=(LINES[p]||LINES.us)[kind];if(!L)return;
- const hot=A.underFire&&A.underFire({x:s.x,z:s.z})||enemies(s,60)>0;let l=L[hot?1:0].filter(x=>x!==last);l=A.clean?A.clean.list(l):l;if(!l.length)l=A.clean?A.clean.list(L[0]):L[0];if(!l.length)return;const t=l[Math.random()*l.length|0];last=t;sayT=A.time+rnd(3,4.5);
+ const hot=A.underFire&&A.underFire({x:s.x,z:s.z})||enemies(s,60)>0;let l=L[hot?1:0].filter(x=>x!==last);l=A.clean?A.clean.list(l):l;if(!l.length)l=A.clean?A.clean.list(L[0]):L[0];if(!l.length)return;const t=A.fresh.choose(l,kind==='call'&&force?0:undefined);if(!t)return;last=t;sayT=A.time+rnd(3,4.5);
  const v=A.manVoices,had=v&&v.map[v.pack(s.team)]&&A.manHas(s,t);s.sayTxt=null;s.vMute=!had;s.sayT=3.2;const m=s.mesh,vis=m&&m.visible;A.onChatter(s,t,d);return vis}
 const enemies=(o,r)=>{let n=0;for(const s of A.inf)if(s.alive&&s.team!==o.team&&hyp(s.x-o.x,s.z-o.z)<r)n++;return n};
 // ---------- going down ----------

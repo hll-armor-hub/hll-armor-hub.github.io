@@ -32,6 +32,8 @@ const TTL={4:4,3:3,2:2.5,1:1.2,0:1};         // seconds a queued line stays fres
 const COOL={civilians:9,ambush:20,trap:15,shaken:25,spam:3.5,spotted:4,hit_taken:5,ricochet_given:7,ricochet_taken:7,reloaded:16,miss:9,near_miss:11,low_health:20,friendly_lost:20,pen_given:7,
  cap:10,cap_lost:15,last_one:90,big_cat:45,ammo_low:60,repairing:15,friend_kill:30,inf_kill:25,restocked:30,panic:9,fight:12}; // min seconds between two lines of a kind
 const CHANCE={reloaded:[0.4,0.35],ricochet_given:[0.7,0.8],ricochet_taken:[0.6,0.7],miss:[0.5,0.6],near_miss:[0.6,0.95],pen_given:[0.8,0.9],friend_kill:[0.4,0.25],inf_kill:[0.5,0.5],friendly_lost:[0.75,0.75]}; // [calm,scared] odds a flavour line is said at all
+// kinds that may come again in a round when every line for them was heard, and the shortest time before the same one returns (s); all others are then left unsaid
+const AGAIN={track_out:0,engine_out:0,on_fire:0,turret_out:0,low_health:0,civilians:0,ambush:0,trap:0,reloaded:0,repaired:0,fire_out:0,spotted:20,tk:20,hit_taken:60,ammo_low:60};
 const cfg={pause:{3:0.25,2:0.5,1:1.4,0:0.35},talkEvery:[24,44],tenseEvery:[13,24],sameKind:0.6,gap:2.5,critGap:1.0,interruptGap:1.6,show:3.2,scaredHold:4,spotRepeat:10,gerVoicePref:['de-DE','de'],usVoicePref:['en-US','en'],ukVoicePref:['en-GB','en'],sovVoicePref:['ru-RU','ru'],nvaVoicePref:['vi']};
 const ROLE={C:'COMMANDER',G:'GUNNER',L:'LOADER',D:'DRIVER'};
 const ROLE_DE={C:'KOMMANDANT',G:'RICHTSCHÜTZE',L:'LADESCHÜTZE',D:'FAHRER'};
@@ -355,6 +357,7 @@ let upCall=null;const upStats={due:0,said:0,late:0,wait:0},holdFor=pl=>{const r=
 function loaderUp(pl){if(!upCall)return;if(pl&&pl.reloadT>0.05){upCall=null;upStats.late++;return}if(t-upCall.t>4){upCall=null;upStats.late++;return}
  if(cur&&t<cur.end)return;let R=null;try{R=A.radio&&A.radio._state().cur}catch(e){}if(R&&/^(warn|down|leaddown)$/.test(R.kind))return;
  const d=upCall.data,sc=isScared(lastUnderFire),at=t-upCall.t;let line=null;for(const m of sc?['scared','calm']:['calm']){const a=d.ammo&&pick('reloaded:'+d.ammo,m,d);line=a&&!a.mute?a:pick('reloaded',m,d)||a;if(line&&!line.mute)break}
+ if(!line)for(const m of sc?['scared','calm']:['calm']){line=(d.ammo&&pick('reloaded:'+d.ammo,m,d,0))||pick('reloaded',m,d,0);if(line)break}
  upCall=null;if(!line)return;upStats.said++;upStats.wait+=at;put('reloaded',3,line,sc,d)}
 function event(kind,data){data=data||{};const p=PRIO[kind];if(!p)return false;if(kind==='reloaded'){upCall={data,t};upStats.due++;return true}
  if(kind==='civilians')scaredUntil=Math.max(scaredUntil,t+75); // the crew stays rattled long after
@@ -386,8 +389,8 @@ function chatter(ctx){const free=!queue.length&&(!cur||t>=cur.end+cfg.pause[0]);
   tenseAt=t+rnd(cfg.tenseEvery)*Math.max(1,12/n);event(k,{scared:true})}return}
  if(t<talkAt||t-lastStart<6)return;let T=(A.crewTalk||{})[side];if(T&&A.pacTalk)T=A.pacTalk(side,T);if(!T){talkAt=1e9;return}
  const pool=k=>(T[k]||[]).filter(usable),keys=['any'].concat(ctx.moving?['move']:[],T[(A.mapKey||'').replace('_night','')]?[A.mapKey.replace('_night','')]:[]);let all=keys.map(pool).flat();if(!all.length){talkAt=t+30;return}
- let left=all.filter(c=>!told[side+c[0]]);if(!left.length){for(const c of all)delete told[side+c[0]];left=all}
- const here=left.filter(c=>(T[(A.mapKey||'').replace('_night','')]||[]).includes(c)),set=here.length&&Math.random()<0.4?here:left,c=set[Math.floor(Math.random()*set.length)];told[side+c[0]]=1;conv={lines:c,i:0}}
+ all=all.filter(c=>!c.some(A.fresh.used));if(!all.length){talkAt=t+30;return}let left=all.filter(c=>!told[side+c[0]]);if(!left.length){for(const c of all)delete told[side+c[0]];left=all}
+ const here=left.filter(c=>(T[(A.mapKey||'').replace('_night','')]||[]).includes(c)),set=here.length&&Math.random()<0.4?here:left,c=set[Math.floor(Math.random()*set.length)];told[side+c[0]]=1;c.forEach(A.fresh.mark);conv={lines:c,i:0}}
 // once a crew's voice pack is there, only lines it can say are used, so nobody changes voice in the middle of a fight
 // One voice in each seat. K = Kevin's own recordings, M = the first set of computer clips, T = the set made with talk.js (other voices, except the WW2 driver's).
 // To give a seat to another voice, change its letter: {C:'K',G:'K',...}. Lines the seat's voice doesn't have are left out; if a moment has none at all, only its subtitle shows
@@ -412,15 +415,11 @@ function pump(){if(!queue.length)return;
  if(cur&&q.prio<4&&!(q.prio===3&&cur.prio<2)&&t<cur.end+cfg.pause[q.prio])return; // let the last line finish, then a breath
  queue.splice(queue.indexOf(q),1);say(q)}
 
-function pick(key,mood,data){let set=(L[side][key]||{})[mood];if(set&&A.pacLines)set=A.pacLines(side,key,set);set=A.clean.list(set);if(!set||!set.length)return null;
+function pick(key,mood,data,again){let set=(L[side][key]||{})[mood];if(set&&A.pacLines)set=A.pacLines(side,key,set);set=A.clean.list(set);if(!set||!set.length)return null;
  let mute=false,ok=set.map((s,i)=>i).filter(i=>fill(set[i],data)!==null);{const v=ok.filter(i=>voiced(fill(set[i],data),mood==='scared',set[i]));const tk=/^tk\d/.test(key);mute=!v.length&&(!!CAST[side]||A.clean.on());ok=tk?ok:v.length?v:ok.filter(i=>side!=='GER'||!unread(key,set[i]))}if(!ok.length)return null;
  if(key==='bestjob'&&side==='US'&&A.takes){const r=ok.filter(i=>kev(set[i]));if(r.length)ok=r} // Kevin picked the gunner for this one
- // every line of a kind is said once before any comes round again
- const bk=side+'/'+key+'/'+mood+A.clean.tag();let bag=bags[bk];
- if(!bag||!bag.left.filter(i=>ok.includes(i)).length){const n=ok.slice();for(let i=n.length-1;i>0;i--){const j=Math.floor(api._rng()*(i+1));[n[i],n[j]]=[n[j],n[i]]}
-  if(n.length>1&&bag&&n[0]===bag.last)n.push(n.shift());bag=bags[bk]={left:n,last:bag?bag.last:-1}}
- let cand=bag.left.filter(i=>ok.includes(i));let idx=cand.find(i=>!recent.includes(fill(set[i],data).sub));if(idx==null)idx=cand.find(i=>fill(set[i],data).sub!==lastText);if(idx==null)idx=cand[0];
- bag.left.splice(bag.left.indexOf(idx),1);bag.last=idx;const out=withTake(fill(set[idx],data),set[idx]);if(/^tk\d/.test(key)?!voiced(out,mood==='scared',set[idx]):mute)out.mute=true;out.nw=isNew(set[idx]);return out}
+ // a line is said once in a round (fresh.js)
+ const got=A.fresh.choose(ok.map(i=>set[i]),again);if(got===null)return null;const idx=set.indexOf(got);const out=withTake(fill(set[idx],data),set[idx]);if(/^tk\d/.test(key)?!voiced(out,mood==='scared',set[idx]):mute)out.mute=true;out.nw=isNew(set[idx]);return out}
 // adds a recorded take where there is one, not the same take twice running; the subtitle shows what was really said
 const lastTake={};
 function withTake(line,key){const T=kev(key)&&A.takes[key].filter(x=>A.clean.ok(x[1]));if(!T||!T.length)return line;let i=Math.floor(Math.random()*T.length);if(T.length>1&&i===lastTake[key])i=(i+1)%T.length;lastTake[key]=i;line.take=T[i][0];if(T[i][1])line.sub=T[i][1];return line}
@@ -460,7 +459,10 @@ function say(q){const scared=q.scared!=null?!!q.scared:isScared(lastUnderFire);c
  let key=q.kind;const d=q.data;
  if(key==='spotted'&&d.veh==='infantry')key='spotted_inf';else if(key==='spotted'&&(d.veh==='at_gun'||d.veh==='AT gun'))key='spotted_gun';
  const sub=key==='hit_taken'&&d.zone?'hit_taken:'+d.zone:key==='miss'&&d.dir?'miss:'+d.dir:key==='repaired'&&d.what?'repaired:'+d.what:null;if(key==='tk')key='tk'+(d.level||1);
- let line=null;if(sub&&L[side][sub]&&api._rng()<(q.kind==='miss'?0.75:0.55))line=pick(sub,mood,d);if(!line)line=pick(key,mood,d)||(sub&&pick(sub,mood,d));if(!line&&scared&&A.clean.on())line=(sub&&pick(sub,'calm',d))||pick(key,'calm',d);if(!line)return;
+ if(AGAIN[q.kind]===undefined){const all=((L[side][key]||{})[mood]||[]).concat(sub?(L[side][sub]||{})[mood]||[]:[]);if(!A.fresh.pace('crew '+q.kind,all))return;A.fresh.said('crew '+q.kind)} // spread what is left
+ let line=null;if(sub&&L[side][sub]&&api._rng()<(q.kind==='miss'?0.75:0.55))line=pick(sub,mood,d);if(!line)line=pick(key,mood,d)||(sub&&pick(sub,mood,d));if(!line&&scared&&A.clean.on())line=(sub&&pick(sub,'calm',d))||pick(key,'calm',d);
+ const ag=AGAIN[q.kind];if(!line&&ag!==undefined){const two=sub&&L[side][sub]?Math.random()<0.5?[sub,key]:[key,sub]:[key];for(const k of two)if(!line)line=pick(k,mood,d,ag);if(!line&&scared&&A.clean.on())line=pick(key,'calm',d,ag)}
+ if(!line)return;
  put(q.kind,q.prio,line,scared,d)}
 function put(kind,prio,line,scared,d){if(!A.clean.ok(line.sub)||!A.clean.ok(line.say)||!A.clean.ok(line.en))return;d=d||{};const q={kind,prio},mood=scared?'scared':'calm';
  const interrupt=!!(cur&&t<cur.until),dur=0.5+line.sub.length/(scared?17:14); // about how long it takes to say; a clip that ends sooner corrects it

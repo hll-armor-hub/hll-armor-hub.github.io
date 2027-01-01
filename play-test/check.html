@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>Armor Hub connection check</title>
+<title>Buttoned Up connection check</title>
 <style>
 body{margin:0;background:#17170f;color:#e8e2cc;font:18px/1.45 "Segoe UI",Arial,sans-serif}
 main{max-width:640px;margin:0 auto;padding:28px 18px}
@@ -37,7 +37,7 @@ function self(){return new Promise(async done=>{const a=new RTCPeerConnection(),
 const pub=L=>L.filter(c=>c[0]==='srflx'&&c[1]==='udp'),v4=c=>c[2].includes('.')&&!c[2].endsWith('.local'),v6=c=>c[2].includes(':'),global6=c=>/^[23][0-9a-f]{3}:/i.test(c[2]);
 function browser(){const u=navigator.userAgent,b=/OPR\/(\d+)/.exec(u)?'Opera '+RegExp.$1:/Edg\/(\d+)/.exec(u)?'Edge '+RegExp.$1:/Firefox\/(\d+)/.exec(u)?'Firefox '+RegExp.$1:/Chrome\/(\d+)/.exec(u)?'Chrome '+RegExp.$1:/Version\/(\d+).*Safari/.exec(u)?'Safari '+RegExp.$1:'other browser';return b+(/Windows/.test(u)?', Windows':/Android/.test(u)?', Android':/iPhone|iPad/.test(u)?', iPhone or iPad':/Mac/.test(u)?', Mac':/Linux/.test(u)?', Linux':'')}
 async function run(){$('copy').disabled=$('again').disabled=true;$('verdict').className='';$('verdict').textContent='Checking...';$('what').textContent='';$('out').value='';
- const R=[],show=(c,t,w)=>{$('verdict').className=c;$('verdict').textContent=t;$('what').textContent=w;$('out').value='ARMOR HUB CHECK: '+t+'\n'+R.join('\n');$('copy').disabled=$('again').disabled=false};
+ const R=[],show=(c,t,w)=>{$('verdict').className=c;$('verdict').textContent=t;$('what').textContent=w;$('out').value='BUTTONED UP CHECK: '+t+'\n'+R.join('\n');$('copy').disabled=$('again').disabled=false};
  const service=await Promise.race([fetch(SERVICE,{mode:'no-cors',cache:'no-store'}).then(()=>true,()=>false),new Promise(f=>setTimeout(()=>f(false),6000))]);
  R.push('Browser: '+browser());
  if(!window.RTCPeerConnection){R.push('Direct connections: switched off','Invite service: '+(service?'ok':'NOT REACHED'));return show('bad','Your browser blocks direct connections','A privacy setting or extension has switched off "WebRTC". Try Chrome or Edge without extensions.')}

@@ -64,11 +64,11 @@ A.crewLine=(line)=>{try{const k=mine();crewSet(k);const t=line.sub;if(!t||t.leng
  const to=line.role==='C'?'G':line.role==='L'?'G':'C';stats.crew++;return Object.assign({},line,{sub:join(call(k,crew[to],/[!！]$/.test(t)),t)})}catch(e){return line}};
 // ---- "Chester, clip that!"
 function clipThat(force){const p=A.player,P=A.press,C=A.camPos;if(!p||!C||!A.onChatter||(!force&&!(P&&P.on&&P.ph)))return false;const k=side(p.team),R=PR[k];
- let t=pick(R.t);if(R.t.length>1&&t===take)t=R.t[(R.t.indexOf(t)+1)%R.t.length];take=t;let v=R.v.length?pick(R.v):null;const own=k==='UK'?[9]:R.v,can=o=>v==null||!A.manVoice||o.vc===undefined||own.includes(o.vc);
+ const t=A.fresh.choose(R.t,undefined,true);if(!t)return false;take=t;let v=R.v.length?pick(R.v):null;const own=k==='UK'?[9]:R.v,can=o=>v==null||!A.manVoice||o.vc===undefined||own.includes(o.vc);
  let s=null,bd=A.manVoice?110:70;for(const o of A.inf||[]){if(!o.alive||o.ride||o.team!==p.team||!o.mesh||!can(o))continue;const d=Math.hypot(o.x-C.x,o.z-C.z);if(d<bd){bd=d;s=o}}
  if(s&&v!=null&&A.manVoice){if(s.vc===undefined)s.vc=k==='UK'?9:v;else if(k!=='UK')v=s.vc} // 9: the British clip has a voice of its own
  if(!s){if(!p.alive||A.manVoice)return false;s=spk={x:p.pos.x,y:p.pos.y+1.2,z:p.pos.z,team:p.team,alive:true,mesh:true,tank:p};bd=10} // nobody near: yelled from your own hatch
- const old=s.sayTxt;s.sayTxt=null;s.sayT=3.4;solo={s,key:v==null?null:(R.k||k)+'|'+v+'|'+t};try{A.onChatter(s,t,bd)}catch(e){}solo=null;s.sayTxt=old;stats.clip++;return true}
+ const old=s.sayTxt;s.sayTxt=null;s.sayT=3.4;solo={s,key:v==null?null:(R.k||k)+'|'+v+'|'+t};try{A.onChatter(s,t,bd)}catch(e){}solo=null;s.sayTxt=old;stats.clip++;A.fresh.mark(t);return true}
 function wrapGame(){
  const sm=A.startMatch;A.startMatch=function(){who=new WeakMap();decks={};crew={};crewSide='';q=[];last=lastKill=-1e9;n=0;spk=null;if(stop){try{stop()}catch(e){}stop=null}const r=sm.apply(this,arguments);if(A.vo)A.vo.load(['names']);return r};
  const uc=A.updateChatter;A.updateChatter=function(dt){if(uc)uc.apply(this,arguments);if(spk){spk.sayT-=dt;if(spk.tank&&spk.tank.pos){spk.x=spk.tank.pos.x;spk.y=spk.tank.pos.y+1.2;spk.z=spk.tank.pos.z}if(spk.sayT<=0)spk=null}

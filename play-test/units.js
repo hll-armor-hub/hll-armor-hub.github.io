@@ -1537,16 +1537,15 @@ const LANG={ww2:{US:'en-US',GER:'de-DE',UK:'en-GB',SOV:'ru-RU'},vn:{US:'en-US',G
 let CUR=L;A.chatLines=L;A.chatLinesByEra={ww2:L,vn:LV};A.chatLang=LANG.ww2; // line language by team, for the UI's voice pick
 const decks={},lastLine={};
 A.setChatEra=function(era){const e=era==='vn'?'vn':'ww2';CUR=e==='vn'?LV:L;A.chatLines=CUR;A.chatLang=e==='ww2'&&A.axis==='JPN'?Object.assign({},LANG.ww2,{GER:'ja-JP'}):e==='ww2'&&A.allies==='SOV'?Object.assign({},LANG.ww2,{US:'ru-RU'}):e==='vn'&&A.allies==='AUS'?Object.assign({},LANG.vn,{US:'en-AU'}):LANG[e];for(const k in decks)delete decks[k]}; // Soviet maps: the Allied line language is Russian
+const FRESH={enemyTank:45,ambush:0,trap:0,medic:30}; // warnings that may come again in a round (shortest gap, s) once all their lines were heard; the rest are heard once (fresh.js)
 function draw(team,kind,s){if(s)s.vMute=false;if(team==='US'&&CUR===LV&&A.allies==='AUS'&&A.ausLine)return A.ausLine(kind,s) // Australian lines (anzac.js)
  if(team==='US'&&CUR===L&&(A.allies==='UK'||A.allies==='SOV'))team=A.allies; // British / Soviet infantry on allies:'UK' / 'SOV' maps
  if(team==='GER'&&CUR===L&&A.axis==='JPN'&&L.JPN)team='JPN'; // Japanese infantry (japan.js)
  let k=team+kind,src=CUR[team][kind]||CUR[team].idle,d;if(kind==='panic'&&team==='US'&&CUR===LV&&vnPanic().length)src=vnP; // American panic in Vietnam: the recorded WW2 takes that fit
  if(A.pacLines)src=A.pacLines(team,kind,src);src=A.clean.list(src);
  if(s&&A.manLines){const m=A.manLines(s,kind,src,CUR[team],L.US);if(!m)return null;src=m.l;k=team+m.k+m.v;s.vMute=!!m.mute} // one man, one voice (manvoice.js)
- k+=A.clean.tag();d=decks[k];
- if(!d||!d.length){d=decks[k]=src.slice();for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
-  if(d.length>1&&d[d.length-1]===lastLine[k]){const j=Math.floor(Math.random()*(d.length-1));[d[d.length-1],d[j]]=[d[j],d[d.length-1]]}} // no repeat across a reshuffle
- const line=d.pop();lastLine[k]=line;return line}
+ if(FRESH[kind]===undefined&&!A.fresh.pace('inf '+k,src))return null;
+ const line=A.fresh.choose(src,FRESH[kind]);if(line)A.fresh.said('inf '+k);return line}
 let cd=A.rand(10,18),ecd=0,lastSpk=null;A.chatStats={lines:0,byKind:{}};
 A.resetChatter=function(){dng.length=0;cd=A.rand(10,18);ecd=0;lastSpk=null};
 // under fire: in a firefight (soldiers), or something burst close by in the last seconds. Works for soldiers and tanks

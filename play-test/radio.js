@@ -84,6 +84,8 @@ const SHOUT={tkhit:1,tk1:1,tk2:1,down:1,xhit:1,leaddown:1,hit:1,track:1,fire:1,l
 const PRIO={tkhit:2,tk1:2,tk2:2,down:3,leaddown:3,fire:2,track:2,hit:2,low:2,warn:2,xhit:2,contact:1,alone:1},GAP={tkhit:8,tk1:9,tk2:9,hit:14,xhit:14,contact:14,kill:10,down:6,cap:8,back:12,nice:12,warn:25,low:20,alone:60,track:12,fire:10};
 // The same report again and again (Kevin's player feedback: lines "recycle pretty quickly"): the pause before a kind of report comes back grows with how often it was said in the last
 // 90 s, and one line never returns within AGAIN seconds. When every line this tank could say was just heard, the net stays silent. A hit on you or on a mate counts as one kind
+// reports that may come again in a round once every line for them was heard; all others are then left unsaid
+const MUST={warn:1,contact:1,tkhit:1,tk1:1,tk2:1,alone:1};
 const AGAIN={tkhit:25,tk1:25,tk2:25,hit:90,xhit:90,contact:75,kill:75,back:90,down:50,track:75,fire:60,low:60,nice:75,warn:45,cap:45,lost:45,leaddown:40,alone:60},KIND=k=>k==='xhit'?'hit':k;
 let heard={},times={};
 let q=[],cur=null,t=0,last={},bag={},seen=[],chatT=25,scanT=0,side='US',box=null,reply=null;
@@ -96,8 +98,7 @@ const rvOf=new WeakMap(),rvAt={},rv=o=>{let v=rvOf.get(o);if(v===undefined){cons
 const parts=(o,x)=>{const p=rpack(),k='R'+rv(o)+'|';if(!p)return null;if(p[k+x])return [x];const n=/^((?:Eagle|Adler) \S+!) (.+)$/.exec(x);return n&&p[k+n[1]]&&p[k+n[2]]?[n[1],n[2]]:null};
 const clipOf=(o,x)=>rpack()?!!parts(o,x):null;
 // ok(line): only lines this speaker has a clip for, as long as there is one
-const pick=(k,a,ok)=>{if(A.pacLines)a=A.pacLines(side,k,a);a=A.clean.list(a);if(!a.length)return null;const key=lk()+k+A.clean.tag();let b=bag[key];if(!b||!b.length)b=bag[key]=a.map((_,i)=>i).sort(()=>Math.random()-0.5);if(ok&&a.some(ok)){const f=()=>{for(let i=b.length;i--;)if(a[b[i]]!==undefined&&ok(a[b[i]]))return i;return -1};let i=f();if(i<0){b.unshift(...a.map((_,j)=>j).filter(j=>ok(a[j])).sort(()=>Math.random()-0.5));i=f()}return a[b.splice(i,1)[0]]}
- return a[b.pop()]};
+const pick=(k,a,ok)=>{if(A.pacLines)a=A.pacLines(side,k,a);a=A.clean.list(a);if(ok)a=a.filter(ok);return A.fresh.choose(a,MUST[k]?0:undefined)};
 const mates=()=>A.tanks.filter(o=>o.team===side&&!o.isPlayer&&o.alive);
 const rs=o=>{const n=o.slot||0;return n>4?1+(n-1)%4:n};
 const sign=o=>SIGN[lk()][rs(o)]||SIGN[lk()][0];
@@ -110,8 +111,9 @@ function event(kind,o,d){side=A.playerTeam||'US';if((A.era==='vn'||A.axis==='JPN
  // under fire: small reports go to a tank that is not being shot at, or wait; a contact or a kill is said faster and higher
  let hot=!SHOUT[kind]&&!!(A.underFire&&A.underFire(who[0]));if(hot&&(kind==='nice'||kind==='cap'||kind==='back')){who=m.filter(x=>!A.underFire(x));if(!who.length||kind==='back')return false;hot=false}
  const nm=o?sign(o):'',full=x=>{x=x.replace('{x}',nm);return d&&d.veh?x.replace(/\.$/,','):x},id=x=>lk()+g+x,all=A.clean.list(A.pacLines?A.pacLines(side,kind,S[kind]):S[kind]),voiced=!!rpack()&&all.some(x=>m.some(w=>clipOf(w,full(x))));
- const by=x=>voiced?who.find(w=>clipOf(w,full(x))):who[0],fresh=x=>!!by(x)&&t-(heard[id(x)]??-999)>=(AGAIN[kind]||0);if(!all.some(fresh))return null;
- let s=pick(kind,S[kind],fresh);if(!s||!fresh(s))return null;heard[id(s)]=t;tm.push(t);last[kind]=t;who=by(s);s=s.replace('{x}',nm);
+ const by=x=>voiced?who.find(w=>clipOf(w,full(x))):who[0],fresh=x=>!!by(x)&&(!A.fresh.used(x)||!!MUST[kind]&&t-(heard[id(x)]??-999)>=(AGAIN[kind]||0));if(!all.some(fresh))return null;
+ if(!MUST[kind]&&!A.fresh.pace('net '+g,all))return null;A.fresh.said('net '+g);
+ let s=pick(kind,S[kind],fresh);if(!s)return null;heard[id(s)]=t;tm.push(t);last[kind]=t;who=by(s);s=s.replace('{x}',nm);
  let vo=null;if(d&&d.veh){const pt=d.point!=null?(side==='GER'?POINTS_DE:lk()==='SOV'?POINTS_RU:POINTS)[d.point]:'';vo=[s.replace(/\.$/,',').trim(),d.veh+'.'].concat(pt?[pt]:[]);s=s.replace(/\.$/,', ')+d.veh+'. '+pt}else if(voiced)vo=parts(who,s);push(who,kind,s.trim(),vo,hot);return true} // vo: the pieces of a generated clip (vopack.js)
 function say(m){if(!A.clean.ok(m.text))return;cur=m;const name=SIGN[lk()][m.slot],voice=Math.random()<0.65&&!/^(Eagle|Brumby|Adler|Sunray|Baker|Сокол)/.test(m.text);m.dur=Math.max(1.6,m.text.split(' ').length/2.6+(voice?0.9:0.3));m.end=t+m.dur;show(name,m);
  const stop=window.SFX&&SFX.radio?SFX.radio(m.dur,'net',A.voiceVol?A.voiceVol('radio'):undefined):null;let spoke=false;
@@ -139,7 +141,7 @@ function update(dt){t+=dt;side=A.playerTeam||'US';if((A.era==='vn'||A.axis==='JP
    if(event('contact',o,{veh:A.callouts&&A.callouts.vehName?A.callouts.vehName(g.v.name,lk()==='SOV'?'SOV':side)[0]:g.v.name,point:bi})!==false)g._called=true}});
  const m=mates();if(m.length===1&&A.player.alive===false)event('alone',m[0]);
  if((chatT-=0.5)<=0){chatT=22+Math.random()*25;const calm=m.filter(o=>!(o.bot&&o.bot.target)&&!(A.underFire&&A.underFire(o)));if(!q.length&&!cur&&calm.length>1){calm.sort(()=>Math.random()-0.5);const C=L[lk()].chat,two=(x,y)=>c=>clipOf(x,c[0])&&clipOf(y,c[1]);let y=calm[1];if(rpack()&&!C.some(two(calm[0],y)))y=calm.find(o=>o!==calm[0]&&C.some(two(calm[0],o))); // asker and answer in two different voices
-  if(y){const c=pick('chat',C,two(calm[0],y));if(!c)return;push(calm[0],'chat',c[0]);q[q.length-1].at=t+0;reply={at:t+4.5,o:y,s:c[1]}}}}
+  if(y){const ok2=two(calm[0],y),c=A.clean.list(C).filter(x=>(!rpack()||ok2(x))&&!x.some(A.fresh.used)).sort(()=>Math.random()-0.5)[0];if(!c)return;c.forEach(A.fresh.mark);push(calm[0],'chat',c[0]);q[q.length-1].at=t+0;reply={at:t+4.5,o:y,s:c[1]}}}}
  if(reply&&t>reply.at&&!cur){if(reply.o.alive&&!q.some(x=>x.p>1)&&!(A.underFire&&A.underFire(reply.o)))push(reply.o,'chat',reply.s);reply=null}}
 function reset(){q=[];cur=null;reply=null;last={};heard={};times={};seen=[];t=0;chatT=18+Math.random()*10;box=document.getElementById('radio');if(box)box.textContent=''}
 // the switch was turned off: curses leave the log and the queue

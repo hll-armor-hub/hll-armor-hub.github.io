@@ -51,7 +51,7 @@ let stopV=null;const play=(pack,key,vol,man)=>{if(!voiceOn()||!(vol>0))return fa
 E.say=(who,text,o)=>{o=o||{};if(!A.clean.ok(text))text=o.clean;if(!text)return;sub(who,text,o.sec,o.en,o.yell);play('entr',text,A.voiceVol?A.voiceVol('inf'):1)};
 const PACK=()=>{const p=A.manVoices&&A.manVoices.pack('US');return 'inf_'+(p||'us')};
 // a line one of these men really recorded (one man, one voice). L: the choices, best first; those with a curse drop out when cursing is off
-E.manSay=(men,L,sec)=>{for(const t of A.clean.list(L)){const s=(men||[]).find(q=>q.alive&&(!A.manHas||A.manHas(q,t)));if(!s)continue;let n='';try{n=A.names?A.names.of(s):''}catch(e){}sub(n,t,sec);if(!play(PACK(),t,A.voiceVol?A.voiceVol('inf'):1,s))s.sayTxt=t;return s}return null};
+E.manSay=(men,L,sec)=>{for(const t of A.clean.list(L)){if(A.fresh.used(t))continue;const s=(men||[]).find(q=>q.alive&&(!A.manHas||A.manHas(q,t)));if(!s)continue;A.fresh.mark(t);let n='';try{n=A.names?A.names.of(s):''}catch(e){}sub(n,t,sec);if(!play(PACK(),t,A.voiceVol?A.voiceVol('inf'):1,s))s.sayTxt=t;return s}return null};
 // ---------- sound made here: the engine under your feet, a whistle, ears that ring ----------
 let EN=null;
 E.engine=(kind,v,rate)=>{E.hull(kind==='boat'?.75:0);const x=window.SFX&&SFX.ctx;if(!v||!x||x.state!=='running'||!SFX.ambOut){if(EN){const q=EN;EN=null;try{q.g.gain.setTargetAtTime(0,q.x.currentTime,.4);for(const s of q.s)s.stop(q.x.currentTime+2)}catch(e){}}return}

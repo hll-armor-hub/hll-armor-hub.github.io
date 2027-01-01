@@ -12,7 +12,7 @@ S.setLen=m=>{if(m===norm())delete A.sel.mins;else A.sel.mins=m;S.ui()};
 S.base=(era,foot)=>window.PH.tickets.start[era==='vn'?'vn':'ww2'][foot?'foot':'tank'];
 S.names=(era,foot)=>S.tix.map(([k,n])=>[k,n+' ('+Math.round(S.base(era,foot)*k)+')']);
 A.matchLen=norm(); // minutes on the clock when this match began; dday.js counts from it
-{const m0=A.startMatch;A.startMatch=function(){A.matchLen=A.range?norm():A.NET&&A.NET.mode==='guest'?S.okLen(S.force):S.len();const r=m0.apply(this,arguments);if(!A.range)A.timeLeft=A.matchLen*60;return r}}
+{const m0=A.startMatch;A.startMatch=function(){if(A.fresh)A.fresh.reset();A.matchLen=A.range?norm():A.NET&&A.NET.mode==='guest'?S.okLen(S.force):S.len();const r=m0.apply(this,arguments);if(!A.range)A.timeLeft=A.matchLen*60;return r}}
 {const r0=A.ticketReset;A.ticketReset=function(){const r=r0.apply(this,arguments),K=A.tickets,k=S.k();if(K&&k!==1&&!(A.NET&&A.NET.mode==='guest'))K.US=K.GER=K.max=Math.round(K.max*k);return r}}
 // tanks a side (5 = as always), you included. More tanks: each one costs fewer tickets, so a match lasts as long. With friends at most 10: net.js sends them all 20 times a second
 S.bots=[3,5,8,10,15];S.botMax=()=>A.NET&&A.NET.mode?10:15;S.nb=()=>S.bots.includes(sel().bots)?Math.min(S.botMax(),sel().bots):5;S.setNb=n=>{if(n===5)delete A.sel.bots;else A.sel.bots=n;S.ui()};

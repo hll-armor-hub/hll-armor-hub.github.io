@@ -50,9 +50,7 @@ R.shellOf=function(s){const o=s.owner;if(s.type==='ROCKET')return D.shells[D.inf
 R.alt=t=>{const v=R.on&&!t.foot&&D.vehicles[t.key];return v&&v.alt&&(R.UNPROVEN||!UNPROVEN[t.key])?v:null};
 R.altLeft=t=>{const v=R.alt(t);if(!v)return 0;if(t.altN===undefined||t.apLeft>=t.v.apShells)t.altN=v.alt_n;return t.altN=Math.min(t.altN,t.apLeft)};
 R.useAlt=t=>!!t.altOn&&R.altLeft(t)>0;
-R.swap=t=>{if(!R.altLeft(t)&&!t.altOn)return false;t.altOn=!R.useAlt(t);return true};
 R.altName=t=>{const k=D.shells[R.alt(t).alt].kind;return k==='APCR'&&t.team==='US'?'HVAP':k};
-R.ammo=t=>{const n=R.altLeft(t),on=t.ammo==='AP',a=R.useAlt(t);return `<b class="${on&&!a?'on':''}">AP ${t.apLeft-n}</b> <b class="${on&&a?'on':''}">${R.altName(t)} ${n}</b>`};
 // ---------- when a shell glances off (my reading of the kinds, no test table found): from g0 a shell that is stopped starts to skip instead of breaking up, 15 degrees
 // later it always does; from r0 even one with power enough may skip, 12 degrees later always. A shell much bigger than the plate is thick bites at sharper angles
 const RIC={AP:[42,68],APCBC:[48,70],APBC:[54,74],APHO:[56,75],APCR:[46,66],APDS:[56,72],MG:[45,68],HEAT:[99,64],HESH:[99,80]};
@@ -186,7 +184,7 @@ function hit(s,t,h0,hp){const own=s.owner,rocket=s.type==='ROCKET',mg=s.type==='
  finish(q?'TRACK BROKEN':rep.kind==='no pen'?`STOPPED · ${pn}`:`BOUNCED · ${pn}`,sum,!!q)}
 const dead=q=>q.how==='ammo'?'AMMUNITION EXPLODED':'DESTROYED';
 // ---------- for the aim line and the computer's gunners ----------
-R.aim=function(t,h,p){let S=p.foot?(p.cur==='rocket'?D.shells[D.infantry[p.kit.key]]:null):D.vehicles[p.key]&&D.shells[R.useAlt(p)?D.vehicles[p.key].alt:D.vehicles[p.key].ap];if(!S||h.plate===undefined)return '';const m=Math.round(t.pos.distanceTo(p.pos));if(!p.foot&&p.ammo==='HE')return `${t.v.name} · ${m} m<br><b>High explosive</b>`;let pen=penAt(S,m),q=h;if(h.plate==='track'&&h.beyond){q=h.beyond;pen-=22}const w=need(q,S),k=pen/w.need;let tip='';if(!p.foot&&k<.95&&R.altLeft(p)&&!R.useAlt(p)){const S2=D.shells[D.vehicles[p.key].alt],k2=penAt(S2,m)/need(q,S2).need;if(k2>.97)tip=`<br><b class="ok">${R.altName(p)} would get through · load it with the AP key again</b>`}
+R.aim=function(t,h,p){let S=p.foot?(p.cur==='rocket'?D.shells[D.infantry[p.kit.key]]:null):D.vehicles[p.key]&&D.shells[R.useAlt(p)?D.vehicles[p.key].alt:D.vehicles[p.key].ap];if(!S||h.plate===undefined)return '';const m=Math.round(t.pos.distanceTo(p.pos));if(!p.foot&&p.ammo==='HE')return `${t.v.name} · ${m} m<br><b>High explosive</b>`;let pen=penAt(S,m),q=h;if(h.plate==='track'&&h.beyond){q=h.beyond;pen-=22}const w=need(q,S),k=pen/w.need;let tip='';if(!p.foot&&k<.95&&R.altLeft(p)&&!R.useAlt(p)){const S2=D.shells[D.vehicles[p.key].alt],k2=penAt(S2,m)/need(q,S2).need;if(k2>.97)tip=`<br><b class="ok">${R.altName(p)} would get through${A.altKey&&A.altKey()?' · press '+A.altKey()+' to load it':''}</b>`}
  return `${t.v.name} · ${m} m<br><b class="${k>1.06?'ok':'no'}"${k>.94&&k<=1.06?' style="color:#ffc53d"':''}>${(NAME[q.plate]||'tracks').toUpperCase()} · ${Math.round(q.arm[0])} mm at ${Math.round(w.deg)}° counts as ${Math.round(w.need)} · yours ${Math.round(pen)}</b>${tip}`};
 R.can=function(t,o,f){const v=D.vehicles[t.key],S0=v&&v.ap&&D.shells[v.ap];if(!S0)return true;const a=geo(o).Q.armor,m=t.pos.distanceTo(o.pos),L=f===0?['uf','lf','tf']:f===3?['ur','lr','tr']:['us','ls','ts'],n=S=>{const pen=penAt(S,m);return L.filter(k=>pen>a[k][0]*MAT[a[k][2]]*slope(S.kind,a[k][1],a[k][0]/S.cal)*1.05).length},x=n(S0);
  if(!R.altLeft(t))return x>0;const y=n(D.shells[v.alt]);if(t.bot)t.altOn=y>x;return x>0||y>0};

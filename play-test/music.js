@@ -1,8 +1,8 @@
-// Menu music and menu button sounds. The piece is original: its score and synthesizer are kept outside the game,
+// Menu music and menu button sounds. The piece is original, played with free orchestra recordings (VSCO 2 Community Edition, CC0); its score is kept outside the game,
 // and tune.js holds the finished recording, so it is ready to play at once.
 (function(A){
 let buffer=null,rendering=false,want=true,src=null,gain=null;
-const RUN=1,LOOP=80,FROM=32,LEVEL=0.1011; // one second of run-in, the loop, and where to come in: straight into the full strings and brass. LEVEL: how loud the menu music is at a given slider setting (-20 dB: two cuts of 10 dB, Kevin 12-28); the helicopters' songs have their own slider and bus
+const RUN=1,LOOP=64,FROM=0,LEVEL=0.1011; // one second of run-in, the loop, and where to come in: from the very start (Kevin 01-01). LEVEL: how loud the menu music is at a given slider setting (-20 dB: two cuts of 10 dB, Kevin 12-28); the helicopters' songs have their own slider and bus
 function render(){if(buffer||rendering||!window.TUNE)return;rendering=true;const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;let X=null;for(const r of[32000,44100])if(!X)try{X=new C(2,r,r)}catch(e){}if(!X)return;
  const b=atob(window.TUNE),u=new Uint8Array(b.length);for(let i=0;i<u.length;i++)u[i]=b.charCodeAt(i);window.TUNE=null;X.decodeAudioData(u.buffer,o=>{buffer=o;play()},()=>{})}
 function play(){const c=SFX.ctx;if(src&&c&&gain.context!==c)src=gain=null; // the sound was restarted

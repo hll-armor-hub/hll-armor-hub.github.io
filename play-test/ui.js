@@ -819,7 +819,7 @@ let tsYaw=0,tsF=0;function turretSnd(p,dt){if(!SFX.turret||!(dt>0))return;const 
 // your side can take is bigger with a pulsing outline. Off screen it waits at the edge with an arrow. Never drawn in the gun sight or
 // binoculars, and one near the crosshair or the gun marker slides up out of the way
 const _pp=new T.Vector3(),_pv=new T.Vector3(),ptUp=[0,0,0],ptBox=[];
-function drawPoints(c,W,H,dt){const M=A.M,me=A.player;if(!M||!M.points||A.range)return;ptBox.length=0;camera.updateMatrixWorld();const top=touch?106:140,gx=(gunM.x+1)/2*W,gy=(1-gunM.y)/2*H;c.save();c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+function drawPoints(c,W,H,dt){const M=A.M,me=A.player;if(!M||!M.points||A.range)return;ptBox.length=0;if(me&&me.medJ&&me.medJ.st==='last')return;camera.updateMatrixWorld();const top=touch?106:140,gx=(gunM.x+1)/2*W,gy=(1-gunM.y)/2*H;c.save();c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
  M.points.forEach((p,i)=>{const go=A.canCapture(me.team,i),r=go?17:13,y0=p.y===undefined?A.H(p.x,p.z):p.y;_pp.set(p.x,y0+14,p.z);_pv.copy(_pp).applyMatrix4(camera.matrixWorldInverse);const back=_pv.z>-1;_pp.project(camera);
   let x=(_pp.x+1)/2*W,y=(1-_pp.y)/2*H,edge=0;const mx=r+14;if(back||x<mx||x>W-mx){edge=(back?_pv.x:x-W/2)<0?-1:1;x=edge<0?mx:W-mx;y=H*0.36}
   let up=0;if(!edge)for(const [qx,qy] of [[W/2,H/2],[gx,gy]])if(Math.abs(x-qx)<r+42&&y+r+22>qy-40&&y-r<qy+40)up=Math.max(up,y+r+22-(qy-40));

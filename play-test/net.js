@@ -31,7 +31,7 @@ const build0=A.buildMap;A.buildMap=function(){const low=A.sel&&A.sel.q==='low';i
  try{return sameMath(()=>build0.apply(this,arguments))}finally{if(low)A.sel.q='low';A.rand=r0;A.solids.forEach((o,i)=>{o.nid=i;o.hp0=o.hp});N.solids=A.solids.slice();N.mh=hash(N.solids.map(o=>[o.x,o.z,o.hy].map(v=>Math.round(v*20)).join()).join(';'))}};
 const hash=str=>{let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return h>>>0};
 const mapHash=()=>N.mh;if(A.CROWD)A.CROWD.friends=150; // men a side with friends
-const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],36])); // both must run the same version of the game
+const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],37])); // both must run the same version of the game
 
 // ---- connection ----
 // limiter: n messages a second with a burst of b; false when over it
@@ -691,13 +691,13 @@ function sitIn(i,t){const p=A.player;if(p!==t){const c=A.CLIMB&&A.CLIMB.now();if
 function dropGhost(id){const g=N.gh.get(id);if(!g)return;N.gh.delete(id);if(g.g.mesh)A.scene.remove(g.g.mesh);const i=A.inf.indexOf(g.g);if(i>=0)A.inf.splice(i,1);if(g.s){for(const c of g.s.charges)N.loose.push(c);g.s.charges=[];g.s.dispose()}}
 // ---- medics (medic.js decides on the host, these are the messages) ----
 // a man is his number, a player -10 and down. 'd',0 player,seconds: he is down; 'd',1 helper,wounded,what; 'd',2 who[,x,z]: back on his feet
-const MEDST=[0,'run','grab','drag','near','gag','patch','come','tend'],medId=x=>!x?0:x.me?code(x.me):x.foot?code(x):x.nid||0,medGet=(n,fig)=>n>0?N.men.get(n)||null:n===-10-N.id?N.man:fig?(N.gh.get(-10-n)||{}).g||null:(N.gh.get(-10-n)||{}).s||null;
+const MEDST=[0,'run','grab','drag','near','gag','patch','come','tend','last'],medId=x=>!x?0:x.me?code(x.me):x.foot?code(x):x.nid||0,medGet=(n,fig)=>n>0?N.men.get(n)||null:n===-10-N.id?N.man:fig?(N.gh.get(-10-n)||{}).g||null:(N.gh.get(-10-n)||{}).s||null;
 A.medOthers=()=>{if(visiting())return N.gh?[...N.gh.values()].map(g=>g.s).filter(s=>s&&s.body):[];if(!hosting())return[];const L=[];for(const p of N.peers)if(p.man&&!p.man.fly)L.push(p.man);return L};
-A.medTell=e=>{if(!hosting())return;const k=e[0],a=medId(e[1]);if(!a)return;if(k===0)N.ev.push(['d',0,a,e[2]]);else if(k===2)N.ev.push(['d',2,a,...e.slice(2).map(r2)]);else{const b=medId(e[2]),i=Math.max(0,MEDST.indexOf(e[3]));if(b||!i)N.ev.push(['d',1,a,b,i])}};
+A.medTell=e=>{if(!hosting())return;const k=e[0],a=medId(e[1]);if(!a)return;if(k===0)N.ev.push(['d',0,a,e[2]]);else if(k===2)N.ev.push(['d',2,a,...e.slice(2).map(r2)]);else if(k===3)N.ev.push(['d',3,a,e[2]]);else{const b=medId(e[2]),i=Math.max(0,MEDST.indexOf(e[3]));if(b||!i)N.ev.push(['d',1,a,b,i])}};
 // a head shot off (headshot.js): who, which way, seed
 A.headTell=(q,x,z,s)=>{if(!hosting())return;const a=medId(q);if(a)N.ev.push(['hd',a,r2(x),r2(z),s])};
 A.medAsk=a=>{if(visiting())put(N.r,JSON.stringify({t:'med',a}))};
-function medEvent(n){if(!fin(...n)||n.length>5||!Number.isInteger(n[1]))return;const M=A.medNet;if(n[0]===0){const s=n[1]<=-10&&medGet(n[1]);if(s)M.down(s,clamp(n[2],1,60))}else if(n[0]===1){if(n[3]&&!MEDST[n[3]])return;M.job(n[1],n[2],MEDST[n[3]]||0)}else if(n[0]===2){const s=medGet(n[1]);if(!s)return;if(n[1]>0)M.rise(s);else if(n.length===4&&Math.abs(n[2])<=A.HALF&&Math.abs(n[3])<=A.HALF){M.back(s,n[2],n[3]);if(s===A.player){N.hist=[];N.pend=[]}}}}
+function medEvent(n){if(!fin(...n)||n.length>5||!Number.isInteger(n[1]))return;const M=A.medNet;if(n[0]===0){const s=n[1]<=-10&&medGet(n[1]);if(s)M.down(s,clamp(n[2],1,60))}else if(n[0]===1){if(n[3]&&!MEDST[n[3]])return;M.job(n[1],n[2],MEDST[n[3]]||0)}else if(n[0]===3){const s=n[1]>0&&medGet(n[1]);if(s&&M.last)M.last(s,n[2])}else if(n[0]===2){const s=medGet(n[1]);if(!s)return;if(n[1]>0)M.rise(s);else if(n.length===4&&Math.abs(n[2])<=A.HALF&&Math.abs(n[3])<=A.HALF){M.back(s,n[2],n[3]);if(s===A.player){N.hist=[];N.pend=[]}}}}
 function clearFoot(){outs.clear();if(EN()&&N.mode==='guest')EN().clear();if(A.medNet)A.medNet.clear();clearFly();if(!N.gh)N.gh=new Map();for(const id of[...N.gh.keys()])dropGhost(id);N.ch=new Map();N.chq=[];N.loose=[];N.sq=null;N.man=null;N.fm=null}
 function ghosts(dt,a,b,k){const seen=new Set();for(const q of a.men){if(q.id===N.id)continue;seen.add(q.id);let g=N.gh.get(q.id);const team=q.f&16?'US':'GER',w=N.who.get(q.id);
   if(!g||g.gen!==q.gen){const keep=g&&g.s?g.s.charges:[];if(g)g.s.charges=[];dropGhost(q.id);const s=recruit(stub(team),bitsGun(q.f),-1);s.isPlayer=false;s.gid=q.id;s.charges=keep;s.hurt=s.die=s.mark=s.boomNear=s.tickCharges=nop;g={gen:q.gen,s,n:q.n,g:{gh:1,of:s,sq:'other',x:q.x,z:q.z,y:0}};N.gh.set(q.id,g);A.inf.push(g.g)}

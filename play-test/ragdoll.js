@@ -77,13 +77,17 @@ const r1=v3(),u1=v3(),f1=v3(),r2=v3(),u2=v3(),f2=v3(),a1=v3(),b1=v3(),c1=v3(),x1
 const at=(X,i,o)=>o.set(X[i*3],X[i*3+1],X[i*3+2]);
 function basis(r,u,f,Q){f.crossVectors(r,u);if(f.lengthSq()<1e-8)return false;f.normalize();u.crossVectors(f,r).normalize();mt.makeBasis(r,u,f);Q.setFromRotationMatrix(mt);return true}
 function limb(d,z,Q){y1.copy(d).negate();z1.copy(z).addScaledVector(y1,-z.dot(y1));if(z1.lengthSq()<1e-6)z1.set(y1.y,-y1.x,0.01);z1.normalize();x1.crossVectors(y1,z1);mt.makeBasis(x1,y1,z1);return Q.setFromRotationMatrix(mt)}
+// the head turns toward X.look, as far as a neck goes (about 75 degrees). h: head, u: up, f: where it looks now
+const gz=v3(),gr=v3(),gu=v3(),gq=new T.Quaternion();
+function gaze(X,h,u,f,Q){gz.set(X.look[0],X.look[1],X.look[2]).sub(h).normalize();const a=Math.acos(Math.max(-1,Math.min(1,gz.dot(f))));if(a>1.3){gr.copy(f);const k=1.3/a,s=Math.sin(a);if(s<1e-3)return;gz.multiplyScalar(Math.sin(k*a)/s).addScaledVector(gr,Math.sin((1-k)*a)/s).normalize()}
+ gu.copy(u).addScaledVector(gz,-u.dot(gz));if(gu.lengthSq()<1e-4)return;gu.normalize();gr.crossVectors(gu,gz);mt.makeBasis(gr,gu,gz);Q.slerp(gq.setFromRotationMatrix(mt),Math.min(1,X.lookK))}
 function skin(m,X){const r=rig(m);if(r.bake)unbake(m);at(X,W,a1);m.position.copy(a1);m.rotation.set(0,0,0);m.scale.setScalar(K);
  if(m.tor.geometry===m.geo.hole){m.tor.userData.whole=m.geo.hole;m.tor.geometry=chestOf(m.geo.hole)}
  for(const c of m.children)if(c.userData.cap&&c.visible){const x=c.position.x;r.pel.add(c);c.position.set(x,-.04,0);break}
  at(X,SL,b1);at(X,SR,c1);r1.copy(c1).sub(b1).normalize();u1.copy(b1).add(c1).multiplyScalar(.5);const nx=u1.x,ny=u1.y,nz=u1.z;u1.sub(a1);basis(r1,u1,f1,qc);
  m.hips.quaternion.copy(qc);m.hips.position.set(0,-.2,0).applyQuaternion(qc);qi.copy(qc).invert();
  // head: follows the neck, looks where the chest does
- at(X,HD,b1);u2.set(b1.x-nx,b1.y-ny,b1.z-nz).normalize();r2.copy(r1).addScaledVector(u2,-r1.dot(u2)).normalize();if(basis(r2,u2,f2,qa))m.head.quaternion.copy(qi).multiply(qa);
+ at(X,HD,b1);u2.set(b1.x-nx,b1.y-ny,b1.z-nz).normalize();r2.copy(r1).addScaledVector(u2,-r1.dot(u2)).normalize();if(basis(r2,u2,f2,qa)){if(X.look&&X.lookK>0)gaze(X,b1,u2,f2,qa);m.head.quaternion.copy(qi).multiply(qa)}
  for(let i=0;i<2;i++){at(X,SL+i,b1);at(X,EL+i,c1);x1.copy(c1).sub(b1).normalize();r2.copy(x1);at(X,AL+i,b1);u2.copy(b1).sub(c1).normalize(); // r2 upper, u2 lower
   f2.crossVectors(r2,r1).multiplyScalar(.25).addScaledVector(f1,.12).add(u2).addScaledVector(r2,-u2.dot(r2));limb(r2,f2,qa);m.arms[i].quaternion.copy(qi).multiply(qa);limb(u2,f2.lengthSq()>1e-4?f2:f1,qb);r.low[i].quaternion.copy(qa.invert()).multiply(qb)}
  at(X,PL,b1);at(X,PR,c1);r1.copy(c1).sub(b1).normalize();u1.copy(a1).sub(b1.add(c1).multiplyScalar(.5));const px=b1.x,py=b1.y,pz=b1.z;basis(r1,u1,f1,qp);r.pel.quaternion.copy(qp);r.pel.position.set((px-a1.x)/K,(py-a1.y)/K,(pz-a1.z)/K);

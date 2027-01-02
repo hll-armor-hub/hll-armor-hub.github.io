@@ -60,7 +60,7 @@ A.Tank=function(key,team,isPlayer,x,z,yaw){
  this.hp={...v.hp};this.alive=true;this.immobile=false;this.turretOut=false;this.reloadT=0;this.ammo='AP';
  this.apLeft=v.apShells;this.heLeft=v.heShells||v.munitions||30;this.mag=v.mag||0;this.burstT=0;this.mgT=0;this.mgHeat=0;
  this.Z=zonesFor(v);this.r=Math.max(v.dim.L,v.dim.W)*0.42;this.maxV=v.speed/3.6;this.throttle=0;this.steer=0;this.fire=false;this.mg=false;
- this.repairT=0;this.repairCd=0;this.fixWait=0;this.smokeLeft=2;this.milsMode=false;this.mils=v.spaTable?150:0;this.deadT=0;this.lastHitBy=null;this.pitchH=0;this.rollH=0;this.bot=isPlayer?null:{};this.holes=0;this.marks=[];this.engineFire=false;this.fireT=0;this.fireSpread=false;this.extCharges=window.PH.extinguishers;this.extCd=0;
+ this.repairT=0;this.repairCd=0;this.fixWait=0;this.smokeLeft=2;this.milsMode=false;this.mils=v.spaTable?A.RSTATS.start({v,key}):0;this.deadT=0;this.lastHitBy=null;this.pitchH=0;this.rollH=0;this.bot=isPlayer?null:{};this.holes=0;this.marks=[];this.engineFire=false;this.fireT=0;this.fireSpread=false;this.extCharges=window.PH.extinguishers;this.extCd=0;
  this.turnRate=({Recon:50,Light:44,Medium:34,Heavy:26,SPA:30})[v.cls]*D2R*(v.turnK||1);
  if(!A.HEADLESS){const m=A.buildTank(key,v);this.mesh=m.g;this.tu=m.tu;this.gp=m.gp;this.muzzle=m.muzzle;if(A.shadows)this.mesh.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});A.scene.add(this.mesh);
   // team marker so friend and foe read at a glance
@@ -88,10 +88,10 @@ TP.startRepair=function(){if(this.fixWait>0&&aiFix(this))return false;if(!this.a
 TP.classLetter=function(){return CLS_LETTER[this.v.cls]||CLS_LETTER[window.PH.spaClass]};
 TP.canFireMain=function(){if(!this.alive||this.reloadT>0)return false;if(this.v.flame)return this.heLeft>0&&!this.turretOut;if(this.v.cls==='SPA'&&Math.abs(this.speed)>2.2)return false;
  if(this.ammo==='AP'&&this.apLeft<=0)return false;if(this.ammo==='HE'&&this.heLeft<=0)return false;return true};
-TP.fireMain=function(){if(!this.canFireMain())return false;const v=this.v;if(v.flame)return A.flameFire(this);const m=this.muzzleWorld();let speed=v.mv*(this.ammo==='HE'?window.PH.heVel:1);
+TP.fireMain=function(){if(!this.canFireMain())return false;const v=this.v;if(v.flame)return A.flameFire(this);const m=this.muzzleWorld();let speed=A.RSTATS.mv(this,this.ammo);
  let d=m.d;
  if(this.milsMode&&v.spaTable){ // SPA indirect: gun elevation = mils above the hull; shell speed chosen so flat-ground range matches the hub table exactly
-  const R=A.clamp(window.milsToRange(v.spaTable,this.mils),40,1400),th=this.mils*2*Math.PI/6400;speed=Math.sqrt(9.81*R/Math.sin(2*th))}
+  const R=A.clamp(A.RSTATS.range(this,this.mils),40,1400),th=this.mils*2*Math.PI/6400;speed=Math.sqrt(9.81*R/Math.sin(2*th))}
  A.spawnShell(this,m.p,d.clone().multiplyScalar(speed),this.ammo,v.cal);
  if(this.ammo==='AP')this.apLeft--;else this.heLeft--;
  if(v.mag){this.mag--;if(this.mag<=0){this.mag=v.mag;this.reloadT=v.reload}else this.reloadT=1/v.rof}else this.reloadT=v.reload;
@@ -154,15 +154,15 @@ TP.update=function(dt){
  if(!this.turretOut||v.pct){let want=this.aimYaw-this.yaw-this.tur;want=Math.atan2(Math.sin(want),Math.cos(want));const step=v.trav*D2R*dt*(this.turretOut?window.PH.vn.turretOutTrav:1);
   if(this.isPlayer){want=glide(want,this._hy===undefined?0:Math.atan2(Math.sin(this._hy-this.yaw),Math.cos(this._hy-this.yaw)),dt);this._hy=this.yaw} // same top speed, but it glides onto the aim point
   this.tur+=A.clamp(want,-step,step);
-  if(v.casemate){this.tur=A.clamp(this.tur,-10*D2R,10*D2R)}}
+  if(v.casemate){this.tur=A.clamp(this.tur,-(v.swing||10)*D2R,(v.swing||10)*D2R)}}
  const EL=v.elev||[-8,20,14],maxP=(this.milsMode&&v.spaTable)||v.lob?45*D2R:EL[1]*D2R;/* lob: the AVRE's Petard is lobbed */let wantP=this.milsMode&&v.spaTable?this.mils*2*Math.PI/6400:this.aimPitch-this.pitchH;
  wantP=A.clamp(wantP,EL[0]*D2R,maxP);let dP=wantP-this.pitch;const ff=this._hp===undefined?0:this._hp-this.pitchH,eS=EL[2]*D2R*dt;this._hp=this.pitchH;if(this.isPlayer)dP=glide(dP,ff,dt);
  this.pitch=A.clamp(this.pitch+ff+A.clamp(dP-ff,-eS,eS),EL[0]*D2R,maxP); // the hub's gun speed limits aiming; the hull rocking over bumps is cancelled on top, so the aim stays smooth
  // drive
- let maxV=this.maxV;const marsh=A.isMarsh(this.pos.x,this.pos.z);const wade=A.wading(this.pos.x,this.pos.z);if(wade)maxV*=0.55;else if(marsh)maxV*=0.45;if(v.pct&&this.hp.track<=0)maxV*=window.PH.vn.firstGear;if(this.engineFire)maxV*=window.PH.fireSpeedMult;
+ let maxV=A.RSTATS.top(this,this.maxV);const marsh=A.isMarsh(this.pos.x,this.pos.z);const wade=A.wading(this.pos.x,this.pos.z);if(wade)maxV*=0.55;else if(marsh)maxV*=0.45;if(v.pct&&this.hp.track<=0)maxV*=window.PH.vn.firstGear;if(this.engineFire)maxV*=window.PH.fireSpeedMult;
  if(this.immobile||this.repairT>0){this.throttle=0;this.steer=0}
- const target=this.throttle>0?maxV*this.throttle:this.throttle<0?-maxV*0.4*(-this.throttle):0;
- const acc=(this.throttle===0?3.5:2.2)*(v.cls==='Heavy'?0.7:1);this.speed+=A.clamp(target-this.speed,-acc*dt*1.6,acc*dt);
+ const target=this.throttle>0?maxV*this.throttle:this.throttle<0?-Math.min(maxV,this.maxV)*A.RSTATS.back(this)*(-this.throttle):0;
+ const acc=this.throttle===0||!v.pull?(this.throttle===0?3.5:2.2)*(v.cls==='Heavy'?0.7:1):A.RSTATS.acc(this);this.speed+=A.clamp(target-this.speed,-acc*dt*1.6,acc*dt);
  // slope: uphill slows
  const f=this.forward();const ahead=A.HV(this.pos.x+f.x*2,this.pos.z+f.z*2)-A.HV(this.pos.x-f.x*2,this.pos.z-f.z*2);this.speed-=ahead*0.35*dt*Math.sign(this.speed||1);
  const turnK=1-Math.min(0.5,Math.abs(this.speed)/(this.maxV*2.2));this.yaw+=this.steer*this.turnRate*dt*turnK*(this.speed<-0.3?-1:1);
@@ -1042,18 +1042,18 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
   // aim point: hull centre, or tracks if my class can't pen the face they show me
   const toMe=Math.atan2(t.pos.x-o.pos.x,t.pos.z-o.pos.z);let rel=Math.atan2(Math.sin(toMe-o.yaw),Math.cos(toMe-o.yaw));const face=Math.abs(rel)<0.8?0:Math.abs(rel)>2.4?3:(rel>0?2:1);
   const canPen=A.REAL&&A.REAL.on?A.REAL.can(t,o,face):A.ARC&&A.ARC.on()?A.ARC.can(t,o,face):o.v.pen[face].indexOf(t.classLetter())>=0;let ay=o.v.pct?A.clamp(1.2+o.Z.turY-M48TUR,0.9,1.4):1.2;if(!canPen)ay=0.5;
-  const sp=!canPen&&A.ARC?A.ARC.aimSpot(t,o,face,d):null;if(sp)ay=sp.y;const tx=o.pos.x+(sp?sp.x:0)+o.forward().x*o.speed*d/t.v.mv,tz=o.pos.z+(sp?sp.z:0)+o.forward().z*o.speed*d/t.v.mv;
+  const sp=!canPen&&A.ARC?A.ARC.aimSpot(t,o,face,d):null;if(sp)ay=sp.y;const mvA=A.RSTATS.mv(t,'AP'),tx=o.pos.x+(sp?sp.x:0)+o.forward().x*o.speed*d/mvA,tz=o.pos.z+(sp?sp.z:0)+o.forward().z*o.speed*d/mvA;
   // aim error is held for ~0.6 s and shrinks as the gunner settles (same spread as before, no per-frame twitch)
   const err=b.aimErr*Math.max(1.2,1.3-b.lock*0.4);t.aimYaw=Math.atan2(tx-t.pos.x,tz-t.pos.z)+ex[0]*err*0.004*(1+d/400);
   const mz=t.muzzleWorld();t.ammo=t.apLeft<=0&&t.heLeft>0&&(v.cls==='SPA'||o.v.cls==='Recon')?'HE':'AP'; // AP for tanks; HE only when AP is gone and it can still hurt
-  t.aimPitch=ballisticPitch(d,o.pos.y+ay-mz.p.y,v.mv)+ex[1]*err*0.0025*(1+d/300);
+  t.aimPitch=ballisticPitch(d,o.pos.y+ay-mz.p.y,t.ammo==='HE'&&v.heMv||mvA)+ex[1]*err*0.0025*(1+d/300);
   const yawErr=Math.abs(Math.atan2(Math.sin(t.aimYaw-t.yaw-t.tur),Math.cos(t.aimYaw-t.yaw-t.tur)));
   // don't fire through a friend or a wreck in the line
   let clear=true;for(const f of A.tanks){if(f===t||f===o||(f.alive&&f.team!==t.team))continue;const fx=f.pos.x-t.pos.x,fz=f.pos.z-t.pos.z;const along=fx*Math.sin(t.aimYaw)+fz*Math.cos(t.aimYaw);
    if(along>0&&along<d){const side=Math.abs(fx*Math.cos(t.aimYaw)-fz*Math.sin(t.aimYaw));if(side<f.r+1.2){clear=false;break}}}
   if(v.flame){const on=b.flH>A.time,pe=Math.abs(t.aimPitch-t.pitchH-t.pitch);if(clear&&d<v.range*0.92&&b.lock>1.2&&yawErr<(on?0.35:0.03)&&pe<(on?0.12:0.02)){if(!on&&t.reloadT<=0){b.flH=A.time+A.rand(2.5,5);b.flM=A.time+1.5}if(t.canFireMain())t.fireMain()}} // once lit, the gunner stays on the trigger and sweeps after the target
   else if(clear&&yawErr<0.02&&Math.abs(t.aimPitch-t.pitchH-t.pitch)<0.012&&b.lock>1.2&&(!v.lob||d<(v.range||250))&&t.canFireMain())t.fireMain()}
- else if(b.infT){const s=b.infT;const d=Math.hypot(s.x-t.pos.x,s.z-t.pos.z);t.aimYaw=Math.atan2(s.x-t.pos.x,s.z-t.pos.z);const mz=t.muzzleWorld();t.aimPitch=Math.atan2(s.y+0.8-mz.p.y,d);
+ else if(b.infT){const s=b.infT;const d=Math.hypot(s.x-t.pos.x,s.z-t.pos.z);t.aimYaw=Math.atan2(s.x-t.pos.x,s.z-t.pos.z);const mz=t.muzzleWorld();t.aimPitch=v.heMv&&d>60&&t.heLeft>0&&(!s.foot||s.alive&&A.footHe(t))?ballisticPitch(d,s.y+0.8-mz.p.y,v.heMv):Math.atan2(s.y+0.8-mz.p.y,d);
   const yawErr=Math.abs(Math.atan2(Math.sin(t.aimYaw-t.yaw-t.tur),Math.cos(t.aimYaw-t.yaw-t.tur)));if(yawErr<0.05&&d<220&&(!s.foot||s.alive&&A.footMg(t)))t.mg=true;
   if(v.flame){if(d<v.range*0.9&&(!s.foot||A.footMg(t))){t.aimPitch=ballisticPitch(d,s.y+0.6-mz.p.y,v.mv);if(yawErr<(b.flH>A.time?0.35:0.12)&&t.canFireMain()){if(!(b.flH>A.time)){b.flH=A.time+A.rand(2.5,5);b.flM=A.time+1.5}t.fireMain()}}}
   else if((!s.foot||s.alive&&A.footHe(t))&&d>60&&d<300&&t.heLeft>0&&yawErr<0.03&&Math.random()<dt*0.2){t.ammo='HE';t.fireMain();t.ammo='AP'}}

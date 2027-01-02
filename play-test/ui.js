@@ -173,7 +173,7 @@ function menu(){eraUI();
  {const n=$('vnote');if(n){n.classList.toggle('hide',RO.length>0);n.textContent=RO.length?'':'The '+sideName(sel.team,true)+' tanks for this era are still being built.'}}
  $('deploy').disabled=!RO.length||!ml.length;$('deploy').style.opacity=$('deploy').disabled?'.45':'';
  if(!flyOk(sel.era,sel.team)&&isFly(sel.foot)||footKinds(sel.team).indexOf(sel.foot)<0&&!isFly(sel.foot))sel.foot=null;
- $('vehs').innerHTML=(RO.length?FOOTS.filter(q=>footKinds(sel.team).indexOf(q[0])>=0).map(([g,n,t])=>`<button class="veh inf${sel.foot===g?' on':''}" data-footgun="${g}"><b>${n}</b><span>${footGun(sel.team,g)}</span><span>${t}</span><span class="cost">Free</span></button>`).join('')+flyCards('footgun',sel.foot):'')+RO.map(k=>{const v=VEH[k],c=cost(k);return `<button class="veh${sel.veh===k&&!sel.foot?' on':''}${c?' lock':''}" data-veh="${k}" ${c?'disabled':''}><b>${v.name}</b><span>${window.vehClass(v)} · ${v.gun}</span><span>${A.ARC&&A.ARC.card(v)||`AP ${v.pct?Math.round(75*(v.dmgK||1)):v.ap}${v.apPH?'*':''} · reload ${v.reload}s · hull ${v.hp.hull}`}</span><span class="cost">${c?window.vehClass(v)+' · '+c+' points':'Free'}</span></button>`}).join('');
+ $('vehs').innerHTML=(RO.length?FOOTS.filter(q=>footKinds(sel.team).indexOf(q[0])>=0).map(([g,n,t])=>`<button class="veh inf${sel.foot===g?' on':''}" data-footgun="${g}"><b>${n}</b><span>${footGun(sel.team,g)}</span><span>${t}</span><span class="cost">Free</span></button>`).join('')+flyCards('footgun',sel.foot):'')+RO.map(k=>{const v=VEH[k],c=cost(k);return `<button class="veh${sel.veh===k&&!sel.foot?' on':''}${c?' lock':''}" data-veh="${k}" ${c?'disabled':''}><b>${v.name}</b><span>${window.vehClass(v)} · ${v.gun}</span><span>${A.ARC&&A.ARC.card(v)||A.RSTATS.card(v)||`AP ${v.pct?Math.round(75*(v.dmgK||1)):v.ap}${v.apPH?'*':''} · reload ${v.reload}s · hull ${v.hp.hull}`}</span><span class="cost">${c?window.vehClass(v)+' · '+c+' points':'Free'}</span></button>`}).join('');
  $('quals').innerHTML=['low','med','high'].map(k=>`<button class="chip${sel.q===k?' on':''}" data-q="${k}">${k==='med'?'Medium':k[0].toUpperCase()+k.slice(1)}</button>`).join('');
  {const L=[['real','Realistic'],['retro','Retro']].map(([k,n])=>`<button class="chip${sel.look===k?' on':''}" data-look="${k}">${n}</button>`).join('');const K=A.ps.modes,PS=sel.look==='retro'?'<span style="flex-basis:100%;height:0"></span>'+Object.keys(K).map(k=>`<button class="chip${(K[sel.ps]?sel.ps:'light')===k?' on':''}" data-ps="${k}">${K[k].n}</button>`).join(''):'';$('looks').innerHTML=L+PS;$('slooks').innerHTML=L+PS}
  A.crowd.ui();$('squals').innerHTML=$('quals').innerHTML;for(const b of $('ctrls').children){const on=b.dataset.ctrl===A.CTRL.pref;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}$('voice').textContent=sel.voice!==false?'Voices: on':'Voices: off';$('voice').classList.toggle('on',sel.voice!==false);
@@ -544,7 +544,7 @@ function repair(){const p=A.player;if(!running||!p.alive)return;if(p.repairT>0)r
  if(!p.damaged()){flash('Nothing to repair');return}if(p.repairCd>0){flash(`Repair ready in ${Math.ceil(p.repairCd)} s`);return}
  if(p.startRepair()){flash(`Repairing · ${window.PH.repairTime} s`,'good');SFX.reload('fix')}}
 A.onRepair=w=>{if(w==='done'){flash('Repaired','good');co('repaired')}};
-function setAmmo(r){const p=A.player,a=r.a;if(r.on)return;if(r.alt&&!(r.left>0)){flash('No '+r.n+' left');return}if(a==='AP')p.altOn=!!r.alt;p.ammo=a;if(p.v.rockets)buildTicks();p.reloadT=Math.max(p.reloadT,a==='RKT'?A.RKT.gap:p.v.reload*0.5);SFX.reload();$('bAmmo').textContent=r.alt?r.n:a}
+function setAmmo(r){const p=A.player,a=r.a;if(r.on)return;if(r.alt&&!(r.left>0)){flash('No '+r.n+' left');return}if(a==='AP')p.altOn=!!r.alt;p.ammo=a;if(p.v.rockets||p.v.heMv)buildTicks();p.reloadT=Math.max(p.reloadT,a==='RKT'?A.RKT.gap:p.v.reload*0.5);SFX.reload();$('bAmmo').textContent=r.alt?r.n:a}
 function toggleSight(){const p=A.player;if(roofOn&&!binos&&!inside){roofTg=!roofTg;SFX.ui(0);return}if(binos){binos=false;binoPrev=null;sight=true;binoUI();SFX.ui(0);return}const same=!inside&&p.alive&&!p.foot&&!p.milsMode;if(inside)toggleInside();
  if(same){const o=look.yaw,d=dirOf(look.yaw,look.pitch),at=new T.Vector3();if(sight){const e=sightEye(p);at.copy(e).addScaledVector(d,camHit(e,d,1400));for(let i=0;i<4;i++){const c=camBack(p,d);d.copy(at).sub(c).normalize()}}else{aimPoint(p,d,at);d.copy(at).sub(sightEye(p)).normalize()}
   look.yaw=o+Math.atan2(Math.sin(Math.atan2(d.x,d.z)-o),Math.cos(Math.atan2(d.x,d.z)-o));look.pitch=A.clamp(Math.asin(d.y),-25*D2R,40*D2R);snapLook()}
@@ -624,7 +624,7 @@ let inside=false;function toggleInside(){const p=A.player;if(!running||!A.interi
  else{A.interior.exit();inside=false;look.yaw=p.yaw+p.tur;look.pitch=0;snapLook();if(p.mesh)p.mesh.visible=true}$('bInside').classList.toggle('on',inside);SFX.ui(0)}
 function toggleMap(){bigMap=!bigMap;if(!bigMap)grab();$('bigmap').classList.toggle('hide',!bigMap);if(bigMap){mapCv.width=Math.round(mapCv.clientWidth*DPR);mapCv.height=Math.round(mapCv.clientHeight*DPR);tacImg=null;blitMaps();if(document.exitPointerLock)document.exitPointerLock()}}
 function toggleMils(){const p=A.player;if(!p.v.spaTable)return;p.milsMode=!p.milsMode;SFX.ui(0);if(p.milsMode&&!sight)sight=true}
-function adjMils(n){const p=A.player;if(!p.v.spaTable||!p.milsMode)return;p.mils=A.clamp(p.mils+n,40,800);SFX.ui(0)}
+function adjMils(n){const p=A.player;if(!p.v.spaTable||!p.milsMode)return;p.mils=A.RSTATS.clampMils(p,p.mils+n);SFX.ui(0)}
 let wasFire=false,flashT=0;function flash(t,cls,sub){const el=$('msg');el.textContent=t;if(sub)el.appendChild(document.createElement('small')).textContent=sub;el.className='msg show '+(cls||'');flashT=2.6}
 // ---------- first-time aiming hints: one line each, shown once per player ----------
 let hintT=0,hintA=null;function aimHint(p){const el=$('aimhint'),k=sight?'h2':'h1';if(hintA){if(performance.now()>hintT||!p.alive||inside||binos||(hintA==='h1')===sight){hintA=null;el.classList.remove('show')}return}
@@ -653,7 +653,7 @@ let deadPts=-1;function showDead(){const d=$('dead'),was=!d.classList.contains('
   hb.innerHTML=`<b>${VEH[hk].tp?'SUPER HEAVY TANK':'HEAVY TANK'}</b><span>${VEH[hk].name} · ${ok?'tap to spawn now':'need '+(c-A.myPoints)+' more'}</span><span class="cost">${c} points · you have ${A.myPoints}</span>`}}}$('dvehs').innerHTML=rosterFor(curEra(),A.player.team).map(k=>{const c=cost(k),ok=c<=A.myPoints;return `<button class="veh${ok?'':' lock'}" data-re="${k}" ${ok?'':'disabled'}><b>${VEH[k].name}</b><span>${window.vehClass(VEH[k])}</span><span class="cost">${c?c+' points':'Free'}</span></button>`}).join('');if(document.exitPointerLock)document.exitPointerLock()}
 // ---------- sight range ticks from the real ballistics (drop below the bore line) ----------
 let ticks=[];
-function buildTicks(){const v=A.player.v;ticks=[];const mv=v.rockets&&A.player.ammo==='RKT'?A.RKT.mv:v.mv;for(let r=200;r<=1600;r+=200){let x=0,y=0,vx=mv,vy=0,t=0;while(x<r&&t<8){const h=0.005;vy-=9.81*h;vx*=1-0.02*h;vy*=1-0.02*h;x+=vx*h;y+=vy*h;t+=h}ticks.push({r,ang:Math.atan2(-y,r)})}}
+function buildTicks(){const v=A.player.v;ticks=[];const mv=v.rockets&&A.player.ammo==='RKT'?A.RKT.mv:v.heMv?A.RSTATS.mv(A.player,A.player.ammo):v.mv;for(let r=200;r<=1600;r+=200){let x=0,y=0,vx=mv,vy=0,t=0;while(x<r&&t<8){const h=0.005;vy-=9.81*h;vx*=1-0.02*h;vy*=1-0.02*h;x+=vx*h;y+=vy*h;t+=h}ticks.push({r,ang:Math.atan2(-y,r)})}}
 let fovNow=0,fovMode=0;function fovFor(){const v=A.player.v;return (v.sight==='TZF'?28:v.sight==='TSH'?18:24)/zoom}
 // crisp reticle: everything in device pixels, snapped to whole pixels, the same thin line at every zoom; a faint halo under lines and numbers
 // so the black reticle still reads on dark grass, trees and smoke. Only main range marks: labelled every 400 m, short unlabelled ones between.
@@ -718,7 +718,7 @@ function drawSight(c,W,H){const v=A.player.v,p=A.player;const u=DPR;
   rangeMarks(cx,U(22),U(10),'center',U(17))}
  g.draw(SIGHT_INK,`bold ${fs}px monospace`)}
  c.restore();
- if(p.v.spaTable){const pm=Math.round(p.pitchH*6400/(2*Math.PI));const r=Math.round(milsToRange(p.v.spaTable,p.mils));
+ if(p.v.spaTable){const pm=Math.round(p.pitchH*6400/(2*Math.PI));const r=Math.round(A.RSTATS.range(p,p.mils));
   $('milsread').innerHTML=p.milsMode?`<b>${p.mils}</b> mils → ${r} m<br><small>hull pitch ${pm>0?'+':''}${pm} mils</small>`:'Direct fire<br><small>tap MILS for indirect</small>'}}
 // binocular view: two overlapping round fields with soft edges, a simple mil scale (5 mil steps, numbered every 10)
 function drawBinos(c,W,H){const u=DPR;c.save();c.setTransform(1,0,0,1,0,0);const DW=Math.round(W*u),DH=Math.round(H*u);
@@ -775,7 +775,7 @@ function drawMapLayer(c,S,full){const M=A.M,k=S/A.SIZE,X=x=>(x+A.HALF)*k,Z=z=>(z
   const a=me.foot?me.yaw:look.yaw;c.strokeStyle='rgba(255,210,31,.8)';c.lineWidth=2*u;c.beginPath();c.moveTo(X(me.pos.x),Z(me.pos.z));c.lineTo(X(me.pos.x+Math.sin(a)*200),Z(me.pos.z+Math.cos(a)*200));c.stroke()}
  if(full&&mapMark){const d=Math.hypot(mapMark[0]-me.pos.x,mapMark[1]-me.pos.z);c.strokeStyle='#111';c.lineWidth=2*u;c.setLineDash([6*u,5*u]);c.beginPath();c.moveTo(X(me.pos.x),Z(me.pos.z));c.lineTo(X(mapMark[0]),Z(mapMark[1]));c.stroke();c.setLineDash([]);
   c.fillStyle='#111';c.beginPath();c.arc(X(mapMark[0]),Z(mapMark[1]),6*u,0,7);c.fill();let txt=Math.round(d)+' m';
-  if(me.v.spaTable){const s2=SPA_TABLE[me.v.spaTable];txt+=d<s2.min||d>s2.max?' (out of SPA range)':' = '+Math.round(rangeToMils(me.v.spaTable,d))+' mils'}
+  if(me.v.spaTable){const s2=A.RSTATS.span(me);txt+=d<s2[0]||d>s2[1]?' (out of SPA range)':' = '+Math.round(A.RSTATS.mils(me,d))+' mils'}
   const gx=Math.floor((mapMark[0]+A.HALF)/(A.SIZE/6)),gz=Math.floor((mapMark[1]+A.HALF)/(A.SIZE/6));$('range').textContent=txt+' · '+'ABCDEF'[A.clamp(gx,0,5)]+(A.clamp(gz,0,5)+1)}
  else if(full)$('range').textContent='Tap the map to range a spot'}
 let tacSmall=null,tacKey='';

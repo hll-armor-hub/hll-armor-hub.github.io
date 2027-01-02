@@ -31,7 +31,7 @@ const build0=A.buildMap;A.buildMap=function(){const low=A.sel&&A.sel.q==='low';i
  try{return sameMath(()=>build0.apply(this,arguments))}finally{if(low)A.sel.q='low';A.rand=r0;A.solids.forEach((o,i)=>{o.nid=i;o.hp0=o.hp});N.solids=A.solids.slice();N.mh=hash(N.solids.map(o=>[o.x,o.z,o.hy].map(v=>Math.round(v*20)).join()).join(';'))}};
 const hash=str=>{let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return h>>>0};
 const mapHash=()=>N.mh;if(A.CROWD)A.CROWD.friends=150; // men a side with friends
-const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],33])); // both must run the same version of the game
+const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],34])); // both must run the same version of the game
 
 // ---- connection ----
 // limiter: n messages a second with a burst of b; false when over it
@@ -165,7 +165,7 @@ function onSteps(p,d){if(d.byteLength>10+WIN*14)return strike(p);const v=new Dat
  let left=0;for(let i=0;i<n;i++)left+=v.getUint8(10+i*14)/1000;for(let i=0;i<n;i++){const s=first+i,o=10+i*14,seen1=see-left;left-=v.getUint8(o)/1000;if(s<=last)continue;last=s;p.q.push({seq:s,see:seen1,dt:clamp(v.getUint8(o),1,50)/1000,f:clamp(v.getInt8(o+1)/127,-1,1),s:clamp(v.getInt8(o+2)/127,-1,1),a:v.getUint8(o+3),yaw:u16(v.getUint16(o+4)),pitch:clamp(v.getInt16(o+6)/20000,-1.5,1.5),b:v.getUint8(o+8),sy:u16(v.getUint16(o+10)),sp:clamp(v.getInt16(o+12)/20000,-1.55,1.55)})}
  if(p.q.length>200)p.q.splice(0,p.q.length-200)}
 function drive(t,f){t.throttle=clamp(f.th,-1,1);t.steer=clamp(f.st,-1,1);const rf=f.mils&32768;t.aimYaw=rf?t.yaw+t.tur:f.ay;t.aimPitch=rf?t.pitch:clamp(f.ap,-1.5,1.5);
- if(t.v.spaTable){t.milsMode=!!(f.f&B.MILS);t.mils=clamp(f.mils&32767,40,800)}}
+ if(t.v.spaTable){t.milsMode=!!(f.f&B.MILS);t.mils=A.RSTATS.clampMils(t,f.mils&32767)}}
 // the player's own turret glide, without the sounds and messages that belong to the host's own tank
 function runAs(t,dt){const r=A.onRepair,mg=t.mg;A.onRepair=null;t.mg=false;t.isPlayer=true;try{upd.call(t,dt)}finally{t.isPlayer=false;t.mg=mg;A.onRepair=r;t.sync()}if(t.mg&&t.alive)t.fireMG(dt)}
 function netUpdate(dt){const t=this,p=t.net;if(!p||!t.alive){if(p){if(p.q.length)p.seq=p.q[p.q.length-1].seq;p.q.length=0}return upd.call(t,dt)}

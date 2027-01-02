@@ -143,7 +143,7 @@ function charges(dt){const S=C.sap;for(const e of L){if(e.dead||e.kind!=='bunker
  if(b.bkT===undefined)b.bkT=A.time+R(...Q.first);if(A.time<b.bkT)return r;
  let e=b.bk;if(!e||e.dead||!e.man||A.time>b.bkEnd){e=b.bk=null;let bd=Q.range;const m=t.muzzleWorld().p;for(const q of L){if(q.dead||q.team===t.team||!q.man||!q.in)continue;const d=hyp(q.x-t.pos.x,q.z-t.pos.z);if(d>=bd||d<25)continue;if(abs(ang(atan2(t.pos.x-q.x,t.pos.z-q.z)-q.yaw0))>1.2)continue;const fx=q.x+sin(q.yaw0)*1.3,fz=q.z+cos(q.yaw0)*1.3;if(A.wallHit(m.x,m.y,m.z,fx,q.y+q.g,fz)>=0)continue;bd=d;e=q}
   if(!e){b.bkT=A.time+2;return r}b.bk=e;b.bkEnd=A.time+9;b.bkE=[R(-1,1),R(-1,1)]}
- const d=hyp(e.x-t.pos.x,e.z-t.pos.z),m=t.muzzleWorld().p,sp=d*.0045;t.mg=false;t.aimYaw=atan2(e.x-t.pos.x,e.z-t.pos.z)+b.bkE[0]*sp/d*1.6;t.aimPitch=A.ballisticPitch(d,e.y+e.g-m.y,v.mv*window.PH.heVel)+b.bkE[1]*sp/d;
+ const d=hyp(e.x-t.pos.x,e.z-t.pos.z),m=t.muzzleWorld().p,sp=d*.0045;t.mg=false;t.aimYaw=atan2(e.x-t.pos.x,e.z-t.pos.z)+b.bkE[0]*sp/d*1.6;t.aimPitch=A.ballisticPitch(d,e.y+e.g-m.y,A.RSTATS.mv(t,'HE'))+b.bkE[1]*sp/d;
  if(abs(ang(t.aimYaw-t.yaw-t.tur))<.012&&abs(t.aimPitch-t.pitchH-t.pitch)<.01){const a=t.ammo;t.ammo='HE';if(t.canFireMain()&&!A.tanks.some(o=>{if(o===t)return false;const x=o.pos.x-t.pos.x,z=o.pos.z-t.pos.z,l=x*sin(t.aimYaw)+z*cos(t.aimYaw);return l>0&&l<d&&abs(x*cos(t.aimYaw)-z*sin(t.aimYaw))<o.r+1})){t.fireMain();b.bk=null;b.bkT=A.time+R(...Q.again)}t.ammo=a}
  return r}}
 // your own satchel beside a bunker brings it down (infantry.js loads later, so this waits for it)

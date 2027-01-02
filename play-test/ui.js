@@ -359,7 +359,7 @@ function smoke(){const p=A.player;if(!running||!p.alive)return;if(p.fireSmoke())
 // infantry chatter bubbles (and a voice where the phone has one)
 const bubLines={};function bubbleLines(text){if(bubLines[text])return bubLines[text];const lines=[];let cur='';for(const w of text.split(' ')){if((cur+' '+w).trim().length>26){lines.push(cur.trim());cur=w}else cur+=' '+w}if(cur.trim())lines.push(cur.trim());return bubLines[text]=lines}
 let voices=[],infStop=null;try{const ld=()=>{voices=speechSynthesis.getVoices()};ld();speechSynthesis.onvoiceschanged=ld}catch(e){}
-A.onChatter=(s,line,d)=>{if(!scene||!s.mesh||!A.clean.ok(line)||!A.clean.ok(s.sayTxt))return;bubbles.push({s,team:s.team,lines:bubbleLines(line)});
+A.onChatter=(s,line,d)=>{if(A.CHUTE&&A.CHUTE.quiet())return;if(!scene||!s.mesh||!A.clean.ok(line)||!A.clean.ok(s.sayTxt))return;bubbles.push({s,team:s.team,lines:bubbleLines(line)});
  while(bubbles.length>2)bubbles.shift();
  if(A.ausSpeak&&sel.voice!==false)try{if(A.ausSpeak(s,line,d))return}catch(e){} // Australian lines: recorded clip or en-AU phone voice (anzac.js)
  // a generated clip (vopack.js) in a native voice, quieter with distance; else the phone's own voice

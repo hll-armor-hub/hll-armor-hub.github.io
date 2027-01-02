@@ -1554,7 +1554,7 @@ A.underFire=function(o){if(!o)return false;if(!o.v&&o.engT>0)return true;const p
 function hookBurst(){if(bw||!A.burst)return;bw=true;const b0=A.burst;A.burst=function(k,x,y,z){if(k!=='muzzle'&&k!=='ping'&&k!=='puff'){dng.push({x,z,t:A.time,big:k==='he'||k==='kill'});if(dng.length>40)dng.shift()}return b0.apply(this,arguments)}}
 let vnP=null;const vnPanic=()=>vnP=vnP||(L.US.panic||[]).filter(x=>!/hedge|quiet sector/i.test(x));
 // speak one line; ev=true for event lines (their own cooldown, may cut into the ambient timer)
-A.say=function(s,kind,ev){if(!s||!s.alive||s===lastSpk)return false;if(ev?ecd>0:cd>0)return false;const P=A.camPos;if(!P)return false;const d=Math.hypot(s.x-P.x,s.z-P.z);if(d>75)return false;
+A.say=function(s,kind,ev){if(!s||!s.alive||s===lastSpk||A.CHUTE&&A.CHUTE.quiet())return false;if(ev?ecd>0:cd>0)return false;const P=A.camPos;if(!P)return false;const d=Math.hypot(s.x-P.x,s.z-P.z);if(d>75)return false;
  if(CALMK[kind]&&A.underFire(s))kind=Math.random()<0.6?'panic':'fire'; // no calm chat from a man being shot at
  let line=draw(s.team,kind,s);if(!line)return false;{const i=line.indexOf('~');s.sayTxt=i>=0?line.slice(i+1):null;if(i>=0)line=line.slice(0,i)}lastSpk=s;s.sayT=3.4;if(ev){ecd=kind==='panic'?A.rand(4,6.5):A.rand(7,9);cd=Math.max(cd,A.rand(8,12))}else{cd=A.rand(18,35);ecd=Math.max(ecd,4)}
  A.chatStats.lines++;A.chatStats.byKind[kind]=(A.chatStats.byKind[kind]||0)+1;if(A.onChatter)A.onChatter(s,line,d);return true};

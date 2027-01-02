@@ -44,11 +44,12 @@ const pour=()=>{const c=ui().run.classList;c.remove('on');void UI.run.offsetWidt
 // one spoken line. who: '' or a name; en: the English under a line in another language; yell: bigger
 function sub(who,text,sec,en,yell){const u=ui(),d=document.createElement('div');if(yell)d.className='yell';if(who){const m=document.createElement('em');m.textContent=who+':';d.appendChild(m)}d.appendChild(document.createTextNode(text));if(en){const s=document.createElement('small');s.textContent=en;d.appendChild(s)}u.su.replaceChildren(d);u.e.classList.add('on');u.suT=sec||2.6}
 // a call without words on screen, from where that man stands
-E.call=(key,man,vol)=>play('entr',key,(A.voiceVol?A.voiceVol('inf'):1)*(vol||1),man);
+let freeT=-9;E.busy=()=>!!stopV;E.cutOff=()=>{if(stopV)stopV()};E.free=()=>freeT>A.time?-9:freeT; // is somebody talking, and when the last one stopped
+E.call=(key,man,vol,pack)=>play(pack||'entr',key,(A.voiceVol?A.voiceVol('inf'):1)*(vol||1),man);
 // lines nobody has recorded yet look for their recording first: pack 'entr', key = the text. Until then the words show without a voice
 const voiceOn=()=>A.sel&&A.sel.voice!==false&&A.vo&&window.SFX;
-let stopV=null;const play=(pack,key,vol,man)=>{if(!voiceOn()||!(vol>0))return false;const c=A.vo.clips(pack,[key]);if(!c)return false;if(stopV)stopV();if(man&&SFX.from)SFX.from(man);const st=A.vo.play(c,vol,()=>{if(stopV===st)stopV=null;SFX.duck('inf',null)});if(SFX.from)SFX.from();if(st){stopV=st;SFX.duck('inf',.55)}return !!st};
-E.say=(who,text,o)=>{o=o||{};if(!A.clean.ok(text))text=o.clean;if(!text)return;sub(who,text,o.sec,o.en,o.yell);play('entr',text,A.voiceVol?A.voiceVol('inf'):1)};
+let stopV=null;const play=(pack,key,vol,man)=>{if(!voiceOn()||!(vol>0))return false;const c=A.vo.clips(pack,[key]);if(!c)return false;if(stopV)stopV();if(man&&SFX.from)SFX.from(man);const st=A.vo.play(c,vol,()=>{freeT=A.time;if(stopV===st)stopV=null;SFX.duck('inf',null)});if(SFX.from)SFX.from();if(st){stopV=st;SFX.duck('inf',.55)}return !!st};
+E.say=(who,text,o)=>{o=o||{};if(!A.clean.ok(text))text=o.clean;if(!text)return;if(!o.mute)sub(who,text,o.sec,o.en,o.yell);play(o.pack||'entr',o.key||text,A.voiceVol?A.voiceVol('inf'):1,o.man)};
 const PACK=()=>{const p=A.manVoices&&A.manVoices.pack('US');return 'inf_'+(p||'us')};
 // a line one of these men really recorded (one man, one voice). L: the choices, best first; those with a curse drop out when cursing is off
 E.manSay=(men,L,sec)=>{for(const t of A.clean.list(L)){if(A.fresh.used(t))continue;const s=(men||[]).find(q=>q.alive&&(!A.manHas||A.manHas(q,t)));if(!s)continue;A.fresh.mark(t);let n='';try{n=A.names?A.names.of(s):''}catch(e){}sub(n,t,sec);if(!play(PACK(),t,A.voiceVol?A.voiceVol('inf'):1,s))s.sayTxt=t;return s}return null};
@@ -74,13 +75,11 @@ E.ring=()=>{if(window.SFX&&SFX.ringing)SFX.ringing(.8)};
 // wind under the canopy: a real one, 0 = down
 let WI=null;E.wind=v=>{const x=window.SFX&&SFX.ctx;if(!v){if(WI){const w=WI;WI=null;try{w.g.gain.setTargetAtTime(0,w.x.currentTime,.25);w.s.stop(w.x.currentTime+1.5)}catch(e){}}return}if(!x||x.state!=='running')return;
  if(WI&&WI.x!==x)WI=null;if(!WI){const b=SFX.sample('c47_wind');if(!b)return;const s=x.createBufferSource(),g=x.createGain();s.buffer=b;s.loop=true;s.loopStart=.3;s.loopEnd=9.3;g.gain.value=0;s.connect(g);g.connect(SFX.ambOut);s.start(0,.3+Math.random()*8);WI={x,s,g}}WI.g.gain.setTargetAtTime(v,x.currentTime,.35)};
-// one more man who shouts, from where he is; nobody is cut off and there are no words on screen. A line only from a man who recorded it
-let yellT=-9;E.yell=(men,L,vol)=>{if(!voiceOn()||A.time-yellT<.9&&A.time>=yellT)return null;const M=(men||[]).filter(s=>s.alive);if(!M.length)return null;const o=Math.random()*M.length|0;for(const t of A.clean.list(L))for(let i=0;i<M.length;i++){const s=M[(o+i)%M.length];if(A.manHas&&!A.manHas(s,t))continue;const c=A.vo.clips(PACK(),[t]);if(!c)break;if(SFX.from)SFX.from(s);const st=A.vo.play(c,(A.voiceVol?A.voiceVol('inf'):1)*vol,()=>YL.delete(st));if(SFX.from)SFX.from();if(st)YL.add(st);yellT=A.time;return t}return null};const YL=new Set();E.yellStop=()=>{for(const f of[...YL])f();YL.clear()};
 // ---------- running ----------
 const paused=()=>['pause','settings','custom','howto'].some(i=>{const e=$(i);return e&&!e.classList.contains('hide')});
 E.start=function(o){if(A.HEADLESS)return null;E.stop();D=Object.assign({i:0,t:0,beats:[]},o);D.beats.sort((a,b)=>b[0]-a[0]);D.pl=A.player;{const e=D.eta(),L=D.beats;D.beats=L.filter(b=>b[0]>=90||b[0]<=e+1)}if(!D.free){const u=ui();u.e.classList.add('on','bars');u.btn.textContent=document.body.classList.contains('touch')?'SKIP':'SPACE  SKIP';document.body.classList.add('entr')}return D};
 // quiet: the picture goes back to normal but the last line stays until it is read
-E.stop=function(quiet){if(!(quiet&&D&&D.kind==='chute'))E.engine(null,0);if(!quiet){E.wind(0);E.yellStop()}if(!D&&!UI)return;D=null;document.body.classList.remove('entr');if(UI){UI.e.classList.remove('bars');UI.ti.classList.remove('on');if(!quiet){UI.e.classList.remove('on');UI.su.replaceChildren();UI.suT=0;UI.wk=UI.rk=0;UI.wet.style.opacity=UI.red.style.opacity=0;UI.run.classList.remove('on');if(stopV)stopV()}}};
+E.stop=function(quiet){if(!(quiet&&D&&D.kind==='chute'))E.engine(null,0);if(!quiet){E.wind(0)}if(!D&&!UI)return;D=null;document.body.classList.remove('entr');if(UI){UI.e.classList.remove('bars');UI.ti.classList.remove('on');if(!quiet){UI.e.classList.remove('on');UI.su.replaceChildren();UI.suT=0;UI.wk=UI.rk=0;UI.wet.style.opacity=UI.red.style.opacity=0;UI.run.classList.remove('on');if(stopV)stopV()}}};
 E.skip=function(){if(!D||D.free||D.gone)return;if(D.skip)D.skip();if(!D)return;const e=D.eta();while(D.i<D.beats.length&&D.beats[D.i][0]>e)D.i++;D.gone=true;if(UI){UI.su.replaceChildren();UI.ti.classList.remove('on')}if(stopV)stopV()};
 addEventListener('keydown',e=>{if(e.code!=='Space'||!D||D.free||D.gone||!A.isRunning||!A.isRunning()||paused())return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)E.skip()},true);
 E.step=function(dt){if(A.HEADLESS)return;hookFoot();const u=UI;

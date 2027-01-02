@@ -33,22 +33,23 @@ const st=A.cookStats={cook:0,toss:0,plain:0,pops:0,bangs:0,finale:0};
 
 // ---------- picture: one draw call for all fire, smoke and sparks. Each particle is packed in its instance matrix ----------
 // column 0: place, size; 1: speed, stretch; 2: colour, opacity; 3: sprite, turn, how solid it is (0 pure light, 1 smoke), heat
-const VS=`varying vec2 vU;varying vec4 vC;varying vec3 vK;varying float vL;
+const VS=`uniform vec3 sun;varying vec4 vQ;varying vec3 vN;varying vec2 vU;varying vec4 vC;varying vec3 vK;varying float vL;
 #include <fog_pars_vertex>
 void main(){vec4 a=instanceMatrix[0],b=instanceMatrix[1],d=instanceMatrix[3];vC=instanceMatrix[2];vK=vec3(d.z,d.w,d.x);
  vec4 mvPosition=viewMatrix*vec4(a.xyz,1.);vec2 v=(viewMatrix*vec4(b.xyz,0.)).xy;float l=length(v),s=b.w*min(1.,l*.25);vec2 up=l>.01&&b.w>0.?v/l:vec2(sin(d.y),cos(d.y));
- vec2 p=position.xy;vU=(p+.5+vec2(mod(d.x,2.),floor(d.x*.5)))*.5;vec2 o=vec2(up.y,-up.x)*p.x*a.w+up*p.y*a.w*(1.+s);vL=o.y/a.w+.5;mvPosition.xy+=o;
+ vec2 p=position.xy;vU=(p+.5+vec2(mod(d.x,2.),floor(d.x*.5)))*.5;vec2 o=vec2(up.y,-up.x)*p.x*a.w+up*p.y*a.w*(1.+s);vL=o.y/a.w+.5;mvPosition.xy+=o;vN=(viewMatrix*vec4(sun,0.)).xyz;
+ vQ=vec4(o/a.w*2.,d.w<-.5?(a.y+dot(viewMatrix[1].xy,o)-b.y)/max(.3,a.w*.13):9.,d.w<-.5?b.x:0.);
  vC.a*=smoothstep(2.,7.,-mvPosition.z); // thins out right in front of the camera, so it never blinds a sight
  gl_Position=projectionMatrix*mvPosition;
  #include <fog_vertex>
-}`,FS=`uniform sampler2D map;uniform float day;varying vec2 vU;varying vec4 vC;varying vec3 vK;varying float vL;
+}`,FS=`uniform sampler2D map;uniform float day;varying vec4 vQ;varying vec3 vN;varying vec2 vU;varying vec4 vC;varying vec3 vK;varying float vL;
 #include <common>
 #include <fog_pars_fragment>
-void main(){vec4 q=texture2D(map,vU);float m=q.r;float a=min(m*vC.a,.96);if(a<.004)discard;float f=0.;
+void main(){vec4 q=texture2D(map,vU);float m=q.r;if(vK.y<-.5)m*=smoothstep(0.,1.,vQ.z)*smoothstep(vQ.w-.6,vQ.w+.05,q.g+.05);float a=min(m*vC.a,.96);if(a<.004)discard;float f=0.;
  #ifdef USE_FOG
  f=smoothstep(fogNear,fogFar,vFogDepth);
  #endif
- vec3 c=vC.rgb;if(vK.x>.9&&vK.y<=0.)c*=day*(.46+.42*vL+.5*q.g);if(vK.y>0.){float h=clamp(m*1.5-.35,0.,1.)*vK.y;c=mix(c,vec3(1.,.93,.62),h*h);c*=1.+h*.5;}
+ vec3 c=vC.rgb;if(vK.y<-.5){float z=sqrt(max(0.,1.-min(1.,dot(vQ.xy,vQ.xy)))),w=clamp(dot(vec3(vQ.xy,z),vN)*.5+.5,0.,1.);c*=day*(.52+.5*w+.18*(q.g-.5));}else if(vK.x>.9&&vK.y<=0.)c*=day*(.46+.42*vL+.5*q.g);if(vK.y>0.){float h=clamp(m*1.5-.35,0.,1.)*vK.y;c=mix(c,vec3(1.,.93,.62),h*h);c*=1.+h*.5;}
  #ifdef USE_FOG
  c=mix(c,fogColor,f*vK.x);
  #endif
@@ -60,7 +61,7 @@ function sprites(){const N=64,S=N*2,d=new Uint8Array(S*S*4),g=[];const n2=(s,x,y
  const t=new T.DataTexture(d,S,S,T.RGBAFormat);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t}
 let tex=null;
 function build(sc){dispose();scene=sc;if(A.HEADLESS||!sc||!T)return;Q=CAP[A.sel&&A.sel.q]||CAP.med;tex=tex||sprites();
- const mat=new T.ShaderMaterial({uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{map:{value:null},day:{value:1}}]),vertexShader:VS,fragmentShader:FS,fog:true,transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation});
+ const mat=new T.ShaderMaterial({uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{map:{value:null},day:{value:1},sun:{value:new T.Vector3(.4,.8,.4)}}]),vertexShader:VS,fragmentShader:FS,fog:true,transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation});
  mat.uniforms.map.value=tex;mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),mat,Q.n+Q.s+Q.e);mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=4;sc.add(mesh);
  // light on the ground: a soft disc that follows the terrain, set down once per fire
  const gm=()=>new T.ShaderMaterial({uniforms:{c:{value:new T.Color()},k:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;uniform vec3 c;uniform float k;void main(){float r=max(0.,1.-length(u));gl_FragColor=vec4(c*k*r*r*(.6+.9*r*r),1.);}',transparent:true,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6});
@@ -74,13 +75,15 @@ function add(k,x,y,z,vx,vy,vz,life,s0,s1,a,r,g,b,heat,grav,str){if(!mesh)return;
 function puff(x,y,z,vx,vy,vz,life,s0,s1,a,r,g,b){if(!mesh)return false;if(camD(x,z)>Q.far*1.6)return true;if(S.length>=Q.s)S.shift();
  S.push({k:1,x,y,z,vx,vy,vz,t:0,life,s0,s1,a,r,g,b,heat:0,grav:0,str:0,sp:Math.random()*4|0,rot:Math.random()*6.28,d:0});return true}
 // one puff of a standing cloud, for this picture only
-function put(x,y,z,s,a,r,g,b,sp,rot){if(en>=Q.e)return;const p=E[en]||(E[en]={k:9,vx:0,vy:0,vz:0,str:0,heat:0,t:0,life:1});en++;p.x=x;p.y=y;p.z=z;p.s0=s;p.a=a;p.r=r;p.g=g;p.b=b;p.sp=sp;p.rot=rot}
+function put(x,y,z,s,a,r,g,b,sp,rot,tear,gy){if(en>=Q.e)return;const p=E[en]||(E[en]={k:9,vx:0,vy:0,vz:0,str:0,heat:0,t:0,life:1});en++;p.x=x;p.y=y;p.z=z;p.s0=s;p.a=a;p.r=r;p.g=g;p.b=b;p.sp=sp;p.rot=rot;if(gy===undefined){p.heat=p.vx=p.vy=0}else{p.heat=-1;p.vx=tear;p.vy=gy}}
+// the map's sun, for clouds and who else asks
+let sunS=null;const sunV=T&&new T.Vector3(.4,.8,.4);function sunDir(){if(scene&&sunS!==scene){sunS=scene;let b=null;scene.traverse(o=>{if(o.isDirectionalLight&&(!b||o.intensity>b.intensity))b=o});if(b){sunV.copy(b.position);if(b.target)sunV.sub(b.target.position);if(sunV.lengthSq()<1e-6)sunV.set(.4,.8,.4);sunV.normalize()}}return sunV}
 const fire=(x,y,z,vx,vy,vz,life,s0,s1,a,heat)=>{const k=Math.random();add(0,x,y,z,vx,vy,vz,life,s0,s1,a,1,0.34+k*0.2,0.05+k*0.06,heat===undefined?1:heat,0,0.35)};
 const smoke=(x,y,z,vx,vy,vz,life,s0,s1,a,c)=>add(1,x,y,z,vx,vy,vz,life,s0,s1,a,c*1.04,c,c*0.95);
 const spark=(x,y,z,vx,vy,vz,life,s)=>add(2,x,y,z,vx,vy,vz,life,s,s*0.5,1,1,0.72,0.3,1,9,3.2);
 const m4=new Float32Array(16);
 function draw(){if(!mesh)return;const c=A._cam||null,cp=c?c.position:A.camPos;en=0;for(const f of more)try{f(put)}catch(e){console.warn('smoke',e)}D.length=0;for(const p of L)D.push(p);for(const p of S)D.push(p);for(let i=0;i<en;i++)D.push(E[i]);mesh.visible=D.length>0;if(!D.length){mesh.count=0;return}
- mesh.material.uniforms.day.value=A.night&&A.night()?.34:1;if(cp)for(const p of D)p.d=(p.x-cp.x)**2+(p.y-cp.y)**2+(p.z-cp.z)**2;D.sort((a,b)=>b.d-a.d);const M=mesh.instanceMatrix.array;let n=0;
+ mesh.material.uniforms.sun.value.copy(sunDir());mesh.material.uniforms.day.value=A.night&&A.night()?.34:1;if(cp)for(const p of D)p.d=(p.x-cp.x)**2+(p.y-cp.y)**2+(p.z-cp.z)**2;D.sort((a,b)=>b.d-a.d);const M=mesh.instanceMatrix.array;let n=0;
  for(const p of D){const u=p.t/p.life,i=n*16;let s=p.s0+(p.s1-p.s0)*(p.k===1?1-(1-u)*(1-u):u),a,r=p.r,g=p.g,b=p.b,so,h=p.heat;
   if(p.k===9){a=p.a;s=p.s0;so=1}else if(p.k===1){a=p.a*Math.min(1,u*6)*(1-u);so=1}else if(p.k===2){a=u<0.6?1:(1-u)/0.4;so=0}else{a=p.a*Math.min(1,u*10+0.4)*(1-u*u);h*=1-u*0.9;g*=1-u*0.45;b*=1-u;const q=1-u*0.35;r*=q;so=0.45}
   M[i]=p.x;M[i+1]=p.y;M[i+2]=p.z;M[i+3]=s;M[i+4]=p.vx;M[i+5]=p.vy;M[i+6]=p.vz;M[i+7]=p.str;M[i+8]=r;M[i+9]=g;M[i+10]=b;M[i+11]=a;M[i+12]=p.sp;M[i+13]=p.rot+u*(p.sp-1.5)*0.6;M[i+14]=so;M[i+15]=h;n++}
@@ -167,5 +170,5 @@ function replayEnd(){if(!rep)return;if(rep.B&&rep.B.glow)glowSet(rep.B.glow,rep.
 {const us=A.updateSmokes;A.updateSmokes=function(dt){us.apply(this,arguments);try{tick(dt)}catch(e){console.warn('cook-off',e)}}} // loaded before wp.js, so its lights and particles are in place when wp runs
 {const sm=A.startMatch;A.startMatch=function(m,team,veh,sc){try{const a=Math.random()*6.283;wind=A.windK(.9);build(sc||A.scene)}catch(e){console.warn('cook-off',e)}return sm.apply(this,arguments)}}
 A.cook={soft,pick,start,busy,replay,replayEnd,get list(){return list}};
-A.fireFx={puff,more,smokeFull:()=>S.length>Q.s*.85,puffs:()=>[L.length,S.length,en],fire,smoke,spark,add,glowAt,glowSet,askLight,count:()=>L.length,get cap(){return Q.n}};
+A.fireFx={sunDir,puff,more,smokeFull:()=>S.length>Q.s*.85,puffs:()=>[L.length,S.length,en],fire,smoke,spark,add,glowAt,glowSet,askLight,count:()=>L.length,get cap(){return Q.n}};
 })(window.AH);

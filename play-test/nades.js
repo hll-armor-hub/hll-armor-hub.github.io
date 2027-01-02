@@ -55,7 +55,7 @@ function pane(o,p,d){const G=o.geo;if(!G||!G.attributes||!G.attributes.color||!o
   const qx=sy*ez-sz*ey,qy=sz*ex-sx*ez,qz=sx*ey-sy*ex,v=f*(_e.x*qx+_e.y*qy+_e.z*qz);if(v<0||u+v>1)continue;const t=f*(fx*qx+fy*qy+fz*qz);if(t>0&&t<bt){bt=t;bc=a}}
  return bc>=0&&Math.max(C[bc],C[bc+1],C[bc+2])<F.windowPane}
 N.pane=pane;
-function glass(p,n){for(let i=0;i<9;i++)A.fx('splash',p.x,p.y+R(-.3,.3),p.z,n.x*R(.5,3)+R(-1,1),R(-.5,2),n.z*R(.5,3)+R(-1,1),.8,R(.05,.13),0,12);snd('nade_tink',p,1.1,60,1.5)}
+function glass(p,n){for(let i=0;i<9;i++)clod(p.x,p.y+R(-.3,.3),p.z,n.x*R(.5,3)+R(-1,1),R(-.5,2),n.z*R(.5,3)+R(-1,1),R(.05,.12),0x9fb0b0,.25);snd('nade_tink',p,1.1,60,1.5)}
 function fly(g,h){const p=g.p,v=g.v;if(g.room)return;
  if(g.rest){ // on a slope it starts to roll again
   if(g.on){if(g.on.alive&&!g.on.tops)return;g.on=null;g.rest=false}else return}
@@ -67,14 +67,14 @@ function fly(g,h){const p=g.p,v=g.v;if(g.room)return;
  if(hit){const sp=v.length();if(hit==='solid'&&ho.kind==='house'&&!ho.room&&sp>4&&Math.abs(hn.y)<.3){_d.set(dx,dy,dz);const at=p.clone().addScaledVector(_d,bt);
    if(pane(ho,at,_d)){g.room=ho;g.hole=at.clone().addScaledVector(hn,.15);g.hn=hn;p.copy(at).addScaledVector(_d,.9);v.set(0,0,0);glass(g.hole,hn);if(g.mesh)g.mesh.visible=false;ho.nadeT=A.time;N.stats.rooms++;return}}
   p.x+=dx*Math.max(0,bt-RAD);p.y+=dy*Math.max(0,bt-RAD);p.z+=dz*Math.max(0,bt-RAD);const vn=v.dot(hn);if(vn<0){v.addScaledVector(hn,-vn);v.multiplyScalar(hn.y>.7?.62:.7);v.addScaledVector(hn,-vn*(hit==='tank'?.34:.3))}
-  p.addScaledVector(hn,.01);bump(g,sp,hit==='tank');if(hn.y>.7&&v.length()<.9){g.rest=true;v.set(0,0,0);g.on=hit==='solid'?ho:null;if(hit==='tank'){g.rest=false;v.set(hn.x*.5+R(-.6,.6),.4,hn.z*.5+R(-.6,.6))}}return}
- if(ny<gy){const n=A.normalAt(nx,nz),sp=v.length(),vn=v.dot(n);if(A.isWater(nx,nz)&&!A.onBridge(nx,nz)){if(ny<A.H(nx,nz)+.8&&!g.wet){g.wet=true;for(let i=0;i<6;i++)A.fx('splash',nx,A.H(nx,nz)+.9,nz,R(-1,1),R(1,3.5),R(-1,1),.6,.2,.5,7)}g.rest=true;p.set(nx,gy,nz);v.set(0,0,0);return}
-  p.set(nx,gy,nz);const soft=A.winter?.6:1;if(vn<-1.1){v.addScaledVector(n,-vn);v.multiplyScalar(.52*soft);v.addScaledVector(n,-vn*.27*soft);bump(g,sp,false)}
+  p.addScaledVector(hn,.01);bump(g,sp,hit==='tank',hit==='solid'&&ho.kind==='house');if(hn.y>.7&&v.length()<.9){g.rest=true;v.set(0,0,0);g.on=hit==='solid'?ho:null;if(hit==='tank'){g.rest=false;v.set(hn.x*.5+R(-.6,.6),.4,hn.z*.5+R(-.6,.6))}}return}
+ if(ny<gy){const n=A.normalAt(nx,nz),sp=v.length(),vn=v.dot(n);if(A.isWater(nx,nz)&&!A.onBridge(nx,nz)){if(ny<A.H(nx,nz)+.8&&!g.wet){g.wet=true;snd('stm',g.p,1.3,45,.85);spray(nx,A.H(nx,nz)+.8,nz,5,.35)}g.rest=true;p.set(nx,gy,nz);v.set(0,0,0);return}
+  p.set(nx,gy,nz);const soft=A.winter?.6:1;if(vn<-1.1){v.addScaledVector(n,-vn);v.multiplyScalar(.52*soft);v.addScaledVector(n,-vn*.27*soft);bump(g,sp,false,!!A.groundK&&A.groundK(nx,gy,nz)==='stv')}
   else{ // rolling: the slope pulls, the ground holds
    v.addScaledVector(n,-vn);const s2=hyp(v.x,v.z),sl=hyp(n.x,n.z),hold=(1-g.K.roll)*6+1,pull=9.81*sl*n.y;if(s2>1e-3){const f=Math.max(0,s2-hold*h)/s2;v.x*=f;v.z*=f}if(pull>hold||s2>.25){v.x+=n.x*9.81*n.y*h*g.K.roll*2;v.z+=n.z*9.81*n.y*h*g.K.roll*2}
    if(hyp(v.x,v.z)<.12&&pull*g.K.roll*2<hold){v.set(0,0,0);g.rest=true}}return}
  p.set(nx,ny,nz)}
-function bump(g,sp,steel){g.hits++;g.w.multiplyScalar(.55);if(sp<1.2||g.t-(g.bT||-1)<.09)return;g.bT=g.t;const vol=clamp(sp/9,.12,1);snd(steel?'nade_tink':'nade_thud',g.p,(steel?1:.8)*vol,45,steel?.9:R(1.1,1.35));if(!steel&&sp>4)A.fx('dust',g.p.x,g.p.y,g.p.z,R(-.3,.3),.6,R(-.3,.3),.5,.18,.6)}
+function bump(g,sp,steel,hard){g.hits++;g.w.multiplyScalar(.55);if(sp<1.2||g.t-(g.bT||-1)<.09)return;g.bT=g.t;const vol=clamp(sp/9,.12,1);snd(steel?'nade_tink':'nade_thud',g.p,(steel?1:hard?.5:.8)*vol,45,steel?.9:R(1.1,1.35));if(hard&&!steel)snd('nade_tink',g.p,.5*vol,45,1.05);if(!steel&&sp>4)A.fx('dust',g.p.x,g.p.y,g.p.z,R(-.3,.3),.6,R(-.3,.3),.5,.18,.6)}
 
 // ---------- the blast ----------
 const S0={cal:50,type:'NADE'};
@@ -97,10 +97,36 @@ function boom(g){const K=g.K,own=g.own,hp=g.p.clone(),room=g.room,wet=g.wet?.45:
   if(h&&!t.cdrDead&&hp.distanceTo(h)<2.6&&open(h.x,h.y-1,h.z)){if(A.shotAt)A.shotAt(t);A.cdrHit(t,S0,hp,h.clone().sub(hp).normalize(),true);if(by)by.mark&&by.mark(1);continue}
   const c=Math.cos(t.yaw),s=Math.sin(t.yaw),x=hp.x-t.pos.x,z=hp.z-t.pos.z,lx=Math.abs(x*c-z*s),lz=Math.abs(x*s+z*c),v=t.v.dim;if(hp.y<t.pos.y+1.1&&Math.abs(lx-v.W/2)<.9&&lz<v.L/2+.5&&t.hp.track>0){if(A.shotAt)A.shotAt(t);A.dmg.applyDamage(t,'track',Math.ceil(t.v.hp.track*.3),own);if(window.SFX)SFX.trackHit(hp);if(by)by.mark&&by.mark(1)}}
  A.solidsNear(hp.x,hp.z,2,near);for(const o of near.slice())if(o.kind==='wall'&&A.circleBox(hp.x,hp.z,1.6,o.y,o))A.damageSolid(o,45,hp.x,hp.y,hp.z,true)}
-function show(g,hp,wet){const e=g.room?g.hole:hp,cam=A.camPos,d=cam?cam.distanceTo(hp):0;
- if(g.room){const n=g.hn;A.fx('flash',e.x,e.y,e.z,0,0,0,.14,2.4);for(let i=0;i<12;i++)A.fx(i<8?'smoke':'dust',e.x,e.y,e.z,n.x*R(2,6)+R(-.7,.7),R(.2,1.6),n.z*R(2,6)+R(-.7,.7),R(1.4,2.8),.7,1.7);for(let i=0;i<10;i++)A.fx('stone',e.x,e.y,e.z,n.x*R(3,9)+R(-2,2),R(1,5),n.z*R(3,9)+R(-2,2),1.4,R(.08,.2),0,14)}
- else{A.burst('he',hp.x,hp.y,hp.z,.5*wet);for(let i=0;i<8;i++){const a=i/8*6.283+R(0,.6);A.fx('spark',hp.x,hp.y+.2,hp.z,Math.cos(a)*R(9,17),R(1,7),Math.sin(a)*R(9,17),.25,.09,0,9)}if(!g.wet&&!g.on)A.crater(hp.x,hp.z,.95)}
- if(window.SFX)SFX.heBurst(e,g.room?.4:.55);A.shake=Math.max(A.shake||0,.55*Math.max(0,1-d/26));if(A.onMuzzle&&!g.room)A.onMuzzle(hp,30)}
+// ---------- vfx: clods, crumbs, brick and glass. One draw call; each piece spins, falls at full size, lands, lies a few seconds and sinks in ----------
+const CL=[],CN=120;let cm=null,cs=null;const _cm=new T.Matrix4(),_cs=new V3(),_cq=new T.Quaternion(),_ce=new T.Euler();
+function clodMesh(){if(cm&&cs===A.scene)return cm;if(cm){if(cm.parent)cm.parent.remove(cm);cm.dispose();cm.geometry.dispose();CL.length=0}cs=A.scene;
+ const g=new T.IcosahedronGeometry(.5,0),P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),k=.72+.5*H(Math.round(x*40)+Math.round(y*40)*3,Math.round(z*40));P.setXYZ(i,x*k*1.15,y*k*.8,z*k)}g.computeVertexNormals();
+ cm=new T.InstancedMesh(g,A.mat(0xffffff,{nosnap:1}),CN);cm.setColorAt(0,_c.setHex(0xffffff));cm.count=0;cm.frustumCulled=false;cs.add(cm);return cm}
+function clod(x,y,z,vx,vy,vz,s,col,flat){if(A.HEADLESS||!A.scene)return;if(CL.length>=CN)CL.shift();CL.push({x,y,z,vx,vy,vz,s,col,f:flat||1,t:0,d:0,a:R(0,6),b:R(0,6),w:R(-11,11),u:R(-9,9)})}
+function clods(dt){if(A.HEADLESS||!CL.length&&!(cm&&cm.count))return;const M=clodMesh();let n=0;
+ for(let i=CL.length-1;i>=0;i--){const p=CL[i];if(p.d){p.d+=dt;if(p.d>4.5){CL.splice(i,1);continue}}
+  else{p.t+=dt;p.vy-=13*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.a+=p.w*dt;p.b+=p.u*dt;const h=A.H(p.x,p.z)+p.s*.2;if(p.y<h||p.t>6){p.y=h;if(p.vy<-3.5){p.vy*=-.22;p.vx*=.45;p.vz*=.45;p.w*=.4;p.u*=.4}else p.d=.001}}
+  _ce.set(p.a,p.b,0);_cq.setFromEuler(_ce);_cs.set(p.s,p.s*p.f,p.s);_d.set(p.x,p.y-(p.d>3.5?(p.d-3.5)*p.s*.9:0),p.z);_cm.compose(_d,_cq,_cs);M.setMatrixAt(n,_cm);M.setColorAt(n++,_c.setHex(p.col))}
+ M.count=n;M.instanceMatrix.needsUpdate=true;if(M.instanceColor)M.instanceColor.needsUpdate=true}
+{const u0=A.updateFX;A.updateFX=function(dt){u0.apply(this,arguments);try{clods(dt)}catch(e){console.warn('clods',e)}}}
+A.clod=clod;
+const lowQ=()=>A.sel&&A.sel.q==='low',earth=()=>A.iwo?[0x35312d,.17,.16,.15]:A.desert?[0x9a8058,.50,.42,.30]:[0x4a3a28,.25,.20,.145];
+// water: a short pale spray, no lumps
+function spray(x,y,z,n,s){const F=A.fireFx;if(F)for(let i=0;i<n;i++)F.puff(x+R(-.2,.2),y,z+R(-.2,.2),R(-1,1),R(1.5,5)*Math.sqrt(s),R(-1,1),R(.5,.9),s*.5,s*1.9,.5,.66,.70,.70)}
+// the burst: a blink of light, earth thrown out in separate spikes, crumbs, dust running along the ground, dark smoke that stays low. Far off only the big parts
+function blast(x,y,z,wet,far){const F=A.fireFx,lo=lowQ()||far,E=earth(),add=F.add;
+ add(0,x,y+.35,z,0,.5,0,.09,1.5,2.6,1,1,.86,.55,1);add(0,x,y+.3,z,0,1,0,.16,.7,1.3,.8,1,.45,.12,1);
+ if(wet){for(let i=0;i<(lo?4:8);i++)add(1,x+R(-.3,.3),y+.9,z+R(-.3,.3),R(-1.3,1.3),R(4,9),R(-1.3,1.3),R(.5,.9),.5,1.5,.6,.68,.72,.72,0,0,1.6);spray(x,y+.9,z,lo?3:6,.9);return}
+ const N1=lo?6:11,a0=R(0,6);for(let i=0;i<N1;i++){const a=a0+i/N1*6.283+R(-.25,.25),e=R(.55,1.25),v=R(5,10.5),c=Math.cos(e)*v,k=R(.8,1.15);add(1,x+Math.cos(a)*.35,y+.45,z+Math.sin(a)*.35,Math.cos(a)*c,Math.sin(e)*v*.8,Math.sin(a)*c,R(.24,.46),.35,R(.9,1.5),.95,E[1]*k,E[2]*k,E[3]*k,0,0,2.4)}
+ for(let i=0,m=lo?4:8;i<m;i++){const a=i/m*6.283+R(0,.7),v=R(3.5,6.5);const q=[x+Math.cos(a)*.6,y+.3,z+Math.sin(a)*.6,Math.cos(a)*v,R(.1,.5),Math.sin(a)*v,R(1.6,2.8)];if(A.winter)F.puff(...q,.8,3.2,.55,.80,.82,.84);else A.fx('dust',...q,.55,.55)}
+ for(let i=0;i<(lo?2:4);i++)F.puff(x+R(-.4,.4),y+.7,z+R(-.4,.4),R(-.6,.6),R(.5,1.3),R(-.6,.6),R(2.6,4.2),1,R(2.6,3.6),.62,.27,.25,.23);
+ for(let i=0;i<(lo?4:9);i++){const a=R(0,6.283);F.spark(x,y+.25,z,Math.cos(a)*R(8,17),R(2,8),Math.sin(a)*R(8,17),R(.18,.32),.045)}
+ if(!far)for(let i=0;i<(lo?7:16);i++){const a=R(0,6.283),v=R(1.5,6);clod(x,y+.25,z,Math.cos(a)*v,R(3.5,9.5),Math.sin(a)*v,i<4?R(.14,.24):R(.05,.12),A.winter&&i%2?0xc9ced2:E[0])}}
+function show(g,hp,wet){const e=g.room?g.hole:hp,cam=A.camPos,d=cam?cam.distanceTo(hp):0,F=A.fireFx,on=F&&!A.HEADLESS&&d<700;
+ if(g.room){const n=g.hn;if(on){F.add(0,e.x,e.y,e.z,n.x*2,0,n.z*2,.12,1,2,1,1,.8,.45,1);for(let i=0;i<(lowQ()?5:9);i++)A.fx(i%3?'dust':'dark',e.x,e.y,e.z,n.x*R(2,6)+R(-.7,.7),R(.1,1),n.z*R(2,6)+R(-.7,.7),R(1.4,2.8),.6,.9);if(d<250)for(let i=0;i<(lowQ()?5:11);i++)clod(e.x,e.y,e.z,n.x*R(3,8)+R(-2,2),R(1,4),n.z*R(3,8)+R(-2,2),R(.07,.18),i%3?0x7d7668:0x6b5136,i%3?1:.35)}}
+ // the call stays, because others listen to it (night light, men ducking); its own cubes and round puff are left out
+ else{const f0=A.fx;A.fx=function(){};try{A.burst('he',hp.x,hp.y,hp.z,.5*wet)}finally{A.fx=f0}if(on)blast(hp.x,hp.y,hp.z,g.wet,d>250);if(!g.wet&&!g.on)A.crater(hp.x,hp.z,.95)}
+ if(window.SFX)SFX.heBurst(e,g.room?.4:.55,g.room?1800:g.wet?600:20000);A.shake=Math.max(A.shake||0,.55*Math.max(0,1-d/26));if(A.onMuzzle&&!g.room)A.onMuzzle(hp,30)}
 
 // ---------- smoke ----------
 function pop(g,seed,t){const c={x:g.p.x,y:g.p.y,z:g.p.z,t:t||0,life:F.burn+F.fade,g:g.K?g:null,seed:seed===undefined?Math.random()*99:seed,r:0,dx:0,dz:0,hs:0};N.clouds.push(c);if(N.clouds.length>(A.sel&&A.sel.q==='low'&&!shared()?7:12))N.clouds.shift();if(g.ghost&&N.clock)c.born=N.evAt-c.t;g.cloud=c;if(N.onSmoke&&!g.ghost)N.onSmoke(c);return c}
@@ -110,15 +136,15 @@ N.fizz=fizz;
 // the cloud: thick at the can, thinner and wider downwind. It joins A.smokes as two circles, which everything that looks for a target already asks
 function smokeStep(dt){for(let i=N.clouds.length-1;i>=0;i--){const c=N.clouds[i];c.t+=dt;if(c.born!==undefined&&guest())c.t=Math.max(c.t,N.clock()-c.born);if(c.t>c.life){N.clouds.splice(i,1);if(c.g)drop(c.g);continue}if(c.g&&!c.g.dead){c.x=c.g.p.x;c.y=c.g.p.y;c.z=c.g.p.z}
   const k=c.t>F.burn?Math.max(0,1-(c.t-F.burn)/F.fade):1;c.k=k;c.r=F.r*Math.min(1,Math.pow(c.t/8,.55));const d=Math.min(c.t,8)+Math.max(0,c.t-F.burn);c.dx=N.wind.x*d;c.dz=N.wind.z*d;
-  if((c.hs-=dt)<=0&&c.t<F.burn){c.hs=4.6;snd('nade_hiss',c,.7*Math.min(1,.3+c.t/5),50,1)}
+  if((c.hs-=dt)<=0&&c.t<F.burn){c.hs=4.3;snd('nade_hiss',c,c.t<1?1.2:.9,50,1)}
   if(c.t>1.4&&k>.35){const r=c.r*(.55+.45*k);A.smokes.push({x:c.x+c.dx*.2,z:c.z+c.dz*.2,r:r*.8,h:F.h,life:1e9,t:2,nd:c},{x:c.x+c.dx*.75,z:c.z+c.dz*.75,r,h:F.h,life:1e9,t:2,nd:c})}}}
 // ---------- how a cloud looks: grenades here and the tanks' smoke shells (A.addSmoke) are the same thing, made of the puffs all smoke in the game is made of (A.fireFx, cookoff.js) ----------
 // every puff is born at the can, climbs, spreads, drifts off with the wind and is born again: nothing is stored, so a cloud costs no memory and looks the same for everybody
 const H=(i,s)=>{const x=Math.sin(i*127.1+s*311.7)*43758.5453;return x-Math.floor(x)},LIFE=9;
 const _c=new T.Color();let veil=null,vK=-1,fog=0,in_=0;
-function cloud(c,R0,burn,grow,L,put){const cam=A.camPos;for(let i=0;i<L;i++){const off=i/L*LIFE,at=c.t+off*(1-Math.max(0,1-c.t/grow)),age=at%LIFE;if(c.t-age>burn)continue;const s=c.seed+Math.floor(at/LIFE)*3.7,u=age/LIFE,a=H(i,s)*6.283,open=Math.min(1,c.t/grow),rr=(.12+.88*Math.sqrt(H(i+31,s)))*R0*.92*Math.pow(u,.4)*(.35+.65*open);
+function cloud(c,R0,burn,grow,L,put){const cam=A.camPos,S=A.fireFx.sunDir(),K=c.k===undefined?1:c.k,ca=Math.sqrt(K),tear=(1-K)*.7;for(let i=0;i<L;i++){const off=i/L*LIFE,at=c.t+off*(1-Math.max(0,1-c.t/grow)),age=at%LIFE;if(c.t-age>burn)continue;const s=c.seed+Math.floor(at/LIFE)*3.7,u=age/LIFE,a=H(i,s)*6.283,open=Math.min(1,c.t/grow),rr=(.12+.88*Math.sqrt(H(i+31,s)))*R0*.92*Math.pow(u,.4)*(.35+.65*open);
   const x=c.x+Math.cos(a)*rr+N.wind.x*age*.9,z=c.z+Math.sin(a)*rr+N.wind.z*age*.9,g=A.H(x,z),size=R0*(.24+.8*Math.pow(Math.min(1,age/4.5),.6))*(.8+.45*H(i+7,s))*(.5+.5*open),y=Math.max(g,Math.min(c.y===undefined?g:c.y,g+8))+size*.36+(R0*.2*H(i+13,s)+.3)*u*1.6;
-  const al=Math.min(1,age/.5)*Math.min(1,(LIFE-age)/2.6)*(c.k===undefined?1:c.k),b=.74+.12*H(i+3,s);put(x,y,z,size,al*2.6,b,b,b*.98,i&3,H(i+5,s)*6.283+(H(i+9,s)-.5)*age*.12);
+  const al=Math.min(1,age/.5)*Math.min(1,(LIFE-age)/2.6)*ca,lit=clamp(((x-c.x-N.wind.x*4)*S.x+(z-c.z-N.wind.z*4)*S.z+(y-g-R0*.35)*S.y)/R0,-1,1),b=(.83+.06*H(i+3,s))*(.88+.14*lit);put(x,y,z,size,al*2.6,b,b,b*(.955-.02*lit),i&3,H(i+5,s)*6.283+(H(i+9,s)-.5)*age*.12,tear,g);
   if(cam){const d=hyp(cam.x-x,(cam.y-y)*1.15,cam.z-z)*2;if(d<size)in_+=al*(1.1-d/size)*1.5}}}
 function draw(put){const q=A.sel&&A.sel.q,L=q==='low'?9:q==='high'?22:16,cam=A.camPos;in_=0;
  const few=c=>{const d=cam?hyp(cam.x-c.x,cam.z-c.z):0;return d>700?0:d>260?Math.ceil(L*.6):L}; // far off fewer, bigger ones do
@@ -136,7 +162,7 @@ const swings=[];N.swing=(s,k,t)=>{if(!s||s.nd||swings.length>40)return;const a=s
 N.step=function(dt){for(let i=N.live.length-1;i>=0;i--){const g=N.live[i];if(!g||g.cloud&&g.rest)continue;let h=dt;while(h>1e-6){const q=Math.min(h,1/90);h-=q;fly(g,q)}g.t+=dt;
    if(g.mesh){g.mesh.position.copy(g.p);const m=g.w.length();if(!g.rest&&m>.1){_q.setFromAxisAngle(_d.copy(g.w).divideScalar(m),m*dt);g.q.premultiply(_q)}else if(g.rest&&!g.laid){g.laid=1;const e=new T.Euler().setFromQuaternion(g.q,'YXZ');g.q.setFromEuler(new T.Euler(Math.PI/2,e.y,0,'YXZ'))}g.mesh.quaternion.copy(g.q)}
    if(g.t>=g.fuse&&!g.cloud){if(g.wait){if(g.t>g.fuse+4)drop(g)}else if(!g.K.smoke)boom(g);else if(g.wet||g.room)fizz(g);else pop(g)}}
- for(let i=swings.length-1;i>=0;i--){const q=swings[i];q.a.t+=dt;if(q.a.t>1.05||!q.s.alive){if(q.s.nd===q.a)q.s.nd=null;swings.splice(i,1)}}
+ for(let i=swings.length-1;i>=0;i--){const q=swings[i];q.a.t+=dt;if(!q.a.pn&&q.a.t>=.5){q.a.pn=1;if(q.s.alive)snd('nade_pin',{x:q.s.x,y:q.s.y+1.5,z:q.s.z},.7,18)}if(q.a.t>1.05||!q.s.alive){if(q.s.nd===q.a)q.s.nd=null;swings.splice(i,1)}}
  smokeStep(dt);if(!A.range&&!A.ended)brain(dt)};
 {const u0=A.updateSmokes;A.updateSmokes=function(dt){if(A.smokes.length)A.smokes=A.smokes.filter(s=>!s.nd);u0.call(this,dt);try{N.step(dt)}catch(e){console.warn('nades',e)}}}
 N.reset=function(){swings.length=0;for(const g of N.live.slice())drop(g);N.live.length=0;N.clouds.length=0;fog=0;if(veil)veil.style.opacity=0;vK=-1;N.wind=A.windK?A.windK(.6):{x:.5,z:.3};N.recent.length=0;last.US=last.GER=lastS.US=lastS.GER=-99;youT=-99;for(const k in N.stats)N.stats[k]=0};

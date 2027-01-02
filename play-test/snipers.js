@@ -163,7 +163,7 @@ let GR=null;A.groundTiles=sc=>ground(sc);function ground(sc){if(GR&&GR.sc===sc)r
 A.lensCut=(k,to)=>{if(GR&&GR.sc===A.scene&&GR.big===A.terrain&&GR.cut)GR.cut(k,to)};
 // the enlarged picture. half: tangent of half the lens' field
 function picture(rn,half,want){const c=A._cam,sc=A.scene;if(!c||!sc)return;const N=want;if(RT.width!==N)RT.setSize(N,N);
- cam.position.copy(c.position);cam.quaternion.copy(c.quaternion);cam.fov=2*Math.atan(half*MG)/D2R;cam.near=.6;cam.far=c.far;cam.aspect=1;cam.updateProjectionMatrix();cam.updateMatrixWorld();lastQ.copy(c.quaternion);
+ cam.position.copy(c.position);cam.quaternion.copy(c.quaternion);cam.fov=2*Math.atan(half*MG)/D2R;cam.near=c.near<.299?c.near:.6;cam.far=c.far;cam.aspect=1;cam.updateProjectionMatrix();cam.updateMatrixWorld();lastQ.copy(c.quaternion);
  A.cullVeg(cam,A.vegFar||c.far);const on=A.ps.on,sn=A.snap.value,sx=sn.x,sy=sn.y,nr=A.psNear&&A.psNear.value,n0=nr&&nr.clone(),m=A.ps.m;sn.set(N/2,N/2);if(on&&nr&&m){const z=.7/Math.tan(cam.fov*Math.PI/360);nr.set(m.near[0]*z,m.near[1]*z,2)}
  rn.getDrawingBufferSize(_sz);const pts=[];for(const o of sc.children)if(o.isPoints&&o.material.uniforms)for(const k of PX){const v=o.material.uniforms[k];if(v){pts.push([v,v.value]);v.value*=N/_sz.y}}
  const g=A.grassIm,gv=g&&g.visible,old=rn.getRenderTarget(),sh=rn.shadowMap.autoUpdate,ac=rn.autoClear;const gd=ground(sc),bv=gd.big&&gd.big.visible;if(bv){gd.big.visible=false;for(const t of gd.t){t.material=gd.big.material;t.visible=true}}if(g)g.visible=false;rn.shadowMap.autoUpdate=false;rn.autoClear=true;

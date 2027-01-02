@@ -340,7 +340,7 @@ function start(range){if(range){const tok=++loadTok;hideLoading();A.era='ww2';if
  const pr=(async()=>{const alive=()=>tok===loadTok;
   try{LD.hold=true;A.LOAD.begin();A.LOAD.warm();ldStep(0);if(A.loadMap){let to=null;try{await Promise.race([A.loadMap(key),new Promise((r,j)=>{const t0=performance.now();to=setTimeout(()=>{if(performance.now()-t0>25000)j(new Error('map load timed out'))},30000)})])}catch(e){if(!(window.MAPS&&window.MAPS[key]))throw e}finally{clearTimeout(to)}}
    if(!alive())return false;if(!(window.MAPS&&window.MAPS[key]))throw new Error('map file missing');
-   drawSheet(key,LD&&LD.era);typeLines(ordersFor(key,LD?LD.era:'ww2',sel.team,window.MAPS[key]));ldStep(1);A.LOAD.step('map');await paint();if(A.LOOK.of(sel.look))await A.LOOK.have();if(!alive())return false;
+   drawSheet(key,LD&&LD.era);typeLines(ordersFor(key,LD?LD.era:'ww2',sel.team,window.MAPS[key]));ldStep(1);A.LOAD.step('map');await paint();if(A.LOOK.of(sel.look))await A.LOOK.have();if(A.LATE)await A.LATE.first();if(!alive())return false;
    if(sel.foot){if(!await A.loadFoot())sel.foot=null;if(!alive())return false}
    A.LOAD.glide('build',.9);await paint();if(!alive())return false;buildMatch(false);ldStep(2);A.LOAD.built();await paint();if(!alive())return false;
    await prepare(alive);if(!alive())return false;
@@ -848,7 +848,7 @@ function camHit(o,d,maxD){let t=4;while(t<maxD){const x=o.x+d.x*t,y=o.y+d.y*t,z=
   if((t|0)%12<6){A.solidsNear(x,z,6,tmpS);for(const s of tmpS){const h=A.rayBox(o.x,o.y,o.z,d.x,d.y,d.z,s,maxD,null);if(h>=0)return h}}
   for(const k of A.tanks){if(k===A.player)continue;const dx=k.pos.x-x,dz=k.pos.z-z,dy=k.pos.y+1.2-y;if(dx*dx+dz*dz+dy*dy<9)return Math.max(1,t+dx*d.x+dy*d.y+dz*d.z)}t+=t<100?3:8}return maxD}
 // everything around the player, then the picture itself: the same in a tank and on foot
-function drawWorld(dt){const p=A.player;{const n=!p||p.foot||p.fly||roofOn?0.3:Math.max(0.3,Math.min(3,0.21/Math.tan(camera.fov*D2R/2)));if(camera.near>=0.3&&Math.abs(n-camera.near)>0.01){camera.near=n;camera.updateProjectionMatrix()}} // zoomed in, the near edge moves out: depth stays fine enough for far windows
+function drawWorld(dt){const p=A.player;{const n=!p||p.foot||p.fly||roofOn?0.3:Math.max(0.3,Math.min(3,0.21/Math.tan(camera.fov*D2R/2)));if(!inside){const m=A.eyeNear?A.eyeNear(camera,p&&!p.foot?p:null,n):n;if(Math.abs(m-camera.near)>0.004){camera.near=m;camera.updateProjectionMatrix()}}} // zoomed in, the near edge moves out: depth stays fine enough for far windows
  
  A.cullVeg(camera,Q[quality].far);
  if(flashL){flashT2-=dt;if(flashT2<=0)flashL.intensity=0}updBubbles(dt);updGrass();if(A.ambience)A.ambience.update(dt,camera);if(sunL){const pp=A.player.pos;sunL.target.position.set(pp.x,pp.y,pp.z);sunL.position.set(pp.x-130,pp.y+120,pp.z+70)}if(A.weather)safe('weather.update',()=>A.weather.update(dt,camera));safe('night',()=>{A.nightTick(dt,camera);A.nv.light()});if(A.ac130)safe('ac130',()=>A.ac130.ambient(dt,camera));safe('lamp',()=>A.lampTick(dt,camera,inside?'inside':sight||binos?(sight&&!binos?'sight':'inside'):'out'));A._cam=camera;if(A.nv.on&&p.alive&&!binos&&!inside&&!A.rangeOpen){if(real||!A.ps.tube(renderer,scene,camera,{dt,sight}))A.nv.render(renderer,scene,camera,{dt,sight});if(A.REAL&&A.REAL.draw)A.REAL.draw(renderer)}else{A.nv.restore();draw3()}}

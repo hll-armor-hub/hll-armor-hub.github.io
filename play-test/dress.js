@@ -335,7 +335,7 @@ const rb0=A.rayBox;A.rayBox=function(px,py,pz,dx,dy,dz,o,maxT,nOut){const t=rb0(
   const sx=px-V[i],sy=py-V[i+1],sz=pz-V[i+2],u=sx*hx+sy*hy+sz*hz;if(u<0||u>D)continue;const qx=sy*az-sz*ay,qy=sz*ax-sx*az,qz=sx*ay-sy*ax,v=dx*qx+dy*qy+dz*qz;if(v<0||u+v>D)continue;const w=(bx*qx+by*qy+bz*qz)/D;if(w>=0&&w<best){best=w;hit=i}}
  if(hit<0)return t;
  if(nOut){const a=hit,X=V[a+4]*V[a+8]-V[a+5]*V[a+7],Y=V[a+5]*V[a+6]-V[a+3]*V[a+8],Z=V[a+3]*V[a+7]-V[a+4]*V[a+6],l=hypot(X,Y,Z)||1;nOut.set((X*o.c-Z*o.s)/l,Y/l,(X*o.s+Z*o.c)/l)}return best};
-const mp=()=>!!(A.NET&&A.NET.mode);
+const mp=()=>!!(A.NET&&A.NET.mode);A.dressOf=o=>o.dq&&(L.mode===2||mp())&&(whole(o)||stoneWall(o))?o.dq:null; // for the player's eye (hitshape.js)
 L.tile=function(t){all.add(t);if(!t.mesh){strip(t);return}if(L.mode===2||mp())make(t);else strip(t);if(L.mode!==2&&t.dress)for(const q of t.dress)q.visible=false};
 L.dressUp=function(){const on=L.mode===2;for(const t of all){if(!t.mesh||!t.mesh.parent){strip(t);if(t.mesh&&t.mesh.parent===null)all.delete(t);continue}if((on||mp())&&!t.dress)make(t);if(t.dress)for(const q of t.dress)q.visible=on}};
 // far tiles keep roofs and chimneys, the small woodwork waits until you are nearer

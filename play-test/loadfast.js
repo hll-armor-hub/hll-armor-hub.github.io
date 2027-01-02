@@ -18,7 +18,7 @@ S.glide=(k,to)=>{let ms=0;try{ms=+localStorage.getItem('ahbuild')}catch(e){}if(!
 S.built=()=>{try{localStorage.setItem('ahbuild',Math.round(performance.now()-S.b0))}catch(e){}S.step('build')};
 S.end=()=>{if(!S.on)return;S.at=1;paint();S.on=false;S.mark('shown')};
 // the men and tanks of this match are complete, or can't come
-S.men=()=>{const C=A.CARVED,H=A.SH2;let a=0,n=0;if(C&&C.on&&A.LOOK&&A.LOOK.mode===2&&((C.men||{})[String(A.mapKey||'').replace('_night','')]||[]).some(Boolean)){n++;if(C.load)C.load();if(C.ready)a++}if(H&&H.kinds)for(const k in H.kinds){n++;if(H.kinds[k].ok||H.kinds[k].bad)a++}return n?a/n:1};
+S.men=()=>{const C=A.CARVED,H=A.SH2;let a=0,n=0;if(C&&C.on&&A.LOOK&&A.LOOK.mode===2&&((C.men||{})[String(A.mapKey||'').replace('_night','')]||[]).some(Boolean)){n++;if(C.load)C.load();if(C.ready)a++}if(H&&H.kinds)for(const k in H.kinds){n++;if(H.kinds[k].ok||H.kinds[k].bad)a++}if(A.LATE&&A.LATE.part()<1){n++;a+=A.LATE.part()}return n?a/n:1};
 S.warm=tank=>{const s=A.sel;if(!s||!A.LOOK||!A.LOOK.of(s.look))return;A.LOOK.early();
  if(tank&&s.look==='puppet'&&s.veh&&!s.foot&&A.SH2&&A.SH2.on&&A.SH2.load)try{A.SH2.load(s.veh)}catch(e){}};
 addEventListener('load',()=>{const p=A.preloadMap;if(p)A.preloadMap=function(){const r=p.apply(this,arguments);S.warm(1);return r};

@@ -29,12 +29,14 @@ function ray(S,px,py,pz,dx,dy,dz,maxT){const V=S.V,B=S.B,N=S.N,ix=1/(abs(dx)<1e-
     const rx=sy*ez-sz*ey,ry=sz*ex-sx*ez,rz=sx*ey-sy*ex,g=(dx*rx+dy*ry+dz*rz)*iv;if(g<-1e-5||a+g>1.00001)continue;const t=(fx*rx+fy*ry+fz*rz)*iv;if(t>=0&&t<=best){best=t;hitT=o;got=true}}}
   if(!sp)return got?best:-1;n=st[--sp]}}
 function normal(S,dx,dy,dz,out){const V=S.V,o=hitT,x=V[o+4]*V[o+8]-V[o+5]*V[o+7],y=V[o+5]*V[o+6]-V[o+3]*V[o+8],z=V[o+3]*V[o+7]-V[o+4]*V[o+6],k=(x*dx+y*dy+z*dz>0?-1:1)/(hyp(x,y,z)||1);return out.set(x*k,y*k,z*k)}
+let back=false; // the last piece struck was seen from behind, from inside
+const behind=(S,dx,dy,dz)=>{const V=S.V,o=hitT;return dx*(V[o+4]*V[o+8]-V[o+5]*V[o+7])+dy*(V[o+5]*V[o+6]-V[o+3]*V[o+8])+dz*(V[o+3]*V[o+7]-V[o+4]*V[o+6])>0};
 // ---------- the assets in the grid ----------
 // the mesh that stands for o now, or null: then its box counts (no picture, rooms you can enter, a tower while it falls)
 function of(o){const s=o.src||o;if(o._hg===s.geo&&o._hk!==undefined)return o._hk;o._hg=s.geo;const S=s.geo&&s.m4?shape(s.geo,s.stage||s.rubble?.008:0):null;o._hk=S;if(S&&A.reach){const e=s.m4.elements;A.reach(o,S.r+hyp(e[12]-o.x,e[14]-o.z))}return S}
 A.rayBox=function(px,py,pz,dx,dy,dz,o,maxT,nOut){const s=o.src||o;if(!s.geo||!s.m4)return o.fwd&&o.fwd.geo&&!o.room&&!(o.fwd.tower&&o.fwd.tower.t!==undefined)?-1:box0(px,py,pz,dx,dy,dz,o,maxT,nOut); // a wall of a bunker, or one side of a bridge: the whole mesh hangs on o.fwd
  if(o.tower&&o.tower.t!==undefined||o.collapsing&&!o.src)return box0(px,py,pz,dx,dy,dz,o,maxT,nOut);
- const S=of(o);if(!S)return -1;const e=s.m4.elements,rx=px-e[12],rz=pz-e[14],ex=dx*o.c-dz*o.s,ez=dx*o.s+dz*o.c,t=ray(S,rx*o.c-rz*o.s,py-e[13],rx*o.s+rz*o.c,ex,dy,ez,maxT);if(t>=0&&nOut)normal(S,ex,dy,ez,nOut);return t};
+ const S=of(o);if(!S)return -1;const e=s.m4.elements,rx=px-e[12],rz=pz-e[14],ex=dx*o.c-dz*o.s,ez=dx*o.s+dz*o.c,t=ray(S,rx*o.c-rz*o.s,py-e[13],rx*o.s+rz*o.c,ex,dy,ez,maxT);back=t>=0&&behind(S,ex,dy,ez);if(t>=0&&nOut)normal(S,ex,dy,ez,nOut);return t};
 // ---------- things that are only drawn ----------
 let P=[],mk=0;const M=new T.Matrix4();
 const PROP=A.PROP={kind:'prop',alive:false,fwd:null},TREE={kind:'tree',alive:false,fwd:null,i:-1};A.isSoft=o=>o===PROP||o===TREE;
@@ -100,4 +102,31 @@ const circ0=A.circleBox;A.circleBox=function(x,z,r,y,o){return o.soft?null:circ0
 // for rooms.js: its boxes are the walls; frames, signs and shutters come from the picture
 A.meshRay=function(px,py,pz,dx,dy,dz,o,maxT,nOut){const S=o.geo&&o.m4?of(o):null;if(!S)return -1;const e=o.m4.elements,rx=px-e[12],rz=pz-e[14],ex=dx*o.c-dz*o.s,ez=dx*o.s+dz*o.c,t=ray(S,rx*o.c-rz*o.s,py-e[13],rx*o.s+rz*o.c,ex,dy,ez,maxT);if(t>=0&&nOut)normal(S,ex,dy,ez,nOut);return t};
 A.seenShape=of; // tests
+// ---------- the player's own eye: it stays out of what is drawn ----------
+// nearest point of a drawn mesh to x,y,z in its own frame, within Q.d. Q.f: on the side you see (the back of a triangle is not drawn)
+const Q={d:0,x:0,y:0,z:0,f:true};
+function triNear(px,py,pz,ax,ay,az,ex,ey,ez,fx,fy,fz){const wx=px-ax,wy=py-ay,wz=pz-az,d1=ex*wx+ey*wy+ez*wz,d2=fx*wx+fy*wy+fz*wz,ee=ex*ex+ey*ey+ez*ez,ef=ex*fx+ey*fy+ez*fz,ff=fx*fx+fy*fy+fz*fz,D=ee*ff-ef*ef;let u,v;
+ const c01=(a)=>a<0?0:a>1?1:a;if(D>1e-12){u=(ff*d1-ef*d2)/D;v=(ee*d2-ef*d1)/D}else{u=-1;v=-1}
+ if(u<0||v<0||u+v>1){let b=1e18,bu=0,bv=0;const t=(U,V)=>{const x=ex*U+fx*V-wx,y=ey*U+fy*V-wy,z=ez*U+fz*V-wz,d=x*x+y*y+z*z;if(d<b){b=d;bu=U;bv=V}};t(c01(d1/(ee||1)),0);t(0,c01(d2/(ff||1)));const k=c01((d2-d1+ee-ef)/((ee-2*ef+ff)||1));t(1-k,k);u=bu;v=bv}
+ const x=ax+ex*u+fx*v,y=ay+ey*u+fy*v,z=az+ez*u+fz*v,d=hyp(px-x,py-y,pz-z);if(d>=Q.d)return false;Q.d=d;Q.x=x;Q.y=y;Q.z=z;Q.f=(px-x)*(ey*fz-ez*fy)+(py-y)*(ez*fx-ex*fz)+(pz-z)*(ex*fy-ey*fx)>=0;return true}
+const boxOff=(B,b,x,y,z)=>hyp(max(B[b]-x,0,x-B[b+3]),max(B[b+1]-y,0,y-B[b+4]),max(B[b+2]-z,0,z-B[b+5]));
+function near(S,x,y,z){const V=S.V,B=S.B,N=S.N;let sp=0,n=0,got=false;for(;;){if(boxOff(B,n*6,x,y,z)<Q.d){const c=N[n*2+1];if(c<0){st[sp++]=N[n*2];n++;continue}for(let i=N[n*2],e=i+c;i<e;i++){const o=i*9;if(triNear(x,y,z,V[o],V[o+1],V[o+2],V[o+3],V[o+4],V[o+5],V[o+6],V[o+7],V[o+8]))got=true}}if(!sp)return got;n=st[--sp]}}
+const eL=[],W=A.NEAR={d:0,x:0,y:0,z:0,f:true};
+// buildings, walls and rubble within R of x,y,z: the distance to the nearest drawn surface (R when there is none); its point is in A.NEAR
+A.wallNear=function(x,y,z,R,all){W.d=R;W.f=true;A.solidsNear(x,z,R+.1,eL);
+ for(const o of eL){const s=o.src||o,set=()=>{W.d=Q.d;W.f=Q.f;W.x=o.x+Q.x*o.c+Q.z*o.s;W.z=o.z-Q.x*o.s+Q.z*o.c;W.y=Q.y};Q.d=W.d;const S=s.geo&&s.m4&&!(o.tower&&o.tower.t!==undefined)?of(o):null;
+  if(S){const e=s.m4.elements,rx=x-e[12],rz=z-e[14];if(near(S,rx*o.c-rz*o.s,y-e[13],rx*o.s+rz*o.c)){W.d=Q.d;W.f=Q.f;W.x=e[12]+Q.x*o.c+Q.z*o.s;W.y=e[13]+Q.y;W.z=e[14]-Q.x*o.s+Q.z*o.c}}
+  else if(!s.geo&&!o.fwd&&!o.room){const rx=x-o.x,rz=z-o.z,a=rx*o.c-rz*o.s,b=rx*o.s+rz*o.c;Q.x=min(max(a,-o.hx),o.hx);Q.y=min(max(y,o.y-o.hy),o.y+o.hy);Q.z=min(max(b,-o.hz),o.hz);const d=hyp(a-Q.x,y-Q.y,b-Q.z);if(d<W.d){Q.d=d;Q.f=d>0;set()}}
+  const q=A.dressOf?A.dressOf(o):null;if(q){Q.d=W.d;if(boxOff(q.B,0,x,y,z)<Q.d){let got=false;const V=q.V;for(let i=0,e=q.n*9;i<e;i+=9)if(triNear(x,y,z,V[i],V[i+1],V[i+2],V[i+3],V[i+4],V[i+5],V[i+6],V[i+7],V[i+8]))got=true;if(got){W.d=Q.d;W.f=Q.f;W.x=Q.x;W.y=Q.y;W.z=Q.z}}}}
+ if(all)for(const p of P){if(!p.on||hyp(p.x-x,p.y-y,p.z-z)>p.r*p.k*1.01+W.d)continue;if(p.S===undefined)p.S=shape(p.m.geometry);if(!p.S||!(p.k>0))continue;if(p.f!==mk){p.f=mk;p.q.copy(p.m.matrixWorld).invert()}const e=p.q.elements;Q.d=W.d/p.k;if(near(p.S,e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14])){W.d=Q.d*p.k;W.f=true}}
+ return W.d};
+// metres from a to b before a drawn surface is in the way, -1 if none. Only its front counts: whoever is inside gets out. tall: leave out what you climb over
+A.eyeStop=function(ax,ay,az,bx,by,bz,tall){const dx=bx-ax,dy=by-ay,dz=bz-az,l=hyp(dx,dy,dz);if(l<1e-4)return -1;let b=-1;const g=A.H(bx,bz);A.solidsNear(bx,bz,l+.1,eL);
+ for(const o of eL){if(tall&&o.y+o.hy-g<=1.5)continue;back=false;const t=A.rayBox(ax,ay,az,dx/l,dy/l,dz/l,o,b<0?l:b,null);if(t>=0&&!back)b=t}return b};
+// the near edge of the picture: small enough that no corner of it reaches into a wall, never smaller than needed, because far things flicker then
+A.eyeNear=function(c,own,far){const p=c.position,th=Math.tan(c.fov*Math.PI/360)/(c.zoom||1),k=sqrt(1+th*th*(1+c.aspect*c.aspect)),M=.3;let d=A.wallNear(p.x,p.y,p.z,M*k*1.1,true);
+ d=min(d,max(.05,(p.y-A.H(p.x,p.z))*.8));for(let i=0;i<8;i++){const a=i*.785,h=p.y-A.H(p.x+Math.sin(a)*.4,p.z+Math.cos(a)*.4);d=min(d,h<=0?.2:hyp(.4,h))}
+ for(const t of A.tanks||[]){if(t===own||t.foot||t.fly||!t.v||abs(t.pos.x-p.x)>9||abs(t.pos.z-p.z)>9)continue;const s=Math.sin(t.yaw),q=Math.cos(t.yaw),x=p.x-t.pos.x,z=p.z-t.pos.z,v=t.v.dim;d=min(d,max(.1,hyp(max(0,abs(x*q-z*s)-v.W/2-.2),max(0,p.y-t.pos.y-v.H-1),max(0,abs(x*s+z*q)-v.L/2-.2))))}
+ let n=max(.03,min(M,d*.92/k));if(far>n&&n>=M-.001){n=far;for(let i=0;i<5;i++){const u=i?(i&1?1:-1)*c.aspect*th:0,w=i?(i&2?1:-1)*th:0;_lw.set(u,w,-1).applyQuaternion(c.quaternion).multiplyScalar(far);const b=A.bigOnly;A.bigOnly=true;const t=A.wallHit(p.x,p.y,p.z,p.x+_lw.x,p.y+_lw.y,p.z+_lw.z);A.bigOnly=b;if(t>=0)n=min(n,max(M,t/hyp(1,u,w)*.9))}}
+ return n};
 })(window.AH);

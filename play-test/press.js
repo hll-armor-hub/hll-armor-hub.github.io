@@ -84,18 +84,21 @@ function caption(kind,o){const vn=P.era==='vn';let L;
 // ---------- the photographer ----------
 function ground(x,z){try{return A.H(x,z)}catch(e){return 0}}
 function prop(g,w,h,d,x,y,z,c){const m=new T.Mesh(new T.BoxGeometry(w,h,d),A.mat?A.mat(c):new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);g.add(m);return m}
-function dress(ph){const m=ph.mesh;if(!m||!T)return;const ex=ph.extra=[];const cam=new T.Group();
+const HLOW=[.54,0],HUP=[.54,0]; // how far the forearms turn in
+function dress(ph){const m=ph.mesh;if(!m||!T)return;const ex=ph.extra=[];ph.geo=m.geo;const cv=ph.cv=!!(A.CARVED&&A.CARVED.for(ph.team));const cam=new T.Group();
  if(ph.kit==='speed'){prop(cam,0.2,0.17,0.13,0,0,0,0x1c1c1c);prop(cam,0.11,0.11,0.12,0,0,0.12,0x2a2a2a);prop(cam,0.07,0.07,0.04,0,0,0.19,0x0c0c0c);const fl=prop(cam,0.05,0.2,0.05,0.13,0.05,0.02,0x8a8a88);prop(cam,0.16,0.16,0.03,0.13,0.18,0.05,0xd8d8d0);void fl} // body, bellows, lens, flash gun and reflector
  else if(ph.kit==='leica'||ph.kit==='fed'){prop(cam,0.14,0.07,0.05,0,0,0,ph.kit==='fed'?0x262420:0x202020);prop(cam,0.14,0.012,0.052,0,0.036,0,0xa8a8a4);prop(cam,0.05,0.05,0.05,0,0,0.05,0x111111)}
  else{prop(cam,0.15,0.09,0.07,0,0,0,0x1e1e1e);prop(cam,0.15,0.015,0.072,0,0.05,0,0xb0b0ac);prop(cam,0.06,0.05,0.06,0,0.075,0,0x262626);prop(cam,0.065,0.065,0.08,0,-0.005,0.07,0x111111)} // Nikon F: chrome top, prism, lens
  m.hips.add(cam);ph.cam=cam;ex.push(cam);
  if(P.era==='vn'&&ph.kit!=='leica'){const c2=new T.Group();prop(c2,0.13,0.08,0.06,0,0,0,0x1e1e1e);prop(c2,0.05,0.05,0.06,0,0,0.06,0x111111);c2.position.set(0.18,0.28,0.17);m.hips.add(c2);ex.push(c2)} // a second body on the hip
- if(ph.shirt){const sh=prop(m.hips,0.53,0.5,0.33,0,0.37,0,ph.shirt);ex.push(sh)}
- if(m.head){const band=prop(m.head,P.era==='vn'?0.37:0.35,0.035,P.era==='vn'?0.39:0.37,0,P.era==='vn'?0.12:0.13,0,0xe8e6dc);ex.push(band)} // white band: PRESS on the helmet (Vietnam), a correspondent's marking (WWII)
- if(m.arms&&m.arms[0]){const pt=prop(m.arms[0],0.03,0.09,0.11,-0.075,-0.1,0,P.era==='vn'?0xe8e6dc:0x3f6a3a);ex.push(pt)} // shoulder patch / armband
+ if(ph.shirt&&!cv){const sh=prop(m.hips,0.53,0.5,0.33,0,0.37,0,ph.shirt);ex.push(sh)}
+ if(m.head&&cv){if(ph.team==='US'&&A.allies!=='SOV'){const g=m.geo.hd,v=new T.Vector3(),at=g.attributes.position;let x0=0,z0=9,z1=-9;const y=.170;for(let i=0;i<at.count;i++){v.fromBufferAttribute(at,i);if(Math.abs(v.y-y)<.030){x0=Math.max(x0,Math.abs(v.x));z0=Math.min(z0,v.z);z1=Math.max(z1,v.z)}}if(z1>z0){const w=new T.CylinderGeometry(1,1,.024,14,1,true),b=new T.Mesh(w,A.mat?A.mat(0xd9d5c6):new T.MeshLambertMaterial({color:0xd9d5c6}));b.scale.set(x0+.011,1,(z1-z0)/2+.011);b.position.set(0,y,(z0+z1)/2);m.head.add(b);ex.push(b)}}}
+ else if(m.head){const band=prop(m.head,P.era==='vn'?0.37:0.35,0.035,P.era==='vn'?0.39:0.37,0,P.era==='vn'?0.12:0.13,0,0xe8e6dc);ex.push(band)} // white band: PRESS on the helmet (Vietnam), a correspondent's marking (WWII)
+ if(m.arms&&m.arms[0]){const pt=prop(m.arms[0],0.03,0.09,0.11,cv?-0.056:-0.075,-0.1,0,P.era==='vn'?0xe8e6dc:0x3f6a3a);ex.push(pt)} // shoulder patch / armband
+ ph.hand=null;if(cv&&m.arms[0]){const at=m.arms[0].children[0].geometry.attributes.position,h=new T.Vector3();let zm=-9,n=0;for(let i=0;i<at.count;i++)zm=Math.max(zm,at.getZ(i));for(let i=0;i<at.count;i++)if(at.getZ(i)>zm-.10){h.x+=at.getX(i);h.y+=at.getY(i);h.z+=at.getZ(i);n++}ph.hand=h.multiplyScalar(1/n)}
  camPos(ph,false)}
-function camPos(ph,up){if(ph.cam)ph.cam.position.set(0,up?0.74:0.4,up?0.26:0.2)}
-function undress(ph){if(!ph||!ph.extra)return;for(const o of ph.extra){if(o.parent)o.parent.remove(o);o.traverse(q=>{if(q.geometry)q.geometry.dispose()})}ph.extra=null;ph.cam=null}
+function camPos(ph,up){if(ph.cam&&ph.hand){const q=up?HUP:HLOW,A2=ph.mesh.arms;A2.forEach((a,j)=>{a.rotation.y=(j?-1:1)*q[0];a.rotation.z=(j?-1:1)*q[1];a.updateMatrix()});const h=ph.hand.clone().applyMatrix4(A2[0].matrix),k=ph.hand.clone();k.applyMatrix4(A2[1].matrix);ph.cam.position.set((h.x+k.x)/2,(h.y+k.y)/2+.165,(h.z+k.z)/2+.015);return}if(ph.cam)ph.cam.position.set(0,up?0.74:0.4,up?0.26:0.2)}
+function undress(ph){if(!ph||!ph.extra)return;if(ph.mesh&&ph.mesh.arms)for(const a of ph.mesh.arms)a.rotation.y=a.rotation.z=0;for(const o of ph.extra){if(o.parent)o.parent.remove(o);o.traverse(q=>{if(q.geometry)q.geometry.dispose()})}ph.extra=null;ph.cam=null}
 const wet=(x,z)=>!!(A.isWater&&A.isWater(x,z))&&!(A.onBridge&&A.onBridge(x,z));
 const seen=(x,z)=>{const c=A._cam;if(!c)return false;const e=c.matrixWorld.elements,dx=x-e[12],dz=z-e[14],d=Math.hypot(dx,dz)||1;return d<260&&-(dx*e[8]+dz*e[10])/d>0.35};
 function spot(){const pl=A.player,y=pl.yaw||0;for(let i=0;i<10;i++){const a=y+Math.PI+(i%2?1:-1)*(0.4+(i>>1)*0.42),r=14+i,x=pl.pos.x+Math.sin(a)*r,z=pl.pos.z+Math.cos(a)*r;if(Math.abs(x)<(A.HALF||600)-8&&Math.abs(z)<(A.HALF||600)-8&&!wet(x,z)&&!(P.ph&&seen(x,z)))return {x,z}}return null}
@@ -122,9 +125,9 @@ function move(dt){const ph=P.ph,pl=A.player;if(!ph||!pl)return;ph.sayT-=dt;
  const dx=gx-ph.x,dz=gz-ph.z,d=Math.hypot(dx,dz),duck=ph.duck>A.time,shoot=ph.up>A.time;let sp=0;
  if(d>2&&!shoot)sp=duck?2:d>25?5.4:3.4;
  if(sp>0){const nx=ph.x+dx/d*sp*dt,nz=ph.z+dz/d*sp*dt;if(!(A.isWater&&A.isWater(nx,nz))||(A.onBridge&&A.onBridge(nx,nz))){if(A.walk)A.walk(ph,nx,nz);else{ph.x=nx;ph.z=nz}}if(!shoot)ph.yaw=Math.atan2(dx,dz);ph.bob+=dt*sp*2.2}
- ph.y=ground(ph.x,ph.z)+(ph.lift||0);const m=ph.mesh;if(!m)return;m.position.set(ph.x,ph.y,ph.z);m.rotation.set(0,ph.yaw,0);
+ ph.y=ground(ph.x,ph.z)+(ph.lift||0);const m=ph.mesh;if(!m)return;if(ph.geo!==m.geo){undress(ph);dress(ph)}m.position.set(ph.x,ph.y,ph.z);m.rotation.set(0,ph.yaw,0);
  if(shoot){A.setPose(m,duck?0.6:0.82,duck?0.3:0.04,-1.5,-1.42,duck?-1.2:0,duck?0.5:0);camPos(ph,true)}
- else{camPos(ph,false);const s=sp>0?Math.sin(ph.bob):0;if(duck)A.setPose(m,0.55,0.6,-0.5+s*0.2,-0.6-s*0.2,-1.15+s*0.3,0.45-s*0.3);else A.setPose(m,0.82,0.08,-0.55+s*0.25,-0.6-s*0.25,-s*0.5,s*0.5)}} // arms keep the camera at the chest
+ else{const s=sp>0?Math.sin(ph.bob):0,w=ph.cv?.25:1;if(duck)A.setPose(m,0.55,0.6,-0.5+s*0.2*w,-0.6-s*0.2*w,-1.15+s*0.3,0.45-s*0.3);else A.setPose(m,0.82,0.08,-0.55+s*0.25*w,-0.6-s*0.25*w,-s*0.5,s*0.5);camPos(ph,false)}} // arms keep the camera at the chest
 // ---------- seeing and shooting ----------
 function sees(x,y,z,maxD){const ph=P.ph;if(!ph)return false;const d=Math.hypot(x-ph.x,z-ph.z);if(d>maxD)return false;const ey=ph.y+1.6;
  for(let i=1;i<12;i++){const k=i/12,px=ph.x+(x-ph.x)*k,pz=ph.z+(z-ph.z)*k,ly=ey+(y-ey)*k;if(ground(px,pz)>ly+0.25)return false}return true}

@@ -35,6 +35,7 @@ void main(){float n=floor(vC.y);vec3 t=mix(cell(n),cell(min(n+1.,63.)),vC.y-n);f
  #endif
  vec3 c=s+e;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.4545))*a,a);}`;
 function load(i){if(tex[i]||!window.FXBALL||!window.FXBALL[i])return;const im=new Image(),t=tex[i]=new T.Texture(im);t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;im.onload=()=>{t.needsUpdate=true;t.ok=true};im.src=window.FXBALL[i]}
+A.fireballLate=()=>{if(!mesh&&A.scene&&A.isRunning&&A.isRunning())build(A.scene)};
 function build(sc){if(mesh){if(mesh.parent)mesh.parent.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();mesh=null}L=[];lumps=[];lamps=[];rep=null;last=null;if(A.HEADLESS||!T||!sc)return;load(0);load(1);if(!tex[0]||!tex[1])return;
  const mat=new T.ShaderMaterial({uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{m0:{value:null},m1:{value:null},day:{value:1}}]),vertexShader:VS,fragmentShader:FS,fog:true,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation});
  mat.uniforms.m0.value=tex[0];mat.uniforms.m1.value=tex[1];mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),mat,N);mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=3;sc.add(mesh)}

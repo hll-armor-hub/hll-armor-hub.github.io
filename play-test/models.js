@@ -48,7 +48,7 @@ function belt(b,x,tw,L,y0,r){const top=y0+r*2+0.18,bot=y0-0.03,Rs=(top-bot)*0.4,
  const arc=(z,a0,a1)=>{for(let i=0;i<=6;i++){const a=a0+(a1-a0)*i/6;O.push([z+Math.cos(a)*Rs,yc+Math.sin(a)*Rs]);I.push([z+Math.cos(a)*(Rs-k),yc+Math.sin(a)*(Rs-k)])}};
  O.push([-L*0.36,bot]);I.push([-L*0.36,bot+k]);O.push([L*0.36,bot]);I.push([L*0.36,bot+k]);arc(zc,-1.15,H0);arc(-zc,H0,Math.PI+1.15);
  const P=[],n=O.length,h=tw/2,q=(a,c,d,e)=>P.push(...a,...c,...d,...a,...d,...e);
- for(let i=0;i<n;i++){const j=(i+1)%n,V=(p,s)=>[x+s*h,p[1],p[0]];q(V(O[i],-1),V(O[j],-1),V(O[j],1),V(O[i],1));q(V(I[i],1),V(I[j],1),V(I[j],-1),V(I[i],-1));q(V(O[i],1),V(O[j],1),V(I[j],1),V(I[i],1));q(V(I[i],-1),V(I[j],-1),V(O[j],-1),V(O[i],-1))}
+ for(let i=0;i<n;i++){const j=(i+1)%n,V=(p,s)=>[x+s*h,p[1],p[0]];q(V(O[i],1),V(O[j],1),V(O[j],-1),V(O[i],-1));q(V(I[i],-1),V(I[j],-1),V(I[j],1),V(I[i],1));q(V(I[i],1),V(I[j],1),V(O[j],1),V(O[i],1));q(V(O[i],-1),V(O[j],-1),V(I[j],-1),V(I[i],-1))}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));b.add(g,TRK);return {R:Rs-k,yc,zc}}
 const H0=Math.PI/2;let CUR=0x555555; // paint of the tank being built
 function shade(c,k){const o=new T.Color(c);o.multiplyScalar(k);return o.getHex()}

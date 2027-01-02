@@ -169,7 +169,8 @@ function carry(r,dt){const p=r.p,c=r.c;
  else if(r.st<2){p.pos.x=r.x-(r.foot&&r.sx||0);r.lz=p.pos.z=z-deckZ(r)-(r.foot&&r.sz||0);p.pos.y=c.y+0.32;p.speed=0;if(r.foot){p.vel.set(0,0,0);p.ground=true;p.floor=p.pos.y}else{p.yaw=PI;p.pitchH=c.g.rotation.x*-1;p.rollH=-c.g.rotation.z;p.sync()}}
  const me=p.isPlayer;
  if(me&&r.st===0){c.sp=(c.sp||0)-dt;if(c.sp<=0){c.sp=0.045;for(const s of[-1,1])A.fx('splash',r.x+s*R(1.4,2.5),0.3,z-c.L/2+R(0,1.5),s*R(1,3.2),R(1.2,3.6),R(0,3),0.6,R(0.12,0.3),0.4,8)}
-  r.near=(r.near==null?2.2:r.near)-dt;if(r.near<=0){r.near=R(1.6,3.4);const s=Math.random()<0.5?-1:1,x=r.x+s*R(13,34),zz=z+R(-34,18);plume(x,zz,R(9,15));if(window.SFX)SFX.heBurst({x,y:1,z:zz},0.45);A.shake=Math.max(A.shake||0,0.5)}
+  r.near=(r.near==null?2.2:r.near)-dt;if(r.near<=0){r.near=R(1.6,3.4);const s=Math.random()<0.5?-1:1,x=r.x+s*R(13,34),zz=z+R(-34,18);r.inc={t:.9,x,z:zz};if(window.SFX)SFX.shellIn({x,y:1,z:zz},.9)}
+  if(r.inc&&(r.inc.t-=dt)<=0){const q=r.inc;r.inc=null;plume(q.x,q.z,R(9,15));if(window.SFX)SFX.shellHit({x:q.x,y:1,z:q.z},.45);A.shake=Math.max(A.shake||0,.5)}
   r.age=(r.age||0)+dt;if(!r.said&&r.age>0.6){r.said=1;A.flash&&A.flash('Landing craft: '+Math.max(1,Math.round(eta(r.s)))+' seconds to the beach','good')}
   if(r.said===1&&r.s<20){r.said=2;A.flash&&A.flash(A.clean.on()?'Coxswain: "Ramp goin\' down! Get on that beach!"':'Coxswain: "Ramp goin\' down! Get your asses on that beach!"','good')}}
  if(land&&r.st===0){r.st=1;r.rt=0;if(me&&A.ENT)A.ENT.whistle();if(me&&window.SFX)SFX.heBurst({x:r.x,y:1,z:z-8},0.3)}
@@ -242,9 +243,10 @@ A.iwoInit=function(scene,cam,quality){rides=[];CR.length=0;G=null;ships=[];smoke
   if(L!==undefined)board(n,62,L)}else if(!A.M.points.some(p=>p.owner==='US'))board(n,62,0)}return n}}
 A.iwoSkipRide=function(){for(const r of rides)if(r.st<2){r.p.ride=null;r.st=3;r.ot=0}A.iwoRide=null};
 function aim(g,s){const dx=s.x-g.x,dz=s.z-g.z;let a=Math.atan2(dx,dz)-g.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));return a}
-function impact(q){const [x,y,z]=[q.b.x,q.b.y,q.b.z];if(q.water){plume(x,z,q.big?R(30,48):R(16,26));heard(x,y,z,p=>SFX.heBurst(p,0.5));return}if(q.big&&A.dig&&!(A.NET&&A.NET.mode))A.dig(x,z,3.4);
+function land(x,y,z,s){const c=A.camPos,d=c?hyp(x-c.x,z-c.z):200;heard(x,y,z,p=>SFX.shellHit(p,s,'art',d))}
+function impact(q){const [x,y,z]=[q.b.x,q.b.y,q.b.z];if(q.water){plume(x,z,q.big?R(30,48):R(16,26));land(x,y,z,.5);return}if(q.big&&A.dig&&!(A.NET&&A.NET.mode))A.dig(x,z,3.4);
  flash(x,y+2,z,q.big?9:6,0.2);for(let i=0;i<(q.big?6:4);i++)puff(x+R(-4,4),y+R(1,4),z+R(-4,4),R(-1.5,1.5),R(3,9),R(-1.5,1.5),R(7,13),R(3,6),R(14,24),i<2?0x4a4038:0x6d6458);
- heard(x,y,z,p=>SFX.heBurst(p,q.big?0.9:0.6));const c=A.camPos;if(c&&hyp(x-c.x,z-c.z)<120)A.shake=Math.max(A.shake||0,0.7);if(q.ship)for(let i=0;i<3;i++)puff(x,y,z,R(-1,1),R(3,6),R(-1,1),9,3,14,0x2a2826)}
+ land(x,y,z,q.big?.9:.6);const c=A.camPos;if(c&&hyp(x-c.x,z-c.z)<120)A.shake=Math.max(A.shake||0,0.7);if(q.ship)for(let i=0;i<3;i++)puff(x,y,z,R(-1,1),R(3,6),R(-1,1),9,3,14,0x2a2826)}
 function shell(a,b,T0,big,water,ship){if(shots.length<24)shots.push({a:a.clone(),b:b.clone(),t:0,T:T0,h:a.distanceTo(b)*0.11,big,water,ship})}
 function raiseFlag(){const b=new A.GB();b.cyl(0.09,9,8,0x8a8880,0,4.5,0);const w=5,h=2.7;for(let i=0;i<13;i++)b.box(w,h/13,0.05,i%2?0xe6e2d8:0xa3262e,w/2+0.1,8.8-h/13*(i+0.5),0);b.box(w*0.42,h*7/13,0.08,0x26315c,w*0.21+0.1,8.8-h*3.5/13,0);for(let r=0;r<6;r++)for(let c=0;c<8;c++)b.box(0.1,0.1,0.1,0xe6e2d8,0.3+c*0.24,8.65-r*0.225,0);const m=b.mesh(),x=SU.x+27,z=SU.z-30;m.position.set(x,A.H(x,z)-9,z);m.scale.setScalar(1.7);A.scene.add(m);flag={m,y:A.H(x,z)-0.3}}
 let wx='';
@@ -267,7 +269,7 @@ A.iwoStep=function(dt){if(!on()||A.HEADLESS||!sea)return;const c=A.camPos||{x:0,
     const live=guns.filter(g=>g.o.alive);let a=R(-0.4,1.9),r=R(60,240);const tx=SU.x+Math.cos(a)*r,tz=SU.z+Math.sin(a)*r;if(hyp(tx-c.x,tz-c.z)<70)continue;_a.set(x,y,z);_b.set(tx,A.H(tx,tz),tz);shell(_a,_b,_a.distanceTo(_b)/260,big,_b.y<0,false)}heard(s.x,10,s.z,q=>SFX.cannon(q,150,700,false))}}
  for(let i=S.q.length-1;i>=0;i--)if((S.q[i].t-=dt)<=0){const e=S.q.splice(i,1)[0];try{e.f(e.p)}catch(_){}}
  // draw: shells, flashes, smoke, water columns
- let n=0;for(let i=shots.length-1;i>=0;i--){const q=shots[i];q.t+=dt;const k=q.t/q.T;if(k>=1){shots.splice(i,1);impact(q);continue}const y=4*q.h*k*(1-k);_a.lerpVectors(q.a,q.b,k);_a.y+=y;_b.copy(q.b).sub(q.a);_b.y+=4*q.h*(1-2*k);_b.normalize();QT.setFromUnitVectors(UP,_b);const s=q.big?1.25:0.9;M4.compose(_a,QT,_c.isColor&&_v.set(s,s,1));imT.setMatrixAt(n++,M4)}imT.count=n;imT.instanceMatrix.needsUpdate=true;
+ let n=0;for(let i=shots.length-1;i>=0;i--){const q=shots[i];q.t+=dt;if(!q.inc&&q.T-q.t<1.5){q.inc=1;if(window.SFX)SFX.shellIn(q.b,q.T-q.t)}const k=q.t/q.T;if(k>=1){shots.splice(i,1);impact(q);continue}const y=4*q.h*k*(1-k);_a.lerpVectors(q.a,q.b,k);_a.y+=y;_b.copy(q.b).sub(q.a);_b.y+=4*q.h*(1-2*k);_b.normalize();QT.setFromUnitVectors(UP,_b);const s=q.big?1.25:0.9;M4.compose(_a,QT,_c.isColor&&_v.set(s,s,1));imT.setMatrixAt(n++,M4)}imT.count=n;imT.instanceMatrix.needsUpdate=true;
  const px=A.renderer.domElement.height*A._camF;for(const m of[imS,imF])m.material.uniforms.px.value=px;if(fg){imS.material.uniforms.fogC.value.copy(fg.color);imS.material.uniforms.ff.value=fg.far}
  n=0;for(let i=fire.length-1;i>=0;i--){const q=fire[i];q.t+=dt;if(q.t>q.life){fire.splice(i,1);continue}const k=q.t/q.life;dot(imF,n++,q.x,q.y,q.z,_c.setRGB(1,0.62,0.22),1-k*k*0.6,q.s*(2.4+k*2))}sent(imF,n);
  n=0;for(let i=smoke.length-1;i>=0;i--){const q=smoke[i];q.t+=dt;const k=q.t/q.life;if(k>=1){smoke.splice(i,1);continue}if(q.g)q.vy-=q.g*dt;else{const dr=Math.exp(-dt*0.9);q.vx=q.vx*dr+0.9*dt;q.vz*=dr;q.vy=q.vy*dr+0.25*dt}q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;

@@ -24,7 +24,7 @@ const S75=[.95,2.8,.086,.15],SPOT={m26:{gun:[1.1,3.1,.086,.16]},m4:{hull:[1.24,-
  calliope:{hull:[1.3,-1.2,1.5,.32,1.315],gun:S75},m4a3:{hull:[1.3,-1.2,1.5,.32,1.395],gun:S75},m4fl:{hull:[1.3,-1.2,1.5,.32,1.395],gun:[1,1.85,.119,.2]},m5:{hull:[1.12,-1.2,1.3,.28,1.185]},grey:{hull:[1.06,-1,1.7,.28,1.275]},
  m48:{hull:[1.53,-1.75,2.4,.24,1.675],gun:[1,3.25,.104,.2]},m113:{hull:[1.45,-1.3,1.7,.42,1.325]},acav:{hull:[1.45,-1.3,1.7,.42,1.325]}};
 // the detailed tanks (tankhd.js) have real barrels: shorter, and thinner towards the muzzle
-{const B={m4:[.80,1.88,.079,.118,.061],m105:[.75,1.70,.117,.17,.082],j75:[.97,1.84,.085,.125,.061],j76:[1.57,3.02,.078,.122,.067],m48:[1.08,2.25,.121,.18,.084]},H=A.SH2&&window.TANKHD||{};B.m4a3=B.calliope=B.m4fl=B.m4;
+{const B={m4:[.80,1.88,.079,.118,.061],m105:[.75,1.70,.117,.17,.082],j75:[.97,1.84,.085,.125,.061],j76:[1.57,3.02,.078,.122,.067],m48:[1.08,2.07,.121,.18,.087]},H=A.SH2&&window.TANKHD||{};B.m4a3=B.calliope=B.m4fl=B.m4;
  for(const k in B)if(SPOT[k]&&H[k]&&!H[k].bad)SPOT[k]=Object.assign({},SPOT[k],{gun:B[k]});
  if(H.m4&&!H.m4.bad)SPOT.m4.hull=[1.24,-1.82,1.12,.27,1.318];for(const k of['m105','m4a3','m4fl','calliope'])if(H[k])SPOT[k].hull=[1.3,-1.2,1.5,.32,1.318];for(const[k,d]of[['j75',1.358],['j76',1.358],['m5',1.171],['grey',1.26],['m113',1.3],['acav',1.3]])if(H[k]&&SPOT[k].hull){SPOT[k].hull=SPOT[k].hull.slice();SPOT[k].hull[4]=d}if(H.m48)SPOT.m48.hull=null} // clear of the added plate on the side
 const OK=t=>{const v=t.v;return t.team==='US'&&(v.nat||'US')==='US'&&!(A.allies&&A.allies!=='US')&&!!SPOT[t.key]};

@@ -8,6 +8,7 @@ const T=window.THREE,D2R=Math.PI/180,clamp=A.clamp,V3=T.Vector3;
 const M=A.FOOT_FEEL={run:4.6,sprint:6.9,crouch:2.4,aim:2.6,back:0.85,side:0.92, // the launcher is heavy, so a little below Call of Duty's rifle speeds
  accel:15,brake:18,air:2.2,jump:4.3,grav:13,slideV:9.2,slideEnd:3,slideT:0.8,slideCd:0.35,
  eye:1.68,eyeCrouch:1.08,eyeSlide:0.74,eyeK:14,adsIn:0.2,adsOut:0.16,sprintOut:0.16,swap:0.34,fov:65,fovAds:42,fovSprint:5,zoomIron:1.8,zoomScope:1.3}; // zoomIron, zoomScope: how much larger the gun and its sights are drawn while aiming
+const EYE=.16; // metres the player's eye keeps from a drawn wall
 const HANDS=Math.tan(27.5*D2R);
 const HIP_SPREAD=1.7*D2R,PLANT=0.9,REACH=2.4,SAT_KILL_TANK=3; // satchel on the ground this close to a hull still kills it: a guess
 const D=A.dmg; // damage helpers shared by units.js
@@ -89,7 +90,7 @@ class Soldier{
   const g=this.floor;if(!this.ground){this.vel.y-=M.grav*dt;this.pos.y+=this.vel.y*dt;if(this.pos.y<=g){this.land=clamp(-this.vel.y*0.02,0,0.16);this.pos.y=g;this.vel.y=0;this.ground=true;step(this,1)}}
   else if(this.pos.y-g>0.55){this.ground=false;this.vel.y=0}else this.pos.y+=(g-this.pos.y)*(1-Math.exp(-22*dt));
   this.speed=Math.hypot(this.vel.x,this.vel.z);this.tur=this.yaw;
-  const eh=this.slideT>0?M.eyeSlide:this.crouched?M.eyeCrouch:M.eye;this.eye+=(eh-this.eye)*(1-Math.exp(-M.eyeK*dt));
+  const eh=this.slideT>0?M.eyeSlide:this.crouched?M.eyeCrouch:M.eye;this.eye+=(eh-this.eye)*(1-Math.exp(-M.eyeK*dt));if(A.eyeStop&&!this.ride&&!this.entry)this.head();
   if(this.ground&&this.slideT<=0&&this.speed>0.6){const p0=this.ph;this.ph+=dt*(1.1+this.speed*0.29)*Math.PI;if(Math.floor(p0/Math.PI)!==Math.floor(this.ph/Math.PI))step(this,this.crouched?0.25:this.sprT>0?0.85:0.55)}
   this.bob+=((this.ground&&this.slideT<=0?clamp(this.speed/M.sprint,0,1):0)-this.bob)*(1-Math.exp(-9*dt));
   this.roll+=((this.slideT>0?0.07:-I.s*0.012*(1-this.ads))-this.roll)*(1-Math.exp(-9*dt));
@@ -101,7 +102,14 @@ class Soldier{
   for(let n=0;n<2;n++)for(const t of A.tanks){if(t===this)continue;const v=t.v.dim;if(this.pos.y>t.pos.y+v.H+(t.v.rockets?2:0))continue;const c=Math.cos(t.yaw),s=Math.sin(t.yaw),dx=x-t.pos.x,dz=z-t.pos.z;let lx=dx*c-dz*s,lz=dx*s+dz*c;const hx=v.W/2+this.r,hz=v.L/2+this.r;
    if(Math.abs(lx)<hx&&Math.abs(lz)<hz){if(hx-Math.abs(lx)<hz-Math.abs(lz))lx=Math.sign(lx||1)*hx;else lz=Math.sign(lz||1)*hz;x=t.pos.x+lx*c+lz*s;z=t.pos.z-lx*s+lz*c}}
   const L=A.HALF-6+(this.ride&&this.ride.ent?900:0);x=clamp(x,-L,L);z=clamp(z,-L,L);if(dt>0){const ax=(x-this.pos.x)/dt,az=(z-this.pos.z)/dt;if(Math.hypot(ax-this.vel.x,az-this.vel.z)>0.3){this.vel.x=ax;this.vel.z=az;if(this.slideT>0&&Math.hypot(ax,az)<M.crouch)this.slideT=0}}
-  this.pos.x=x;this.pos.z=z;this.floor=A.H(x,z)+(w.lift||0);if(w.rm&&A.rooms)A.rooms.you(this)}
+  const ox=this.pos.x,oz=this.pos.z;this.pos.x=x;this.pos.z=z;if(A.wallNear&&!this.ride&&!this.entry)this.keepOut(ox,oz);if(this.pos.x!==x||this.pos.z!==z){const u=this.pos.x,v=this.pos.z;w.x=u;w.z=v;w.y=this.pos.y;w.lift=0;A.walk(w,u,v);x=this.pos.x;z=this.pos.z}
+  this.floor=A.H(x,z)+(w.lift||0);if(w.lift>0&&this.floor-this.pos.y>0)this.pos.y=Math.max(this.pos.y,Math.min(this.floor,this.floor+.25-this.eye));if(w.rm&&A.rooms)A.rooms.you(this)}
+ // the eye keeps EYE metres from whatever is drawn: stones, frames and shutters stick out of the plain box that stops the feet
+ keepOut(ox,oz){const P=this.pos,y=P.y+this.eye,t=A.eyeStop(ox,y,oz,P.x,y,P.z,true);if(t>=0){const l=Math.hypot(P.x-ox,P.z-oz),k=Math.max(0,t-.05)/l;P.x=ox+(P.x-ox)*k;P.z=oz+(P.z-oz)*k}
+  for(let i=0;i<3;i++){const d=A.wallNear(P.x,y,P.z,EYE),N=A.NEAR;if(d>=EYE-.002||!N.f)break;const dx=P.x-N.x,dz=P.z-N.z,h=Math.hypot(dx,dz);if(h<.02||h<Math.abs(y-N.y))break;const m=(EYE-d)/h,x=P.x+dx*m,z=P.z+dz*m;if(A.eyeStop(P.x,y,P.z,x,y,z)>=0)break;P.x=x;P.z=z}
+  const d=A.wallNear(P.x,y,P.z,.08);if(d<.08&&A.wallNear(ox,y,oz,.08)>d){P.x=ox;P.z=oz}} // a corner with no room: stay where you were
+ // under a ceiling, a beam or a stair: no jumping or standing up through it
+ head(){const P=this.pos,b=Math.min(.9,this.eye-.05),t=A.eyeStop(P.x,P.y+b,P.z,P.x,P.y+this.eye+EYE,P.z);if(t<0)return;const top=P.y+b+t-EYE;if(!this.ground&&this.vel.y>0)this.vel.y=0;if(!this.ground&&top-this.eye>this.floor)P.y=Math.min(P.y,top-this.eye);else this.eye=Math.max(Math.min(this.eye,.74),Math.min(this.eye,top-P.y))}
  weapon(dt){
   if(this.swT>0){const h=this.swT;this.swT-=dt;if(h>M.swap&&this.swT<=M.swap&&this.next){this.cur=this.next;this.next=null;this.queued=0;showWeapon(this)}}
   if(this.reloadT>0){this.reloadT-=dt;if(this.reloadT<=0){this.reloadT=0;this.loaded=true;this.fresh=0.25;if(window.SFX)SFX.click()}}
@@ -113,7 +121,7 @@ class Soldier{
   this.kickV+=(-this.kick*190-this.kickV*17)*dt;this.kick+=this.kickV*dt;this.punch*=Math.exp(-7*dt);const q=Math.exp(-13*dt);this.lagX*=q;this.lagY*=q;this.land*=Math.exp(-9*dt);this.fresh=Math.max(0,this.fresh-dt)}
  fire(){const k=this.kit,d=this.dir(new V3()),sp=HIP_SPREAD*(1-this.ads)*(this.crouched?0.6:1)*(1+clamp(this.speed/M.run,0,1)*0.5);
   if(sp>0){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*sp;const rx=new V3(-Math.cos(this.yaw),0,Math.sin(this.yaw)),up=new V3().crossVectors(rx,d).normalize();d.addScaledVector(rx,Math.cos(a)*Math.tan(r)).addScaledVector(up,Math.sin(a)*Math.tan(r)).normalize()}
-  const e=this.eyePos(new V3()),p=e.clone().addScaledVector(d,0.35),s=A.spawnShell(this,p,d.clone().multiplyScalar(k.mv),'ROCKET',k.cal);
+  const e=this.eyePos(new V3()),p=e.clone().addScaledVector(d,0.35);if(A.wallHit(e.x,e.y,e.z,p.x,p.y,p.z)>=0)p.copy(e).addScaledVector(d,.02);const s=A.spawnShell(this,p,d.clone().multiplyScalar(k.mv),'ROCKET',k.cal);
   const rt=new V3(-Math.cos(this.yaw),0,Math.sin(this.yaw)),mz=e.clone().addScaledVector(d,1.1).addScaledVector(rt,0.13);mz.y-=0.08;
   this.rockets.push({s,o:flyMesh(k),off:mz.clone().sub(e.clone().addScaledVector(d,1.1)),tr:0});
   this.loaded=false;if(!this.rng)this.rk--;this.wait=0.55;this.kickV+=k.kick;this.punch=k.punch*D2R;this.land+=0.02;A.shake=Math.max(A.shake||0,k.shake);

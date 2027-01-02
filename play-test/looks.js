@@ -105,6 +105,15 @@ const tank=C=>common+dom+(C===1?`{vec4 p=cT(bu*0.5,1.0),h=cT(bu*0.78,0.0);sl=p.r
  cc*=(0.50+0.62*p.b+0.40*w.b)*1.16;vec3 bare=mix(vec3(0.17,0.125,0.095),vec3(0.34,0.25,0.17),w.b);cc=mix(cc,bare,ch*0.50);
  float st=smoothstep(0.52,0.72,texture(uSh,vec3(bu*vec2(0.9,0.13),1.0)).b)*(1.0-an.y);cc=mix(cc,cc*vec3(0.70,0.56,0.42),st*0.5);
  cc=mix(cc,vec3(0.29,0.245,0.18)*(0.7+0.6*w.b),0.62*(1.0-smoothstep(0.0,1.25,vCp.y+(h.b-0.5)*1.4))*step(0.0,vCp.y));cc=mix(cc,cc*1.12+vec3(0.03,0.026,0.018),smoothstep(0.6,0.95,cn.y)*0.6);cGloss=0.16*(1.0-ch);cPow=18.0;}`);
+// trucks and half-tracks: aK.x 0 painted steel, 1 canvas, 2 plank, 3 rubber and black parts. Clay keeps the tank surface
+const veh=C=>C===1?tank(1):common+dom+`{float kd=floor(vCk.x+0.5);vec4 g=cT(bu*0.45,8.0),h=cT(bu*0.9+0.37,1.0);vec3 soil=vec3(vCk.y,vCk.z,vCk.z*0.78);float dust=(1.0-smoothstep(0.55,1.25,vCp.y+(h.b-0.5)*0.5))*step(0.0,vCp.y);
+ if(kd<0.5){float cv=length(fwidth(cn))/max(px,1e-5),ed=smoothstep(7.0,18.0,cv)*nearK;sl=g.rg*0.28;cc*=VEHK*(0.86+0.28*g.b);
+  float st=smoothstep(0.55,0.75,texture(uSh,vec3(bu*vec2(0.9,0.13),1.0)).b)*(1.0-an.y);cc*=mix(vec3(1.0),vec3(0.80,0.72,0.62),st*0.35);
+  cc=mix(cc,vec3(0.36,0.35,0.33)*(0.7+0.5*g.b),ed*smoothstep(0.50,0.66,h.b)*0.75);cc=mix(cc,soil*(0.8+0.4*g.b),0.30*dust);cGloss=0.12;cPow=18.0;}
+ else if(kd<1.5){vec4 w=cT(bu*1.1,9.0);float f=vCp.z,q=min(min(abs(f-0.1),abs(f+0.95)),min(abs(f+2.0),abs(f+3.0))),hp=1.0-smoothstep(0.0,0.16,q);
+  sl=w.rg*0.8+g.rg*0.2;cc*=VEHK*(0.80+0.26*w.b+0.08*g.b)*mix(0.98,1.05,hp)*(1.0-0.08*smoothstep(0.10,0.20,q)*(1.0-smoothstep(0.20,0.34,q)));cGloss=0.03;}
+ else if(kd<2.5){vec4 w=cT(bu*0.62,5.0);sl=w.rg*1.1;cc*=VEHK*(0.55+0.85*w.b);cGloss=0.05;}
+ else{sl=g.rg*0.5;cc*=0.75+0.5*g.b;cc=mix(cc,soil*(0.8+0.4*g.b),0.26*dust);cGloss=0.06;}}`.replace(/VEHK/g,'0.84');
 // a man: aK.x 1 skin, 2 head, 3 helmet, 4 cloth, 5 leather, 6 gun
 const man=C=>common+dom+`float kd=floor(vCk.x+0.5);bool skin=kd>0.5&&kd<2.5;float red=cc.r-cc.b;float gs=smoothstep(0.76,0.90,cc.b/max(cc.r,0.01));if(kd>2.5&&kd<4.5)cc*=mix(${C===2?'vec3(1.24,1.15,0.90)':'vec3(1.07,1.03,0.89)'},vec3(0.80,0.89,0.96),gs);\n`+(C===2?`if(kd>19.5){cc=texture(uCv,vec3(vCk.yz,kd-20.0)).rgb*CVK;cGloss=0.10;cPow=14.0;cWrap=0.12;}else `:'')+(C===1?`{vec4 h=cT(bu*1.0,0.0),h2=cT(bu*2.3+0.4,0.0);sl=h.rg*1.25+h2.rg*(skin?0.25:0.55);cc*=0.70+0.60*h.b;if(skin&&red>0.03)cc=mix(vec3(dot(cc,vec3(0.3,0.59,0.11))),cc,0.66)*1.12;else cc=mix(vec3(dot(cc,vec3(0.3,0.59,0.11))),cc,1.08);cGloss=skin?0.09:0.05;cPow=7.0;cWrap=0.30;kn=skin?0.75:1.0;if(kd>5.5){sl*=0.5;cGloss=0.12;}}`:
 `{if(skin){bool hd=kd>1.5;vec4 w=cT(vec2(vCp.x+vCp.z*0.35,vCp.y)*vec2(3.4,1.5),5.0);sl=w.rg*(hd?0.35:0.9)*nearK;float wm=smoothstep(0.02,0.08,red),g=dot(cc,vec3(0.3,0.59,0.11));
@@ -123,6 +132,17 @@ const ground=(C,road)=>common+`bu=vCp.xz;{float sat=(max(cc.r,max(cc.g,cc.b))-mi
  vec4 e=cT(bu*0.2,8.0),e2=cT(bu*0.063+0.2,8.0),c=cT(bu*0.3125,7.0);float mud=smoothstep(${C===2?'0.57,0.72':'0.50,0.64'},e2.a*0.55+e.a*0.35+0.06);${C===1?'vec4 h=cT(bu*0.78,0.0);':''}
  float cov=pv*(1.0-mud*${road?'0.55':'0.8'});sl=mix(e.rg*1.15+e2.rg*0.5,c.rg*${C===1?'1.15':'1.6'},cov);vec3 g0=cc*(0.42+1.1*e.b)*(0.72+0.56*e2.b),g1=mix(cc,vec3(cl)*vec3(1.05,1.0,0.90),0.5)*(0.44+1.20*c.b);
  ${C===2?'float wet=0.0,pud=0.0;{vec3 VV=normalize(vViewPosition);float nv=max(dot(normal,VV),0.0),fz=pow(1.0-nv,4.0);pud=cov*smoothstep(0.525,0.565,e2.a*0.72+e2.b*0.30+(c.a-0.5)*0.05);g1*=vec3(0.56,0.60,0.67);mud*=0.6;sl*=1.0-0.93*pud;g1=mix(g1,g1*0.42,pud);float am=dot(ambientLightColor,vec3(0.3333));cEm=vec3(0.50,0.54,0.58)*am*(pud*(0.16+0.62*fz)+cov*(1.0-pud)*c.b*0.13*fz);wet=cov;}':''}vec3 mc=${C===2?'vec3(0.215,0.195,0.165)':'vec3(0.285,0.235,0.165)'}*(0.5+1.0*e.b);g0*=vec3(0.90,1.04,0.84);g0=mix(g0,mc,smoothstep(0.56,0.70,e2.a)*0.42);cc=mix(mix(g0,mc,pv*0.8),g1,cov);cGloss=0.10*pv*(1.0-cov)+0.04${C===2?'+0.16*wet':''};cPow=24.0;sl*=0.8;cc=mix(cc,c0*0.90,0.25)*1.10;${C===1?'sl=sl*0.8+h.rg*0.85;cc*=0.82+0.36*h.b;':''}}`;
+// water (Kevin 01-02: "like its stone?"). Without a kind of its own it got the stone of a wall. Long low swells that drift, never a tile pattern, and the sky where you look across it
+const WT={value:0};
+const water=C=>common+`bu=vCp.xz;
+#define WTX(u) (texture(uSh,vec3(u,8.0),1.6)-vec4(0.5,0.5,0.0,0.0))*vec4(2.0,2.0,1.0,1.0)
+ {float far=1.0-smoothstep(0.05,0.9,px);vec2 q=bu+vec2(sin(bu.y*0.31+uWt*0.5),cos(bu.x*0.27-uWt*0.4))*0.7;
+ vec4 a=WTX(q*vec2(0.045,0.085)+vec2(uWt*0.010,uWt*0.016)),b=WTX(q.yx*vec2(0.15,0.075)+vec2(-uWt*0.022,uWt*0.013));float m=texture(uSh,vec3(bu*0.011+0.4,8.0)).b,br=step(cc.b*1.15,cc.r);
+ sl=(a.rg*0.30+b.rg*0.26)*far;vec3 V=normalize(vViewPosition);float nv=clamp(dot(normal,V)+(sl.x+sl.y)*0.35,0.0,1.0),fz=pow(1.0-nv,3.0),am=dot(ambientLightColor,vec3(0.3333));
+ #if NUM_HEMI_LIGHTS > 0
+ am+=dot(hemisphereLights[0].skyColor,vec3(0.3333));
+ #endif
+ cc=mix(cc,vec3(cl)*vec3(0.92,1.0,1.03),0.14)*(0.40+0.30*m)*(1.0+(a.b-0.5+(b.b-0.5)*0.6*far)*mix(0.34,0.95,br))*mix(vec3(1.0),vec3(0.78,0.86,0.70),br);cEm=vec3(0.47,0.55,0.62)*min(am,1.2)*(mix(0.07,0.02,br)+mix(0.36,0.31,br)*fz)*mix(vec3(1.0),vec3(1.0,1.0,0.86),br)*(0.92+(a.b+b.b-1.0)*mix(0.28,0.75,br)*far);cGloss=0.15;cPow=60.0;}`;
 const leaf=C=>common+`bu=vec2(vCp.x+vCp.z,vCp.y);vec4 q1=cT(bu*0.34,8.0),q2=cT(bu*1.15+0.3,${C===1?'0.0':'5.0'});cc*=${C===1?'vec3(0.74,0.70,0.60)':'vec3(0.68,0.63,0.52)'}*(0.30+1.40*q1.b)*(0.55+0.90*q2.b)*(abs(vL.z-6.0)<0.5?1.9:1.0);sl=q1.rg*1.2+q2.rg*${C===1?'1.1':'0.8'};cWrap=0.2;`;
 const KNEE=`
  {vec3 kt=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;float kneeG=dot(kt,vec3(0.3,0.59,0.11));if(kneeG>0.48){float kl=0.48+0.17*(1.0-exp(-(kneeG-0.48)/0.17)),kw=smoothstep(0.48,0.75,kneeG)*smoothstep(1.1,1.5,kt.r/max(kt.b,0.01));vec3 kc=mix(kt,vec3(kneeG),0.22*kw)*mix(vec3(1.0),vec3(1.05,0.975,0.98),kw)*(kl/kneeG);reflectedLight.directDiffuse=kc*0.5;reflectedLight.indirectDiffuse=kc*0.5;}}
@@ -139,8 +159,8 @@ const LITE=`
  float rim=pow(1.0-max(dot(normal,V),0.0),3.0);reflectedLight.indirectDiffuse+=diffuseColor.rgb*rim*RIMK*(0.4+0.6*max(normal.y,0.0));}
 `;
 // world.js hands over every lit material once. While a look is on its shader gets these lines; in the current look it stays exactly as it was
-A.craft=function(m,opt){if(opt.basic||m.userData.craft)return m;m.userData.craft=1;const b0=m.onBeforeCompile,k0=m.customProgramCacheKey,own=Object.prototype.hasOwnProperty.call(m,'customProgramCacheKey'),t=opt.man?'man':opt.tank||opt.steel?'tank':opt.leaf?'leaf':opt.gnd?'gnd':opt.road?'road':'world';
- m.onBeforeCompile=function(sh,rn){b0.call(m,sh,rn);if(t==='man')sh.uniforms.uCv=L.CV;if(L.mode)paint(sh,t,L.mode)};
+A.craft=function(m,opt){if(opt.basic||m.userData.craft)return m;m.userData.craft=1;const b0=m.onBeforeCompile,k0=m.customProgramCacheKey,own=Object.prototype.hasOwnProperty.call(m,'customProgramCacheKey'),t=opt.man?'man':opt.veh?'veh':opt.tank||opt.steel?'tank':opt.leaf?'leaf':opt.gnd?'gnd':opt.road?'road':opt.water?'water':'world';
+ m.onBeforeCompile=function(sh,rn){b0.call(m,sh,rn);if(t==='man')sh.uniforms.uCv=L.CV;if(t==='water')sh.uniforms.uWt=WT;if(L.mode)paint(sh,t,L.mode)};
  // three.js keys a program on this text too, so each look and kind keeps its own
  m.customProgramCacheKey=()=>(own?k0.call(m):b0.toString().length+t)+(L.mode?'|look'+L.mode+t+(A.Q.bump?'':'flat'):'');return m};
 function paint(sh,t,C){sh.uniforms.uSh=TEX;const mn=t==='man';if(mn&&C===2)sh.uniforms.uCv=L.CV;
@@ -150,9 +170,9 @@ function paint(sh,t,C){sh.uniforms.uSh=TEX;const mn=t==='man';if(mn&&C===2)sh.un
  cs*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
  #endif
  vCp=position*cs;}`}`);
- const body={world,tank,man,leaf,gnd:c=>ground(c,false),road:c=>ground(c,true)}[t](C);
+ const body={world,tank,veh,man,leaf,water,gnd:c=>ground(c,false),road:c=>ground(c,true)}[t](C);
  if(t==='leaf'){const fs=sh.fragmentShader;sh.fragmentShader=fs.replace('lk=smoothstep(1.0,2.6,','lk=0.8*smoothstep(2.5,6.0,').replace('smoothstep(0.9,2.2,min','0.8*smoothstep(2.0,5.0,min');if(sh.fragmentShader===fs)console.warn('looks: leaf shader changed')}
- sh.fragmentShader=FP+(mn&&C===2?'uniform sampler2DArray uCv;\n#define CVK vec3(0.86)\n':'')+(mn?'float w0(){return texture(uSh,vec3(vCp.xy*0.9,8.0)).b;}\n':'')+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ sh.fragmentShader=FP+(t==='water'?'uniform float uWt;\n':'')+(mn&&C===2?'uniform sampler2DArray uCv;\n#define CVK vec3(0.86)\n':'')+(mn?'float w0(){return texture(uSh,vec3(vCp.xy*0.9,8.0)).b;}\n':'')+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  {${body}
  ${A.Q.bump?'normal=cBump(normal,-vViewPosition,bu,sl,kn*(1.0-0.6*smoothstep(0.02,0.25,px)));':''}diffuseColor.rgb=clamp(cc,0.0,1.0);}`).replace('#include <lights_fragment_end>','#include <lights_fragment_end>'+(t==='gnd'||t==='road'?KNEE:'')+LITE.replace('RIMK',mn?'(0.16+0.22*smoothstep(0.004,0.03,length(fwidth(vCp))))':C===1?'0.16':'0.10'))}
 // ---------- the picture: drawn at full size, painted sky behind it, then the Band of Brothers grade Kevin picked on 12-31 ----------
@@ -175,7 +195,7 @@ const FS=`precision highp float;precision highp sampler2DArray;uniform sampler2D
 let P=null;const sz=new T.Vector2();
 function setup(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));const rt=new T.WebGLRenderTarget(8,8,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false,stencilBuffer:false});rt.depthTexture=new T.DepthTexture(8,8,T.UnsignedIntType);
  const m=new T.ShaderMaterial({vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:FS,depthTest:false,depthWrite:false,uniforms:{tC:{value:rt.texture},tD:{value:rt.depthTexture},uSh:TEX,size:{value:new T.Vector2()},hf:{value:new T.Vector2()},rot:{value:new T.Matrix3()},t:{value:0},sky:{value:1},C:{value:1},lm:{value:1},nf:{value:new T.Vector2()}}}),s=new T.Scene(),q=new T.Mesh(g,m);q.frustumCulled=false;s.add(q);P={rt,m,s,cam:new T.Camera()}}
-L.draw=function(rn,scene,cam){if(!L.mode||!rn.capabilities.isWebGL2||A.nv&&A.nv.on||A.ac130&&A.ac130.on)return false;if(!P)setup();rn.getDrawingBufferSize(sz);const w=sz.x,h=sz.y,sm=A.Q.smooth;if(P.rt.width!==w||P.rt.height!==h)P.rt.setSize(w,h);if(P.rt.samples!==sm){P.rt.dispose();P.rt.samples=sm}
+L.draw=function(rn,scene,cam){WT.value=(A.time||0)%3000;if(!L.mode||!rn.capabilities.isWebGL2||A.nv&&A.nv.on||A.ac130&&A.ac130.on)return false;if(!P)setup();rn.getDrawingBufferSize(sz);const w=sz.x,h=sz.y,sm=A.Q.smooth;if(P.rt.width!==w||P.rt.height!==h)P.rt.setSize(w,h);if(P.rt.samples!==sm){P.rt.dispose();P.rt.samples=sm}
  const old=rn.getRenderTarget(),au=rn.shadowMap.autoUpdate;if(au&&rn.shadowMap.enabled&&A.SHADOWS){rn.shadowMap.autoUpdate=false;if(A.SHADOWS.due(scene,cam))rn.shadowMap.needsUpdate=true}if(L.cull)L.cull(cam);rn.setRenderTarget(P.rt);A.psSoft.value=sm?1:0;try{rn.render(scene,cam)}finally{A.psSoft.value=0;rn.setRenderTarget(old)}
  const u=P.m.uniforms,th=Math.tan(cam.fov*Math.PI/360)/(cam.zoom||1);u.size.value.set(w,h);u.hf.value.set(th*cam.aspect,th);u.rot.value.setFromMatrix4(cam.matrixWorld);u.t.value=(A.time||0)%5000;u.sky.value=A.night&&A.night()?.4:1;u.C.value=L.mode;u.nf.value.set(cam.near,cam.far);{const f=scene.fog&&scene.fog.color;u.lm.value=f?min(1.1,(f.r+f.g+f.b)/3/.62):1}rn.shadowMap.autoUpdate=false;rn.render(P.s,P.cam);rn.shadowMap.autoUpdate=au;return true};
 // ---------- switching ----------

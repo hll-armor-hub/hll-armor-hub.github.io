@@ -36,7 +36,7 @@ const HAZE='#ifdef USE_FOG\n float hz=smoothstep(fogNear,fogFar,vFogDepth)*0.18+
 // a corner that snaps sideways slides along its own wall, not off it. Otherwise wall and window tilt differently and the window sinks into the wall and out again
 const FLAT='\n#ifndef USE_INSTANCING\n if(abs(nd.x)<4.0&&abs(nd.y)<4.0){vec3 pn=normalMatrix*normal;vec2 nq=gl_Position.xy/gl_Position.w;float pd=dot(pn,vec3((nq.x+projectionMatrix[2][0])/projectionMatrix[0][0],(nq.y+projectionMatrix[2][1])/projectionMatrix[1][1],-1.0)),pt=abs(pd)>1e-5?dot(pn,mvPosition.xyz)/pd:0.0;if(pt>gl_Position.w*0.5&&pt<gl_Position.w*2.0)gl_Position=vec4(nq*pt,projectionMatrix[3][2]-projectionMatrix[2][2]*pt,pt);}\n#endif\n';
 const mats={};A.allMats=()=>Object.values(mats);
-A.mat=function(col,opt){opt=opt||{};const wg=A.winter&&col===0xffffff&&opt.vc&&opt.side&&!opt.basic&&!opt.clear;const key=col+'|'+(opt.basic?1:0)+'|'+(opt.vc?1:0)+'|'+(opt.add?1:0)+'|'+(opt.op||1)+'|'+(opt.side||0)+'|'+(opt.nosnap?1:0)+(opt.tank?'|t':'')+(opt.clear?'|c':'')+(opt.man?'|m':'')+(opt.steel?'|s':'')+(opt.leaf?'|l':'')+(opt.gnd?'|g':'')+(opt.road?'|r':'')+(wg?'|w':'');
+A.mat=function(col,opt){opt=opt||{};const wg=A.winter&&col===0xffffff&&opt.vc&&opt.side&&!opt.basic&&!opt.clear;const key=col+'|'+(opt.basic?1:0)+'|'+(opt.vc?1:0)+'|'+(opt.add?1:0)+'|'+(opt.op||1)+'|'+(opt.side||0)+'|'+(opt.nosnap?1:0)+(opt.tank?'|t':'')+(opt.veh?'|v':'')+(opt.clear?'|c':'')+(opt.man?'|m':'')+(opt.steel?'|s':'')+(opt.leaf?'|l':'')+(opt.gnd?'|g':'')+(opt.road?'|r':'')+(wg?'|w':'')+(opt.water?'|a':'');
  if(mats[key])return mats[key];
  if(wg){const m=A.mat(0xe0d0ac,{vc:1,side:1,nosnap:opt.nosnap});m.emissive.setHex(0x2e2c28);mats[key]=m;return m}
  let m;
@@ -347,7 +347,7 @@ function buildTerrainMesh(scene,M){
  geo.setAttribute('color',new T.BufferAttribute(col,3));geo.computeVertexNormals();
  const m=new T.Mesh(geo,A.mat(0xffffff,{vc:1,gnd:1}));m.receiveShadow=A.shadows;scene.add(m);A.terrain=m;if(A.drape)A.drape(m,'ground');
  // water surfaces
- if(!A.dday)for(const r of M.rivers){if(r.frozen)scene.add(ribbon(r.pts,r.w-1,(x,z)=>A.H(x,z)+0.05,A.mat(0xa9bcc7)));else scene.add(ribbon(r.pts,r.w+1,(x,z)=>RD&&gridAt(RD,x,z)?A.H(x,z)-0.5:Math.min(baseH(x,z,M)-1.1,Math.abs(x)<HALF&&Math.abs(z)<HALF?A.H(x,z)+0.9:1e9),A.mat(A.desert?0x3d6a70:A.tropical?0x5a5338:0x4b5a5a),8))}
+ if(!A.dday)for(const r of M.rivers){if(r.frozen)scene.add(ribbon(r.pts,r.w-1,(x,z)=>A.H(x,z)+0.05,A.mat(0xa9bcc7)));else scene.add(ribbon(r.pts,r.w+1,(x,z)=>RD&&gridAt(RD,x,z)?A.H(x,z)-0.5:Math.min(baseH(x,z,M)-1.1,Math.abs(x)<HALF&&Math.abs(z)<HALF?A.H(x,z)+0.9:1e9),A.mat(A.desert?0x3d6a70:A.tropical?0x5a5338:0x4b5a5a,{water:1}),8))}
  // flooded fields: a sheet that follows the ground cell by cell and dips under the dry edge, so it never hangs over a dip a tank can drive into
  if(!A.tropical&&M.flood.length){const v=[],ix=[],at=new Map(),inF=(i,j)=>{const x=-HALF+i*GS,z=-HALF+j*GS;return MG[j*GN+i]===1&&!WG[j*GN+i]&&!A.onBridge(x,z)};
   const vert=(i,j)=>{const k=j*GN+i;let n=at.get(k);if(n===undefined){n=v.length/3;at.set(k,n);v.push(-HALF+i*GS,HG[k]+(inF(i,j)?0.15:-0.25),-HALF+j*GS)}return n};

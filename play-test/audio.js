@@ -60,7 +60,8 @@ window.SFX=(function(){
  function usePack(era){if(era&&era!==packWant){for(const k in packRaw)delete smp[k];packRaw={};packOn=null;packWant=era}
   const D=packWant&&window.AH&&AH.sndPacks&&AH.sndPacks[packWant];if(!ctx||!D||packOn===packWant)return;packOn=packWant;packRaw={...D};for(const k in D)if(!LAZY[k])unpack(k)}
  // extra sounds that stay whatever the era (snd/inf.js)
- const extra={};function addPack(D){Object.assign(extra,D);if(ctx)for(const k in extra)unpack(k,extra[k])}
+ const extra={};function addPack(D){Object.assign(extra,D);if(ctx)for(const k in D||extra){if(D&&smp[k]&&!(window.AH&&AH.snd&&AH.snd[k]))delete smp[k];unpack(k,extra[k])}}
+ function late(){if(ctx)loadSmp()} // sounds.js has arrived (late.js)
  function unpack(k,L){L=L||packRaw[k];if(!L||smp[k])return;const to=smp[k]=[];for(const [gn,s0] of L){const s=atob(s0),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
   ctx.decodeAudioData(u.buffer,b=>{if(LOOPS[k])b=seamless(b);b.gn=gn;to.push(b)},()=>{})}}
  // one recorded sound at a place; false when it isn't there, so the caller can play the older one
@@ -428,6 +429,19 @@ window.SFX=(function(){
  function ping(p){if(!ctx||!enabled)return;const st=sample('steel');if(st){const d=dist(p),n=ctx.currentTime;if(n-steelT<0.045&&d>=steelD-5)return;const b=bus(p,0.5,500);if(!b)return;steelT=n;steelD=d;buf(b.g,b.t+Math.random()*0.025,st,0.98+Math.random()*0.04,st.gn*Math.pow(10,(Math.random()*4-3)/20));return}
   const b=bus(p,0.5,500);if(!b)return;const rec=sample('ping');if(rec){buf(b.g,b.t,rec,0.95+Math.random()*0.15,0.8);return}const f=2400+Math.random()*2200;
   noise(b.g,b.t,0.012,9000,4000,1,0.25,'highpass');plate(b.g,b.t,f,0.12,0.2,[[1,1,1],[1.47,0.4,0.6]])}
+ // ---- artillery and mortar shells from far off (snd/incoming.js) ----
+ // the rush before one lands. lead: seconds until it hits p. Loud only when it lands close, silent past 130 m, and cut off by the hit. Two at most, and never two together: the nearer one is kept
+ let rush=[];function shellIn(p,lead,kind){if(!ctx||ctx.state!=='running'||!enabled||nsrc>SRCHARD)return false;const r=sample(kind==='mor'?'inc_mrush':'inc_rush'),d=dist(p),k=Math.pow(Math.max(0,1-d/130),1.5);if(!r||!(k>0.03))return false;
+  const n=ctx.currentTime,hit=n+Math.max(0,lead)+d/343;rush=rush.filter(q=>q.hit>n);const c=rush.find(q=>Math.abs(q.hit-hit)<0.5)||(rush.length>1&&rush.reduce((a,b)=>a.d>b.d?a:b));if(c){if(c.d<=d)return false;c.v.cut.setTargetAtTime(0,n,0.03);rush.splice(rush.indexOf(c),1)}
+  const rate=0.96+Math.random()*0.08,L=r.duration/rate,t=Math.max(n+0.005,hit-L),v=voiceAt(r,t);v.s.playbackRate.value=rate;const V=INCV.rush*k*(kind==='mor'?0.45:1);v.g.setValueAtTime(0,n);v.g.setValueAtTime(0,t);v.g.linearRampToValueAtTime(V,t+0.04);if(v.pan)v.pan.value=panOf(p);v.s.start(t,Math.max(0,(t-(hit-L))*rate));rush.push({hit,d,v});return true}
+ // the hit: a near recording blended into a far one with distance. Shells that reach you within 0.12 s count as one, and only four tails ring on, so a barrage stays clear. far: the real distance, when p has been pulled closer
+ let hits=[];function shellHit(p,size,kind,far){if(!ctx||!enabled)return;if(!sample('inc_hit')){heBurst(p,size);return}const d=dist(p),D=far||d,n=ctx.currentTime;{const P=window.AH&&AH.player;if(P&&P.foot&&P.alive&&size>=0.7&&D<9+size*4)ringing(1-D/(9+size*4)*0.7)}
+  const at=n+d/343;hits=hits.filter(h=>h.end>n);if(hits.some(h=>Math.abs(h.at-at)<0.12&&h.D<=D+5))return;const b=bus(p,1.3+size*0.6);if(!b)return;
+  while(hits.length>3){const o=hits.shift();o.g.gain.setTargetAtTime(0,Math.max(n,at-0.05),0.12)}
+  const g=ctx.createGain();g.connect(b.g);curB=b;const near=Math.sqrt(Math.max(0,Math.min(1,(260-D)/200))),mid=Math.sqrt(Math.max(0,Math.min(1,(D-40)/160)))*Math.sqrt(Math.max(0,Math.min(1,(700-D)/350))),away=Math.sqrt(Math.max(0,Math.min(1,(D-350)/350))),rt=0.95+Math.random()*0.1;
+  for(const [k,v] of[[kind==='mor'?'inc_mor':'inc_hit',near*INCV.near],['inc_mid',mid*INCV.mid],['inc_far',away*INCV.far]]){const r=v>0.02&&sample(k);if(r)buf(g,b.t,r,rt,v)}
+  hits.push({at,D,g,end:at+5})}
+ const INCV={rush:0.85,near:1.35,mid:1.35,far:1.5};
  function heBurst(p,size,nade){if(!ctx||!enabled)return;{const P=window.AH&&AH.player,d=P&&P.foot&&P.alive&&(nade||size>=0.7)?dist(p):99,R=nade?(nade<20000?0:7):9+size*4;if(d<R)ringing(1-d/R*0.7)}const b=bus(p,(1.3+size*0.6)*(nade?0.5:1));if(!b)return;if(nade&&nade<20000){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=nade;f.connect(b.g);b.g=f} // blast pulse, dull whump, earth thrown up
   const rec=sample(b.d>450?'far':'blast');if(rec){buf(b.g,b.t,rec,Math.max(0.75,1.3-size*0.22)*(0.95+Math.random()*0.1),HEV);const dr=b.d<160&&sample('dirt');if(dr)buf(b.g,b.t+0.5,dr,1,1.2);if(size>1.2)noise(b.g,b.t+0.08,2.2,400,40,0.5,0.6,'lowpass');return}
   blast(b.g,b.t,Math.max(0.5,1.1-size*0.25),1.1);noise(b.g,b.t,0.5+size*0.5,200,40,1.1,0.8,'lowpass');noise(b.g,b.t,0.7+size*1.3,1100-size*400,60,0.6,0.9,'lowpass');
@@ -592,6 +606,6 @@ window.SFX=(function(){
  setInterval(()=>{try{watch()}catch(e){}},700);
  // one sound that fails is skipped; it never stops the game step or the sounds after it
  const safe=(n,f)=>(...a)=>{try{return f(...a)}catch(e){if(!safe[n]){safe[n]=1;console.warn('[audio] '+n,e)}return null}};
- const api={air,ringing,trap,hullHit,engineDead,hushVoices,from,cover,usePack,addPack,clip,hand,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,hold,peek,held:()=>hk,setMix,duck,crewDip,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
+ const api={late,air,shellIn,shellHit,ringing,trap,hullHit,engineDead,hushVoices,from,cover,usePack,addPack,clip,hand,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,hold,peek,held:()=>hk,setMix,duck,crewDip,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
  return Object.defineProperties(api,Object.getOwnPropertyDescriptors({get spatial(){return spatial},set spatial(v){spatial=!!v},coverStats:cSt,get ctx(){return ctx},get ambOut(){return ambOut},get musOut(){return musOut},get menuOut(){return menuOut},get preOut(){return SFXpre},get ownOut(){return ownOut},get footOut(){return footOut},punch:safe('punch',punch),ui:safe('ui',ui),radio:safe('radio',radio),netDip:safe('netDip',netDip),netSet(n){if(NETS[n])netLv=n;return netLv},netLevels:NETS,evenGain,get health(){return {nsrc,live:live.length,own:mine.length,rebuilds,state:ctx&&ctx.state}},set enabled(v){enabled=v}}));
 })();

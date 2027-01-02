@@ -1,5 +1,5 @@
 // Main menu: sky camera battle footage behind the title and deployment screens, one film per era (menu/ww2.mp4, menu/vn.mp4).
-// The films were recorded in this game's own maps (build/menu-overhaul/film/). They are 640x360 on purpose: that is the PS1 look's own pixel grid.
+// The films were recorded in this game's own maps (build/menu-overhaul/film/). New films 2027-01-02 in the carved look: build/menu-art/ (film.js, jobs.js).
 // Only the chosen era's film loads at first; the other follows once it plays. Nothing plays or decodes during a match.
 window.AH=window.AH||{};
 (function(A){
@@ -12,7 +12,7 @@ function make(e){if(V[e])return V[e];const v=V[e]=document.createElement('video'
  v.addEventListener('playing',()=>{if(e===era())setTimeout(()=>{if(on)make(e==='vn'?'ww2':'vn')},1500)},{once:true});
  if(!still)v.src=src(e,'.mp4');box.appendChild(v);return v}
 let on=false;
-function sync(){const t=open(title),m=open(menu),e=era();on=(t||m)&&!(A.isRunning&&A.isRunning());box.classList.toggle('hide',!on);box.classList.toggle('dim',m);
+function sync(){const t=open(title),m=open(menu),e=era();on=(t||m)&&!(A.isRunning&&A.isRunning());box.classList.toggle('hide',!on);box.classList.toggle('dim',m);document.documentElement.style.setProperty('--menupic','url("'+new URL(src(e,'.jpg'),document.baseURI).href+'")');
  if(on)make(e);
  for(const k in V){const v=V[k],me=k===e;v.classList.toggle('on',me);if(on&&me&&!document.hidden&&!still){if(v.paused){const p=v.play();if(p)p.catch(()=>{})}}else if(!on||document.hidden)v.pause();else if(!me)setTimeout(()=>{if(!v.classList.contains('on'))v.pause()},700)}} // the old era plays on while it fades out
 // ---- deployment: one small panel. The game keeps drawing its own buttons (#maps, #teams, #vehs ...); this only rearranges them, and the map list and

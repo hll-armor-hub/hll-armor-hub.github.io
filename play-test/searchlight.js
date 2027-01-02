@@ -3,15 +3,16 @@
 // The T-54's infrared lamp has no white light: it comes on with its night sight.
 // A bullet or a shell on the lamp breaks it for good in that tank.
 (function(A){
-const T=window.THREE,LAMP=[0,0.76,0.3],REACH=430,HALF=0.19;
+const T=window.THREE,LAMP=[0,0.76,0.3],HD=[0,0.82,1.55],REACH=430,HALF=0.19;
 let spot=null,beams=[],mat=null,glowT=null,lensG=null;
 const LC={0:0x23231f,1:0xfff6dc,2:0x2a0806,dead:0x090908};const lensM={};
+const hd=t=>{const r=t.mesh&&t.mesh.userData&&t.mesh.userData.sh2;return r&&r.k?r:null}; // the detailed model, once its file is in
 const has=t=>!!t&&t.key==='m48'&&!(t.v&&t.v.noLight);
 A.hasLamp=has;A.night=()=>!!(A.weather&&/night/.test(A.weather.name))&&!A.range;
 const dim=()=>A.night()||!!(A.weather&&/dusk/.test(A.weather.name));
 // how far a crew sees at night, and how much sooner it notices a tank with its white light on
 A.sightK=t=>!A.night()?1:t.sl===1?1:0.62+0.26*(A.flareLight?A.flareLight():0);A.litK=o=>o.sl===1?(dim()?0.5:0.75):1;
-A.lampAt=(t,out)=>{if(!has(t)||t.slDead||!t.alive||!t.gp)return null;t.gp.updateWorldMatrix(true,false);return t.gp.localToWorld(out.set(LAMP[0],LAMP[1],LAMP[2]))};
+A.lampAt=(t,out)=>{if(!has(t)||t.slDead||!t.alive||!t.gp)return null;const r=hd(t),o=r?r.tu:t.gp,p=r?HD:LAMP;o.updateWorldMatrix(true,false);return o.localToWorld(out.set(p[0],p[1],p[2]))};
 A.lampHit=function(t,hp,by){t.slDead=true;const was=t.sl;t.sl=0;A.burst('puff',hp.x,hp.y,hp.z);if(A.fx)for(let i=0;i<8;i++)A.fx('spark',hp.x,hp.y,hp.z,A.rand(-4,4),A.rand(1,5),A.rand(-4,4),0.12,0.5,1);if(A.onLamp)A.onLamp(t,by,was)};
 A.cycleLamp=t=>{if(!has(t))return -1;if(t.slDead)return -2;return t.sl=((t.sl||0)+1)%3};
 function glowTex(){const s=64,d=new Uint8Array(s*s*4);for(let y=0;y<s;y++)for(let x=0;x<s;x++){const r=Math.hypot((x+0.5)/s*2-1,(y+0.5)/s*2-1),v=Math.min(1,Math.max(0,1-r*4)*1.5+Math.pow(Math.max(0,1-r),2.4)*0.7),i=(y*s+x)*4;d[i]=d[i+1]=d[i+2]=255;d[i+3]=Math.round(v*255)}
@@ -25,8 +26,10 @@ A.initLamp=function(scene){spot=null;beams=[];if(A.HEADLESS||!(A.era==='vn'||A.t
  const g=new T.CylinderGeometry(9,0.32,1,20,8,true);g.translate(0,0.5,0);g.rotateX(Math.PI/2);
  for(let i=0;i<5;i++){const m=new T.Mesh(g,mat);m.scale.set(1,1,85);m.frustumCulled=false;m.renderOrder=6;m.visible=false;
   const s=new T.Sprite(new T.SpriteMaterial({map:glowT,color:0xfff3d6,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));s.renderOrder=7;s.visible=false;scene.add(m,s);beams.push({m,s})}};
-function lens(t){if(!lensG)lensG=new T.CircleGeometry(0.27,20);let l=t.slLens;if(!l){l=t.slLens=new T.Mesh(lensG,null);l.position.set(LAMP[0],LAMP[1],0.545);t.gp.add(l)}
- const k=t.slDead||!t.alive?'dead':t.sl||0;l.material=lensM[k]||(lensM[k]=new T.MeshBasicMaterial({color:LC[k],fog:false}))}
+function lens(t){if(!lensG)lensG=new T.CircleGeometry(0.27,20);let l=t.slLens;if(!l){l=t.slLens=new T.Mesh(lensG,null);}
+ const r=hd(t),o=r?r.tu:t.gp;if(l.parent!==o){o.add(l);if(r){l.position.set(HD[0],HD[1],HD[2]);l.scale.setScalar(.9)}else{l.position.set(LAMP[0],LAMP[1],0.545);l.scale.setScalar(1)}}
+ const k=t.slDead||!t.alive?'dead':t.sl||0;l.visible=!r||k!==0; // switched off: you see the mirror
+ l.material=lensM[k]||(lensM[k]=new T.MeshBasicMaterial({color:LC[k],fog:false}))}
 const _p=new T.Vector3(),_v=new T.Vector3();let aiT=0,reach=170;
 // every frame, after the weather has set its lights. eye: 'sight', 'inside', 'out', or null while a replay runs
 A.lampTick=function(dt,cam,eye){if(!spot)return;const me=A.player,night=A.night();let n=0,src=null,sd=1e9;

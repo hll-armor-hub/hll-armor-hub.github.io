@@ -261,5 +261,5 @@ S.parts.push((scene,M)=>{if(key()!=='hue'||L.mode!==2)return;const B=new Map(),W
    quad(up(A0,-.1),up(B0,h),up(B1,h),up(A1,-.1),C);quad(up(B0,h),up(D0,h-.03),up(D1,h-.03),up(B1,h),sh);quad(up(D0,h-.03),up(D0,-.15),up(D1,-.15),up(D1,h-.03),0x45423c)}}
  for(const o of B.values()){const m=new T.Mesh(o.geo(),hardM());m.name='scenery curb';m.receiveShadow=A.shadows;scene.add(m)}});
 // Huertgen: brooks brown from the mud, not blue
-S.parts.push(scene=>{if(key()!=='hurtgen')return;for(const m of scene.children)if(m.isMesh&&!Array.isArray(m.material)&&m.material.color&&m.material.color.getHex()===0x4b5a5a){m.userData.brook=m.material;m.material=A.mat(0x5e5440)}});
+S.parts.push(scene=>{if(key()!=='hurtgen')return;for(const m of scene.children)if(m.isMesh&&!Array.isArray(m.material)&&m.material.color&&m.material.color.getHex()===0x4b5a5a){m.userData.brook=m.material;m.material=A.mat(0x5e5440,{water:1})}});
 })(window.AH);

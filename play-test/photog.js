@@ -41,7 +41,7 @@ function frame(W,H){const w=Math.min(W*C.wide,H*C.frame*1.5);return [w,w/1.5]}
 let rt=null,pc=null;const _s=new T.Vector2();
 function take(rn){const q=want;want=null;const c=A._cam,S=A.scene;if(!c||!S||!rn.readRenderTargetPixels)return;const [PW,PH]=small()?C.small:C.size;
  if(!rt||rt.width!==PW){if(rt)rt.dispose();rt=new T.WebGLRenderTarget(PW,PH,{samples:rn.capabilities.isWebGL2&&!small()?4:0});pc=pc||new T.PerspectiveCamera(40,1.5,.3,1500)}
- pc.position.copy(c.position);pc.quaternion.copy(c.quaternion);pc.far=c.far;pc.aspect=1.5;pc.fov=2*Math.atan(Math.tan(c.fov*D2R/2)*frame(innerWidth,innerHeight)[1]/innerHeight)/D2R;pc.updateProjectionMatrix();pc.updateMatrixWorld();
+ pc.position.copy(c.position);pc.quaternion.copy(c.quaternion);pc.far=c.far;pc.near=Math.min(.3,c.near);pc.aspect=1.5;pc.fov=2*Math.atan(Math.tan(c.fov*D2R/2)*frame(innerWidth,innerHeight)[1]/innerHeight)/D2R;pc.updateProjectionMatrix();pc.updateMatrixWorld();
  const hid=[],hide=o=>{if(o&&o.visible){o.visible=false;hid.push(o)}};for(const t of A.tanks)hide(t.marker);
  // particles are sized in pixels, and the old console look snaps corners to a grid: both follow the size of the print
  const sn=A.snap&&A.snap.value,sx=sn&&sn.x,sy=sn&&sn.y,pts=[];rn.getDrawingBufferSize(_s);for(const o of S.children)if(o.isPoints&&o.material.uniforms)for(const k of['uH','px','h']){const v=o.material.uniforms[k];if(v){pts.push([v,v.value]);v.value*=PH/_s.y}}if(sn)sn.set(PW/2,PH/2);
@@ -132,7 +132,9 @@ function models(F){const {Part,H}=F;
    b.use('black',5);for(let i=0;i<7;i++){const s=.064-i*.0045;b.bar(-.045-i*.011,-.054-i*.011,-s,s,s,0,7,.002)}b.use('grey',1).bar(-.118,-.126,-.046,.05,.046,0,6,.002);b.bar(-.04,-.15,-.078,-.07,.05,0,6,.002);
    b.use('bright',1).rod(0,0,[[-.12,.029],[-.15,.029],[-.153,.024]],22);b.use('black',5).rod(0,0,[[-.15,.021],[-.1545,.021]],20);
    b.use('grey',1).bar(.03,.022,.092,.128,.022,.02,6,.001);b.use('bright',1).wire([[-.045,.05,-.122],[-.045,.118,-.122],[.045,.118,-.122],[.045,.05,-.122]],.0016,6);
-   b.use('bright',1).loft([[.018,.20,-.10,.0185,2,-.122],[-.018,.20,-.10,.0185,2,-.122]],20,.002);for(const y of[-.06,0,.06,.12])b.bar(.0195,-.0195,y,y+.004,.019,-.122,3,.0008);b.use('white',1).rod(-.122,.235,[[-.016,.02],[-.03,.05],[-.05,.066],[-.052,.066]],26)},
+   // the flash: a battery tube with black ends and a polished dish. From behind you see the dish's metal back, its rolled rim and the socket of the bulb
+   b.use('grey',1).loft([[.0165,.185,-.085,.017,2,-.122],[-.0165,.185,-.085,.017,2,-.122]],20,.002);b.use('black',5);for(const [y,h]of[[-.10,.022],[.168,.034],[.02,.006],[.075,.006]])b.loft([[.0182,y+h,y,.0187,2,-.122],[-.0182,y+h,y,.0187,2,-.122]],20,.002);b.bar(.008,-.014,.20,.235,.008,-.122,4,.001);
+   b.rod(-.122,.238,[[.014,.011],[-.004,.0125],[-.016,.0125]],16);b.use('grey',1).rod(-.122,.238,[[-.012,.013],[-.016,.024],[-.022,.037],[-.031,.050],[-.042,.0585]],28);b.use('bright',1).rod(-.122,.238,[[-.041,.0605],[-.046,.0615],[-.048,.060]],28);b.use('white',1).rod(-.122,.238,[[-.047,.056],[-.0485,.055]],26)},
   leica(b,c){b.use('black',5).loft([[.016,.027,-.033,.066,5],[-.016,.027,-.033,.066,5]],26,.003);b.use(c||'bright',1).loft([[.0155,.037,.026,.0655,5],[-.0155,.037,.026,.0655,5]],26,.002);b.loft([[.014,.047,.036,.034,5,-.006],[-.014,.047,.036,.034,5,-.006]],20,.002);b.loft([[.016,-.031,-.036,.0655,5],[-.016,-.031,-.036,.0655,5]],26,.001);
    const knob=(x,r,y)=>b.add(...disc(x,.036,.0,r,y));b.use('bright',1);knob(.052,.0095,.047);knob(-.052,.0095,.049);knob(.034,.0055,.043);b.use('black',5).bar(.0165,.0145,.0385,.0445,.005,-.012,4,.0006);b.bar(.0165,.0145,.0385,.0445,.005,.004,4,.0006);
    b.use('bright',1).rod(.006,-.003,[[-.014,.025],[-.021,.025],[-.022,.018],[-.044,.0175],[-.045,.021],[-.053,.021]],24);b.use('black',5).rod(.006,-.003,[[-.052,.0145],[-.0542,.0145]],20)},

@@ -26,7 +26,7 @@ X.load=()=>{const k=A.mapKey+A.Q.carvedPic;if(k===key)return;if(performance.now(
   const d=new Uint8Array(N*N*4*L.length),c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d',{willReadFrequently:true});
   const im=await Promise.all(L.map(l=>l?pic(l[0]):Promise.all((l===0?sm2:sm).map(async q=>[await pic(q[0]),q[1],q[2]]))));if(key!==k)return;
   im.forEach((m,i)=>{g.clearRect(0,0,N,N);if(Array.isArray(m))for(const[a,x,y]of m)g.drawImage(a,x*N,y*N,N/2,N/2);else g.drawImage(m,0,0,N,N);d.set(g.getImageData(0,0,N,N).data,i*N*N*4)});
-  for(const s of S)if(s)s.sh=sh;const t=new T.DataArrayTexture(d,N,N,L.length);t.format=T.RGBAFormat;t.type=T.UnsignedByteType;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=A.sel&&A.sel.q==='high'?4:1;t.needsUpdate=true;if(X.tex.value)X.tex.value.dispose();X.tex.value=t;S2=S;X.ready=true}).catch(e=>{console.warn('carved men',e&&e.message);if(key===k){key=null;wait=performance.now()+8000}})};
+  for(const s of S)if(s)s.sh=sh;const t=new T.DataArrayTexture(d,N,N,L.length);t.format=T.RGBAFormat;t.type=T.UnsignedByteType;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=A.sel&&A.sel.q==='high'?4:1;t.needsUpdate=true;if(X.tex.value)X.tex.value.dispose();X.tex.value=t;S2=S;X.ready=true;if(C.again)C.again()}).catch(e=>{console.warn('carved men',e&&e.message);if(key===k){key=null;wait=performance.now()+8000}})};
 // ---------- the shapes: places once, corners by number, bones as runs of corners ----------
 const bytes=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
 // f: 'u' uniform, 'v' second uniform or 'h' head file of side s

@@ -149,7 +149,7 @@ A.tobruk={
 sea(scene,M){const S=10,H=A.HALF;for(const P of M.pools){const v=[],ix=[];const y=()=>-.95; // level sea: the ground under it is below -1.05
   
   for(let x=-H-4;x<H;x+=S)for(let z=-H-4;z<H;z+=S){let h=false;for(const i of[0,.5,1])for(const j of[0,.5,1])if(A.inPoly(x+i*S,z+j*S,P))h=true;if(!h)continue;const k=v.length/3;for(const [i,j] of[[0,0],[S,0],[0,S],[S,S]])v.push(Math.min(x+i,H),y(),Math.min(z+j,H));ix.push(k,k+2,k+1,k+1,k+2,k+3)}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();scene.add(new T.Mesh(g,A.mat(0x335f6e)))}},
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();scene.add(new T.Mesh(g,A.mat(0x335f6e,{water:1})))}},
 quay(scene,M){const w=W(),q=M.quay.map(p=>[p[0]-H2(),p[1]-H2()]);let n=0;
  for(let i=0;i<q.length-1;i++){const a=q[i],b=q[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L,yaw=Math.atan2(-uz,ux);
   for(let s=2.6;s<L;s+=5.1){const x=a[0]+ux*s,z=a[1]+uz*s,k=n++;w.addChunk(null,x,z,yaw,5.1,1.3,2.6,0x9c968a,'wall',2500,undefined,{extra:(b,W1,h,d)=>{b.box(W1*1.01,.15,.4,0xb3ad9f,0,h/2,d/2-.2);if(k%3===0)b.cyl(.22,.6,8,0x2a2826,0,h/2+.3,.5)}});

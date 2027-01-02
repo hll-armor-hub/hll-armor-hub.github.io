@@ -146,7 +146,8 @@ E.ddFirst=function(r){const X=A.ddKit,p=r.p,foot=r.foot,B=E.boat,men=foot?crew(r
 const waves=(D,r,dt,e)=>{if((D.wv=(D.wv??1)-dt)<=0){D.wn=(D.wn||0)+1;D.wv=R(1,2.1);E.slap(r,D.wn%5===2&&e>1.5)}};
 const crewLine=k=>{const t=k.slice(2);sub('Commander',t,2.8);if(!voiceOn())return;const c=A.vo.clips('us',[k]);if(c)A.vo.play(c,A.voiceVol?A.voiceVol('crew'):1)};
 // a shell in the water beside the boat
-function near(r,d,s,ahead){const X=A.ddKit,x=r.x+s*d,z=r.c.z+(ahead||R(-9,12));if(ahead)d=hyp(d,ahead);X.plume(x,z,R(12,20)*(d<14?1.2:1));if(window.SFX)SFX.heBurst({x,y:1,z},d<16?.8:.4);A.shake=Math.max(A.shake||0,cl(1.5-d/22,.15,1.2));if(d<16){E.wet(1-d/22);for(let i=0;i<16;i++)A.fx('splash',r.x+R(-1.6,1.6),3+R(0,2),r.c.z+R(-3,4),-s*R(0,3),R(0,2),R(-1,1),.8,R(.12,.3),.4,9)}if(d<14&&D&&D.r)E.duck(D.r.crew,1.4)}
+function near(r,d,s,ahead){const a=ahead||R(-9,12);if(window.SFX)SFX.shellIn({x:r.x+s*d,y:1,z:r.c.z+a},.9);after(.9,()=>splash(r,d,s,a,!!ahead))}
+function splash(r,d,s,a,ahead){const X=A.ddKit,x=r.x+s*d,z=r.c.z+a;if(ahead)d=hyp(d,a);X.plume(x,z,R(12,20)*(d<14?1.2:1));if(window.SFX)SFX.shellHit({x,y:1,z},d<16?.8:.4);A.shake=Math.max(A.shake||0,cl(1.5-d/22,.15,1.2));if(d<16){E.wet(1-d/22);for(let i=0;i<16;i++)A.fx('splash',r.x+R(-1.6,1.6),3+R(0,2),r.c.z+R(-3,4),-s*R(0,3),R(0,2),R(-1,1),.8,R(.12,.3),.4,9)}if(d<14&&D&&D.r)E.duck(D.r.crew,1.4)}
 // tracers from the guns on the bluff, over your head and into the water around you
 let TR=null;const shots=[],m4=new THREE.Matrix4(),qt=new THREE.Quaternion(),va=new THREE.Vector3(),vb=new THREE.Vector3(),v1=new THREE.Vector3(1,1,1),fwd=new THREE.Vector3(0,0,1);
 function tracer(r){const gx=r.x+pickOf([-150,-78,-10,72,150])+R(-3,3),gz=-266,gy=A.H(gx,gz)+1.2,low=Math.random()<.4,tx=r.x+R(-11,11),tz=r.c.z+R(-6,16),ty=low?-.8:r.c.y+R(2.9,8);for(let i=0;i<4;i++)shots.push({a:[gx,gy,gz],b:[tx+R(-1,1),ty+R(-.4,.4),tz+R(-3,3)],t:-i*.09,low})}

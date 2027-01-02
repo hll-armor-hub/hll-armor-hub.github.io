@@ -10,7 +10,7 @@ function play(){const c=SFX.ctx;if(src&&c&&gain.context!==c)src=gain=null; // th
  src=c.createBufferSource();src.buffer=buffer;src.loop=true;src.loopStart=RUN;src.loopEnd=RUN+LOOP;src.connect(gain);src.start(0,RUN+FROM)}
 function stop(){const c=SFX.ctx;if(!src||!c)return;const s=src,g=gain,t=c.currentTime;src=gain=null;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,0.7);s.stop(t+5);s.onended=()=>g.disconnect()}
 A.menuMusic=on=>{want=on;if(on){render();play()}else stop()};
-A.menuMusic.wake=()=>wake();A.menuMusic.state=()=>({buffer,playing:!!src,gain});
+A.menuMusic.late=()=>{if(want)render()};A.menuMusic.wake=()=>wake();A.menuMusic.state=()=>({buffer,playing:!!src,gain});
 // browsers allow sound only after a click, tap or key press
 const wake=()=>{if(!want||src&&gain.context===SFX.ctx)return;SFX.resume();const c=SFX.ctx;if(!c)return;if(c.state==='running')play();else c.resume().then(play).catch(()=>{})};
 for(const e of['pointerdown','pointerup','click','keydown'])document.addEventListener(e,wake,true);

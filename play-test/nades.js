@@ -30,8 +30,11 @@ N.kit=function(team){const vn=A.era==='vn';if(vn)return team==='US'?{f:['m26'],s
  if(team==='GER')return A.axis==='JPN'?{f:['t97'],s:'t94'}:{f:['stick','egg'],s:'nb39'};
  return A.allies==='UK'?{f:['mills'],s:'no79'}:A.allies==='SOV'?{f:['f1'],s:'rdg'}:{f:['mk2'],s:'m8'}};
 const nation=t=>A.era==='vn'?(t==='US'?(A.allies==='AUS'?'an Australian':'an American'):'a North Vietnamese'):t==='GER'?(A.axis==='JPN'?'a Japanese':'a German'):A.allies==='UK'?'a British':A.allies==='SOV'?'a Soviet':'an American';
-// matches with friends: not built yet, so nobody has any there (tank smoke works)
-const net=()=>!!(A.NET&&A.NET.mode);
+// matches with friends (the other half is in net.js): the host decides where a grenade ends and whom it hurts. On a friend's page every grenade is a ghost:
+// it flies and bounces, then waits for the host's word (g.wait) and only shows the burst
+const guest=()=>!!(A.NET&&A.NET.mode==='guest'&&A.NET.phase==='play'),shared=()=>!!(A.NET&&A.NET.mode);
+// everyone on foot here: you, and on the host's page the friends too
+const folk=()=>{const L=N.players&&N.players();if(L)return L;const m=A.footMe&&A.footMe();return m?[m]:[]};
 // men with a special job neither throw nor run off
 const tied=(s,win)=>s.ride||s.car||s.gh||s.gp||s.entry||s.med||s.down||s.tun||s.dd||s.nest||s.vm||s.wpFire||s.bun||s.hs&&!win||s.pc||s.amb||s.snp||s.house||s.sap>A.time;
 const inBase=(x,z,r)=>{for(const k in A.M.hq){const h=A.M.hq[k];if(hyp(x-h[0],z-h[1])<62+(r||0))return true}return false};
@@ -75,18 +78,18 @@ function bump(g,sp,steel){g.hits++;g.w.multiplyScalar(.55);if(sp<1.2||g.t-(g.bT|
 
 // ---------- the blast ----------
 const S0={cal:50,type:'NADE'};
-function boom(g){const K=g.K,own=g.own,hp=g.p.clone(),room=g.room,wet=g.wet?.45:1;drop(g);if(N.onBoom)N.onBoom(g);
+function boom(g){const K=g.K,own=g.own,hp=g.p.clone(),room=g.room,wet=g.wet?.45:1;drop(g);if(N.onBoom&&!g.ghost)N.onBoom(g);
  if(g.ghost){show(g,hp,wet);return} // friends' games: the host decides who is hurt
  show(g,hp,wet);if(room){room.nadeT=A.time; // inside a house: the walls keep it in. Men marked as inside this house (s.house) are caught by it
   for(const q of A.inf)if(q.alive&&q.house===room){A.killInf(q,own,'HE');N.stats.kills++}if(room.alive)A.damageSolid(room,60,g.hole.x,g.hole.y,g.hole.z,true);return}
- const W=K.hurt*wet,C=K.kill*wet,at={x:hp.x,y:hp.y,z:hp.z},by=own&&own.isPlayer?own:null;
+ const W=K.hurt*wet,C=K.kill*wet,at={x:hp.x,y:hp.y,z:hp.z},by=own&&own.foot?own:null;
  const roll=(d,low)=>d<C*(low?.75:1)?1:d<W?Math.pow(1-(d-C)/(W-C),1.5)*(low?.3:.7):0,open=(x,y,z)=>A.blastOpen(at,x,y,z);
  for(const q of A.inf){if(!q.alive||q.car)continue;const d=hyp(q.x-hp.x,q.y-hp.y,q.z-hp.z);if(d>W||A.inSpawn({team:q.team,pos:q})||!open(q.x,q.y,q.z))continue;const low=q.stance===2&&q.engT>0;
   if(Math.random()<roll(d,low)){N.stats.kills++;A.killInf(q,by||own,'HE');if(A.wound)A.wound(q,'HE',hp,null,clamp(d/(C*1.5),0,.99))}else{q.shock=A.time+2.5;if(q.engT>0&&!q.cov)q.stance=2}}
  if(by)for(const c of A.civ)if(c.alive){const y=A.H(c.x,c.z),d=hyp(c.x-hp.x,c.z-hp.z);if(d<W&&Math.random()<roll(d)&&open(c.x,y,c.z))A.civKill(c,'HE',hp,null,own)}
  for(const c of A.crew)if(c.alive&&!A.inSpawn({team:c.team,pos:c})){const d=hyp(c.x-hp.x,c.z-hp.z);if(d<W&&Math.random()<roll(d)&&open(c.x,A.H(c.x,c.z),c.z)){A.killCrew(c);if(A.wound)A.wound(c,'HE',hp,null,clamp(d/(C*1.5),0,.99))}}
  // you: your own counts as well, a friend's does not, as with shells
- const me=A.footMe&&A.footMe();if(me&&!me.inTank&&(own===me||!own||own.team!==me.team)){const d=hyp(me.pos.x-hp.x,me.pos.y+.8-hp.y,me.pos.z-hp.z);if(d<W&&open(me.pos.x,me.pos.y,me.pos.z)){const seen=!A.footClear||A.footClear(hp.x,hp.y+.4,hp.z,me.pos.x,me.pos.y+me.eye*.7,me.pos.z);me.hurt(235*Math.pow(1-d/W,1.5)*(me.crouched?.75:1)*(seen?1:.35),hp,own===me?'your own grenade':nation(g.team)+' grenade',own===me?null:own)}}
+ for(const me of folk())if(!me.inTank&&(own===me||!own||own.team!==me.team)){const d=hyp(me.pos.x-hp.x,me.pos.y+.8-hp.y,me.pos.z-hp.z);if(d<W&&open(me.pos.x,me.pos.y,me.pos.z)){const seen=!A.footClear||A.footClear(hp.x,hp.y+.4,hp.z,me.pos.x,me.pos.y+me.eye*.7,me.pos.z);const sh=A.shake;me.hurt(235*Math.pow(1-d/W,1.5)*(me.crouched?.75:1)*(seen?1:.35),hp,own===me?'your own grenade':nation(g.team)+' grenade',own===me?null:own);if(me!==A.player)A.shake=sh}}
  if(A.bodyBlast)A.bodyBlast(hp,C*.8);
  if(A.jeeps&&A.jeepHurt)for(const j of A.jeeps.slice())if(!j.dead&&j.pos){const d=hyp(j.pos.x-hp.x,j.pos.z-hp.z);if(d<4.5)A.jeepHurt(j,Math.round(45*(1-d/5)),own)}
  // tanks: the armour shrugs it off. One right against a track hurts the track; one beside or in an open hatch gets the commander
@@ -100,9 +103,12 @@ function show(g,hp,wet){const e=g.room?g.hole:hp,cam=A.camPos,d=cam?cam.distance
  if(window.SFX)SFX.heBurst(e,g.room?.4:.55);A.shake=Math.max(A.shake||0,.55*Math.max(0,1-d/26));if(A.onMuzzle&&!g.room)A.onMuzzle(hp,30)}
 
 // ---------- smoke ----------
-function pop(g){const c={x:g.p.x,y:g.p.y,z:g.p.z,t:0,life:F.burn+F.fade,g,seed:Math.random()*99,r:0,dx:0,dz:0,hs:0};N.clouds.push(c);if(N.clouds.length>(A.sel&&A.sel.q==='low'?7:12))N.clouds.shift();g.cloud=c;if(N.onSmoke)N.onSmoke(c)}
+function pop(g,seed,t){const c={x:g.p.x,y:g.p.y,z:g.p.z,t:t||0,life:F.burn+F.fade,g:g.K?g:null,seed:seed===undefined?Math.random()*99:seed,r:0,dx:0,dz:0,hs:0};N.clouds.push(c);if(N.clouds.length>(A.sel&&A.sel.q==='low'&&!shared()?7:12))N.clouds.shift();if(g.ghost&&N.clock)c.born=N.evAt-c.t;g.cloud=c;if(N.onSmoke&&!g.ghost)N.onSmoke(c);return c}
+N.pop=pop;N.boom=boom;N.drop=drop;
+function fizz(g){if(N.onFizz&&!g.ghost)N.onFizz(g);if(g.room){for(let j=0;j<8;j++)A.fx('smoke',g.hole.x,g.hole.y,g.hole.z,g.hn.x*R(.5,2),R(.3,1),g.hn.z*R(.5,2),R(3,6),.6,.8);g.room.nadeT=A.time}drop(g)}
+N.fizz=fizz;
 // the cloud: thick at the can, thinner and wider downwind. It joins A.smokes as two circles, which everything that looks for a target already asks
-function smokeStep(dt){for(let i=N.clouds.length-1;i>=0;i--){const c=N.clouds[i];c.t+=dt;if(c.t>c.life){N.clouds.splice(i,1);if(c.g)drop(c.g);continue}if(c.g&&!c.g.dead){c.x=c.g.p.x;c.y=c.g.p.y;c.z=c.g.p.z}
+function smokeStep(dt){for(let i=N.clouds.length-1;i>=0;i--){const c=N.clouds[i];c.t+=dt;if(c.born!==undefined&&guest())c.t=Math.max(c.t,N.clock()-c.born);if(c.t>c.life){N.clouds.splice(i,1);if(c.g)drop(c.g);continue}if(c.g&&!c.g.dead){c.x=c.g.p.x;c.y=c.g.p.y;c.z=c.g.p.z}
   const k=c.t>F.burn?Math.max(0,1-(c.t-F.burn)/F.fade):1;c.k=k;c.r=F.r*Math.min(1,Math.pow(c.t/8,.55));const d=Math.min(c.t,8)+Math.max(0,c.t-F.burn);c.dx=N.wind.x*d;c.dz=N.wind.z*d;
   if((c.hs-=dt)<=0&&c.t<F.burn){c.hs=4.6;snd('nade_hiss',c,.7*Math.min(1,.3+c.t/5),50,1)}
   if(c.t>1.4&&k>.35){const r=c.r*(.55+.45*k);A.smokes.push({x:c.x+c.dx*.2,z:c.z+c.dz*.2,r:r*.8,h:F.h,life:1e9,t:2,nd:c},{x:c.x+c.dx*.75,z:c.z+c.dz*.75,r,h:F.h,life:1e9,t:2,nd:c})}}}
@@ -125,12 +131,15 @@ N.draw=draw;
 
 // ---------- one step ----------
 let left=0;
+// only the arm of a man whose grenade comes from the host, or of a friend: gait.js draws it, nothing is thrown
+const swings=[];N.swing=(s,k,t)=>{if(!s||s.nd||swings.length>40)return;const a=s.nd={k,t:t||0,out:1,sw:1};swings.push({s,a})};
 N.step=function(dt){for(let i=N.live.length-1;i>=0;i--){const g=N.live[i];if(!g||g.cloud&&g.rest)continue;let h=dt;while(h>1e-6){const q=Math.min(h,1/90);h-=q;fly(g,q)}g.t+=dt;
    if(g.mesh){g.mesh.position.copy(g.p);const m=g.w.length();if(!g.rest&&m>.1){_q.setFromAxisAngle(_d.copy(g.w).divideScalar(m),m*dt);g.q.premultiply(_q)}else if(g.rest&&!g.laid){g.laid=1;const e=new T.Euler().setFromQuaternion(g.q,'YXZ');g.q.setFromEuler(new T.Euler(Math.PI/2,e.y,0,'YXZ'))}g.mesh.quaternion.copy(g.q)}
-   if(g.t>=g.fuse&&!g.cloud){if(!g.K.smoke)boom(g);else if(g.wet){drop(g)}else if(g.room){for(let j=0;j<8;j++)A.fx('smoke',g.hole.x,g.hole.y,g.hole.z,g.hn.x*R(.5,2),R(.3,1),g.hn.z*R(.5,2),R(3,6),.6,.8);g.room.nadeT=A.time;drop(g)}else pop(g)}}
+   if(g.t>=g.fuse&&!g.cloud){if(g.wait){if(g.t>g.fuse+4)drop(g)}else if(!g.K.smoke)boom(g);else if(g.wet||g.room)fizz(g);else pop(g)}}
+ for(let i=swings.length-1;i>=0;i--){const q=swings[i];q.a.t+=dt;if(q.a.t>1.05||!q.s.alive){if(q.s.nd===q.a)q.s.nd=null;swings.splice(i,1)}}
  smokeStep(dt);if(!A.range&&!A.ended)brain(dt)};
 {const u0=A.updateSmokes;A.updateSmokes=function(dt){if(A.smokes.length)A.smokes=A.smokes.filter(s=>!s.nd);u0.call(this,dt);try{N.step(dt)}catch(e){console.warn('nades',e)}}}
-N.reset=function(){for(const g of N.live.slice())drop(g);N.live.length=0;N.clouds.length=0;fog=0;if(veil)veil.style.opacity=0;vK=-1;N.wind=A.windK?A.windK(.6):{x:.5,z:.3};N.recent.length=0;last.US=last.GER=lastS.US=lastS.GER=-99;youT=-99;for(const k in N.stats)N.stats[k]=0};
+N.reset=function(){swings.length=0;for(const g of N.live.slice())drop(g);N.live.length=0;N.clouds.length=0;fog=0;if(veil)veil.style.opacity=0;vK=-1;N.wind=A.windK?A.windK(.6):{x:.5,z:.3};N.recent.length=0;last.US=last.GER=lastS.US=lastS.GER=-99;youT=-99;for(const k in N.stats)N.stats[k]=0};
 {const s0=A.startMatch;A.startMatch=function(){N.reset();return s0.apply(this,arguments)}}
 
 // ---------- computer soldiers ----------
@@ -139,15 +148,15 @@ const last={US:-99,GER:-99},lastS={US:-99,GER:-99};let youT=-99,turn=0;
 function lob(ax,ay,az,x,y,z,vm){const dx=x-ax,dz=z-az,d=hyp(dx,dz),dh=y-ay;for(const deg of[40,55,24]){const a=deg*D2R,c=Math.cos(a),k=d*Math.tan(a)-dh;if(k<=0)continue;const v=Math.sqrt(9.81*d*d/(2*c*c*k));if(v>vm)continue;const vx=dx/d*v*c,vz=dz/d*v*c,vy=v*Math.sin(a),tt=d/(v*c);let ok=true,px=ax,py=ay,pz=az;
    for(let i=1;i<=9&&ok;i++){const t=tt*i/9.6,X=ax+vx*t,Y=ay+vy*t-4.905*t*t,Q=az+vz*t;if(A.wallHit(px,py,pz,X,Y,Q)>=0||Y<A.H(X,Q)-.1)ok=false;px=X;py=Y;pz=Q}if(ok)return {x:vx,y:vy,z:vz}}return null}
 N.lob=lob;
-const pals=(s,x,z,r)=>{let n=0;for(const q of A.inf)if(q.alive&&q!==s&&q.team===s.team&&hyp(q.x-x,q.z-z)<r)n++;const me=A.player;if(me&&me.team===s.team&&me.alive&&me.pos&&hyp(me.pos.x-x,me.pos.z-z)<r)n++;return n};
-function start(s,k,v,yaw){s.nd={k,v,t:0};s.yaw=yaw;s.hold=Math.max(s.hold||0,1.1);s.burst=0;s.shootT=Math.max(s.shootT,1.4)}
+const pals=(s,x,z,r)=>{let n=0;for(const q of A.inf)if(q.alive&&q!==s&&q.team===s.team&&hyp(q.x-x,q.z-z)<r)n++;const P=folk();if(A.player&&!P.includes(A.player))P.push(A.player);for(const me of P)if(me.team===s.team&&me.alive&&me.pos&&hyp(me.pos.x-x,me.pos.z-z)<r)n++;return n};
+function start(s,k,v,yaw){s.nd={k,v,t:0};s.yaw=yaw;s.hold=Math.max(s.hold||0,1.1);s.burst=0;s.shootT=Math.max(s.shootT,1.4);if(N.onSwing)N.onSwing(s,k)}
 const hush=(x,z,T0)=>{for(let i=N.recent.length-1;i>=0;i--){const q=N.recent[i];if(T0-q.t>AI.nearT)N.recent.splice(i,1);else if(hyp(q.x-x,q.z-z)<AI.near)return true}return false};
 function think(s){if(s.ndF===undefined){s.ndF=Math.random()<AI.carry?1:0;s.ndS=Math.random()<AI.smokeMen?1:0;s.ndT=A.time+R(4,14)}
  if(!s.ndF&&!s.ndS||A.time<s.ndT||s.nd||s.flee||tied(s,true)||A.wading(s.x,s.z)||inBase(s.x,s.z,0))return;const o=s.ft,T0=A.time,kit=N.kit(s.team);
  // a frag for a man in cover, lying down or round a corner, close enough to reach
  if(s.ndF>0&&o&&o.alive&&s.engT>0&&T0-last[s.team]>AI.side){const me=o.foot,x=me?o.pos.x:o.x,z=me?o.pos.z:o.z,d=hyp(x-s.x,z-s.z);
   if(d>AI.min&&d<AI.max&&!inBase(x,z,10)&&!A.isWater(x,z)&&(me?T0-o.bornT>8&&(o.speed<2||o.crouched)&&!o.car:o.inCov||o.stance===2||d<26&&Math.random()<.35||!A.seesMan(s,o))&&!hush(x,z,T0)){
-   const p=A.footMe&&A.footMe(),you=p&&p.alive&&hyp(p.pos.x-x,p.pos.z-z)<AI.youR;let n=0;for(const g of N.live)if(!g.K.smoke){n++;if(hyp(g.p.x-x,g.p.z-z)<9)n=99}
+   const you=folk().some(p=>p.alive&&hyp(p.pos.x-x,p.pos.z-z)<AI.youR);let n=0;for(const g of N.live)if(!g.K.smoke){n++;if(hyp(g.p.x-x,g.p.z-z)<9)n=99}
    if(n<AI.air&&!(you&&T0-youT<AI.you)&&!pals(s,x,z,8.5)){const e=d*.055,k=kit.f[Math.floor(Math.random()*kit.f.length)],q=Math.max(0,1-(KIND[k].stick?1.8:3.4)/d),X=s.x+(x-s.x)*q+R(-e,e),Z2=s.z+(z-s.z)*q+R(-e,e),v=lob(s.x,s.y+1.8,s.z,X,me?o.pos.y:o.hs?o.y:A.H(X,Z2),Z2,KIND[k].v);
     if(v){s.ndF--;s.ndT=T0+R(...AI.own);last[s.team]=T0;N.recent.push({x,z,t:T0});if(you)youT=T0;start(s,k,v,Math.atan2(x-s.x,z-s.z));return}}}s.ndT=Math.max(s.ndT,T0+.5)}
  // smoke before a rush: his squad attacks, is under fire and has open ground in front of it
@@ -158,11 +167,11 @@ function think(s){if(s.ndF===undefined){s.ndF=Math.random()<AI.carry?1:0;s.ndS=M
 // run from a grenade: most men see it after a moment and get out, some never do
 function scare(){for(const g of N.live){if(g.K.smoke||g.room||g.t<.7)continue;for(const s of A.inf){if(!s.alive||s.flee||s.ndSeen===g.id||tied(s))continue;const d=hyp(s.x-g.p.x,s.z-g.p.z);if(d>AI.flee||Math.abs(s.y-g.p.y)>5)continue;s.ndSeen=g.id;if(Math.random()>AI.see)continue;
    if(A.wallHit(s.x,s.y+1.4,s.z,g.p.x,g.p.y+.4,g.p.z)>=0)continue;s.flee={g,t:R(.2,.65)};N.stats.fled++;if(A.say)A.say(s,'panic',true)}}}
-function brain(dt){const L=A.inf,n=L.length;if(!n)return;if(!N.off&&!net()){let k=Math.ceil(n*dt/AI.every);while(k-->0){turn=(turn+1)%n;const s=L[turn];if(s&&s.alive)think(s)}}
+function brain(dt){const L=A.inf,n=L.length;if(!n||guest())return;if(!N.off){let k=Math.ceil(n*dt/AI.every);while(k-->0){turn=(turn+1)%n;const s=L[turn];if(s&&s.alive)think(s)}}
  left-=dt;if(left<=0){left=.12;if(N.live.length)scare();}}
 // after the game has moved the men: the arm, and the running
-{const u0=A.updateInf;A.updateInf=function(dt){u0.call(this,dt);for(const s of A.inf){if(!s.alive){if(s.nd){const a=s.nd;s.nd=null;if(a.t>.3&&a.t<.55)N.throw(a.k,{x:s.x,y:s.y+1.3,z:s.z},{x:R(-1,1),y:1,z:R(-1,1)},s)}s.flee=null;continue}
-  if(s.nd){const a=s.nd;a.t+=dt;
+{const u0=A.updateInf;A.updateInf=function(dt){u0.call(this,dt);for(const s of A.inf){if(!s.alive){if(s.nd&&!s.nd.sw){const a=s.nd;s.nd=null;if(a.t>.3&&a.t<.55)N.throw(a.k,{x:s.x,y:s.y+1.3,z:s.z},{x:R(-1,1),y:1,z:R(-1,1)},s)}s.flee=null;continue}
+  if(s.nd&&!s.nd.sw){const a=s.nd;a.t+=dt;
    if(!a.out&&a.t>=.5){a.out=1;snd('nade_pin',{x:s.x,y:s.y+1.5,z:s.z},.7,18);N.throw(a.k,{x:s.x,y:s.y+1.8,z:s.z},a.v,s)}if(a.t>1)s.nd=null}
   if(s.flee){const f=s.flee,g=f.g;f.t-=dt;if(g.dead||f.t<-3.5){s.flee=null;continue}if(f.t>0)continue;let dx=s.x-g.p.x,dz=s.z-g.p.z,d=hyp(dx,dz)||.1;if(d>12){s.flee=null;continue}
    if(!f.dir){f.dir=[dx/d,dz/d];for(const w of[0,.7,-.7,1.4,-1.4]){const c=Math.cos(w),q=Math.sin(w),x=(dx*c-dz*q)/d,z=(dx*q+dz*c)/d;if(A.wallHit(s.x,s.y+.8,s.z,s.x+x*6,s.y+.8,s.z+z*6)<0){f.dir=[x,z];break}}}
@@ -186,9 +195,9 @@ function install(){const S=A.Soldier&&A.Soldier.prototype;if(!S||S.nadeOn)return
  const fill=p=>{p.nF=F.frags;p.nS=F.smokes;p.nI=0};N.fill=fill;
  S.nadeKind=function(sm){if(this.nF===undefined)fill(this);const k=N.kit(this.team);return sm?k.s:k.f[(this.nI||0)%k.f.length]};
  // press and let go
- S.nadeDown=function(sm){if(net()){this.say('No grenades in matches with friends yet','bad');return}if(this.bp&&this.bipod)this.bipod();if(this.nF===undefined)fill(this);if(busy(this)||this.nd||A.inSpawn(this)&&!this.rng)return this.nd||busy(this)?undefined:this.say('No grenades at the start line','bad');
+ S.nadeDown=function(sm){if(this.bp&&this.bipod)this.bipod();if(this.nF===undefined)fill(this);if(busy(this)||this.nd||A.inSpawn(this)&&!this.rng)return this.nd||busy(this)?undefined:this.say('No grenades at the start line','bad');
   if((sm?this.nS:this.nF)<=0){this.say(sm?'No smoke left':'No grenades left','bad');if(window.SFX)SFX.click();return}
-  if(this.gRl)this.gRl=0;if(this.reloadT>0)this.reloadT=0;this.next=null;this.nd={k:this.nadeKind(sm),sm,t:0,held:true,hold:0,pin:0,rel:-1};this.swT=M.swap*2;hands(this)};
+  if(!guest()){if(this.gRl)this.gRl=0;if(this.reloadT>0)this.reloadT=0}this.next=null;this.nd={k:this.nadeKind(sm),sm,t:0,held:true,hold:0,pin:0,rel:-1};this.swT=M.swap*2;hands(this)};
  S.nadeUp=function(sm){const a=this.nd;if(a&&(sm===undefined||a.sm===sm))a.held=false};
  function step(p,dt){const a=p.nd;if(!a)return;if(busy(p)&&p.alive){p.nd=null;p.swT=0;return}a.t+=dt;
   // the gun stays down (half way through a weapon change) until the grenade is gone
@@ -201,7 +210,7 @@ function install(){const S=A.Soldier&&A.Soldier.prototype;if(!S||S.nadeOn)return
  S.nadeThrow=function(k,pw){const K=KIND[k],pt=clamp(this.pitch+F.lift*D2R*Math.cos(this.pitch),-1.5,1.45),y=this.yaw,s=K.v*(.35+.65*pw),d=new V3(Math.sin(y)*Math.cos(pt),Math.sin(pt),Math.cos(y)*Math.cos(pt)),e=this.eyePos(new V3()),rt=new V3(-Math.cos(y),0,Math.sin(y));
   const p=e.clone().addScaledVector(rt,.16).addScaledVector(d,.35),w=A.wallHit(e.x,e.y,e.z,p.x,p.y,p.z);if(w>=0)p.copy(e);const v=d.multiplyScalar(s);v.x+=this.vel.x*.5;v.z+=this.vel.z*.5;this.firedT=A.time-1.5;this.kickV-=.6;return N.throw(k,p,v,this)};
  // killed with the pin out: it rolls out of the hand
- {const d0=S.die;S.die=function(){const a=this.nd,was=this.alive;d0.apply(this,arguments);if(was&&!this.alive&&a){if(a.pin&&!a.out&&!this.rng)N.throw(a.k,{x:this.pos.x,y:this.pos.y+1,z:this.pos.z},{x:0,y:.5,z:0},this);this.nd=null;this.swT=0}};
+ {const d0=S.die;S.die=function(){const a=this.nd,was=this.alive;d0.apply(this,arguments);if(was&&!this.alive)this.ndDied=A.time;if(was&&!this.alive&&a){if(a.pin&&!a.out&&!this.rng)N.throw(a.k,{x:this.pos.x,y:this.pos.y+1,z:this.pos.z},{x:0,y:.5,z:0},this);this.nd=null;this.swT=0}};
   const t0=S.tick;S.tick=function(dt){step(this,dt);return t0.call(this,dt)};
   const v0=S.vitals;if(v0)S.vitals=function(dt){const k=this.rsK||0;v0.call(this,dt);if(k>1.9&&this.rsK===0&&!this.rsOn&&this.alive)fill(this)}; // a restock brings grenades too
   const s0=S.swap;S.swap=function(){if(this.nd)return;return s0.apply(this,arguments)};
@@ -212,7 +221,7 @@ function install(){const S=A.Soldier&&A.Soldier.prototype;if(!S||S.nadeOn)return
  function mark(p,c,W,H,cam){const x=W/2,y=H/2,a=p.nd;c.save();if(a&&a.rel<0&&a.t>.5){const k=clamp(a.hold/(F.full*.92),0,1);c.lineWidth=7;c.strokeStyle='rgba(0,0,0,.5)';c.beginPath();c.arc(x,y,24,-2.6,-.54);c.stroke();c.lineWidth=4;c.strokeStyle=k>=1?'#ffb35c':'#ffe9a8';c.beginPath();c.arc(x,y,24,-2.6,-2.6+2.06*Math.max(.03,k));c.stroke()}
   for(const g of N.live){if(g.K.smoke||g.room||g.own===p&&g.t<1.1)continue;const d=g.p.distanceTo(p.pos);if(d>g.K.hurt*.95)continue;_v.copy(g.p);_v.y+=.35;_v.project(cam);const an=Math.atan2(g.p.x-p.pos.x,g.p.z-p.pos.z)-p.yaw,front=_v.z<1&&Math.abs(_v.x)<.92&&Math.abs(_v.y)<.88;let X,Y;if(front){X=(_v.x+1)/2*W;Y=(1-_v.y)/2*H-22}else{const r=Math.min(W,H)*.3;X=x-Math.sin(an)*r;Y=y-Math.cos(an)*r}
    const hot=d<g.K.kill*1.3,s=hot?1+.14*Math.sin(A.time*22):1;c.save();c.translate(X,Y);c.scale(s,s);c.fillStyle=hot?'#e23a28':'#d98a2b';c.strokeStyle='rgba(0,0,0,.75)';c.lineWidth=3;c.beginPath();c.arc(0,0,15,0,7);c.stroke();c.fill();c.fillStyle='#fff6df';c.beginPath();c.ellipse(0,2.5,5.6,7,0,0,7);c.fill();c.fillRect(-2.2,-9,4.4,4.5);c.fillRect(1,-9,6,2);if(!front){c.rotate(-an);c.beginPath();c.moveTo(0,-25);c.lineTo(-6,-17);c.lineTo(6,-17);c.closePath();c.fillStyle=hot?'#e23a28':'#d98a2b';c.stroke();c.fill()}c.restore()}c.restore()}
- S.nadeHtml=function(){if(net()||document.body.classList.contains('touch'))return '';if(this.nF===undefined)fill(this);const n=(k,s)=>`<b class="${this.nd&&!!this.nd.sm===s?'on':''}">${KIND[k].name}</b> `,q=this.rng;return '<br>'+n(this.nadeKind(false),false)+(q?'READY':this.nF||'NONE')+'<br>'+n(this.nadeKind(true),true)+(q?'READY':this.nS||'NONE')};
+ S.nadeHtml=function(){if(document.body.classList.contains('touch'))return '';if(this.nF===undefined)fill(this);const n=(k,s)=>`<b class="${this.nd&&!!this.nd.sm===s?'on':''}">${KIND[k].name}</b> `,q=this.rng;return '<br>'+n(this.nadeKind(false),false)+(q?'READY':this.nF||'NONE')+'<br>'+n(this.nadeKind(true),true)+(q?'READY':this.nS||'NONE')};
  // ---------- the hands: those of the first-person guns (fprig.js). Without them the gun just goes down for a moment ----------
  function hands(p){const X=A.FPK,h=p.hands;if(!X||!X.arm||!h||!h.scene)return;const a=p.nd,skin=A.FP.skin,sk=A.era==='vn'&&p.team==='GER'?skin.VN:p.team==='GER'&&A.axis==='JPN'?skin.JPN:skin.def;let q=h.nades;if(!q){q=h.nades={g:new T.Group(),m:{}};q.R=X.arm(q.g,false,sk,p.sleeve);q.L=X.arm(q.g,true,sk,p.sleeve);h.scene.add(q.g)}
   for(const k in q.m){q.m[k].body.visible=q.m[k].ring.visible=false}let m=q.m[a.k];if(!m){m=q.m[a.k]=model(X,a.k);q.g.add(m.body,m.ring)}q.cur=m;q.g.visible=false}
@@ -244,9 +253,9 @@ function model(X,k){const K=KIND[k],P=X.Part,b=new P(),r=new P(),od=[.155,.165,.
  if(!K.stick){m.at=[-.012,-.040,-.062];if(k!=='egg'){r.use([.36,.34,.28],1).wire([[pin[0]+.022,pin[1],pin[2]],[pin[0]+.008,pin[1],pin[2]]],.0011,6);const c=[];for(let i=0;i<10;i++){const a=i/10*6.283;c.push([pin[0]+Math.cos(a)*.0105,pin[1]+Math.sin(a)*.0105,pin[2]])}r.wire(c,.0012,6,true)}}
  m.body=b.mesh();m.ring=r.mesh();m.pin=pin;return m}
 // phones: two buttons beside the others
-function button(){if(document.getElementById('bNade')||!document.getElementById('tbtn'))return;const st=document.createElement('style');st.textContent='#bNade,#bSmk{display:none}body.touch.foot:not(.netnade) #bNade,body.touch.foot:not(.netnade) #bSmk{display:block;width:60px;height:60px;font-size:13px;line-height:1.05;padding:0}#bNade{right:116px;bottom:14px;background:rgba(74,84,48,.72)}#bSmk{right:196px;bottom:166px;background:rgba(96,96,90,.72)}#bNade.no,#bSmk.no{opacity:.4}';document.head.appendChild(st);
+function button(){if(document.getElementById('bNade')||!document.getElementById('tbtn'))return;const st=document.createElement('style');st.textContent='#bNade,#bSmk{display:none}body.touch.foot #bNade,body.touch.foot #bSmk{display:block;width:60px;height:60px;font-size:13px;line-height:1.05;padding:0}#bNade{right:116px;bottom:14px;background:rgba(74,84,48,.72)}#bSmk{right:196px;bottom:166px;background:rgba(96,96,90,.72)}#bNade.no,#bSmk.no{opacity:.4}';document.head.appendChild(st);
  for(const [i,t,sm]of[['bNade','FRAG',false],['bSmk','SMOKE',true]]){const b=document.createElement('button');b.className='tb';b.id=i;b.textContent=t;const p=()=>A.player&&A.player.foot&&A.player.nadeDown?A.player:null;b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();const q=p();if(q)q.nadeDown(sm)},{passive:false});for(const v of['touchend','touchcancel'])b.addEventListener(v,e=>{e.preventDefault();const q=p();if(q)q.nadeUp(sm)},{passive:false});document.getElementById('tbtn').appendChild(b)}
- setInterval(()=>{document.body.classList.toggle('netnade',net());const q=A.player;if(!q||!q.foot||!q.nadeDown)return;if(q.nF===undefined)N.fill(q);const f=(i,n,t)=>{const b=document.getElementById(i),s=q.rng?t:t+' '+n;if(b.textContent!==s)b.textContent=s;b.classList.toggle('no',!q.rng&&n<=0)};f('bNade',q.nF,'FRAG');f('bSmk',q.nS,'SMOKE')},250)}
+ setInterval(()=>{const q=A.player;if(!q||!q.foot||!q.nadeDown)return;if(q.nF===undefined)N.fill(q);const f=(i,n,t)=>{const b=document.getElementById(i),s=q.rng?t:t+' '+n;if(b.textContent!==s)b.textContent=s;b.classList.toggle('no',!q.rng&&n<=0)};f('bNade',q.nF,'FRAG');f('bSmk',q.nS,'SMOKE')},250)}
 // ui.js asks this on every key press on foot; letting go is watched here
 A.footAct=function(c,e,bound,p){if(!p.nadeDown||p.fly)return false;let on=false;for(const [a,sm]of[['i_nade',false],['i_smk',true]])if(bound(a,c)){on=true;if(!(e&&e.repeat)){p.nadeDown(sm);if(p.nd)p.nd.code=c}}return on};
 if(!A.HEADLESS&&typeof addEventListener==='function'){const up=c=>{const p=A.player;if(c==='ShiftRight')c='ShiftLeft';if(p&&p.nd&&(p.nd.code===c||c===null))p.nadeUp()};addEventListener('keyup',e=>up(e.code),true);addEventListener('mouseup',e=>up('Mouse'+e.button),true);addEventListener('blur',()=>up(null))}

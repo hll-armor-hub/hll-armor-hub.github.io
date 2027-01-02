@@ -190,11 +190,19 @@ A.burst=function(kind,x,y,z,size){size=size||1;
  else if(kind==='chip'){for(let i=0;i<6;i++)A.fx('stone',x,y,z,A.rand(-4,4),A.rand(1,6),A.rand(-4,4),2,0.3,0,16);A.fx('dust',x,y,z,0,0.8,0,2,1,0.9)}
  else if(kind==='muzzle'){if(A.mzDir)A.muz(x,y,z,A.mzDir.x,A.mzDir.z,0.08,1.2*size);else A.fx('flash',x,y,z,0,0,0,0.08,1.2*size);for(let i=0;i<3;i++)A.fx('smoke',x,y,z,A.rand(-1,1),A.rand(0,1),A.rand(-1,1),1.5,0.6*size,1.5)}};
 // ---------- craters: pooled decals that fade over time (cap by quality) ----------
-A.craters=[];A.craterCap=45;let craterGeo=null;
+A.craters=[];A.craterCap=45;let craterGeo=null;const craterMats={};
+// one shape for all: dark pit, fresh lip, a skirt that fades into the ground, 16 loose clods
+function craterShape(){const n=20,P=[],C=[],h=(i,j)=>{const q=Math.sin(i*127.1+j*311.7)*43758.5453;return q-Math.floor(q)},v=(q,k,a)=>{P.push(q[0],q[1],q[2]);C.push(k,k*.97,k*.92,a)},
+ t=(a,b,c)=>{for(const q of[a,c,b])v(q.p,q.k,q.a)},RR=[[.34,.1,-.01,.46,1],[.66,.14,.1,1.0,1],[.9,.14,.02,1.0,.8],[1.16,.26,-.03,.95,0]],
+ at=(m,i)=>{i%=n;const R=RR[m],a=(i+.5*h(i,m+9))/n*6.2832,r=R[0]+R[1]*h(i,m);return{p:[Math.cos(a)*r,R[2],Math.sin(a)*r],k:R[3]*(.86+.28*h(i,m+5)),a:R[4]}},o={p:[0,-.02,0],k:.4,a:1};
+ for(let i=0;i<n;i++){t(o,at(0,i),at(0,i+1));for(let m=0;m<3;m++){t(at(m,i),at(m+1,i),at(m+1,i+1));t(at(m,i),at(m+1,i+1),at(m,i+1))}}
+ for(let i=0;i<16;i++){const a=(i+h(i,31))/16*6.2832,r=.85+.75*h(i,32),s=.045+.07*h(i,33),x=Math.cos(a)*r,z=Math.sin(a)*r,y=.03,c=(e,R,k,w)=>{e%=5;const q=(e+.6*h(i,w+e))/5*6.2832,l=s*R*(.75+.5*h(i,w+e+5));return{p:[x+Math.cos(q)*l,y+k*s*(.8+.4*h(i,w+e+10)),z+Math.sin(q)*l],k:(k>0?1.1:.62)*(.85+.3*h(i,w+e+15)),a:1}};for(let e=0;e<5;e++){const a0=c(e,1,-.3,40),a1=c(e+1,1,-.3,40),b0=c(e,.62,.62,60),b1=c(e+1,.62,.62,60);t(a0,b0,b1);t(a0,b1,a1);t({p:[x,y+.8*s,z],k:1.15,a:1},b1,b0)}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,4));const N=[];for(let i=0;i<P.length/3;i++)N.push(0,1,0);g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.computeBoundingSphere();return g}
+function craterMat(){const c=A.iwo?0x322e2a:A.desert?0x8f7853:A.tropical?0x603c26:0x4a3c29;if(!craterMats[c]){const cf=A.craft;A.craft=null;const b=A.mat(c,{vc:1}),m=b.clone();A.craft=cf;m.onBeforeCompile=b.onBeforeCompile;const k=b.customProgramCacheKey;m.customProgramCacheKey=()=>'crater'+k.call(b);m.transparent=true;m.depthWrite=false;m.side=T.DoubleSide;m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=-2;craterMats[c]=m}return craterMats[c]}
 A.crater=function(x,z,r){if(A.craters.length>=A.craterCap){const o=A.craters.shift();if(o.m)o.m.parent.remove(o.m)}
  const c={x,z,r,t:0,life:100};
- if(!A.HEADLESS){if(!craterGeo){const n=18,V=[],h=(i,j)=>{const q=Math.sin(i*127.1+j*311.7)*43758.5453;return q-Math.floor(q)},p=(i,r,y)=>{const a=i%n/n*6.2832;return[Math.cos(a)*r,y,Math.sin(a)*r]},t=(a,b,c,k)=>{for(const q of[a,c,b])V.push([q[0],q[1],q[2],0,1,0,k,k*.97,k*.92])};for(let i=0;i<n;i++){const j=(i+1)%n,a=[.36+.1*h(i,1),.7+.14*h(i,2),.92+(i%3?.12:.4)*h(i,3)],b=[.36+.1*h(j,1),.7+.14*h(j,2),.92+(j%3?.12:.4)*h(j,3)],q=(R,m,k,y)=>p(k,R[m],y),k=.9+.25*h(i,4);t([0,-.02,0],q(a,0,i,-.01),q(b,0,j,-.01),.5);t(q(a,0,i,-.01),q(a,1,i,.1),q(b,1,j,.1),.78*k);t(q(a,0,i,-.01),q(b,1,j,.1),q(b,0,j,-.01),.74*k);t(q(a,1,i,.1),q(a,2,i,-.06),q(b,2,j,-.06),1.35*k);t(q(a,1,i,.1),q(b,2,j,-.06),q(b,1,j,.1),1.3*k)}craterGeo=vertsGeo(V)}
-  const m=new T.Mesh(craterGeo,A.mat(r>2.5?0x2e261d:0x3f3326,{vc:1}));m.position.set(x,A.H(x,z)+0.07,z);m.scale.set(r,1,r);const n=A.normalAt(x,z);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),n);A.scene.add(m);c.m=m}
+ if(!A.HEADLESS){if(!craterGeo)craterGeo=craterShape();
+  const m=new T.Mesh(craterGeo,craterMat());m.position.set(x,A.H(x,z)+0.07,z);m.scale.set(r,1,r);const n=A.normalAt(x,z);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),n);A.scene.add(m);c.m=m}
  A.craters.push(c)};
 A.updateCraters=function(dt){for(let i=A.craters.length-1;i>=0;i--){const c=A.craters[i];c.t+=dt;if(c.t>c.life){if(c.m)c.m.parent.remove(c.m);A.craters.splice(i,1);continue}
  if(c.m&&c.t>c.life-12){const k=(c.life-c.t)/12;c.m.scale.set(c.r*k,1,c.r*k)}}};

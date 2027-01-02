@@ -35,9 +35,11 @@ function add(k,x,y,z,vx,vy,vz,life,s0,s1,a,r,g,b,grav){const L=P[k];if(L.length>
  L.push({x,y,z,vx,vy,vz,t:0,life,s0,s1,a,r,g,b,grav:grav||0,rx:Math.random()*6.3,ry:Math.random()*6.3});}
 const full=k=>k==='smoke'?!A.fireFx||A.fireFx.smokeFull():P[k].length>Q[k]*0.85;
 // white WP smoke (a touch of warm/grey variety), grey-brown vegetation smoke, flame colours
-const wsm=(x,y,z,vx,vy,vz,life,s0,s1,a)=>{const c=R(0.84,.92);if(A.fireFx)A.fireFx.puff(x,y,z,vx,vy,vz,life,s0*2.2,s1*2,a*2.2,c,c,c*R(0.97,1))};
+const WPW=A.WPW=[1.04,1.14]; // the whitest smoke in the game
+const wsm=(x,y,z,vx,vy,vz,life,s0,s1,a)=>{const c=R(WPW[0],WPW[1]);if(A.fireFx)A.fireFx.puff(x,y,z,vx,vy,vz,life,s0*2.2,s1*2,a*2.2,c,c,c*R(0.97,1))};
 const gsm=(x,y,z,vx,vy,vz,life,s0,s1,a,dk)=>{const c=R(0.3,0.42)*(dk||1);if(A.fireFx)A.fireFx.puff(x,y,z,vx,vy,vz,life,s0*2.2,s1*2,a*1.5,c*1.05,c,c*0.92)};
 const fl=(x,y,z,vx,vy,vz,life,s0,s1,a)=>{const k=Math.random();add('flame',x,y,z,vx,vy,vz,life,s0,s1,a,1,0.45+k*0.4,0.08+k*0.25)};
+const wd=k=>Math.max(.5,1-.5*k.t/2.6); // a trail gets thinner toward its tip
 const glw=(x,y,z,vx,vy,vz,life,s0,s1,a,grav)=>add('glow',x,y,z,vx,vy,vz,life,s0,s1,a,1,R(0.95,1),R(0.8,0.95),grav);
 // ---------- impact ----------
 function cloud(x,z,r,life){const c={x,z,r:0,rMax:r,life,t:0,wp:true};W.clouds.push(c);if(W.clouds.length>8)W.clouds.shift();return c}
@@ -46,7 +48,7 @@ const B=A.WPBURN={reach:{75:12,90:14,105:17},sure:0.6,edge:0.5, // m from the bu
  piece:3,pieceP:0.95,lying:1.6,                // a burning piece landing (m, chance), stepping on one that lies there (m)
  life:[3.5,6.5],                               // s a man runs burning before he drops
  me:{life:4.5,hurt:17,every:0.25},             // you on foot: s it burns, health a second (100 is full)
- glow:[30,45],glowR:1.35,light:3.2};           // s the ground stays lit, times the throw radius, strength of the light
+ glow:[30,45],glowR:.95,light:1.3};           // s the ground stays lit, times the throw radius, strength of the light
 function lightInf(q,own,civ){if(!q||!q.alive||q.wpFire||q.car)return;q.wpFire={t:0,life:R(B.life[0],B.life[1]),own,civ:!!civ,head:Math.random()*6.283,bt:0,ph:Math.random()*6};W.burning.push(q);W.stats.infLit++;
  // the walking soldier is one solid mesh: swap in the jointed body, so he can flail and run like the burning tank crews
  const m=q.mesh;if(!civ&&m&&!m.hips&&A.poseMesh){const n=A.poseMesh(q.team,'body',q);if(n){n.position.copy(m.position);n.rotation.set(0,q.yaw||0,0);A.scene.remove(m);A.scene.add(n);q.mesh=n;q.legs=null}}}
@@ -71,7 +73,7 @@ function impact(x,y,z,shooter,dir,cal){install();cal=cal||75;const big=cal>=100,
  for(let i=0;i<8;i++)glw(x,y+1,z,R(-9,9),R(2,10),R(-9,9),R(0.25,0.5),R(0.5,1),0.2,1,9);
  // the octopus: burning phosphorus thrown out on arcs, each trailing white smoke
  const n=Q.streak+(big?4:0);for(let i=0;i<n;i++){const a=i/n*6.283+R(-0.25,0.25),vy=R(8,20),tf=2*vy/9.8,rng=Rs*Math.sqrt(R(0.12,1)),vh=rng/tf;
-  W.streaks.push({x,y:y+0.8,z,vx:Math.cos(a)*vh+fx*R(1,4),vy,vz:Math.sin(a)*vh+fz*R(1,4),tr:0,own:shooter,t:0})}
+  W.streaks.push({x,y:y+0.8,z,vx:Math.cos(a)*vh+fx*R(1,4),vy,vz:Math.sin(a)*vh+fz*R(1,4),tr:0,own:shooter,t:0,sz:R(.6,1.2)})}
  // the round's heart burns where it lands, with the cloud over it
  {const life=R(B.glow[0],B.glow[1]);W.embers.push({x,y:g,z,t:0,life,pt:0,big:2,ht:0});
   if(A.fireFx){const o={x,y:g,z,t:0,life};o.glow=A.fireFx.glowAt(o,x,z,Rs*B.glowR,0xffe9bd);W.lit.push(o);if(W.lit.length>4){const q=W.lit.shift();A.fireFx.glowSet(q.glow,q,0)}}}
@@ -92,7 +94,7 @@ function update(dt){if(!dt)return;install();const H=A.H||(()=>0);
  W.booms.length=0;
  // streamers
  for(let i=W.streaks.length-1;i>=0;i--){const k=W.streaks[i];k.t+=dt;k.vy-=9.8*dt;k.vx*=1-dt*0.25;k.vz*=1-dt*0.25;k.x+=k.vx*dt;k.y+=k.vy*dt;k.z+=k.vz*dt;
-  if((k.tr-=dt)<=0){k.tr=Q.trail;wsm(k.x,k.y,k.z,R(-0.3,0.3),R(0.1,0.6),R(-0.3,0.3),R(5,9),0.45,R(2.2,3.4),0.95)}
+  if((k.tr-=dt)<=0){k.tr=Q.trail;wsm(k.x,k.y,k.z,R(-0.3,0.3),R(0.1,0.6),R(-0.3,0.3),R(5,9),0.45,R(2.2,3.4)*wd(k),0.95)}
   const g=H(k.x,k.z);if(k.y<=g+0.1||k.t>5){W.streaks.splice(i,1);
    W.embers.push({x:k.x,y:g,z:k.z,t:0,life:R(18,40),pt:R(0,0.4),big:0,own:k.own,ht:R(0,0.3)});if(W.embers.length>60)W.embers.shift();
    for(let j=0;j<3;j++)glw(k.x,g+0.2,k.z,R(-3,3),R(1,4),R(-3,3),R(0.2,0.45),0.35,0.1,1,9);
@@ -117,7 +119,7 @@ function update(dt){if(!dt)return;install();const H=A.H||(()=>0);
   if(f.t>=f.life){if(f.scr)try{f.scr()}catch(e){};if(f.civ){if(A.civKill)A.civKill(q,'fire',{x:q.x,y:(q.y||0)+1,z:q.z},null,f.own);W.stats.civBurned++}else{A.killInf(q,f.own,'fire');W.stats.infBurned++;if(q.mesh&&q.mesh.hips&&!q.lie)q.lie={dir:1,p:[R(-0.1,0.15),R(-3,-2.2),R(-3,-2.2),R(-0.3,0.3),R(-0.3,0.3)],y:0,vy:0,vx:0,vz:0}}}}
  burnMe(dt);
  // the light it leaves: a white burst, then a steady glow that sinks over half a minute and more
- if(A.fireFx)for(let i=W.lit.length-1;i>=0;i--){const o=W.lit[i];o.t+=dt;const u=o.t/o.life;if(u>=1){A.fireFx.glowSet(o.glow,o,0);W.lit.splice(i,1);continue}const k=(o.t<1.5?1.6-o.t*0.4:1)*Math.min(1,(1-u)*1.5)*R(0.9,1.05);A.fireFx.glowSet(o.glow,o,k*0.8,0.65);A.fireFx.askLight(o.x,o.y+3.5,o.z,k*B.light,0xffe6b8,55,0.9)}
+ if(A.fireFx)for(let i=W.lit.length-1;i>=0;i--){const o=W.lit[i];o.t+=dt;const u=o.t/o.life;if(u>=1){A.fireFx.glowSet(o.glow,o,0);W.lit.splice(i,1);continue}const k=(1+.5*Math.max(0,1-o.t/.4))*Math.min(1,(1-u)*1.5);A.fireFx.glowSet(o.glow,o,k*0.42,0.65);A.fireFx.askLight(o.x,o.y+3.5,o.z,k*B.light,0xffe6b8,55,0.9)}
  // bodies keep burning for a moment
  for(let i=W.smoulder.length-1;i>=0;i--){const s=W.smoulder[i];s.t+=dt;if(s.t>5){W.smoulder.splice(i,1);continue}if(A.fireFx&&Math.random()<dt*14*(1-s.t/5))A.fireFx.fire(s.x+R(-0.5,0.5),s.y+0.2,s.z+R(-0.5,0.5),0,R(0.8,1.8),0,R(0.3,0.5),0.4,0.75,0.85)}
  // vegetation and hut fires (state in world.js)
@@ -141,14 +143,14 @@ function render(){if(A.HEADLESS||!M.flame)return;
    _p.set(p.x,p.y,p.z);_e.set(p.rx+u,p.ry,0);_q.setFromEuler(_e);if(k==='flame')_s.set(s,s*1.7,s);else _s.set(s,s*(k==='smoke'?0.85:1),s);_m.compose(_p,_q,_s);im.setMatrixAt(n,_m);
    _c.setRGB(p.r,p.g,p.b);if(k==='flame'){_c.g*=1-u*0.5;_c.b*=1-u}im.setColorAt(n,_c);aa.array[n]=a;n++}
   // live streamer heads and burning lumps on the ground
-  if(k==='glow'){for(const s of W.streaks){if(n>=Q.glow)break;_p.set(s.x,s.y,s.z);_q.identity();_s.setScalar(0.55);_m.compose(_p,_q,_s);im.setMatrixAt(n,_m);_c.setRGB(1,1,0.92);im.setColorAt(n,_c);aa.array[n]=1;n++}
-   for(const e of W.embers){if(n>=Q.glow)break;const k2=1-e.t/e.life,fk=0.7+Math.random()*0.3;_p.set(e.x,e.y+0.15,e.z);_q.identity();_s.set((e.big?1.4:0.45)*fk,(e.big?0.6:0.3)*fk,(e.big?1.4:0.45)*fk);_m.compose(_p,_q,_s);im.setMatrixAt(n,_m);
-    _c.setRGB(1,0.97,0.85);im.setColorAt(n,_c);aa.array[n]=0.35+0.65*k2;n++}}
+  if(k==='glow'){for(const s of W.streaks){if(n>=Q.glow)break;_p.set(s.x,s.y,s.z);_q.identity();_s.setScalar(0.42*(s.sz||1));_m.compose(_p,_q,_s);im.setMatrixAt(n,_m);_c.setRGB(1,.94,.78);im.setColorAt(n,_c);aa.array[n]=1;n++}
+   for(const e of W.embers){if(n>=Q.glow)break;const k2=1-e.t/e.life,fk=(0.75+Math.random()*0.1)*(e.sz=e.sz||R(.6,1.2));_p.set(e.x,e.y+0.15,e.z);_q.identity();_s.set((e.big?1.4:0.45)*fk,(e.big?0.6:0.3)*fk,(e.big?1.4:0.45)*fk);_m.compose(_p,_q,_s);im.setMatrixAt(n,_m);
+    _c.setRGB(1,.94,.78);im.setColorAt(n,_c);aa.array[n]=0.35+0.65*k2;n++}}
   im.count=n;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;aa.needsUpdate=true}
  if(flash){const f=W.flashes[W.flashes.length-1];if(f){const u=f.t/0.45;flash.visible=true;flash.position.set(f.x,f.y,f.z);flash.scale.setScalar(3*f.s*(0.35+Math.min(1,u*5)*0.65));flash.material.opacity=(1-u)*(1-u)}else flash.visible=false}
- if(light){const f=W.flashes[W.flashes.length-1];if(f){light.position.set(f.x,f.y+2,f.z);light.intensity=9*(1-f.t/0.45);light.distance=90}
+ if(light){const f=W.flashes[W.flashes.length-1];if(f){light.position.set(f.x,f.y+2,f.z);light.intensity=4.5*(1-f.t/0.45);light.distance=90}
   else{let best=null,bd=1e9;for(const e of W.embers){const d=camD(e.x,e.z)+(e.big?-20:0);if(d<bd){bd=d;best=e}}if(!best)for(const f2 of A.fires||[]){const d=camD(f2.x,f2.z);if(d<bd){bd=d;best=f2}}
-   if(best&&bd<120){light.position.set(best.x,(best.y||0)+2.5,best.z);light.color.setHex(best.k?0xff9a40:0xfff0d8);light.distance=35;light.intensity=(best.k?1.6:2.2)*(0.75+Math.random()*0.35)}else light.intensity=0}}}
+   if(best&&bd<120){light.position.set(best.x,(best.y||0)+2.5,best.z);light.color.setHex(best.k?0xff9a40:0xfff0d8);light.distance=35;light.intensity=(best.k?1.6*(0.75+Math.random()*0.35):1.1)}else light.intensity=0}}}
 // ---------- reset ----------
 function reset(sc,q){install();scene=sc||A.scene||null;qn=CAP[q]?q:(A.sel&&CAP[A.sel.q]?A.sel.q:'med');Q=CAP.med;A.fireCap=Q.fires;
  for(const k in P)P[k].length=0;for(const k of['clouds','shells','booms','streaks','embers','burning','flashes','lit','smoulder'])W[k].length=0;W.me=null;if(edge)edge.style.opacity=0;

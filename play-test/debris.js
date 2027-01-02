@@ -153,21 +153,39 @@ A.debrisN=()=>[ch.length,bt.length];
 // ---------- a broken hole in a wall, in place of dark blocks (Kevin, 01-02: "one effect still has blocks ... I don't want any placeholder vfx") ----------
 // corners for A._w.vertsGeo in the frame of o.m4: dark middle, broken core, pale spalled edge, cracks. null: the shot went through an opening, draw nothing
 const _ho=new T.Vector3(),_hn=new T.Vector3();
+// which spots around a hit are bare wall: the faces in the wall's own plane, minus windows, doors and frames standing proud of it. col: the color of the biggest face there
+const wallAt=(o,px,py,pz,n,U,W,R)=>{const g=o.geo,P=g&&g.attributes.position,C=g&&g.attributes.color;if(!P)return null;const X=g.index,N=X?X.count:P.count,L=[],D=[],a=[0,0,0,0,0,0],id=q=>X?X.getX(q):q;let big=0,col=null,base=0;
+ for(let t=0;t<N;t+=3){let ok=true,pr=0,u0=99,u1=-99,v0=99,v1=-99,dm=0;for(let q=0;q<3&&ok;q++){const i=id(t+q),x=P.getX(i)-px,y=P.getY(i)-py,z=P.getZ(i)-pz,d=x*n[0]+y*n[1]+z*n[2];if(d<-.35||d>1.5){ok=false;break}if(d>.35)pr++;const u=x*U[0]+y*U[1]+z*U[2],v=x*W[0]+y*W[1]+z*W[2];a[q*2]=u;a[q*2+1]=v;dm+=d/3;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}
+  if(!ok||u0>R||u1<-R||v0>R||v1<-R)continue;if(pr){D.push([...a,9]);continue}const i=id(t),l=C?C.getX(i)+C.getY(i)+C.getZ(i):1,dk=l<.16;(dk?D:L).push([...a,dm]);if(!dk&&C){const k=Math.abs((a[2]-a[0])*(a[5]-a[1])-(a[4]-a[0])*(a[3]-a[1]));if(k>big){big=k;base=dm;col=[C.getX(i),C.getY(i),C.getZ(i)]}}}
+ const hit=(T,u,v)=>{let b=null;for(const q of T){const s=(a,b,c,d)=>(u-c)*(b-d)-(a-c)*(v-d),e=s(q[0],q[1],q[2],q[3]),f=s(q[2],q[3],q[4],q[5]),g=s(q[4],q[5],q[0],q[1]);if(!((e<-1e-6||f<-1e-6||g<-1e-6)&&(e>1e-6||f>1e-6||g>1e-6))&&(!b||q[6]>b[6]))b=q}return b};
+ const f=(u,v)=>{const w=hit(L,u,v);if(!w||Math.abs(w[6]-base)>.045)return false;const k=hit(D,u,v);return!k||k[6]<w[6]-.02};f.col=col;f.base=base;f.here=()=>{const w=hit(L,0,0);if(w)f.base=base=w[6];return!!w};return f};
+// the puppet look reads a surface's material from its exact color (dark = window glass): name the colors of a hole, bare stone = 7, stain = as its wall
+const named=new Map();let kind0=null;const hx=(r,g,b)=>Math.round(r*255)<<16|Math.round(g*255)<<8|Math.round(b*255);
+const label=(r,g,b,w)=>{const K=A.LOOK;if(!K||!K.kind)return[r,g,b];if(!kind0){kind0=K.kind;K.kind=function(h){const k=named.get(h);return k===undefined?kind0.apply(this,arguments):k}}
+ const k=w?kind0.call(K,hx(w[0],w[1],w[2])):7,f=w?255:40;r=Math.round(r*f)/f;g=Math.round(g*f)/f;b=Math.round(b*f)/f;let h=hx(r,g,b);if(w&&h===hx(w[0],w[1],w[2]))return[r,g,b];for(let i=0;i<3&&!named.has(h)&&kind0.call(K,h);i++){b=Math.min(1,b+1/255);h=hx(r,g,b)}if(named.size<6000)named.set(h,k);return[r,g,b]};
+const SLIDE=[[0,0],[.3,0],[-.3,0],[0,.3],[.6,0],[-.6,0],[.35,.35],[-.35,.35],[0,.6],[0,-.4],[1,0],[-1,0],[.7,.5],[-.7,.5],[1.4,0],[-1.4,0],[.15,0],[-.15,0],[.45,0],[-.45,0],[.8,0],[-.8,0],[.15,.45],[-.15,.45],[0,.9],[0,-.8],[1.2,0],[-1.2,0]];
 A.holeVerts=function(o,x,y,z,s,hex,dark){const M=o.m4?o.m4.elements:null,bx=M?M[12]:o.x,by=M?M[13]:o.y,bz=M?M[14]:o.z,C=o.c===undefined?Math.cos(o.yaw||0):o.c,S=o.s===undefined?Math.sin(o.yaw||0):o.s;
  const rx=x-bx,rz=z-bz;let px=rx*C-rz*S,py=y-by,pz=rx*S+rz*C;const side=o.hx-Math.abs(px)<o.hz-Math.abs(pz),n=[side?Math.sign(px)||1:0,0,side?0:Math.sign(pz)||1];
  if(A.meshRay&&o.geo&&M){const wx=n[0]*C+n[2]*S,wz=-n[0]*S+n[2]*C,t=A.meshRay(x+wx*2.5,y,z+wz*2.5,-wx,0,-wz,o,4,_hn);if(t<0)return null;px+=n[0]*(2.5-t);pz+=n[2]*(2.5-t);if(side?Math.abs(px)<o.hx-.7:Math.abs(pz)<o.hz-.7)return null;if(_hn.x*n[0]+_hn.z*n[2]>.5&&Math.abs(_hn.y)<.6){n[0]=_hn.x;n[1]=_hn.y;n[2]=_hn.z}}
  else if(side)px=n[0]*o.hx;else pz=n[2]*o.hz;
  const ul=hyp(n[0],n[2])||1,U=[n[2]/ul,0,-n[0]/ul],W=[n[1]*U[2]-n[2]*U[1],n[2]*U[0]-n[0]*U[2],n[0]*U[1]-n[1]*U[0]],out=[],K=13,sd=Math.abs(x*3.7+z*5.3+y*9.1),h=(i,j)=>{const q=Math.sin(sd+i*127.1+j*311.7)*43758.5453;return q-Math.floor(q)};
- _c.setHex(hex);const B=[_c.r,_c.g,_c.b],half=side?o.hz:o.hx,at=side?pz:px,lo=side?-pz:-px;
- // kept on its wall: never past a corner of the house
- const P=(u,v,d)=>{const e=(side?U[2]:U[0])*u+at;if(Math.abs(e)>half-.04)u=(cl(e,-half+.04,half-.04)-at)/((side?U[2]:U[0])||1);return[px+U[0]*u+W[0]*v+n[0]*d,py+U[1]*u+W[1]*v+n[1]*d,pz+U[2]*u+W[2]*v+n[2]*d]};
- const tri=(a,b,c,k,g,nx)=>{for(const q of[a,b,c])out.push([q[0],q[1],q[2],nx[0],nx[1],nx[2],Math.min(1,B[0]*k+g),Math.min(1,B[1]*k+g*.95),Math.min(1,B[2]*k+g*.88)])};
- const r=[];for(let i=0;i<K;i++){const a=i/K*TAU+(h(i,1)-.5)*.3,j=.72+.5*h(i,2);r.push([Math.cos(a),Math.sin(a)*.88,.34*s*(.8+.4*h(i,3)),.6*s*j,(.8+.45*h(i,4))*s*j])}
- const g0=dark?0:.02;for(let i=0;i<K;i++){const A0=r[i],B0=r[(i+1)%K],q=(R,k,d)=>P(R[0]*R[k],R[1]*R[k],d),up=(A0[1]+B0[1])/2,nu=[n[0]-W[0]*up*.5,n[1]-W[1]*up*.5,n[2]-W[2]*up*.5];
-  tri(P(0,0,.035),q(A0,2,.045),q(B0,2,.045),dark?.1:.42,g0,n); // the hole
-  const k1=(dark?.34:.5)-.16*up+.12*h(i,5);tri(q(A0,2,.045),q(A0,3,.075),q(B0,3,.075),k1,.01,nu);tri(q(A0,2,.045),q(B0,3,.075),q(B0,2,.045),k1*.9,.01,nu); // broken core, its upper side in shade
-  const k2=1.06+.16*h(i,6);tri(q(A0,3,.075),q(A0,4,.03),q(B0,4,.03),k2,.015,n);tri(q(A0,3,.075),q(B0,4,.03),q(B0,3,.075),k2*.94,.015,n)} // where the face came off, fresh and pale
- for(let i=0;i<4;i++){const a=h(i,7)*TAU,l=s*(1.25+.7*h(i,8)),c=Math.cos(a),d=Math.sin(a)*.9,w=.05*s;tri(P(c*.75*s-d*w,d*.75*s+c*w,.04),P(c*.75*s+d*w,d*.75*s-c*w,.04),P(c*l+d*w*3*(h(i,9)-.5),d*l,.03),.4,0,n)} // cracks
+ _c.setHex(hex);let chip=false,B=[_c.r,_c.g,_c.b];const w0=wallAt(o,px,py,pz,n,U,W,3);
+ if(w0){if(w0.col)B=w0.col;let at=null;for(const f of[1,.75,.55,.38,.28]){const r=.56*s*f+.3*Math.min(1,1.4*s*f)+(f<.5?.05:.15);at=SLIDE.find(q=>{for(let i=0;i<12;i++){const a=i/12*TAU;if(!w0(q[0]+Math.cos(a)*r,q[1]+Math.sin(a)*r))return false}return w0(q[0],q[1])});if(at){s*=f;break}}
+  if(!at){const c=q=>{for(let i=0;i<8;i++)if(!w0(q[0]+Math.cos(i*.785)*.13,q[1]+Math.sin(i*.785)*.13))return false;return w0(q[0],q[1])};at=SLIDE.find(c)||w0.here()&&SLIDE.find(c);if(!at)return null;s=.2;chip=true} // no room: a chip, so a hit never looks like a miss
+  for(let i=0;i<2;i++){const V=i?W:U;px+=V[0]*at[i];py+=V[1]*at[i];pz+=V[2]*at[i]}px+=n[0]*w0.base;py+=n[1]*w0.base;pz+=n[2]*w0.base;w0.at=at}
+ const P=(u,v,d)=>[px+U[0]*u+W[0]*v+n[0]*d,py+U[1]*u+W[1]*v+n[1]*d,pz+U[2]*u+W[2]*v+n[2]*d],red=B[0]>B[1]*1.45,own=red&&!!(A.LOOK&&A.LOOK.kind),mk=own?[.46,.30,.255]:red?[.33,.125,.085]:[(B[0]*1.5+.3*.5)/2,(B[1]*1.5+.28*.5)/2,(B[2]*1.5+.24*.5)/2];
+ const tri=(a,b,c,k,g,nx,C=B)=>{const Q=[a,b,c];for(let i=0;i<3;i++){const q=Q[i],e=k.length?k[i]:k;out.push([q[0],q[1],q[2],nx[0],nx[1],nx[2],...label(Math.min(1,C[0]*e+g),Math.min(1,C[1]*e+g*.95),Math.min(1,C[2]*e+g*.88),C===B?B:null)])}};
+ const r=[];for(let i=0;i<K;i++){const a=i/K*TAU+(h(i,1)-.5)*.3,j=.72+.5*h(i,2);r.push([Math.cos(a),Math.sin(a)*.88,.34*s*(.8+.4*h(i,3)),.56*s*j])}
+ // the bare patch: its rim wanders 15 to 25 cm outside the hole; courses are cut off at the rim
+ const M0=18,rim=[];for(let i=0;i<M0;i++)rim.push(.56*s+(own?.07+.07*h(i,21):.1+.24*h(i,21)*(i%3?1:.5))*Math.min(1,1.4*s));const Ra=a=>{const q=((a/TAU+1)%1)*M0,i=Math.floor(q)%M0,f=q-Math.floor(q);return rim[i]*(1-f)+rim[(i+1)%M0]*f},cut=(u,v)=>{const l=hyp(u,v)||1e-4,R=Ra(Math.atan2(v,u));return l>R?[u*R/l,v*R/l]:[u,v]},Pc=(u,v)=>{const q=cut(u,v);return P(q[0],q[1],.032)};
+ const cw=red?.26:.36,ch=red?.083:.18,jt=red?.013:.018,ro=.56*s+.34,in0=.3*s,jc=own?[.56,.51,.41]:mk,jk=own?1:.56;if(!chip)for(let j=-Math.ceil(ro/ch);j<ro/ch;j++){const v0=j*ch,v1=v0+ch-jt;
+  for(let i=-Math.ceil(ro/cw)-1;i<=ro/cw;i++){const u0=(i+(j&1)*.5)*cw,u1=u0+cw,um=(u0+u1)/2,l=hyp(um,v0+ch/2);if(hyp(Math.max(0,Math.abs(um)-cw/2),Math.max(0,Math.abs(v0+ch/2)-ch/2))>Ra(Math.atan2(v0+ch/2,um))||l+cw*.55<in0)continue;const k=own?.86+.28*h(i+50,j+70):.78+.4*h(i+50,j+70),a=Pc(u0,v0),b=Pc(u1-jt,v0),c=Pc(u1-jt,v1),e=Pc(u0,v1);tri(a,b,c,k,0,n,mk);tri(a,c,e,k,0,n,mk);
+   const f=Pc(u0,v1+jt),g=Pc(u1,v1+jt),c2=Pc(u1,v1);tri(e,c2,g,jk,0,n,jc);tri(e,g,f,jk,0,n,jc);if(l<ro-.05){const b2=Pc(u1,v0);tri(b,b2,c2,jk,0,n,jc);tri(b,c2,c,jk,0,n,jc)}}}
+ for(let i=0;i<K;i++){const A0=r[i],B0=r[(i+1)%K],q=(R,k,d)=>P(R[0]*R[k],R[1]*R[k],d),up=(A0[1]+B0[1])/2,nu=[n[0]-W[0]*up*.5,n[1]-W[1]*up*.5,n[2]-W[2]*up*.5];
+  tri(P(0,0,.05),q(A0,2,.06),q(B0,2,.06),dark?.07:.08,.002,n,mk); // the hole
+  const k1=(dark?.3:.46)-.14*up+.12*h(i,5);tri(q(A0,2,.06),q(A0,3,.04),q(B0,3,.04),k1*(own?4.5:1),.004,nu,mk);tri(q(A0,2,.06),q(B0,3,.04),q(B0,2,.06),k1*.9*(own?4.5:1),.004,nu,mk)} // broken core, its upper side in shade
+ // a soft stain: dust and soot run down, darkest under the patch, gone at its edges
+ {const top=-(.56*s+.1),len=.34+.24*h(3,60),hw=.3*s+.1,row=[[0,.9,.56],[.35,.8,.64],[.7,.55,.82],[1,.3,1]],ok=!w0||w0(w0.at[0],w0.at[1]+top-len-.05)&&w0(w0.at[0]-hw,w0.at[1]+top-len*.6)&&w0(w0.at[0]+hw,w0.at[1]+top-len*.6);if(ok)for(let m=0;m<3;m++)for(let e=-2;e<2;e++){const V=(m,e)=>{const R=row[m],x=e/2*hw*R[1]+(Math.abs(e)<2?.05*(h(m,e+64)-.5):0);return[P(x,top+(m?0:.12)-len*R[0],.02),Math.abs(e)===2?1:R[2]+(1-R[2])*Math.abs(e)*.35]},a=V(m,e),b=V(m,e+1),c=V(m+1,e+1),f=V(m+1,e);tri(a[0],b[0],c[0],[a[1],b[1],c[1]],0,n);tri(a[0],c[0],f[0],[a[1],c[1],f[1]],0,n)}}
  // both ways round, so it shows whatever the order of the corners
  const f=out.length;for(let i=0;i<f;i+=3){const[a,b,c]=[out[i],out[i+1],out[i+2]],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];if((uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2]<0){out[i+1]=c;out[i+2]=b}}
  return out};

@@ -193,8 +193,8 @@ A.burst=function(kind,x,y,z,size){size=size||1;
 A.craters=[];A.craterCap=45;let craterGeo=null;
 A.crater=function(x,z,r){if(A.craters.length>=A.craterCap){const o=A.craters.shift();if(o.m)o.m.parent.remove(o.m)}
  const c={x,z,r,t:0,life:100};
- if(!A.HEADLESS){if(!craterGeo){craterGeo=new T.CircleGeometry(1,9);craterGeo.rotateX(-Math.PI/2)}
-  const m=new T.Mesh(craterGeo,A.mat(r>2.5?0x2e261d:0x3f3326));m.position.set(x,A.H(x,z)+0.07,z);m.scale.set(r,1,r);const n=A.normalAt(x,z);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),n);A.scene.add(m);c.m=m}
+ if(!A.HEADLESS){if(!craterGeo){const n=18,V=[],h=(i,j)=>{const q=Math.sin(i*127.1+j*311.7)*43758.5453;return q-Math.floor(q)},p=(i,r,y)=>{const a=i%n/n*6.2832;return[Math.cos(a)*r,y,Math.sin(a)*r]},t=(a,b,c,k)=>{for(const q of[a,c,b])V.push([q[0],q[1],q[2],0,1,0,k,k*.97,k*.92])};for(let i=0;i<n;i++){const j=(i+1)%n,a=[.36+.1*h(i,1),.7+.14*h(i,2),.92+(i%3?.12:.4)*h(i,3)],b=[.36+.1*h(j,1),.7+.14*h(j,2),.92+(j%3?.12:.4)*h(j,3)],q=(R,m,k,y)=>p(k,R[m],y),k=.9+.25*h(i,4);t([0,-.02,0],q(a,0,i,-.01),q(b,0,j,-.01),.5);t(q(a,0,i,-.01),q(a,1,i,.1),q(b,1,j,.1),.78*k);t(q(a,0,i,-.01),q(b,1,j,.1),q(b,0,j,-.01),.74*k);t(q(a,1,i,.1),q(a,2,i,-.06),q(b,2,j,-.06),1.35*k);t(q(a,1,i,.1),q(b,2,j,-.06),q(b,1,j,.1),1.3*k)}craterGeo=vertsGeo(V)}
+  const m=new T.Mesh(craterGeo,A.mat(r>2.5?0x2e261d:0x3f3326,{vc:1}));m.position.set(x,A.H(x,z)+0.07,z);m.scale.set(r,1,r);const n=A.normalAt(x,z);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),n);A.scene.add(m);c.m=m}
  A.craters.push(c)};
 A.updateCraters=function(dt){for(let i=A.craters.length-1;i>=0;i--){const c=A.craters[i];c.t+=dt;if(c.t>c.life){if(c.m)c.m.parent.remove(c.m);A.craters.splice(i,1);continue}
  if(c.m&&c.t>c.life-12){const k=(c.life-c.t)/12;c.m.scale.set(c.r*k,1,c.r*k)}}};
@@ -475,7 +475,7 @@ function dirty(o){const t=tiles.get(o.tile);if(t)t.dirty=true}
 A.flushTiles=function(){for(const t of tiles.values())if(t.dirty)rebuildTile(t)};
 A.tileCount=()=>tiles.size;
 const chips=[];
-function chipDecal(x,y,z){if(A.HEADLESS)return;const q=new T.Mesh(bgeo(),A.mat(0x3a3733));q.scale.set(A.rand(0.8,1.8),A.rand(0.8,1.6),A.rand(0.8,1.6));q.position.set(x,y,z);A.scene.add(q);chips.push(q);if(chips.length>60)A.scene.remove(chips.shift())}
+function chipDecal(x,y,z,o){if(A.HEADLESS)return;if(o&&A.holeVerts&&!A.debrisOff){const H=A.holeVerts(o,x,y,z,A.rand(.6,.95),A.holeCol(o),true);if(!H)return;const q=new T.Mesh(vertsGeo(H),A.mat(0xffffff,{vc:1}));q.matrixAutoUpdate=false;if(o.m4)q.matrix.copy(o.m4);else q.matrix.makeRotationY(o.yaw||0).setPosition(o.x,o.y,o.z);q.position.set(x,y,z);A.scene.add(q);chips.push(q);if(chips.length>60){const c=chips.shift();A.scene.remove(c);if(!c.matrixAutoUpdate)c.geometry.dispose()}return}const q=new T.Mesh(bgeo(),A.mat(0x3a3733));q.scale.set(A.rand(0.8,1.8),A.rand(0.8,1.6),A.rand(0.8,1.6));q.position.set(x,y,z);A.scene.add(q);chips.push(q);if(chips.length>60)A.scene.remove(chips.shift())}
 // ---------- buildings: 2 destructible halves each; church is a landmark that only chips ----------
 let boxGeo=null;function bgeo(){return boxGeo||(boxGeo=new T.BoxGeometry(1,1,1))}
 function roofGeo(){ // gable prism: ridge along z, unit size, base at y=0, apex at y=1
@@ -1384,7 +1384,7 @@ function buildLandmark(scene,M){const k=A.mapKey.replace('_night',''),at=(x,z,r,
 // ---------- structure damage ----------
 A.damageSolid=function(o,dmg,x,y,z,isHE){if(!o.alive)return;if(o.fwd)o=o.fwd;
  if(o.tower&&towerHit(o,dmg,x,y,z))return;
- if(o.chip){A.burst('chip',x,y,z);o.chips=(o.chips||0)+1;if(o.chips<30)chipDecal(x,y,z);return}
+ if(o.chip){A.burst('chip',x,y,z);o.chips=(o.chips||0)+1;if(o.chips<30)chipDecal(x,y,z,o);return}
  o.hp-=dmg;
  if(o.hp<=0){o.alive=false;
   if(o.kind==='wall'){A.burst('chip',o.x,o.y,o.z);for(let i=0;i<6;i++)A.fx('stone',o.x,o.y,o.z,A.rand(-4,4),A.rand(2,6),A.rand(-4,4),3,0.5,0,16);if(window.SFX)SFX.wall(o);dirty(o)}
@@ -1393,7 +1393,7 @@ A.damageSolid=function(o,dmg,x,y,z,isHE){if(!o.alive)return;if(o.fwd)o=o.fwd;
    // the other half loses its support: it buckles and may go too
    if(o.link&&o.link.alive){const l=o.link;setTimeout(()=>A.damageSolid(l,l.max*0.55,l.x,l.y,l.z),900)}}}
  else if(o.kind==='house'||o.kind==='bunker'){const k=o.hp/o.max;if(k<0.5&&!o.cracked){o.cracked=true;dirty(o)}A.burst('chip',x,y,z)}};
-A.updateSolids=function(dt){for(let i=A.towerDown.length-1;i>=0;i--)if(updateTower(A.towerDown[i],dt))A.towerDown.splice(i,1);for(const o of A.solids){if(!o.collapsing)continue;o.collapsing+=dt;
+A.updateSolids=function(dt){for(let i=A.towerDown.length-1;i>=0;i--)if(updateTower(A.towerDown[i],dt))A.towerDown.splice(i,1);for(const o of A.solids){if(!o.collapsing||o.cr)continue;o.collapsing+=dt;
  if(o.collapsing<2.2&&Math.random()<dt*10)A.fx('dust',o.x+A.rand(-o.hx,o.hx),o.y-o.hy+A.rand(0,o.hy),o.z+A.rand(-o.hz,o.hz),A.rand(-1,1),A.rand(0.5,2),A.rand(-1,1),4,1.2,0.9);
  if(o.mesh){const k=Math.max(0.1,1-(o.collapsing-1)*0.9);const m=new T.Matrix4().copy(o.m4).multiply(new T.Matrix4().makeTranslation(0,-o.hy*(1-k),0)).multiply(new T.Matrix4().makeRotationZ((o.collapsing-1)*0.06)).multiply(new T.Matrix4().makeScale(1,k,1));
   o.mesh.matrix.copy(m);if(k<=0.1){A.scene.remove(o.mesh);o.mesh=null;o.rubble=true;o.collapsing=0;dirty(o)}}

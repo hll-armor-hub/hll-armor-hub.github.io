@@ -102,7 +102,7 @@ const CL=[],CN=120;let cm=null,cs=null;const _cm=new T.Matrix4(),_cs=new V3(),_c
 function clodMesh(){if(cm&&cs===A.scene)return cm;if(cm){if(cm.parent)cm.parent.remove(cm);cm.dispose();cm.geometry.dispose();CL.length=0}cs=A.scene;
  const g=new T.IcosahedronGeometry(.5,0),P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),k=.72+.5*H(Math.round(x*40)+Math.round(y*40)*3,Math.round(z*40));P.setXYZ(i,x*k*1.15,y*k*.8,z*k)}g.computeVertexNormals();
  cm=new T.InstancedMesh(g,A.mat(0xffffff,{nosnap:1}),CN);cm.setColorAt(0,_c.setHex(0xffffff));cm.count=0;cm.frustumCulled=false;cs.add(cm);return cm}
-function clod(x,y,z,vx,vy,vz,s,col,flat){if(A.HEADLESS||!A.scene)return;if(CL.length>=CN)CL.shift();CL.push({x,y,z,vx,vy,vz,s,col,f:flat||1,t:0,d:0,a:R(0,6),b:R(0,6),w:R(-11,11),u:R(-9,9)})}
+function clod(x,y,z,vx,vy,vz,s,col,flat){if(A.debris)return A.debris(x,y,z,vx,vy,vz,s,col,flat);if(A.HEADLESS||!A.scene)return;if(CL.length>=CN)CL.shift();CL.push({x,y,z,vx,vy,vz,s,col,f:flat||1,t:0,d:0,a:R(0,6),b:R(0,6),w:R(-11,11),u:R(-9,9)})}
 function clods(dt){if(A.HEADLESS||!CL.length&&!(cm&&cm.count))return;const M=clodMesh();let n=0;
  for(let i=CL.length-1;i>=0;i--){const p=CL[i];if(p.d){p.d+=dt;if(p.d>4.5){CL.splice(i,1);continue}}
   else{p.t+=dt;p.vy-=13*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.a+=p.w*dt;p.b+=p.u*dt;const h=A.H(p.x,p.z)+p.s*.2;if(p.y<h||p.t>6){p.y=h;if(p.vy<-3.5){p.vy*=-.22;p.vx*=.45;p.vz*=.45;p.w*=.4;p.u*=.4}else p.d=.001}}
@@ -125,7 +125,7 @@ function blast(x,y,z,wet,far){const F=A.fireFx,lo=lowQ()||far,E=earth(),add=F.ad
 function show(g,hp,wet){const e=g.room?g.hole:hp,cam=A.camPos,d=cam?cam.distanceTo(hp):0,F=A.fireFx,on=F&&!A.HEADLESS&&d<700;
  if(g.room){const n=g.hn;if(on){F.add(0,e.x,e.y,e.z,n.x*2,0,n.z*2,.12,1,2,1,1,.8,.45,1);for(let i=0;i<(lowQ()?5:9);i++)A.fx(i%3?'dust':'dark',e.x,e.y,e.z,n.x*R(2,6)+R(-.7,.7),R(.1,1),n.z*R(2,6)+R(-.7,.7),R(1.4,2.8),.6,.9);if(d<250)for(let i=0;i<(lowQ()?5:11);i++)clod(e.x,e.y,e.z,n.x*R(3,8)+R(-2,2),R(1,4),n.z*R(3,8)+R(-2,2),R(.07,.18),i%3?0x7d7668:0x6b5136,i%3?1:.35)}}
  // the call stays, because others listen to it (night light, men ducking); its own cubes and round puff are left out
- else{const f0=A.fx;A.fx=function(){};try{A.burst('he',hp.x,hp.y,hp.z,.5*wet)}finally{A.fx=f0}if(on)blast(hp.x,hp.y,hp.z,g.wet,d>250);if(!g.wet&&!g.on)A.crater(hp.x,hp.z,.95)}
+ else{const f0=A.fx,no=()=>{};no.off=1;A.fx=no;try{A.burst('he',hp.x,hp.y,hp.z,.5*wet)}finally{A.fx=f0}if(on)blast(hp.x,hp.y,hp.z,g.wet,d>250);if(!g.wet&&!g.on)A.crater(hp.x,hp.z,.95)}
  if(window.SFX)SFX.heBurst(e,g.room?.4:.55,g.room?1800:g.wet?600:20000);A.shake=Math.max(A.shake||0,.55*Math.max(0,1-d/26));if(A.onMuzzle&&!g.room)A.onMuzzle(hp,30)}
 
 // ---------- smoke ----------
@@ -144,7 +144,7 @@ const H=(i,s)=>{const x=Math.sin(i*127.1+s*311.7)*43758.5453;return x-Math.floor
 const _c=new T.Color();let veil=null,vK=-1,fog=0,in_=0;
 function cloud(c,R0,burn,grow,L,put){const cam=A.camPos,S=A.fireFx.sunDir(),K=c.k===undefined?1:c.k,ca=Math.sqrt(K),tear=(1-K)*.7;for(let i=0;i<L;i++){const off=i/L*LIFE,at=c.t+off*(1-Math.max(0,1-c.t/grow)),age=at%LIFE;if(c.t-age>burn)continue;const s=c.seed+Math.floor(at/LIFE)*3.7,u=age/LIFE,a=H(i,s)*6.283,open=Math.min(1,c.t/grow),rr=(.12+.88*Math.sqrt(H(i+31,s)))*R0*.92*Math.pow(u,.4)*(.35+.65*open);
   const x=c.x+Math.cos(a)*rr+N.wind.x*age*.9,z=c.z+Math.sin(a)*rr+N.wind.z*age*.9,g=A.H(x,z),size=R0*(.24+.8*Math.pow(Math.min(1,age/4.5),.6))*(.8+.45*H(i+7,s))*(.5+.5*open),y=Math.max(g,Math.min(c.y===undefined?g:c.y,g+8))+size*.36+(R0*.2*H(i+13,s)+.3)*u*1.6;
-  const al=Math.min(1,age/.5)*Math.min(1,(LIFE-age)/2.6)*ca,lit=clamp(((x-c.x-N.wind.x*4)*S.x+(z-c.z-N.wind.z*4)*S.z+(y-g-R0*.35)*S.y)/R0,-1,1),b=(.83+.06*H(i+3,s))*(.88+.14*lit);put(x,y,z,size,al*2.6,b,b,b*(.955-.02*lit),i&3,H(i+5,s)*6.283+(H(i+9,s)-.5)*age*.12,tear,g);
+  const al=Math.min(1,age/.5)*Math.min(1,(LIFE-age)/2.6)*ca,lit=clamp(((x-c.x-N.wind.x*4)*S.x+(z-c.z-N.wind.z*4)*S.z+(y-g-R0*.35)*S.y)/R0,-1,1),b=(.83+.06*H(i+3,s))*(.88+(lit>0?.3:.14)*lit);put(x,y,z,size,al*2.6,b,b,b*(.955-.02*lit),i&3,H(i+5,s)*6.283+(H(i+9,s)-.5)*age*.12,tear,g);
   if(cam){const d=hyp(cam.x-x,(cam.y-y)*1.15,cam.z-z)*2;if(d<size)in_+=al*(1.1-d/size)*1.5}}}
 function draw(put){const q=A.sel&&A.sel.q,L=q==='low'?9:q==='high'?22:16,cam=A.camPos;in_=0;
  const few=c=>{const d=cam?hyp(cam.x-c.x,cam.z-c.z):0;return d>700?0:d>260?Math.ceil(L*.6):L}; // far off fewer, bigger ones do

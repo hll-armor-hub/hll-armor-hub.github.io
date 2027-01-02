@@ -16,17 +16,21 @@ const camD=(x,z)=>{const c=A.camPos;return c?Math.hypot(c.x-x,c.z-z):0};
 // ---------- particle pools: instanced, with a per-instance alpha (aA) so smoke can thin out instead of only shrinking ----------
 function alphaMat(m){m.onBeforeCompile=sh=>{sh.vertexShader='attribute float aA;\nvarying float vA;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vA=aA;');
  sh.fragmentShader='varying float vA;\n'+sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n gl_FragColor.a*=vA;')};return m}
+const CARD='vec2 zq=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));vQ=vec3(position.xy,fract(instanceMatrix[0].z/max(zq.x,.001)*3.7));vec4 mvPosition=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);mvPosition.xy+=position.xy*zq*1.35;gl_Position=projectionMatrix*mvPosition;';
+function card(m,body){alphaMat(m);const f=m.onBeforeCompile;m.onBeforeCompile=sh=>{f(sh);sh.vertexShader='varying vec3 vQ;\n'+sh.vertexShader.replace('#include <project_vertex>',CARD);sh.fragmentShader='varying vec3 vQ;\n'+sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n'+body)};m.customProgramCacheKey=()=>'wpcard'+body.length;return m}
+const FLAME='vec2 q=vQ.xy;float t=q.y*.5+.5,s=vQ.z*6.283;q.x+=(.2*sin(q.y*3.1+s)+.11*sin(q.y*7.3-s*3.))*t;float w=mix(.62,.16,t*t),d=length(vec2(q.x/w,(q.y+.25)*(q.y<-.25?1.35:.84)));float a=1.-smoothstep(.2,1.,d+.16*sin(q.x*9.+s*5.)*sin(q.y*8.-s));gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.,.9,.6),.75*(1.-smoothstep(0.,.55,d)));gl_FragColor.a*=a;';
+const GLOW='float d=length(vQ.xy);gl_FragColor.a*=min(1.,pow(max(0.,1.-d),2.2)*.75+(1.-smoothstep(.1,.28,d)));';
 function mkPool(k,geo,mat,n){const g=geo.clone();g.setAttribute('aA',new T.InstancedBufferAttribute(new Float32Array(n),1));const im=new T.InstancedMesh(g,mat,n);im.count=0;im.frustumCulled=false;
  im.setColorAt(0,new T.Color(1,1,1));im.renderOrder=k==='smoke'?3:4;scene.add(im);M[k]=im}
 function build(){if(A.HEADLESS||!scene||!T)return;dispose();
- const blob=new T.IcosahedronGeometry(1,0);
- mkPool('flame',blob,alphaMat(new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:T.AdditiveBlending})),Q.flame);
- mkPool('glow',blob,alphaMat(new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:T.AdditiveBlending})),Q.glow);
+ const blob=new T.PlaneGeometry(2,2);
+ mkPool('flame',blob,card(new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),FLAME),Q.flame);
+ mkPool('glow',blob,card(new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),GLOW),Q.glow);
  blob.dispose();
- flash=new T.Mesh(new T.SphereGeometry(1,12,8),new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));flash.visible=false;flash.renderOrder=5;scene.add(flash);
+ const fc=document.createElement('canvas');fc.width=fc.height=64;{const c=fc.getContext('2d'),G=c.createRadialGradient(32,32,0,32,32,32);G.addColorStop(0,'#fff');G.addColorStop(.25,'rgba(255,252,240,.85)');G.addColorStop(.6,'rgba(255,240,205,.22)');G.addColorStop(1,'rgba(255,230,180,0)');c.fillStyle=G;c.fillRect(0,0,64,64)}flash=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(fc),color:0xffffff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));flash.visible=false;flash.renderOrder=5;scene.add(flash);
  if(qn==='high'){light=new T.PointLight(0xfff2dc,0,70,1.6);scene.add(light)}} // one light, always in the scene so it never forces a shader rebuild
 function dispose(){for(const k in M){const im=M[k];if(im.parent)im.parent.remove(im);im.geometry.dispose();im.material.dispose();delete M[k]}
- if(flash){if(flash.parent)flash.parent.remove(flash);flash.geometry.dispose();flash.material.dispose();flash=null}if(light){if(light.parent)light.parent.remove(light);light=null}}
+ if(flash){if(flash.parent)flash.parent.remove(flash);flash.material.map.dispose();flash.material.dispose();flash=null}if(light){if(light.parent)light.parent.remove(light);light=null}}
 function add(k,x,y,z,vx,vy,vz,life,s0,s1,a,r,g,b,grav){const L=P[k];if(L.length>=Q[k])L.shift();
  L.push({x,y,z,vx,vy,vz,t:0,life,s0,s1,a,r,g,b,grav:grav||0,rx:Math.random()*6.3,ry:Math.random()*6.3});}
 const full=k=>k==='smoke'?!A.fireFx||A.fireFx.smokeFull():P[k].length>Q[k]*0.85;
@@ -141,7 +145,7 @@ function render(){if(A.HEADLESS||!M.flame)return;
    for(const e of W.embers){if(n>=Q.glow)break;const k2=1-e.t/e.life,fk=0.7+Math.random()*0.3;_p.set(e.x,e.y+0.15,e.z);_q.identity();_s.set((e.big?1.4:0.45)*fk,(e.big?0.6:0.3)*fk,(e.big?1.4:0.45)*fk);_m.compose(_p,_q,_s);im.setMatrixAt(n,_m);
     _c.setRGB(1,0.97,0.85);im.setColorAt(n,_c);aa.array[n]=0.35+0.65*k2;n++}}
   im.count=n;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;aa.needsUpdate=true}
- if(flash){const f=W.flashes[W.flashes.length-1];if(f){const u=f.t/0.45;flash.visible=true;flash.position.set(f.x,f.y,f.z);flash.scale.setScalar(f.s*(0.35+Math.min(1,u*5)*0.65));flash.material.opacity=(1-u)*(1-u)}else flash.visible=false}
+ if(flash){const f=W.flashes[W.flashes.length-1];if(f){const u=f.t/0.45;flash.visible=true;flash.position.set(f.x,f.y,f.z);flash.scale.setScalar(3*f.s*(0.35+Math.min(1,u*5)*0.65));flash.material.opacity=(1-u)*(1-u)}else flash.visible=false}
  if(light){const f=W.flashes[W.flashes.length-1];if(f){light.position.set(f.x,f.y+2,f.z);light.intensity=9*(1-f.t/0.45);light.distance=90}
   else{let best=null,bd=1e9;for(const e of W.embers){const d=camD(e.x,e.z)+(e.big?-20:0);if(d<bd){bd=d;best=e}}if(!best)for(const f2 of A.fires||[]){const d=camD(f2.x,f2.z);if(d<bd){bd=d;best=f2}}
    if(best&&bd<120){light.position.set(best.x,(best.y||0)+2.5,best.z);light.color.setHex(best.k?0xff9a40:0xfff0d8);light.distance=35;light.intensity=(best.k?1.6:2.2)*(0.75+Math.random()*0.35)}else light.intensity=0}}}

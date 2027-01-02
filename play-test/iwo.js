@@ -222,7 +222,7 @@ A.iwoInit=function(scene,cam,quality){rides=[];CR.length=0;G=null;ships=[];smoke
  // gun barrels, kept apart from the casemates so they turn and recoil
  {const b=new A.GB();b.cyl(0.42,8.4,14,0x34362f,0,0,3.2,PI/2,0,0,0.26);b.cyl(0.62,2.8,14,0x3b3d35,0,0,0.6,PI/2,0,0,0.5);b.box(2.8,2.4,0.28,0x43463b,0,0.1,-0.2);const g=b.mesh().geometry;for(const q of guns){q.m=new T.Mesh(g,mt);q.m.rotation.order='YXZ';scene.add(q.m);if(A.propAdd)A.propAdd(q.m)}}
  imS=cloud(S.cap,false);imF=cloud(40,true);
- imT=new T.InstancedMesh(new T.BoxGeometry(0.8,0.8,13),new T.MeshBasicMaterial({color:0xff7a22,fog:false}),24);
+ imT=new T.InstancedMesh(new T.OctahedronGeometry(1,0).scale(.48,.48,8.5),new T.MeshBasicMaterial({color:0xff7a22,fog:false}),24);
  imT.count=0;for(const m of[imS,imF,imT]){m.frustumCulled=false;scene.add(m)}
  // more craft going in and coming back, on the outer beaches
  for(let i=0;i<(quality==='low'?5:9);i++){const lcm=i%3===2,c=makeCraft(lcm,!lcm);waves.push({c,x:[-160,-135,150,205,260,310,360,-110,120][i],t:-i*7,dly:R(0,6)})}

@@ -85,8 +85,8 @@ const m4=new Float32Array(16);
 function draw(){if(!mesh)return;const c=A._cam||null,cp=c?c.position:A.camPos;en=0;for(const f of more)try{f(put)}catch(e){console.warn('smoke',e)}D.length=0;for(const p of L)D.push(p);for(const p of S)D.push(p);for(let i=0;i<en;i++)D.push(E[i]);mesh.visible=D.length>0;if(!D.length){mesh.count=0;return}
  mesh.material.uniforms.sun.value.copy(sunDir());mesh.material.uniforms.day.value=A.night&&A.night()?.34:1;if(cp)for(const p of D)p.d=(p.x-cp.x)**2+(p.y-cp.y)**2+(p.z-cp.z)**2;D.sort((a,b)=>b.d-a.d);const M=mesh.instanceMatrix.array;let n=0;
  for(const p of D){const u=p.t/p.life,i=n*16;let s=p.s0+(p.s1-p.s0)*(p.k===1?1-(1-u)*(1-u):u),a,r=p.r,g=p.g,b=p.b,so,h=p.heat;
-  if(p.k===9){a=p.a;s=p.s0;so=1}else if(p.k===1){a=p.a*Math.min(1,u*6)*(1-u);so=1}else if(p.k===2){a=u<0.6?1:(1-u)/0.4;so=0}else{a=p.a*Math.min(1,u*10+0.4)*(1-u*u);h*=1-u*0.9;g*=1-u*0.45;b*=1-u;const q=1-u*0.35;r*=q;so=0.45}
-  M[i]=p.x;M[i+1]=p.y;M[i+2]=p.z;M[i+3]=s;M[i+4]=p.vx;M[i+5]=p.vy;M[i+6]=p.vz;M[i+7]=p.str;M[i+8]=r;M[i+9]=g;M[i+10]=b;M[i+11]=a;M[i+12]=p.sp;M[i+13]=p.rot+u*(p.sp-1.5)*0.6;M[i+14]=so;M[i+15]=h;n++}
+  if(p.k===9){a=p.a;s=p.s0;so=1}else if(p.k===1){a=p.a*Math.min(1,p.t*3.5)*(1-u);so=1;if(!p.str&&!A.debrisOff){h=-1;if(!(p.gn-->0)){p.gn=9;p.gy=H(p.x,p.z)}}}else if(p.k===2){a=u<0.6?1:(1-u)/0.4;so=0}else{a=p.a*Math.min(1,u*10+0.4)*(1-u*u);h*=1-u*0.9;g*=1-u*0.45;b*=1-u;const q=1-u*0.35;r*=q;so=0.45}
+  M[i]=p.x;M[i+1]=p.y;M[i+2]=p.z;M[i+3]=s;if(p.k===1&&h<0){M[i+4]=u>.45?(u-.45)*.85:0;M[i+5]=p.gy}else{M[i+4]=p.vx;M[i+5]=p.vy}M[i+6]=p.vz;M[i+7]=p.str;M[i+8]=r;M[i+9]=g;M[i+10]=b;M[i+11]=a;M[i+12]=p.sp;M[i+13]=p.rot+u*(p.sp-1.5)*0.6;M[i+14]=so;M[i+15]=h;n++}
  mesh.count=n;mesh.instanceMatrix.needsUpdate=true}
 function move(dt,L){for(let i=L.length-1;i>=0;i--){const p=L[i];p.t+=dt;if(p.t>=p.life){L.splice(i,1);continue}
   if(p.k===2){p.vy-=p.grav*dt;if(p.y<H(p.x,p.z)+0.05&&p.vy<0){p.vy*=-0.3;p.vx*=0.5;p.vz*=0.5}}else{const d=1-Math.min(0.9,dt*(p.k===1?0.7:1.5));p.vx=p.vx*d+wind.x*(1-d)*1.6;p.vz=p.vz*d+wind.z*(1-d)*1.6;p.vy*=1-dt*(p.k===1?0.22:0.9)}

@@ -393,7 +393,7 @@ function onSpawn(){A.nv.off();lightUI();guide();hatchOn=false;hatch=0;cdrGone=fa
  $('vname').textContent=p.v.name;$('vcls').textContent=window.vehClass(p.v)+' · '+p.v.gun;$('spa').classList.toggle('hide',!p.v.spaTable);buildTicks();prevRel=0;relMax=0;wasTrack=true;wasEng=true;
  {const I=A.interior;const has=!!I&&(typeof I.layoutFor!=='function'||!!safe('interior.layout',()=>I.layoutFor(p.key)));$('bInside').classList.toggle('hide',!has)}
  if(A.custom&&A.custom.apply&&p.mesh&&!p.kept)safe('custom.apply',()=>A.custom.apply(p.mesh,p.key,p.team))}
-let dynScale=1;
+let dynScale=1,reszT=false;
 // ---------- on foot (infantry.js) ----------
 // touch buttons keep their places and get new jobs
 const TB={bFire:'FIRE',bSight:'SIGHT',bAmmo:'AP',bRepair:'REPAIR'};let footAim=false;
@@ -404,7 +404,7 @@ function footAct(c,e){const p=A.player;if(!p.fly&&p.zDown&&!e.zTap&&bound('i_zer
  return FACTS.some(a=>bound(a[0],c))||Object.keys(SHARED).some(a=>bound(a,c))||c==='Tab'}
 function fpsTick(){if(fpsN>30){const fps=fpsN/fpsA;$('fps').textContent=Math.round(fps)+' fps';fpsA=0;fpsN=0;A.crowd.fps(fps,dynScale);
   // keep phones smooth: drop the render resolution when the frame rate sags, raise it back when there's room
-  if(fps<27&&dynScale>0.7){dynScale=Math.max(0.7,dynScale*0.9);resize()}else if(fps>48&&dynScale<1){dynScale=Math.min(1,dynScale*1.08);resize()}}}
+  if(fps<27&&dynScale>0.7){dynScale=Math.max(0.7,dynScale*0.9);reszT=true}else if(fps>48&&dynScale<1){dynScale=Math.min(1,dynScale*1.08);reszT=true}}}
 let infoT=0;function footLoop(dt,p){const I=p.inp;let f=0,s=0,run=held('i_sprint');
  if(held('fwd'))f+=1;if(held('back'))f-=1;if(held('right'))s+=1;if(held('left'))s-=1;
  if(joy.id!==null){f=A.clamp(-(joy.y-joy.y0)/45,-1,1);s=A.clamp((joy.x-joy.x0)/45,-1,1);if(Math.hypot(f,s)<0.15)f=s=0;run=joy.y-joy.y0<-62}
@@ -845,7 +845,7 @@ function drawWorld(dt){const p=A.player;{const n=!p||p.foot||p.fly||roofOn?0.3:M
  A.cullVeg(camera,Q[quality].far);
  if(flashL){flashT2-=dt;if(flashT2<=0)flashL.intensity=0}updBubbles(dt);updGrass();if(A.ambience)A.ambience.update(dt,camera);if(sunL){const pp=A.player.pos;sunL.target.position.set(pp.x,pp.y,pp.z);sunL.position.set(pp.x-130,pp.y+120,pp.z+70)}if(A.weather)safe('weather.update',()=>A.weather.update(dt,camera));safe('night',()=>{A.nightTick(dt,camera);A.nv.light()});if(A.ac130)safe('ac130',()=>A.ac130.ambient(dt,camera));safe('lamp',()=>A.lampTick(dt,camera,inside?'inside':sight||binos?(sight&&!binos?'sight':'inside'):'out'));A._cam=camera;if(A.nv.on&&p.alive&&!binos&&!inside&&!A.rangeOpen){if(real||!A.ps.tube(renderer,scene,camera,{dt,sight}))A.nv.render(renderer,scene,camera,{dt,sight});if(A.REAL&&A.REAL.draw)A.REAL.draw(renderer)}else{A.nv.restore();draw3()}}
 function draw3(){if(real||!A.ps.draw(renderer,scene,camera))renderer.render(scene,camera);if(A.REAL&&A.REAL.draw)A.REAL.draw(renderer)}
-function loop(now){menuSound();if(!running){rafOn=false;return}requestAnimationFrame(loop);if(cfgOpen){const d=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;if(paintOn&&paintOn.live)safe('paint',()=>paintFrame(d));return}let dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;if(RP){replayFrame(dt);return}fpsA+=dt;fpsN++;
+function loop(now){menuSound();if(!running){rafOn=false;return}requestAnimationFrame(loop);if(reszT){reszT=false;resize()}if(cfgOpen){const d=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;if(paintOn&&paintOn.live)safe('paint',()=>paintFrame(d));return}let dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;if(RP){replayFrame(dt);return}fpsA+=dt;fpsN++;
  const p=A.player;if(A.ac130&&A.ac130.on){A.ac130.frame(dt);return} // aboard the gunship: ac130.js flies, shoots and draws
  if(p.foot){footLoop(dt,p);return}
  // drive input

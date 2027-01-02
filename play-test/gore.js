@@ -25,7 +25,7 @@ const nn=new T.Vector3();function wallSplash(p,d,n,reach){if(!S||!blood())return
   if(hit&&Math.abs(v2.y)<0.7){const nrm=v2.clone();stain(p.x+dx/q*b,p.y+dy/q*b,p.z+dz/q*b,nrm,r(0.18,0.5)*(1.25-b/((reach||5)*1.6)))}}}
 function spray(p,d,n,k){if(!blood()||A.HEADLESS)return;for(let i=0;i<n;i++)A.fx('blood',p.x,p.y,p.z,d.x*r(1,6)*k+r(-1.4,1.4),d.y*r(1,4)*k+r(0.3,2.6),d.z*r(1,6)*k+r(-1.4,1.4),r(0.45,0.9),r(0.06,0.15),0,11)}
 // ---- wounds: small dark holes fixed to a body part ----
-const HOLE=new T.BoxGeometry(1,1,1);
+const HOLE=(()=>{const g=new T.IcosahedronGeometry(.62,0),P=g.attributes.position,h=(a,b)=>{const q=Math.sin(a*127.1+b*311.7)*43758.5453;return q-Math.floor(q)};for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),k=.78+.4*h(Math.round(x*40)+Math.round(y*40)*3,Math.round(z*40));P.setXYZ(i,x*k,y*k,z*k)}g.computeVertexNormals();return g})();
 function wound(part,x,y,z,s,face){if(!S)return;let w;if(S.wounds.length>=S.maxW){w=S.wounds.shift();if(w.parent)w.parent.remove(w)}else w=new T.Mesh(HOLE,A.mat(0xffffff,{}));w.material=A.mat(blood()?0x3a0806:0x1c1714,{});
  if(face)w.scale.set(s,s,0.025);else w.scale.set(0.025,s,s);w.position.set(x,y,z);w.rotation.z=face?r(0,1.5):0;part.add(w);S.wounds.push(w)}
 A.mendBody=m=>{if(!m.hips)return;m.head.visible=true;for(const a of m.arms)a.visible=true;for(const l of m.legs)l.visible=true;m.tor.geometry=m.geo.tor;m.traverse(o=>{if(o.userData.cap)o.visible=false});if(S)for(let i=S.wounds.length-1;i>=0;i--){let p=S.wounds[i].parent;while(p&&p!==m)p=p.parent;if(p===m){S.wounds[i].parent.remove(S.wounds[i]);S.wounds.splice(i,1)}}};

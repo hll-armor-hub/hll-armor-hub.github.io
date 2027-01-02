@@ -106,7 +106,7 @@ let hit={o:null,x:0,y:0,z:0,k:0};
  if(e.kind==='nest'){A.burst('puff',x,y,z);return}
  if(!A.HEADLESS){const dx=x-w.x,dz=z-w.z,l=hyp(dx,dz)||1;for(let i=0;i<(k>.1?9:2);i++)A.fx('stone',x,y,z,dx/l*R(1,6)+R(-2,2),R(1,6),dz/l*R(1,6)+R(-2,2),2.4,R(.2,.6),0,14);A.fx('dust',x,y,z,dx/l,.6,dz/l,2.6,1.2,1.2);if(k>.1)scar(w,x,y,z,was)}}}
 // a shell bite in the concrete, dark with bent bars
-function scar(o,x,y,z,sd){if((o.scars=(o.scars||0)+1)>5||!o.geo)return;const b=new A.GB(),q=o.bk,lx=(x-o.x)*o.c-(z-o.z)*o.s,lz=(x-o.x)*o.s+(z-o.z)*o.c,side=q.W/2-abs(lx)<q.D/2-abs(lz),v=cl(y-q.F,.2,2.7),n=o.scars*7+o.x;
+function scar(o,x,y,z,sd){if((o.scars=(o.scars||0)+1)>5||!o.geo)return;if(A.holeVerts&&!A.debrisOff){const H=A.holeVerts(Object.assign({},o,{hx:o.bk.W/2,hz:o.bk.D/2}),x,Math.min(Math.max(y,o.bk.F+.4),o.bk.F+2.5),z,.75,0x8a867b,false);if(H){o.geo=A._w.vertsGeo(A._w.geoVerts(o.geo).concat(H));o.wv=null;A._w.dirty(o)}return}const b=new A.GB(),q=o.bk,lx=(x-o.x)*o.c-(z-o.z)*o.s,lz=(x-o.x)*o.s+(z-o.z)*o.c,side=q.W/2-abs(lx)<q.D/2-abs(lz),v=cl(y-q.F,.2,2.7),n=o.scars*7+o.x;
  for(let i=0;i<8;i++){const a=i*.785,r=i?R0(n,i)*.35+.35:0,w=i?.35+R0(n,i+9)*.45:1.1,u=cos(a)*r,j=sin(a)*r,c=i%3?0x5d5a53:0x2b2926,t=.06+i*.012;if(side)slab(b,t,w*.8,w,c,Math.sign(lx)*(q.W/2+.01),v+j,lz+u,R0(n,i+3)*3,0,0);else slab(b,w,w*.8,t,c,lx+u,v+j,Math.sign(lz)*(q.D/2+.01),0,0,R0(n,i+3)*3)}
  o.geo=A._w.vertsGeo(A._w.geoVerts(o.geo).concat(A._w.geoVerts(b.mesh().geometry)));o.wv=null;A._w.dirty(o)}
 const R0=(a,b)=>h1(a*1.37+b,b*2.11);

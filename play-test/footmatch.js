@@ -65,7 +65,7 @@ S.hurt=function(n,from,what,by){if(!this.alive||A.inSpawn(this)||A.range)return;
 // which soldier should tank t shoot at when it has no tank to fight, or when you just hit it with a rocket
 A.footThreat=function(t,best){const me=A.footMe();if(!me||me.gunKind==='cam'||me.team===t.team||A.inSpawn(me)||A.time-me.bornT<F.grace)return null;const d=t.pos.distanceTo(me.pos),hot=A.time-(t.rockT===undefined?-99:t.rockT)<8&&d<170;if(best&&!hot)return null;
  if(!hot){if(d>Math.min(170,sight(me)))return null;for(const s of A.inf)if(s.alive&&s.team!==t.team&&!s.ride&&hyp(s.x-t.pos.x,s.z-t.pos.z)<d*0.7)return null}
- return clear(t.pos.x,t.pos.y+2.4,t.pos.z,me.pos.x,me.pos.y+me.eye,me.pos.z)?me:null};
+ return A.seesFoe({x:t.pos.x,y:t.pos.y+2.4,z:t.pos.z},me)?me:null};
 // its machine gun comes in bursts and needs a moment first; no high explosive in your face at once either
 A.footMg=function(t){const b=t.bot;if(!(A.time-b.fLast<1.5))b.fT=A.time;b.fLast=A.time;return A.time-b.fT>1.1&&(A.time+t.id*0.7)%2.2<1.15};
 A.footHe=t=>A.time-t.bot.fT>2.5;
@@ -99,7 +99,7 @@ S.drawMore=function(c,W,H,cam){if(this.rng)return;const x=W/2,y=H/2;
 
 // ---------- soldiers close to you get legs that walk; from a tank nobody could tell ----------
 const cut=new Map();
-function split(g){let q=cut.get(g);if(q)return q;const n=g.attributes.position.count,lv=g.userData.leg||36,KS=g.attributes.aT?['position','normal','color','aT']:['position','normal','color'],body=new T.BufferGeometry();for(const k of KS)body.setAttribute(k,g.attributes[k]);body.setDrawRange(lv*2,n-lv*2);
+function split(g){let q=cut.get(g);if(q)return q;const n=g.attributes.position.count,lv=g.userData.leg||36,KS=g.attributes.aT?['position','normal','color','aT'].concat(g.attributes.aK?['aK']:[]):['position','normal','color'],body=new T.BufferGeometry();for(const k of KS)body.setAttribute(k,g.attributes[k]);body.setDrawRange(lv*2,n-lv*2);
  const leg=i=>{const b=new T.BufferGeometry();for(const k of KS)b.setAttribute(k,new T.BufferAttribute(g.attributes[k].array.slice(i*lv*3,(i+1)*lv*3),3));b.translate(i?-0.12:0.12,-0.82,0);return b};
  q={body,l:leg(0),r:leg(1)};cut.set(g,q);return q}
 function legsOn(s){const g=s.mesh.geometry,q=split(g);s.legG=g;s.mesh.geometry=q.body;s.legs=[0,1].map(i=>{const m=new T.Mesh(i?q.r:q.l,s.mesh.material);m.position.set(i?0.12:-0.12,0.82,0);s.mesh.add(m);return m});s.lx=s.x;s.lz=s.z;s.lph=Math.random()*6}

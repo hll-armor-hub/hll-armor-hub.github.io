@@ -9,7 +9,7 @@
 window.AH=window.AH||{};
 (function(A){
 const T=()=>window.THREE;
-const BASEFAR={low:850,med:1050,high:1350};
+const BASEFAR={low:1050,med:1050,high:1050}; // the same on every level, so nobody sees further than others
 const rnd=(a,b)=>a+Math.random()*(b-a);
 // far: absolute metres per quality, or farK x the quality's normal fog far. hemiK/sunK scale the lights ui.js made.
 const P={
@@ -96,7 +96,7 @@ function pick(mapKey){{const L=window.MAP_LIST,m=Array.isArray(L)&&L.find(x=>x.k
 function init(scene,mapKey,quality,forceName){dispose();
  const name=forceName&&P[forceName]?forceName:pick(mapKey);const pr=P[name];
  api.name=name;api.label=pr.label;quality=BASEFAR[quality]?quality:'med';const base=BASEFAR[quality];
- const far=pr.far?pr.far[quality]:base*pr.farK,near=Math.max(4,far*pr.nearK);api.visibility=far;
+ const far=pr.far?pr.far.med:base*pr.farK,near=Math.max(4,far*pr.nearK);api.visibility=far;
  if(window.__HEADLESS||A.HEADLESS||!window.THREE||!scene)return {name,label:pr.label};
  const t=T();
  S={scene,pr,name,quality,far,near,hemi:null,sun:null,hemiI:0,sunI:0,fx:null,mat:null,off:new t.Vector3(),wind:new t.Vector3(),
@@ -138,7 +138,7 @@ function init(scene,mapKey,quality,forceName){dispose();
  return {name,label:pr.label}}
 
 // ---------- particles: positions wrap inside a box that follows the camera, all in the vertex shader ----------
-function buildParticles(kind,quality){const t=T(),f=FX[kind],n=N[kind][quality];const rain=kind==='rain'||!!f.rain;
+function buildParticles(kind,quality){const t=T(),f=FX[kind],n=N[kind].med;const rain=kind==='rain'||!!f.rain;
  const g=new t.BufferGeometry();const vpp=rain?2:1;const seed=new Float32Array(n*vpp*3),endA=new Float32Array(n*vpp),pos=new Float32Array(n*vpp*3);
  for(let i=0;i<n;i++){const a=Math.random(),b=Math.random(),c=Math.random();for(let k=0;k<vpp;k++){const j=i*vpp+k;seed[j*3]=a;seed[j*3+1]=b;seed[j*3+2]=c;endA[j]=k}}
  g.setAttribute('position',new t.BufferAttribute(pos,3));g.setAttribute('seed',new t.BufferAttribute(seed,3));g.setAttribute('e',new t.BufferAttribute(endA,1));
@@ -159,7 +159,7 @@ void main(){vec3 h=uBox*0.5;vec3 p=mod(seed*uBox+uOff-uCam+h,uBox)+uCam-h;
 function mistTex(){const t=T(),s=64,d=new Uint8Array(s*s*4);for(let y=0;y<s;y++)for(let x=0;x<s;x++){const dx=(x+0.5)/s*2-1,dy=(y+0.5)/s*2-1,r=Math.sqrt(dx*dx+dy*dy);
   const n=0.75+0.25*Math.sin(x*0.7+y*0.3)*Math.sin(y*0.55-x*0.2);const v=Math.max(0,1-r)*n,i=(y*s+x)*4;d[i]=d[i+1]=d[i+2]=255;d[i+3]=Math.round(Math.min(1,v*v*1.6)*255)}
  const tx=new t.DataTexture(d,s,s,t.RGBAFormat);tx.needsUpdate=true;tx.magFilter=t.LinearFilter;tx.minFilter=t.LinearFilter;return tx}
-function buildMist(quality,col){const t=T(),n=quality==='low'?7:quality==='high'?16:11;const tx=mistTex();S.mistTex=tx;S.mist=[];
+function buildMist(quality,col){const t=T(),n=11;const tx=mistTex();S.mistTex=tx;S.mist=[];
  for(let i=0;i<n;i++){const m=new t.SpriteMaterial({map:tx,color:col===undefined?0xe6e5d8:col,transparent:true,depthWrite:false,opacity:0.5,fog:true});const o=new t.Sprite(m);o.renderOrder=4;
   const a=Math.random()*6.283,r=rnd(40,150);o.scale.set(rnd(70,130),rnd(12,20),1);S.scene.add(o);
   S.mist.push({o,m,dx:Math.cos(a)*r,dz:Math.sin(a)*r,h:rnd(1.5,4),ph:Math.random()*9,op:rnd(0.35,0.6)})}}
@@ -170,7 +170,7 @@ function updMist(dt,cam){const H=A.H||(()=>0);const cx=cam.position.x,cz=cam.pos
   const up=Math.max(0,gy-g0-5),near=Math.min(1,(Math.hypot(q.dx,q.dz)-30)/40);q.m.opacity=q.op*Math.max(0,1-up/14)*near*(0.85+0.15*Math.sin(S.time*0.3+q.ph))*S.mistK;q.o.visible=S.vis&&q.m.opacity>0.01}
  S.mistK=Math.max(0.35,S.mistK-dt*0.002)}// the sun slowly burns it off over the match
 // ---------- heat haze: thin, bright, shimmering bands low over the ground at middle distance (a mirage line), cheap sprites ----------
-function buildHeat(quality){const t=T(),n=quality==='low'?6:quality==='high'?14:10;const tx=mistTex();S.heatTex=tx;S.heat=[];
+function buildHeat(quality){const t=T(),n=10;const tx=mistTex();S.heatTex=tx;S.heat=[];
  for(let i=0;i<n;i++){const m=new t.SpriteMaterial({map:tx,color:0xfff4dc,transparent:true,depthWrite:false,opacity:0,fog:false});const o=new t.Sprite(m);o.renderOrder=4;
   const a=Math.random()*6.283,r=rnd(140,330);o.scale.set(rnd(150,260),rnd(4,7),1);S.scene.add(o);S.heat.push({o,m,a,r,ph:Math.random()*9,op:rnd(0.1,0.2)})}}
 function updHeat(dt,cam){const H=A.H||(()=>0);const cx=cam.position.x,cz=cam.position.z;

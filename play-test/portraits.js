@@ -43,10 +43,10 @@ const hash=(a,b)=>{let h=Math.imul(a*374761393+b*668265263|0,1274126177);h^=h>>>
 const soft=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v);return (hash(i,j)*(1-a)+hash(i+1,j)*a)*(1-b)+(hash(i,j+1)*(1-a)+hash(i+1,j+1)*a)*b};
 // blood: cuts on the brow, nose and cheek that run down the face, more of them at each stage. Soot takes its place when Blood is switched off
 const CUTS=[[1,37,47,11,2.1],[1,51,72,9,1.5],[2,58,46,30,2.4],[2,44,69,20,2.0],[2,34,62,17,1.5],[2,49,84,10,2.2],[3,41,44,42,3.0],[3,56,66,26,2.6],[3,62,58,22,2.0],[3,47,80,18,3.0]];
-function hurt(g,man,stage,dead){const im=g.getImageData(0,0,FW,FH),d=im.data,mask=new Float32Array(FW*FH),wet=blood(),n=dead?3:stage,mir=man%2?1:-1;
+function hurt(g,man,stage,dead,cv){const im=g.getImageData(0,0,FW,FH),d=im.data,mask=new Float32Array(FW*FH),wet=blood(),n=dead?3:stage,mir=man%2?1:-1;
  if(wet)for(const c of CUTS){if(c[0]>n)continue;let x=48+(c[1]-48)*mir+(hash(man,c[1])-.5)*6;const y0=c[2]+(hash(man,c[2])-.5)*5|0,L=c[3]*(.8+hash(man,c[3])*.4);
   for(let j=-3;j<L;j++){const y=y0+j;x+=(hash(man*31+c[1],j)-.5)*.9;const r=j<3?c[4]*1.25:c[4]*(.62+.3*hash(j,c[2]))*(1-.45*j/L)+(j>L-3?.7:0);for(let q=Math.floor(x-r-1);q<=x+r+1;q++)if(q>=0&&q<FW&&y>=0&&y<FH){const a=clamp(r+.5-Math.abs(q-x),0,1);if(a>mask[y*FW+q])mask[y*FW+q]=a}}}
- for(let y=0;y<FH;y++)for(let x=0;x<FW;x++){const o=(y*FW+x)*4,ex=(x-48)/27,ey=(y-64)/38;let a=ex*ex+ey*ey;if(a>1.15)continue;const l=(d[o]*.5+d[o+1]*.35+d[o+2]*.15)/255;let k=mask[y*FW+x];
+ for(let y=0;y<FH;y++)for(let x=0;x<FW;x++){const o=(y*FW+x)*4,ex=(x-48)/27,ey=(y-64)/38;let a=ex*ex+ey*ey;if(a>1.15)continue;const l=(d[o]*.5+d[o+1]*.35+d[o+2]*.15)/255;let k=mask[y*FW+x];if(cv&&d[o+1]>=d[o]-2&&l>.13&&l<.5)continue; // carved heads tilt: no blood on the wall behind them
   // spatter and soot
   const bl=hash(x>>1,(y>>1)+man*57);if(wet&&bl>1-.012*n)k=Math.max(k,.8);
   if(!wet){const s=soft(x/11+man*13,y/11)*.62+soft(x/4.5+man*17,y/4.5)*.38;const z=clamp((s-(.74-.12*n))*3.6,0,.74);d[o]*=1-z;d[o+1]*=1-z;d[o+2]*=1-z*.95;continue}
@@ -54,10 +54,14 @@ function hurt(g,man,stage,dead){const im=g.getImageData(0,0,FW,FH),d=im.data,mas
  g.putImageData(im,0,0)}
 // the Retro look: half the size, few colours and an ordered dither, like a picture of that time
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
-function picture(sd,foot,man,frame,stage){if(man===XM&&sd==='US'){sd='USX';man=0}const re=retro(),k=[sd,foot,man,frame,stage,blood()?1:0,re?1:0].join();let c=done.get(k);if(c)return c;const s=sheet(sd),gs=frame>=GA?sheet(sd+'-gore'):null;if(!s)return null;if(frame>=GA&&frame!==GRIN&&!gs)return picture(sd,foot,man,frame>=ALL||frame<TORN?DEAD:TEETH,stage);
+const carved=(sd,s,foot)=>sd[0]==='C'?sd:A.LOOK&&A.LOOK.mode===2&&A.CARVED?A.CARVED.sheet(sd,s,foot):'';
+// faces with feelings (feel.js): whole pictures in their own files, the torn cheek in one that is only fetched with Blood on
+function feel(sd,foot,man,frame,stage){const F=A.FEEL;if(sd[0]!=='C')return null;const j=frame-F.BASE,torn=j===F.I.torn,s=sheet(F.file(sd,foot,torn));if(!s)return null;const k=['F',sd,foot,man,j,stage,blood()?1:0].join();let c=done.get(k);if(c)return c;
+ c=document.createElement('canvas');c.width=FW;c.height=FH;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(s,torn?0:j*FW,man%8*FH,FW,FH,0,0,FW,FH);if(stage>0)hurt(g,man,torn?1:stage,false,true);done.set(k,c);return c}
+function picture(sd,foot,man,frame,stage,who){{const c=carved(sd,who,foot);if(c){sd=c;man%=8}}if(man===XM&&sd==='US'){sd='USX';man=0}if(frame>=40){const F=A.FEEL,c=feel(sd,foot,man,frame,stage);if(c)return c;frame=F.BACK[frame-F.BASE]}const re=retro(),k=[sd,foot,man,frame,stage,blood()?1:0,re?1:0].join();let c=done.get(k);if(c)return c;const s=sheet(sd),gs=frame>=GA?sheet(sd+'-gore'):null;if(!s)return null;if(frame>=GA&&frame!==GRIN&&!gs)return picture(sd,foot,man,frame>=ALL||frame<TORN?DEAD:TEETH,stage);
  const n=s.naturalHeight/FH/2;c=document.createElement('canvas');c.width=FW;c.height=FH;let g=c.getContext('2d',{willReadFrequently:true});{const y=(man%n+(foot?n:0))*FH,part=(im,f,y)=>{const[x0,y0,w,h,a,b]=PART[f];g.drawImage(im,a,y+b,w,h,x0,y0,w,h)};
   if(frame>=ALL){const j=frame-ALL+(foot?7:0);g.drawImage(gs,j%3*FW,(gs.naturalHeight/FH-5+(j/3|0))*FH,FW,FH,0,0,FW,FH)}else{if(frame!==DEAD&&frame!==GA&&frame!==GB)part(s,CALM,y);if(frame===GRIN){const t=document.createElement('canvas');t.width=FW;t.height=FH;const h=t.getContext('2d'),[x0,y0,w,q,a,b]=PART[TALK];h.drawImage(c,0,0);h.drawImage(s,a,y+b,w,q,x0,y0,w,q);if(A.grinPic)A.grinPic(c,t)}else if(frame!==CALM)part(frame>=GA?gs:s,frame,y)}}g.setTransform(1,0,0,1,0,0);
- if(frame===TORN||frame===TORNS)stage=1;if((frame<GA||frame===GRIN)&&stage>0||frame===DEAD||frame===TORN||frame===TORNS)hurt(g,man,stage,frame===DEAD);
+ if(frame===TORN||frame===TORNS)stage=1;if((frame<GA||frame===GRIN)&&stage>0||frame===DEAD||frame===TORN||frame===TORNS)hurt(g,man,stage,frame===DEAD,sd[0]==='C');
  if(re){const w=FW/2,h=FH/2,b=document.createElement('canvas');b.width=w;b.height=h;g=b.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(c,0,0,w,h);const im=g.getImageData(0,0,w,h),d=im.data;for(let i=0;i<w*h;i++){const t=(BAY[(i%w&3)+((i/w|0)&3)*4]/16-.47)*17;for(let j=0;j<3;j++)d[i*4+j]=Math.round(clamp(d[i*4+j]*1.06+t,0,255)/17)*17}g.putImageData(im,0,0);c=b}
  done.set(k,c);return c}
 // the gauge: a small tank (or helicopter, or a plain bar for a man) that empties as the hull goes
@@ -107,15 +111,17 @@ const mp=()=>{const N=A.NET;return N&&N.mode&&N.phase==='play'?N.mode:''};
 function inUse(team){const u=new Set();for(const s of A.inf||[])if(s.team===team&&s.alive&&face.has(s))u.add(face.get(s));const p=A.player;if(p&&p.team===team&&me.n!=null)u.add(me.n);for(const t of A.tanks)if(t.team===team&&face.has(t))u.add(face.get(t));for(const q of squad)if(q&&p&&p.team===team)u.add(face.get(q.s));for(const q of pal.values())if(q.team===team)u.add(q.n);if(table&&mp()==='guest')for(const k in table)if(table[k][1]===(team==='US'?0:1))u.add(table[k][0]);return u}
 const bury=(team,n)=>{if(n!=null)(dealtTo[team]=(dealtTo[team]||[]).filter(x=>x!==n)).push(n)}; // dealt or died last: at the end of the list
 const nameOf=o=>{try{return A.names?A.names.of(o):''}catch(e){return ''}},pairs=new Set(); // face|name, everything there has been in this match
-function next(team,name){let d=deck[team];const u=inUse(team),tag=n=>team+n+'|'+name;for(let go=0;go<3;go++){if(d)for(let i=d.length;i--;)if(!u.has(d[i])&&(go>1||!pairs.has(tag(d[i])))){pairs.add(tag(d[i]));const n=d.splice(i,1)[0];bury(team,n);return n}
+// the faces beside him: his squad, or the other tanks, and you
+function beside(team,tank){const u=new Set(),p=A.player;if(!p||p.team!==team)return u;if(me.n!=null&&!me.dead)u.add(me.n%8);if(tank){for(const t of A.tanks)if(t.team===team&&t.alive&&face.has(t))u.add(face.get(t)%8)}else for(const q of squad)if(q)u.add(q.face%8);for(const q of pal.values())if(q.team===team&&!q.dead)u.add(q.n%8);return u}
+function next(team,name,tank){let d=deck[team];const u=inUse(team),b=beside(team,tank),tag=n=>team+n+'|'+name;for(let go=0;go<3;go++){if(d)for(const strict of[1,0])for(let i=d.length;i--;)if(!u.has(d[i])&&!(strict&&b.has(d[i]%8))&&(go>1||!pairs.has(tag(d[i])))){pairs.add(tag(d[i]));const n=d.splice(i,1)[0];bury(team,n);return n}
   if(go>1)break;d=deck[team]=[...Array(MEN).keys()].filter(x=>!u.has(x));for(let i=d.length;i--;){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
   const late=(dealtTo[team]||[]).slice(-18);d.sort((a,b)=>late.includes(b)-late.includes(a))} // the latest dead come back last
  return Math.random()*MEN|0}
 // a player lives through a change of body (tank, on foot, helicopter); only dying makes the next one a new man
-function life(q,o,name){if(q.n==null||q.team!==o.team||q.dead&&(o.alive!==false||o.down&&!o.fly)){q.n=next(o.team,name);q.team=o.team;q.dead=false}if(o.alive===false&&!(o.down&&!o.fly)&&!q.dead){q.dead=true;bury(o.team,q.n)}return q.n}
+function life(q,o,name){if(q.n==null||q.team!==o.team||q.dead&&(o.alive!==false||o.down&&!o.fly)){q.n=next(o.team,name,!o.foot);q.team=o.team;q.dead=false}if(o.alive===false&&!(o.down&&!o.fly)&&!q.dead){q.dead=true;bury(o.team,q.n)}return q.n}
 // the odd one out: a WWII American who seldom turns up, once a match at most. His name is always the same
 const odd=o=>!oddSeen&&o.team==='US'&&A.era!=='vn'&&A.allies!=='UK'&&A.allies!=='SOV'&&A.names&&A.names.set&&!A.names.has(o)&&Math.random()<ODD;
-function body(o){let n=face.get(o);if(n==null&&o.alive!==false&&odd(o)){oddSeen=true;face.set(o,n=XM);A.names.set(o,ODDNAME)}if(n==null){face.set(o,n=next(o.team,nameOf(o)))}return n}
+function body(o){let n=face.get(o);if(n==null&&o.alive!==false&&odd(o)){oddSeen=true;face.set(o,n=XM);A.names.set(o,ODDNAME)}if(n==null){face.set(o,n=next(o.team,nameOf(o),!!o.v))}return n}
 const keyOf=o=>o.nid!=null&&!o.foot&&!o.v?'S'+o.nid:o.foot||o.fly?'P'+(o.gid==null?'':o.gid):'T'+o.gen;
 const seen={}; // guest: the last face known in a place, kept for the moment until the host's list has the new man
 function manOf(o,place){if(mp()==='guest'){const N=A.NET,k=o===A.player?'P'+N.id:keyOf(o),t=table&&table[k];if(t)return seen[place]=t[0];return seen[place]!=null?seen[place]:seen[place]=body(o)}
@@ -152,8 +158,9 @@ function show(c,q,now,sp){c.e.style.display='';const talk=q.me?sp.crew&&(seat===
  if(c.who!==(q.s||q.slot+'|'+q.me)){c.who=q.s||q.slot+'|'+q.me;c.hull=null}if(c.hull!=null&&q.f<c.hull-.004)c.hitT=now+850;c.hull=q.f;
  if((c.lookT-=.1)<=0){if(c.look===CALM){c.look=Math.random()<.006?DERP:Math.random()<.5?LEFT:RIGHT;c.lookT=rnd(.5,1.1)+(c.look===DERP?.8:0)}else{c.look=CALM;c.lookT=rnd(2.5,7)}}
  const stage=q.f>.7?0:q.f>.4?1:q.f>.18?2:3,bad=stage>1||now<c.hitT||q.busy;
- const wet=blood(),grin=q.alive&&q.foot&&(q.s?q.s.grin:q.o&&(q.o.grin||q.o.man&&q.o.man.grin||q.me&&A.PRINTS&&A.PRINTS.up&&A.PRINTS.back)),fr=grin?GRIN:!q.alive?(wet?deathOf(q.o||q.s,q.foot):DEAD):wet&&stage===3?(talk&&(now/130|0)%2?TORNS:TORN):talk&&(now/130|0)%2?(bad||sp.shout||q.me&&sp.scared?SHOUT:TALK):now<c.hitT||stage===3||q.busy&&c.look===CALM?TEETH:talk?(bad?TEETH:CALM):c.look;
- const k=[q.sd,q.foot?1:0,q.man,fr,q.alive?stage:3,blood(),retro()].join();if(k!==c.key){const im=picture(q.sd,q.foot,q.man,fr,q.alive?stage:3);if(im){c.key=k;if(c.c.width!==im.width){c.c.width=im.width;c.c.height=im.height}c.c.getContext('2d').drawImage(im,0,0);c.c.className=im.width<FW?'px':''}}
+ const wet=blood(),grin=q.alive&&q.foot&&(q.s?q.s.grin:q.o&&(q.o.grin||q.o.man&&q.o.man.grin||q.me&&A.PRINTS&&A.PRINTS.up&&A.PRINTS.back));let fr=grin?GRIN:!q.alive?(wet?deathOf(q.o||q.s,q.foot):DEAD):wet&&stage===3?(talk&&(now/130|0)%2?TORNS:TORN):talk&&(now/130|0)%2?(bad||sp.shout||q.me&&sp.scared?SHOUT:TALK):now<c.hitT||stage===3||q.busy&&c.look===CALM?TEETH:talk?(bad?TEETH:CALM):c.look;
+ const FE=A.FEEL,cm=carved(q.sd,q.s||q.o,q.foot);if(FE&&cm){const open=(now/130|0)%2,n=FE.face(q,stage,now<c.hitT,talk,talk&&open&&(sp.shout||bad),grin);if(n)fr=FE.BASE+FE.I[n==='panic'&&wet?'torn':n]}
+ const k=[q.sd,q.foot?1:0,q.man,fr,q.alive?stage:3,blood(),retro(),fr>=40&&!!sheet(FE.file(cm,q.foot,fr===52)),carved(q.sd,q.s||q.o,q.foot),fr>=GA&&!sheet((carved(q.sd,q.s||q.o,q.foot)||(q.man===XM&&q.sd==='US'?'USX':q.sd))+'-gore')].join();if(k!==c.key){const im=picture(q.sd,q.foot,q.man,fr,q.alive?stage:3,q.s||q.o);if(im){c.key=k;if(c.c.width!==im.width){c.c.width=im.width;c.c.height=im.height}c.c.getContext('2d').drawImage(im,0,0);c.c.className=im.width<FW?'px':''}}
  const cl='pf'+(q.me?' me':'')+(q.pal?' pal':'')+(q.alive?'':fr>=GA?' dead gore':' dead')+(q.fire&&q.alive?' fire':'')+(talk&&q.alive?' on':'');if(cl!==c.cls)c.e.className=c.cls=cl;
  // your own crew: the name plate says which of them is talking
  let lab=q.lab;if(q.me&&talk&&sp.crew&&q.foot)lab=crewT||lab;const ls=lab+size+(document.fonts?document.fonts.status:'');if(ls!==c.ls){c.ls=ls;tall=true;c.b.textContent=c.lab=lab;const w=(q.me?(joined?1.24:size[1]/size[0]):1)*size[0]-6;let u=0;for(const ch of lab)u+=ch<'\u0250'||ch>='\u1e00'&&ch<'\u2000'?.41:ch<'\u2e80'?.61:1;const fs=w/Math.max(u,.1),two=(fs<8.6||lab.length>10)&&!q.me;c.b.className=two?'two':'';c.b.style.fontSize=(two?clamp(w/(u*.5+.45),7.5,13):clamp(fs,8,q.me&&!joined?20:16)).toFixed(1)+'px';if(!two&&c.b.clientWidth&&c.b.scrollWidth>c.b.clientWidth)c.b.style.fontSize=Math.max(7,parseFloat(c.b.style.fontSize)*c.b.clientWidth/c.b.scrollWidth-.2).toFixed(1)+'px'}
@@ -182,9 +189,9 @@ function place(){const b=document.body.classList,W=innerWidth,H=innerHeight,touc
 let shown=false;function vis(v){if(v===shown)return;shown=v;row.classList.toggle('off',!v);solo.classList.toggle('off',!v);if(!v)stack.classList.add('off');document.body.classList.toggle('pfon',v);lay=''}
 function tick(){listen();const p=A.player;if(mp()==='host'&&A.isRunning&&A.isRunning()&&A.tanks&&p){if(dealt!==A.M){dealt=A.M;deal()}if(!on()||A.range||A.ac130&&A.ac130.on)host()}
  if(!on()||!A.isRunning||!A.isRunning()||!p||!p.hp||A.range||A.ac130&&A.ac130.on||!A.tanks){if(row)vis(false);return}
- if(!row)build();if(match!==A.M||art!==side()){match=A.M;art=side();if(dealt!==A.M){dealt=A.M;deal()}done=new Map();squad=[];man=null;for(const k in sheets)if(k.split('-')[0].replace('USX','US')!==art)delete sheets[k];sheet(art);if(blood())sheet(art+'-gore');for(const c of cells)c.key=c.ga=''}
+ if(!row)build();if(match!==A.M||art!==side()){match=A.M;art=side();if(dealt!==A.M){dealt=A.M;deal()}done=new Map();squad=[];man=null;for(const k in sheets)if(k.split('-')[0].replace('USX','US')!==art&&k.split('-')[0]!==carved(art)&&k.split('-')[0]!==carved(art,null,1)&&!(A.CARVED&&A.CARVED.sheetsOf(art).includes(k.split('-')[0])))delete sheets[k];{const a=carved(art)||art;sheet(a);if(blood())sheet(a+'-gore')}for(const c of cells)c.key=c.ga=''}
  if(mp()==='host')host();else if(!mp())table=null;
- vis(true);place();const now=performance.now(),sp=speaker(),L=people();
+ vis(true);place();const now=performance.now(),sp=speaker(),L=people();if(A.FEEL)A.FEEL.row(L);
  if(sp.crew)readCrew();if(!p.foot)crewBox(p,sp);
  let any=false;cells.forEach((c,i)=>{if(L[i])any=show(c,L[i],now,sp)||any;else{c.e.style.display='none';c.who=null}});row.classList.toggle('pft',any);solo.classList.toggle('pft',any);
  if(tall&&stacked){tall=false;document.documentElement.style.setProperty('--pfh',stack.offsetHeight+'px')}}
@@ -192,5 +199,5 @@ setInterval(()=>{if(document.hidden)return;try{tick()}catch(e){if(!tick.err){tic
 // ---------- the switch in Settings ----------
 {const g=$('goreBtn'),box=g&&g.closest('.sgrid');if(box){const d=document.createElement('div');d.innerHTML='<div class="row">Team portraits</div><div class="chips"><button class="chip" id="pfBtn"></button></div><div class="hint">The faces of your team, or your squad on foot. Whoever is talking lights up.</div>';g.closest('.sgrid > div').after(d);const b=d.querySelector('button'),up=()=>{b.classList.toggle('on',on());b.textContent=on()?'On':'Off'};up();
  b.onclick=()=>{A.sel.portraits=!on();try{const s=JSON.parse(localStorage.getItem('ahtank')||'{}');s.portraits=A.sel.portraits;localStorage.setItem('ahtank',JSON.stringify(s))}catch(e){}up()}}}
-A.portraits={set odd(x){ODD=x},tick,people,picture,speaker,told,manOf,deathOf,how,end,cells,get table(){return table},_man:()=>man};
+A.portraits={faceOf(s){const t=mp()==='guest'&&table&&s.nid!=null?table['S'+s.nid]:null;return t?t[0]:face.get(s)},set odd(x){ODD=x},tick,people,picture,speaker,told,manOf,deathOf,how,end,cells,get table(){return table},_man:()=>man};
 })(window.AH=window.AH||{});

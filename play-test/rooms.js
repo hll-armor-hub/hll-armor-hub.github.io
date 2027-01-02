@@ -56,7 +56,7 @@ X.world=world;X.local=local;
 const PAPER=[0x9a8f78,0x7f8a78,0x9a7f6c,0x8a8a92,0xa39a80],WOODS=[0x6b5238,0x5f4830,0x74593c],_c=new T.Color();
 function build(o){const q=o.hb,R=o.room,b=new A.GB();q.extra(b,q.w,q.h,q.d,true);
  const V=[],hx=o.hx,hz=o.hz,h=q.h,y0=-h/2,fh=h/q.fl,paper=PAPER[floor(q.h3*5)%5],wood=WOODS[floor(q.h1*3)%3],shopC=q.shop;
- const quad=(a,b1,c,d,n,col,k)=>{_c.setHex(col);const r=_c.r*k,g=_c.g*k,l=_c.b*k;for(const p of[a,b1,c,a,c,d])V.push([p[0],p[1],p[2],n[0],n[1],n[2],r,g,l])};
+ const quad=(a,b1,c,d,n,col,k)=>{_c.setHex(col);const r=_c.r*k,g=_c.g*k,l=_c.b*k;if(k>=C.sat*.94&&col!==wood){const D=R.dim=R.dim||new Set();for(let i=0;i<8;i++)D.add(Math.floor(r*255+(i&1))<<16|Math.floor(g*255+(i>>1&1))<<8|Math.floor(l*255+(i>>2)))}for(const p of[a,b1,c,a,c,d])V.push([p[0],p[1],p[2],n[0],n[1],n[2],r,g,l])};
  const face=(B,ax,s,col,k)=>{const [x0,x1,ya,yb,z0,z1]=B;if(ax===0){const x=s>0?x1:x0;s>0?quad([x,ya,z1],[x,ya,z0],[x,yb,z0],[x,yb,z1],[1,0,0],col,k):quad([x,ya,z0],[x,ya,z1],[x,yb,z1],[x,yb,z0],[-1,0,0],col,k)}
   else if(ax===1){const y=s>0?yb:ya;s>0?quad([x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0],[0,1,0],col,k):quad([x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1],[0,-1,0],col,k)}
   else{const z=s>0?z1:z0;s>0?quad([x0,ya,z],[x1,ya,z],[x1,yb,z],[x0,yb,z],[0,0,1],col,k):quad([x1,ya,z],[x0,ya,z],[x0,yb,z],[x1,yb,z],[0,0,-1],col,k)}};

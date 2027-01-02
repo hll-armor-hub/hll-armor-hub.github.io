@@ -336,7 +336,7 @@ function clearSpot(x,z,dp,dh,dpt){const M=A.M;if(M&&M.hq)for(const k in M.hq){co
  if(dp){const p=A.player&&A.player.pos;if(p&&Math.hypot(x-p.x,z-p.z)<dp)return false;if(Math.hypot(x-S.camP.x,z-S.camP.z)<dp)return false}return true}
 function fireSlot(){for(const f of S.fires)if(!f.on&&f.dyn==='w')return f;let o=null;for(const f of S.fires)if(f.dyn==='w'&&(!o||f.age-f.life>o.age-o.life))o=f;return o}
 function setFire(f,x,z,s,h,np,dark,life,fade,far){f.on=true;f.x=x;f.z=z;f.y=A.H(cl(x,-S.H,S.H),cl(z,-S.H,S.H));f.s=s;f.h=h;f.np=Math.min(np,f.cap);f.dark=dark;f.per=rnd(7,12)*(h>60?1.5:1);f.w=h>60?1:0.8;f.life=life;f.fadeT=fade;f.age=0;f.far=far;f.sd=Math.random()*10;return f}
-function buildExtra(scene,q){const t=T(),xc=XC[q],H=S.H;S.xc=xc;
+function buildExtra(scene,q){const t=T(),xc=Object.assign({},XC.med,{light:XC[q].light}),H=S.H;S.xc=xc;
  S.vn=A.era==='vn';const wn=(A.weather&&A.weather.name)||'';S.dark=/dusk/.test(wn)||(S.fog.r+S.fog.g+S.fog.b)<0.9;
  S.fires=[];const mk=(dyn,cap)=>{const f={on:false,dyn,cap,x:0,y:0,z:0,s:1,h:1,np:0,dark:0.2,per:8,w:1,life:1e9,fadeT:1,age:0,far:false,sd:0};S.fires.push(f);return f};
  // small fires on the fields and along the edges

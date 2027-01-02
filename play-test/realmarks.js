@@ -117,12 +117,12 @@ A.realFeats.eastwire=()=>W.eastWire(A.M);
 (function(A){
 const T=THREE,W=A._w,H2=()=>A.HALF,CH=A.realChurches,FE=A.realFeats,GN=0x86ab98,WH=0xd9d8cc,DK=0x23272a,RF=0x4f5653,BR=0x8a4a38,BD=0x74402f;let Q=null,ON=null;
 const box=(b,c,x,y,z,w,h,d,ry,rx,rz)=>b.add(W.bgeo(),c,x,y,z,rx||0,ry||0,rz||0,w,h,d);
-function init(){if(Q)return;Q=new T.PlaneGeometry(1,1);ON=new T.LatheGeometry([[.62,0],[.98,.32],[1,.6],[.72,1],[.3,1.35],[.1,1.7],[.0,2.1]].map(p=>new T.Vector2(p[0],p[1])),10)}
+let RD=null;function init(){if(Q)return;Q=new T.PlaneGeometry(1,1);RD=new T.CircleGeometry(.5,14);ON=new T.LatheGeometry([[.62,0],[.98,.32],[1,.6],[.72,1],[.3,1.35],[.1,1.7],[.0,2.1]].map(p=>new T.Vector2(p[0],p[1])),10)}
 const fr=(b,x,y,z,s,w,h,c)=>b.add(Q,c||DK,x,y,z,0,s>0?0:Math.PI,0,w,h,1),sd=(b,x,y,z,s,w,h,c)=>b.add(Q,c||DK,x,y,z,0,s*Math.PI/2,0,w,h,1);
 function dome(b,x,y,z,r,h){b.cyl(r,h,10,GN,x,y+h/2,z);b.cyl(r+.25,.4,10,WH,x,y+h,z);for(let k=0;k<6;k++){const a=k*Math.PI/3+.3;box(b,DK,x+Math.sin(a)*r*.96,y+h*.55,z+Math.cos(a)*r*.96,r*.34,h*.6,.2,a)}b.add(ON,RF,x,y+h+.2,z,0,0,0,r*1.12,r*1.05,r*1.12);box(b,0xc9a94a,x,y+h+r*2.6,z,.2,2.6,.2);box(b,0xc9a94a,x,y+h+r*2.6+.5,z,1.1,.2,.2)}
 CH.uspensky=function(c){init();const x=c.x-H2(),z=c.y-H2(),yaw=c.yaw,cs=Math.cos(yaw),sn=Math.sin(yaw),at=(e,s)=>[x+e*cs+s*sn,z-e*sn+s*cs];
- const wall=(b,w,h,d,n,m)=>{for(const s of[-1,1]){for(let k=0;k<n;k++){const u=-w/2+w*(k+.5)/n;for(const y of[-.28,.02,.29]){fr(b,u,h*y,s*(d/2+.05),s,2.5,h*.17,WH);fr(b,u,h*y,s*(d/2+.09),s,1.6,h*.14)}}for(let k=0;k<=n;k++)box(b,WH,-w/2+w*k/n,0,s*(d/2+.1),1,h,.7);
-   for(let k=0;k<m;k++){const u=-d/2+d*(k+.5)/m;for(const y of[-.28,.02,.29]){sd(b,s*(w/2+.05),h*y,u,s,2.5,h*.17,WH);sd(b,s*(w/2+.09),h*y,u,s,1.6,h*.14)}}for(let k=0;k<=m;k++)box(b,WH,s*(w/2+.1),0,-d/2+d*k/m,.7,h,1)}
+ const wall=(b,w,h,d,n,m)=>{for(const s of[-1,1]){for(let k=0;k<n;k++){const u=-w/2+w*(k+.5)/n;for(const y of[-.28,.02,.29]){if(y>.2){b.add(RD,WH,u,h*y,s*(d/2+.05),0,s>0?0:Math.PI,0,4,4,1);b.add(RD,DK,u,h*y,s*(d/2+.09),0,s>0?0:Math.PI,0,3,3,1);continue}fr(b,u,h*y,s*(d/2+.05),s,2.5,h*.17,WH);fr(b,u,h*y,s*(d/2+.09),s,1.6,h*.14)}}for(let k=0;k<=n;k++)box(b,WH,-w/2+w*k/n,0,s*(d/2+.1),1,h,.7);
+   for(let k=0;k<m;k++){const u=-d/2+d*(k+.5)/m;for(const y of[-.28,.02,.29]){if(y>.2){b.add(RD,WH,s*(w/2+.05),h*y,u,0,s*Math.PI/2,0,4,4,1);b.add(RD,DK,s*(w/2+.09),h*y,u,0,s*Math.PI/2,0,3,3,1);continue}sd(b,s*(w/2+.05),h*y,u,s,2.5,h*.17,WH);sd(b,s*(w/2+.09),h*y,u,s,1.6,h*.14)}}for(let k=0;k<=m;k++)box(b,WH,s*(w/2+.1),0,-d/2+d*k/m,.7,h,1)}
    box(b,WH,0,h/2,0,w+1.8,.8,d+1.8);box(b,WH,0,-h/2+.8,0,w+1.2,1.6,d+1.2)};
  const part=(e,s,w,h,d,f,flat)=>{const p=at(e,s),o=W.addChunk(A.scene,p[0],p[1],yaw,w,h,d,GN,'landmark',99999,undefined,{plain:1,extra:f,flat});o.chip=true;return o};
  part(0,0,40,27,30,(b,w,h,d)=>{wall(b,w,h,d,5,4);box(b,RF,0,h/2+.7,0,w-1,.9,d-1);dome(b,0,h/2+1,0,5.2,8.5);for(const i of[-1,1])for(const j of[-1,1])dome(b,i*13,h/2+1,j*9.5,2.7,5.5);

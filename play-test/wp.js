@@ -150,7 +150,7 @@ function render(){if(A.HEADLESS||!M.flame)return;
   else{let best=null,bd=1e9;for(const e of W.embers){const d=camD(e.x,e.z)+(e.big?-20:0);if(d<bd){bd=d;best=e}}if(!best)for(const f2 of A.fires||[]){const d=camD(f2.x,f2.z);if(d<bd){bd=d;best=f2}}
    if(best&&bd<120){light.position.set(best.x,(best.y||0)+2.5,best.z);light.color.setHex(best.k?0xff9a40:0xfff0d8);light.distance=35;light.intensity=(best.k?1.6:2.2)*(0.75+Math.random()*0.35)}else light.intensity=0}}}
 // ---------- reset ----------
-function reset(sc,q){install();scene=sc||A.scene||null;qn=CAP[q]?q:(A.sel&&CAP[A.sel.q]?A.sel.q:'med');Q=CAP[qn];A.fireCap=Q.fires;
+function reset(sc,q){install();scene=sc||A.scene||null;qn=CAP[q]?q:(A.sel&&CAP[A.sel.q]?A.sel.q:'med');Q=CAP.med;A.fireCap=Q.fires;
  for(const k in P)P[k].length=0;for(const k of['clouds','shells','booms','streaks','embers','burning','flashes','lit','smoulder'])W[k].length=0;W.me=null;if(edge)edge.style.opacity=0;
  for(const k in W.stats)W.stats[k]=0;W.wind=A.windK(.7);build()}
 // ---------- ammo ----------

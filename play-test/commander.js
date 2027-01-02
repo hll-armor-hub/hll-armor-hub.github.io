@@ -10,7 +10,7 @@ A.hatchTop=(t,out)=>{const [x,z,h]=A.hatchXZ(t);out.set(x,t.v.tur.h+0.98+(h||0),
 function drop(c){if(c.mesh){A.freeMesh(c.mesh);c.mesh=null}}
 // is this tank in a fight: hit or shot at lately, firing its gun, or an enemy tank it has seen close by
 function fight(t,c){const b=t.bot,o=b&&b.target;if(c.scare!==undefined&&A.time-c.scare<14)return true;if(t.recoil>0||t.engineFire){c.scare=A.time;return true}return !!(o&&o.alive&&t.pos.distanceTo(o.pos)<280)}
-A.updateCdr=function(dt){if(A.range)return;const cam=A.camPos,far=A.sel&&A.sel.q==='low'?200:380;
+A.updateCdr=function(dt){if(A.range)return;const cam=A.camPos,far=380;
  for(const t of A.tanks){if(t.isPlayer||t.v.rockets)continue;const c=t.cdr||(t.cdr={k:0,out:false,will:Math.random()<0.85,wait:r(0.5,4),ph:r(0,6)});
   if(!t.alive||!t.tu){drop(c);t.cdrHead=null;continue}
   if(!t.cdrDead){const f=!c.will||fight(t,c);if(f!==c.f){c.f=f;c.wait=f?r(0.7,2.4):r(3,8)}c.wait-=dt;if(c.wait<=0)c.out=!f&&!t.rider;if(t.rgMan||t.rider)c.out=false;if(t.net)c.out=A.time-(t.rgOut===undefined?-9:t.rgOut)<1}

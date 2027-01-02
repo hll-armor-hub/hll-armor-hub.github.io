@@ -54,7 +54,7 @@ A.mat=function(col,opt){opt=opt||{};const wg=A.winter&&col===0xffffff&&opt.vc&&o
   sh.fragmentShader=sh.fragmentShader.replace('varying vec3 vWp;','varying vec3 vWp;\nvarying vec3 vOp;\nvarying vec3 vOn;').replace('vec3 p=mod(vWp,512.0);','vec3 p=vOp+40.0;').replace('float g=0.72+0.42*n;','float g=0.86+0.3*n;')
    .replace('wear*0.35);}','wear*0.35);float px=length(fwidth(vOp));float cv=length(fwidth(vOn))/max(px,1e-5);float nr=1.0-smoothstep(0.02,0.07,px);float a=vn(p*9.0),b2=vn(p*31.0);\n float chip=smoothstep(12.0,20.0,cv)*smoothstep(0.38,0.58,a*0.6+b2*0.4)*nr;float spot=smoothstep(0.76,0.84,a*0.5+b2*0.5)*nr;\n float up=smoothstep(0.5,0.95,vOn.y);float st=smoothstep(0.55,0.85,vn(vec3(p.x*7.0,p.y*0.7,p.z*7.0)))*(1.0-abs(vOn.y));vec3 lum=vec3(dot(gl_FragColor.rgb,vec3(0.33)));\n gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*vec3(0.62,0.54,0.46),st*0.45);gl_FragColor.rgb=mix(gl_FragColor.rgb,lum*vec3(1.2,1.12,0.95),up*0.3*n);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,lum*1.55+0.03,chip*0.7);gl_FragColor.rgb*=1.0-0.32*spot;}')};
   m.customProgramCacheKey=()=>'tank'}
- mats[key]=m;return m};
+ if(A.craft)A.craft(m,opt);mats[key]=m;return m};
 // ---------- heightmap ----------
 const GN=311,GS=A.SIZE/(GN-1);let HG=null,WG=null,MG=null,IG=null; // height, water, marsh, ice grids
 A.toW=(mx,my)=>[mx-HALF,my-HALF];
@@ -464,12 +464,13 @@ const _tm=new T.Matrix4(),_tc=new T.Color();
 function bake(o){const g=o.geo,P=g.attributes.position,C=g.attributes.color,N=g.attributes.normal,n=P.count,squash=o.rubble&&o.kind!=='house'&&o.kind!=='wall',k=squash?0.55:o.cracked&&!o.stage?0.8:1,p=new Float32Array(n*3),q=new Float32Array(n*3),c=new Float32Array(n*3),v=new T.Vector3(),nm=new T.Matrix3();
  _tm.copy(o.m4);if(squash)_tm.multiply(new T.Matrix4().makeTranslation(0,-o.hy*0.9,0)).multiply(new T.Matrix4().makeScale(1.15,0.1,1.15));nm.getNormalMatrix(_tm);
  for(let i=0,j=0;i<n;i++,j+=3){v.fromBufferAttribute(P,i).applyMatrix4(_tm);p[j]=v.x;p[j+1]=v.y;p[j+2]=v.z;v.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();q[j]=v.x;q[j+1]=v.y;q[j+2]=v.z;c[j]=C.getX(i)*k;c[j+1]=C.getY(i)*k;c[j+2]=C.getZ(i)*k}
- return o.wv={g,k,p,q,c}}
+ const a=new Float32Array(n*3);if(A.LOOK){const Y0=o.y-o.hy+.3,Y1=o.y+o.hy;let lc=-1,lk=0;for(let i=0,j=0;i<n;i++,j+=3){const h=Math.round(C.getX(i)*255)<<16|Math.round(C.getY(i)*255)<<8|Math.round(C.getZ(i)*255);if(h!==lc){lc=h;lk=A.LOOK.kind(h);if(A.LOOK.kindOf)lk=A.LOOK.kindOf(o,lk,h)}a[j]=lk;a[j+1]=Math.max(0,p[j+1]-Y0);a[j+2]=o.kind==='house'&&o.roof&&o.roof.x&&Math.abs(q[j]*o.c-q[j+2]*o.s)>.9?2:Math.max(0,Y1-p[j+1])}}
+ return o.wv={g,k,p,q,c,a}}
 function rebuildTile(t){if(A.HEADLESS||!A.scene)return;if(t.mesh){A.scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh=null}
  const L=[];let n=0;for(const o of t.list){if(!o.geo||!(o.alive||o.rubble)||o.mesh)continue;const k=o.rubble&&o.kind!=='house'&&o.kind!=='wall'?0.55:o.cracked&&!o.stage?0.8:1,w=o.wv&&o.wv.g===o.geo&&o.wv.k===k?o.wv:bake(o);L.push(w);n+=w.p.length}if(!n){t.dirty=false;return}
- const pos=new Float32Array(n),col=new Float32Array(n),nor=new Float32Array(n);let off=0;for(const w of L){pos.set(w.p,off);nor.set(w.q,off);col.set(w.c,off);off+=w.p.length}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));
- t.mesh=new T.Mesh(g,A.mat(0xffffff,{vc:1}));t.mesh.castShadow=t.mesh.receiveShadow=A.shadows;A.scene.add(t.mesh);t.dirty=false}
+ const pos=new Float32Array(n),col=new Float32Array(n),nor=new Float32Array(n),knd=new Float32Array(n);let off=0;for(const w of L){knd.set(w.a,off);pos.set(w.p,off);nor.set(w.q,off);col.set(w.c,off);off+=w.p.length}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('aK',new T.BufferAttribute(knd,3));
+ t.mesh=new T.Mesh(g,A.mat(0xffffff,{vc:1}));t.mesh.castShadow=t.mesh.receiveShadow=A.shadows;if(A.LOOK&&A.LOOK.mode===2)t.mesh.renderOrder=-1;A.scene.add(t.mesh);t.dirty=false;if(A.LOOK&&A.LOOK.tile)A.LOOK.tile(t)}
 A.buildTiles=function(){for(const t of tiles.values())rebuildTile(t)};
 function dirty(o){const t=tiles.get(o.tile);if(t)t.dirty=true}
 A.flushTiles=function(){for(const t of tiles.values())if(t.dirty)rebuildTile(t)};
@@ -493,22 +494,23 @@ function addChunk(scene,x,z,yaw,w,h,d,col,kind,hp,roof,opt){opt=opt||{};
  if(roof!==undefined)o.roof={x:!!opt.ridgeX,a:(opt.ridgeX?d:w)*0.54,b:(opt.ridgeX?w:d)*0.53,h:opt.rise||h*(opt.flat?0.15:0.45)};if(opt.hip)o.roof.hip=opt.hip;
  if(!A.HEADLESS){const b=new A.GB();if(opt.plain)b.add(bgeo(),col,0,0,0,0,0,0,w,h,d);else if(!opt.bare)b.box(w,h,d,col,0,0,0);else b.add(bgeo(),col,0,0,0,0,0,0,w*.5,h*.9,d*.5);const n0=b.parts[0].attributes.position.count,m0=b.parts.length;
   if(roof!==undefined&&A.winter){const rw=(opt.ridgeX?d:w)*1.08,rd=(opt.ridgeX?w:d)*1.06;b.box((opt.ridgeX?rd:rw)+0.1,0.22,(opt.ridgeX?rw:rd)+0.1,0x3f3b38,0,h/2+0.06,0);roof=SNOWROOF[(Math.abs(Math.round(x*7+z*3)))%SNOWROOF.length]}
-  if(roof!==undefined){rgw=rgw||roofGeoW();b.add(opt.hip?hipGeo(opt.hip/((opt.ridgeX?w:d)*1.06)):rgw,roof,0,h/2,0,0,opt.ridgeX?Math.PI/2:0,0,(opt.ridgeX?d:w)*1.08,opt.rise||h*(opt.flat?0.15:0.45),(opt.ridgeX?w:d)*1.06);if(opt.chimney)b.box(0.7,1.6,0.7,0x6e6660,w*0.25,h/2+h*0.3,d*0.2)}
+  o.rc=roof;if(roof!==undefined){rgw=rgw||roofGeoW();b.add(opt.hip?hipGeo(opt.hip/((opt.ridgeX?w:d)*1.06)):rgw,roof,0,h/2,0,0,opt.ridgeX?Math.PI/2:0,0,(opt.ridgeX?d:w)*1.08,opt.rise||h*(opt.flat?0.15:0.45),(opt.ridgeX?w:d)*1.06);if(opt.chimney)b.box(0.7,1.6,0.7,0x6e6660,w*0.25,h/2+h*0.3,d*0.2)}
   const ex=b=>{if(kind==='house'&&!opt.noWin){const wc=0x2a2826;const fl=h>5.5?2:1;
    for(let f=0;f<fl;f++)for(let k=-1;k<=1;k+=2){b.box(w*0.2,h*0.15,0.06,wc,k*w*0.22,-h/2+h*(fl===2?0.3+f*0.4:0.45),d/2+0.02);b.box(w*0.2,h*0.15,0.06,wc,k*w*0.22,-h/2+h*(fl===2?0.3+f*0.4:0.45),-d/2-0.02)}
    if(opt.door)b.box(w*0.18,h*0.32,0.07,0x4a3a2a,0,-h/2+h*0.16,d/2+0.03)}
   if(opt.extra)opt.extra(b,w,h,d)};ex(b);if(!opt.bare&&(kind==='house'||kind==='landmark'))o.sk={col,n0,ex}; // halls.js: what is wall, roof and extra in this drawing
   o.geo=b.mesh().geometry;o.m4=new T.Matrix4().compose(new T.Vector3(x,y+h/2-0.3,z),new T.Quaternion().setFromEuler(new T.Euler(0,yaw,0)),new T.Vector3(1,1,1));tileAdd(o)}
- if(opt.plain&&kind==='house')o.hbx=opt.extra;
+ if(opt.plain&&kind==='house')o.hbx=opt.extra;if(kind==='house'&&!opt.noWin)o.dw=1;
  if(opt.door&&kind==='house')o.door=[[0,d/2,Math.max(1,Math.min(1.5,w*0.18)),Math.max(2,Math.min(2.4,h*0.32)),0x4a3a2a]]; // spawns.js: men come out here
  return o}
 const SNOWROOF=[0xdfe3e6,0xd6dbdf,0xe6e8ea,0xd0d6da];
 const WALLC=0x9a9282,SANDBAG=0x9c8a62,CONC=0x8c8a84,WOOD=0x6b5236;
 function addWall(scene,x,z,yaw,kind){if(wetOrIce(x,z))return;if(A.tropical)return tropWall(scene,x,z,yaw,kind);if(A.desert)return desertWall(scene,x,z,yaw,kind);
- if(kind==='sand')return addChunk(scene,x,z,yaw,3,1.1,1.0,SANDBAG,'wall',420,undefined,{extra:(b,w,h,d)=>{for(let i=0;i<3;i++)b.box(w*1.02,0.04,d*1.02,0x857553,0,-h/2+h*(i+1)/3.3,0)}});
+ if(kind==='sand')return addChunk(scene,x,z,yaw,3,1.1,1.0,SANDBAG,'wall',420,undefined,{extra:(b,w,h,d)=>{for(let i=0;i<5;i++)b.box(w*.19,.2+.07*((i*7)%3),d*(.62+.1*((i*5)%3)),SANDBAG,-w*.4+w*.2*i,h/2+.02,(i%2?.07:-.06),0,(i%3-1)*.12,(i%2?.05:-.05))}});
  if(kind==='fence')return addChunk(scene,x,z,yaw,4,1.0,0.15,WOOD,'wall',80,undefined,{extra:(b,w,h,d)=>{b.box(0.15,h*1.2,0.2,0x4f3d29,-w/2,0,0);b.box(0.15,h*1.2,0.2,0x4f3d29,w/2,0,0)}});
- if(kind==='foxhole')return addChunk(scene,x,z,yaw,2.6,0.75,1.1,0x4f4337,'wall',300,undefined,{extra:(b,w,h,d)=>{b.box(w*1.04,0.14,d*0.9,0xd3d8dc,0,h/2,-0.05);b.cyl(0.16,w*0.9,5,0x5a4632,0,h*0.2,d*0.5,0,0,Math.PI/2)}});
+ if(kind==='foxhole')return addChunk(scene,x,z,yaw,2.6,0.75,1.1,0x4f4337,'wall',300,undefined,{extra:(b,w,h,d)=>{b.box(w*1.04,0.14,d*0.9,A.winter?0xd3d8dc:0x6a5a42,0,h/2,-0.05);b.cyl(0.16,w*0.9,5,0x5a4632,0,h*0.2,d*0.5,0,0,Math.PI/2)}});
  if(kind==='sand'&&A.winter)return addChunk(scene,x,z,yaw,3,1.1,1.0,SANDBAG,'wall',420,undefined,{extra:(b,w,h,d)=>{for(let i=0;i<3;i++)b.box(w*1.02,0.04,d*1.02,0x857553,0,-h/2+h*(i+1)/3.3,0);b.box(w*0.96,0.1,d*0.9,0xd5dade,0,h/2,0)}});
+ if(A.mapKey==='driel')return addChunk(scene,x,z,yaw,4,1.15,0.34,0x94614c,'wall',260,undefined,{extra:(b,w,h,d)=>{b.box(w*1.01,.1,d*1.3,0x87584a,0,h/2,0);b.box(.5,h*1.12,d*1.5,0x94614c,-w/2+.25,.03,0)}});
  return addChunk(scene,x,z,yaw,4,1.4,0.6,A.winter?0x8a8478:WALLC,'wall',320,undefined,{extra:(b,w,h,d)=>b.box(w*1.03,0.12,d*1.15,A.winter?0xd5dadd:0x857d6e,0,h/2,0)})}
 A.addWall=addWall;
 function wallLine(scene,x0,z0,x1,z1,kind,gapEvery){const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/(kind==='sand'?3:4))),yaw=Math.atan2(x1-x0,z1-z0)+Math.PI/2;
@@ -521,7 +523,7 @@ function house(scene,x,z,yaw,style,ci){if(A.east)return eastHouse(scene,x,z,yaw,
 function houseEU(scene,x,z,yaw,style,ci){const st=style||'town';const w=st==='barn'?A.rand(12,16):A.rand(7.5,11),d=st==='barn'?A.rand(8,10):A.rand(6.5,8.5),h=st==='town'?A.rand(6.2,8):st==='barn'?A.rand(5,6):A.rand(4,5);
  const col=A.winter?(st==='barn'?stoneBarn[ci%3]:stoneCols[ci%stoneCols.length]):st==='barn'?[0x8f7e66,0x7c6d58,0x9a8a70][ci%3]:houseCols[ci%houseCols.length],roof=st==='barn'?[0x5a5550,0x6b4236][ci%2]:roofCols[ci%roofCols.length];
  if(!free(x,z,Math.max(w,d)*0.55))return null;const ox=Math.cos(yaw)*w/4,oz=-Math.sin(yaw)*w/4;const op={door:1,chimney:st!=='barn'&&A.sr()<0.6,noWin:st==='barn'};
- const a=addChunk(scene,x-ox,z-oz,yaw,w/2,h,d,col,'house',st==='barn'?700:900,roof,op),b=addChunk(scene,x+ox,z+oz,yaw,w/2,h,d,col,'house',st==='barn'?700:900,roof,{door:0,noWin:st==='barn'});a.link=b;b.link=a;return [a,b,w,d]}
+ const a=addChunk(scene,x-ox,z-oz,yaw,w/2,h,d,col,'house',st==='barn'?700:900,roof,op),b=addChunk(scene,x+ox,z+oz,yaw,w/2,h,d,col,'house',st==='barn'?700:900,roof,{door:0,noWin:st==='barn'});a.link=b;b.link=a;a.eu=b.eu={w,st};b.eub=1;return [a,b,w,d]}
 function nearestRoad(x,z,roads){let best=1e9,yaw=0;for(const r of roads)for(let i=0;i<r.length-1;i++){const d=segDist(x,z,r[i][0],r[i][1],r[i+1][0],r[i+1][1]);if(d<best){best=d;yaw=Math.atan2(r[i+1][0]-r[i][0],r[i+1][1]-r[i][1])}}return [best,yaw]}
 function buildTowns(scene,M){
  if(M.real)return A.realTown(scene,M);
@@ -549,12 +551,14 @@ function buildTowns(scene,M){
    for(let s2=4;s2<L-4;s2+=A.rand(11,15)){const px=ax+dx*s2,pz=az+dz*s2;const dc=Math.hypot(px-cx,pz-cz);if(dc>R*0.95||placed>=cap)continue;
     for(const side of[-1,1]){if(A.sr()<0.18)continue;const off=A.rand(10.5,12.5);const hx=px-dz*off*side,hz=pz+dx*off*side;
      if(nearestRoad(hx,hz,roads)[0]<8.5)continue;let ok=true;for(const p of M.points)if(Math.hypot(hx-p.x,hz-p.z)<20)ok=false;if(!ok)continue;
-     const st=dc<R*0.55?'town':'cottage';const hh=house(scene,hx,hz,yaw+(side>0?Math.PI:0),st,ci++);if(hh){placed++;
-      if(A.sr()<0.35){const bx2=hx-dz*side*(hh[3]/2+3),bz2=hz+dx*side*(hh[3]/2+3);wallLine(scene,bx2-dx*5,bz2-dz*5,bx2+dx*5,bz2+dz*5,st==='town'?'wall':'fence')}}}}}
+     const st=dc<R*0.55||A.mapKey==='khesanh'?'town':'cottage';const hh=house(scene,hx,hz,yaw+(side>0?Math.PI:0),st,ci++);if(hh){placed++;
+      if(A.sr()<0.35){const bx2=hx-dz*side*(hh[3]/2+3),bz2=hz+dx*side*(hh[3]/2+3);wallLine(scene,bx2-dx*5,bz2-dz*5,bx2+dx*5,bz2+dz*5,st==='town'||A.mapKey==='hue'?'wall':'fence')}}}}}
   // fill the rest of the town area
   for(let tries=0;tries<500&&placed<cap;tries++){const ang=A.sr()*Math.PI*2,rr=Math.sqrt(A.sr())*R*0.9;const x=cx+Math.cos(ang)*rr,z=cz+Math.sin(ang)*rr;
    const [best,yaw]=nearestRoad(x,z,roads);if(best<9||best>45)continue;let ok=true;for(const p of M.points)if(Math.hypot(x-p.x,z-p.z)<20)ok=false;if(!ok)continue;
-   if(house(scene,x,z,yaw,rr<R*0.5?'town':'cottage',ci++))placed++}}
+   if(house(scene,x,z,yaw,rr<R*0.5||A.mapKey==='khesanh'?'town':'cottage',ci++))placed++}}
+ if(A.mapKey==='longtan'&&A.crumble)for(const o of A.solids.slice())if(o.kind==='house'&&o.alive&&!o.rubble){A.crumble.flat(o);delete o.gap;if(o.geo)o.geo=razed(o)}
+ if(A.mapKey==='longtan')for(const q of[[26,34],[-34,30],[40,-36],[-40,-34]])if(hut(scene,M.points[1].x+q[0],M.points[1].z+q[1],.4,'cottage',3))break; // the rubber tapper's hut
  buildSpawnCover(scene,M);buildFeatures(scene,M);buildLandmark(scene,M)}
 // spawn cover: a row of solid farm buildings and a wall in front of each HQ, so the far side can't see into the spawn
 // metres from a point to the nearest road edge; below 0 is on the road
@@ -595,14 +599,26 @@ function tinHalf(b,w,h,d,y0,door,wc,rc){rg=rgw=rgw||roofGeoW();b.box(w,2.7,d,wc,
 function hoochHalf(b,w,h,d,y0,door,wc,rc){rg=rgw=rgw||roofGeoW();b.box(w,2.6,d,0x9a8964,0,y0+1.3,0);b.box(w*1.0+0.12,0.5,d*1.01+0.04,0x34352e,0,y0+1.85,0);
  b.box(w*1.05,1.2,d*1.1,BAGS[0],0,y0+0.6,0);b.box(w*1.06,0.06,d*1.11,0x6e5f40,0,y0+0.62,0);if(door)b.box(1.0,2.0,0.06,0x3a3226,w*0.25,y0+1.0,d*0.55+0.03);
  b.add(rg,rc,0,y0+2.6,0,0,Math.PI/2,0,d*1.18,0.9,w*1.04)}
-function hut(scene,x,z,yaw,style,ci){if(A.isMarsh(x,z))return null;const st=style||'cottage';
- const v=st==='hooch'?'hooch':st==='town'?(ci%3===0?'stilt':'tin'):st==='barn'?'tin':(ci%4===3?'tin':'stilt');
+function hut(scene,x,z,yaw,style,ci){if(A.isMarsh(x,z))return null;const st=style||'cottage',HU=A.mapKey==='hue',KS=A.mapKey==='khesanh';
+ if(HU&&st==='town'&&ci%5<3&&A.townHouse){const w=A.rand(8.5,11.5),d=A.rand(7,8.5);if(!free(x,z,w*0.6))return null;const o=A.townHouse(x,z,yaw,w,d,ci%10===1?3:2,ci%10===6?2:ci%4===1);return [o,o,w,d]}
+ const TH=A.mapKey==='thanhhoa',v=(HU||TH)&&st!=='hooch'||(KS||A.mapKey==='dakto')&&st==='town'?'tin':KS&&st==='cottage'?'stilt':st==='hooch'?'hooch':st==='town'?(ci%3===0?'stilt':'tin'):st==='barn'?'tin':(ci%4===3?'tin':'stilt');
  const w=v==='hooch'?A.rand(10,12):v==='tin'?A.rand(8,10.5):A.rand(7,9),d=v==='hooch'?A.rand(5,5.8):A.rand(5.2,6.6),h=v==='stilt'?6.4:v==='tin'?3.8:3.5;
- if(!free(x,z,Math.max(w,d)*0.55))return null;const ox=Math.cos(yaw)*w/4,oz=-Math.sin(yaw)*w/4;
- const wc=v==='stilt'?BAMBOO[ci%4]:PLASTER[ci%4],rc=v==='stilt'?(ci%3===2?TIN[ci%4]:THATCH[ci%3]):v==='hooch'?TIN[ci%2?2:0]:TIN[ci%4];const fn=v==='stilt'?stiltHalf:v==='tin'?tinHalf:hoochHalf;
+ if(!free(x,z,Math.max(w,d)*0.55)||KS&&v==='tin'&&z<120)return null;const ox=Math.cos(yaw)*w/4,oz=-Math.sin(yaw)*w/4;
+ const wc=v==='stilt'?BAMBOO[ci%4]:PLASTER[ci%4],rc=TH&&v==='tin'&&ci%2?THATCH[ci%3]:(HU||TH)&&v==='tin'&&ci%3?[0x8f5946,0x9a614b,0x7d4d3a][ci%3]:v==='stilt'?(ci%3===2&&!KS?TIN[ci%4]:THATCH[ci%3]):v==='hooch'?TIN[ci%2?2:0]:TIN[ci%4];const fn=v==='stilt'?stiltHalf:v==='tin'?tinHalf:hoochHalf;
  const a=tchunk(x-ox,z-oz,yaw,w/2,h,d,'house',v==='hooch'?800:600,(b,ww,hh,dd,y0)=>fn(b,ww,hh,dd,y0,true,wc,rc)),bb=tchunk(x+ox,z+oz,yaw,w/2,h,d,'house',v==='hooch'?800:600,(b,ww,hh,dd,y0)=>fn(b,ww,hh,dd,y0,false,wc,rc));
  a.link=bb;bb.link=a;if(v!=='stilt'){a.style=bb.style=v;a.half=-1;bb.half=1}if(v==='stilt')a.gap=bb.gap=1.7;a.door=[v==='stilt'?[w*0.1,d*0.44,0.9,1.7,0x5a4630,1.7]:v==='tin'?[w*0.09,d/2,1,2,0x3a2c1e]:[w*0.125,d*0.55,1,2,0x3a3226]];return [a,bb,w,d]}
+function razed(o){const h0=o.h0||o.hy,y=-h0+.3,hx=o.hx,hz=o.hz,b=new A.GB();let k=0;const r=(a,c)=>{const v=Math.sin(o.x*12.99+o.z*78.2+(++k)*37.7)*43758.5;return a+(c-a)*(v-Math.floor(v))};
+ const n=6,m=5,g=[],p=[];for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const u=i/n*2-1,v=j/m*2-1,e=Math.max(Math.abs(u),Math.abs(v));g.push([u*hx*(e>.99?1.25:1.02)+r(-.3,.3),y+(e>.99?-.25:(1-e*e)*.55+r(0,.3)),v*hz*(e>.99?1.2:1.02)+r(-.3,.3)])}
+ const q=(i,j)=>g[j*(n+1)+i];for(let j=0;j<m;j++)for(let i=0;i<n;i++)p.push(...q(i,j),...q(i,j+1),...q(i+1,j),...q(i+1,j),...q(i,j+1),...q(i+1,j+1));const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(p,3));G.computeVertexNormals();b.add(G,0x5e3a22,0,0,0);
+ const B=(c,x,yy,z,rx,ry,rz,w,h,d)=>b.add(bgeo(),c,x,y+yy,z,rx,ry,rz,w,h,d);
+ for(const s of[-1,1])for(const t of[-1,1])if(r(0,1)<.8){const h=r(.5,2.3);B(0x14110d,s*hx*.86,h/2,t*hz*.84,r(-.12,.12),0,r(-.12,.12),.17,h,.17)} // charred posts
+ B(0x5e3a22,r(-.3,.3)*hx,.35,-hz*.86,0,r(-.05,.05),0,hx*r(.7,1.2),r(.7,1.1),.3);B(0x76603f,hx*.86,.3,r(-.2,.3)*hz,0,0,0,.28,r(.6,1),hz*r(.5,.9)); // stumps of mud and plaster wall, still in line
+ B(0x14110d,r(-.3,.3)*hx,.72,r(-.3,.3)*hz,r(-.15,.15),r(0,3),r(-.2,.2),.16,.16,r(2.4,3.8));B(0x14110d,r(-.4,.4)*hx,.6,r(-.4,.4)*hz,r(-.2,.2),r(0,3),r(-.2,.2),.13,.13,r(1.6,3));
+ for(let i=0;i<2;i++)B(i?0x7a5a40:0x6e6d68,r(-.7,.7)*hx,.55,r(-.7,.7)*hz,r(-.3,.3),r(0,3),r(-.3,.3),r(1,1.7),.04,r(.7,1));for(let i=0;i<7;i++)B(0x8f5946,r(-.9,.9)*hx,r(.35,.6),r(-.9,.9)*hz,r(-.5,.5),r(0,3),r(-.5,.5),r(.25,.5),.06,r(.2,.4));
+ const BL=new T.BufferGeometry();BL.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,-.1,0,0,-.62,1,0,-.2,0,0,.2,0,0,.05,1.15,0,.1,0,0,.5,0,0,.7,.85,0],3));BL.setAttribute('normal',new T.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0],3));for(let i=0;i<16;i++){const a=r(0,3.1),x=r(-1.15,1.15)*hx,z=r(-1.15,1.15)*hz,h=r(.3,.7),c=i%3?0x66733a:0x76803f;for(const e of[0,1.3])for(const s of[0,Math.PI])b.add(BL,c,x,y+.22,z,0,a+e+s,0,r(.35,.6),h,1)}
+ return b.mesh().geometry}
 function tropWall(scene,x,z,yaw,kind){
+ if(A.mapKey==='hue'&&(kind==='wall'||kind==='fence'))return addChunk(scene,x,z,yaw,4,1.95,.36,0xb9b6ac,'wall',260,undefined,{extra:(b,w,h,d)=>{b.box(w*1.01,.16,d*1.5,0x8c8a84,0,h/2,0);b.box(w*1.01,.42,d*1.25,0x77736a,0,-h/2+.3,0);b.box(.42,h*1.06,d*1.5,0xa99a7c,-w/2+.2,.05,0)}}); // old plastered garden walls, higher than a man (hue-6)
  if(kind==='wall'){for(const t of A.M.towns)if(Math.hypot(x-t[0],z-t[1])<t[2])kind='fence'}
  if(kind==='fence')return addChunk(scene,x,z,yaw,4,1.1,0.15,0x8a7a4a,'wall',60,undefined,{extra:(b,w,h,d)=>{for(const k of[-0.5,0,0.5])b.box(0.12,h*1.25,0.18,0x5d4f30,k*w,0,0);b.box(w,0.08,0.2,0x6e5f38,0,h*0.3,0)}});
  if(kind==='foxhole'||kind==='pit')return addChunk(scene,x,z,yaw,2.6,0.6,1.2,0x5e3a22,'wall',300,undefined,{extra:(b,w,h,d)=>{b.box(w*1.06,0.16,d*0.9,0x7a4628,0,h/2,-0.05);b.box(w*0.6,0.2,0.5,0x3f5626,0.3,h/2+0.12,-0.2)}});
@@ -638,7 +654,7 @@ function tropMore(scene,n,x,z,M,ci,yaw){
  if(/citadel/.test(n)){// thick brick-faced wall along x with a gate gap where the road goes through
   for(let k=-6;k<=6;k++){if(Math.abs(k)<1)continue;const px=x+k*18;tchunk(px,z,0,18,6,6,'landmark',99999,(b,w,h,d,y0)=>{b.box(w,h,d,0x6e5a46,0,y0+h/2,0);b.box(w,0.8,d*0.4,0x584636,0,y0+h+0.4,-d*0.3);for(let i=-2;i<=2;i++)b.box(1.6,0.9,0.9,0x584636,i*3.6,y0+h+0.45,d*0.3)})}
   return true}
- if(/cathedral|church/.test(n)){const n0=A.solids.length;addChunk(scene,x,z,0.05,14,11,26,0xc9bfae,'landmark',99999,0x6e3a2a,{door:1});fallable(tchunk(x,z-17,0.05,7,26,7,'landmark',99999,(b,w,h,d,y0)=>{b.box(w,h,d,0xc6bba8,0,y0+h/2,0);b.add(new T.ConeGeometry(0.68,1,4),0x6e3a2a,0,y0+h+3.4,0,0,Math.PI/4,0,7,7,7);for(const y of[8.5,17,25.6])b.box(w*1.06,0.45,d*1.06,0xaea38f,0,y0+y,0);for(const s of[-1,1]){b.box(1.8,4,0.1,0x2a2622,0,y0+21,s*(d/2+0.03));b.box(0.1,4,1.8,0x2a2622,s*(w/2+0.03),y0+21,0);b.box(1.3,3,0.1,0x2a2622,0,y0+12.5,s*(d/2+0.03))}b.box(0.16,2.4,0.16,0xd8cfb8,0,y0+h+8,0);b.box(1.2,0.16,0.16,0xd8cfb8,0,y0+h+8.3,0)}),{stump:9,cuts:[17,26],bell:1,col:0xc6bba8,avoid:[Math.sin(0.05),Math.cos(0.05)]});if(A.halls)A.halls.pend.push(['cath',A.solids.slice(n0)]);return true}
+ if(/cathedral|church/.test(n)){const n0=A.solids.length;addChunk(scene,x,z,0.05,14,11,26,0xc9bfae,'landmark',99999,0x6e3a2a,{door:1,extra:(b,w,h,d)=>{const C=new T.CircleGeometry(.5,12,0,Math.PI);for(const s of[-1,1]){for(let k=0;k<5;k++){const q=-d/2+d*(k+.5)/5,x=s*(w/2+.04);b.box(.08,4,2.1,0xe3dccb,x,1.3,q);b.add(C,0xe3dccb,x+s*.05,3.3,q,0,s*Math.PI/2,0,2.1,2.1,1);b.box(.1,3.9,1.5,0x5f7f78,x+s*.03,1.25,q);b.add(C,0x5f7f78,x+s*.09,3.2,q,0,s*Math.PI/2,0,1.5,1.5,1);for(let i=0;i<7;i++)b.box(.12,.07,1.5,0x3d4f4a,x+s*.04,-.45+i*.52,q);b.box(.5,h*.94,.6,0xe3dccb,s*(w/2+.1),-.2,q-d/10)}b.box(.3,.35,d*1.02,0xe3dccb,s*(w/2+.1),h/2-.5,0)}}});fallable(tchunk(x,z-17,0.05,7,26,7,'landmark',99999,(b,w,h,d,y0)=>{b.box(w,h,d,0xc6bba8,0,y0+h/2,0);b.add(new T.ConeGeometry(0.68,1,4),0x6e3a2a,0,y0+h+3.4,0,0,Math.PI/4,0,7,7,7);for(const y of[8.5,17,25.6])b.box(w*1.06,0.45,d*1.06,0xaea38f,0,y0+y,0);for(const s of[-1,1]){b.box(1.8,4,0.1,0x2a2622,0,y0+21,s*(d/2+0.03));b.box(0.1,4,1.8,0x2a2622,s*(w/2+0.03),y0+21,0);b.box(1.3,3,0.1,0x2a2622,0,y0+12.5,s*(d/2+0.03))}b.box(0.16,2.4,0.16,0xd8cfb8,0,y0+h+8,0);b.box(1.2,0.16,0.16,0xd8cfb8,0,y0+h+8.3,0)}),{stump:9,cuts:[17,26],bell:1,col:0xc6bba8,avoid:[Math.sin(0.05),Math.cos(0.05)]});if(A.halls)A.halls.pend.push(['cath',A.solids.slice(n0)]);return true}
  if(/dragon|truss/.test(n)){let bb=null,bd=1e9;for(const b of A.bridges){const dd=Math.hypot(b[0]-x,b[1]-z);if(dd<bd){bd=dd;bb=b}}if(!bb)return true;
   const by=A.H(bb[0],bb[1])+0.7,br=bb[2]||0,G=0x4e524c;visMesh(scene,bb[0],by,bb[1],br,b=>{for(const sx of[-1,1])b.box(0.5,0.6,30,G,sx*5.2,0.3,0);for(const sz of[-1,1])b.box(12,9,3,0x6a665c,0,-4,sz*15.5)}); // piers and deck beams stay; the truss above them comes down
   {const mk=sx=>A.addSolid({x:bb[0]+Math.cos(br)*sx*5.2,y:by+6.6,z:bb[1]-Math.sin(br)*sx*5.2,hx:0.35,hy:3.7,hz:15,yaw:br,kind:'landmark',hp:99999,max:99999}),L=mk(-1),R=mk(1); // hung clear of the deck, so tanks still cross under it
@@ -906,7 +922,7 @@ function tropVeg(M,T0,B0){ // jungle: broad-leaf canopy trees with some palms an
  for(const p of M.plantations){const [cx,cz,w,d,yaw]=p;const ex=Math.cos(yaw),ez=-Math.sin(yaw),fx=Math.sin(yaw),fz=Math.cos(yaw);
   for(let r=-d/2;r<=d/2;r+=4.6)for(let c=-w/2;c<=w/2;c+=3.8){const x=cx+ex*c+fx*r+A.rand(-0.3,0.3),z=cz+ez*c+fz*r+A.rand(-0.3,0.3);if(!okVeg(x,z,M))continue;
    if(A.sr()<0.035)T0.push([x,z,A.rand(0.8,1.0),0]);else if(A.sr()<0.93)T0.push([x,z,A.rand(0.85,1.15),2])}}
- if(M.rubber){let n=0;const cap=A.sel&&A.sel.q==='low'?1000:2200; // rubber plantation (M.rubber): straight rows (trees 3.2 m apart, rows 7 m apart), every 6th row left out as a wide lane for tanks
+ if(M.rubber){let n=0;const cap=2200; // rubber plantation (M.rubber): straight rows (trees 3.2 m apart, rows 7 m apart), every 6th row left out as a wide lane for tanks
   let est=0;for(const p of M.rubber)est+=(p[2]/7)*(5/6)*(p[3]/3.2);const f=Math.max(1,Math.sqrt(est/cap)),sr=3.2*f,sc=7*f; // over the cap: the same grid, spaced out evenly (phones)
   for(const p of M.rubber){const [cx,cz,w,d,yaw]=p;const ex=Math.cos(yaw),ez=-Math.sin(yaw),fx=Math.sin(yaw),fz=Math.cos(yaw);let row=0;
    for(let c=-w/2;c<=w/2;c+=sc,row++){if(row%6===5)continue;for(let r=-d/2;r<=d/2;r+=sr){if(n>=cap)break;const x=cx+ex*c+fx*r+A.rand(-0.15,0.15),z=cz+ez*c+fz*r+A.rand(-0.15,0.15);if(!okVeg(x,z,M))continue;
@@ -1044,7 +1060,7 @@ A.updateVeg=function(dt){if(A.fires.length)A.updateFires(dt);for(let n=FALL.leng
 // vegetation spatial lookup (simple buckets)
 A.vegIndex=function(){A.tb=new Map();A.bb=new Map();const add=(m,x,z,i)=>{const k=key(Math.floor((x+HALF)/CELL),Math.floor((z+HALF)/CELL));let a=m.get(k);if(!a){a=[];m.set(k,a)}a.push(i)};
  A.trees.forEach((t,i)=>add(A.tb,t.x,t.z,i));A.bushes.forEach((b,i)=>add(A.bb,b.x,b.z,i))};
-A.vegNear=function(m,x,z){return m.get(key(Math.floor((x+HALF)/CELL),Math.floor((z+HALF)/CELL)))||[]};
+A.vegKey=key;A.vegNear=function(m,x,z){return m.get(key(Math.floor((x+HALF)/CELL),Math.floor((z+HALF)/CELL)))||[]};
 // ---------- fires in trees, bushes/grass and huts (white phosphorus): A.burnAt(x,z,r,p) lights what is within r (chance p each). Fires spread
 // slowly to neighbours (less in rain and snow), scorch then char what burns, drop some burnt trees and flatten burnt grass. State only:
 // wp.js draws the flames and smoke from A.fires. Cap: A.fireCap (wp.js sets it per quality).
@@ -1130,18 +1146,32 @@ function desertTrails(scene,M){ // pale tyre and track marks across the open des
 const WHITE=[0xe8e2d4,0xdfd8c6,0xece7da,0xd9d0bd,0xe3dccb],MUD=[0xb49874,0xa68c69,0xbfa27b,0x9d8462,0xc2ab86],DOORS=[0x5a7a86,0x4a3a2a,0x6e8a5a,0x3e5a74,0x7a4a2e];
 const DSPAWN=[0xc9b48e,0xb8a27c,0xd2bf9a],STONE=[0xa69780,0x9a8c74,0xb3a487],DRUM=[0x4f5a3c,0x6b5838,0x3f4b55,0x7a3c2a];
 function flatTop(b,w,h,d,pc){const t=0.32,ph=0.6;b.box(w*1.005,0.14,d*1.005,pc,0,h/2+0.02,0);for(const s of[-1,1]){b.box(w*1.02,ph,t,pc,0,h/2+ph/2,s*(d/2-t/2+0.01));b.box(t,ph,d*1.02,pc,s*(w/2-t/2+0.01),h/2+ph/2,0)}}
+function stoneRuin(scene,x,z,yaw,w,d,pl){let k=0;const R=(a,c)=>{const v=Math.sin(x*12.99+z*78.2+(++k)*37.7)*43758.5;return a+(c-a)*(v-Math.floor(v))},c=Math.cos(yaw),s=Math.sin(yaw),ST=[0xa69780,0x9a8c74,0xb3a487,0x9d907a],TK=.62;let first=null;
+ // one piece of wall, its broken top in steps that bullets follow too
+ const wall=(lx,lz,ry,L,hs)=>{const H=Math.max(...hs),n=hs.length,o=addChunk(scene,x+lx*c+lz*s,z-lx*s+lz*c,yaw+ry,L,H,TK,ST[0],'wall',700,undefined,{bare:1,extra:(b,w,h,d)=>{const y0=-h/2,g=w/n,B=(cl,x,y,z,a,hh,q,rz,ry)=>b.add(bgeo(),cl,x,y,z,0,ry||0,rz||0,a,hh,q);
+   for(let i=0;i<n;i++){const X=-w/2+g*(i+.5),t=hs[i];B(ST[(i+k)%4],X,y0+t/2,0,g+.01,t,d);
+    for(let j=0;j<3;j++)B(ST[j],X+(j-1)*g*.32,y0+t+R(-.06,.14),R(-.08,.08),g*R(.26,.4),R(.18,.42),d*R(.6,.98),R(-.15,.15),R(-.3,.3)); // loose stones along the break
+    for(const e of[-1,1])if(R(0,1)<.72){const a=g*R(.7,1),hh=t*R(.45,.88);B(pl,X+(g-a)*R(-.5,.5),y0+.05+hh/2+R(0,.1)*t,e*(d/2+.02),a,hh,.05,R(-.03,.03))}} // what is left of the plaster
+   }});if(!o)return;o.tops=hs.map(t=>-H/2+t);first=first||o;return o};
+ const h=3.5;wall(0,-d/2,0,w,[h,h*.94,h*.62,h*.5,h*.8,h*.97].map(v=>v*R(.9,1)));wall(-w/2,0,Math.PI/2,d,[h*.98,h*.7,h*.42,h*.33].map(v=>v*R(.88,1)));wall(w/2,-d*.12,Math.PI/2,d*.7,[h*.3,h*.52,h*.85].map(v=>v*R(.88,1)));
+ wall(-w*.32,d/2,0,w*.34,[h*.9,h*.66].map(v=>v*R(.88,1)));wall(w*.3,d/2,0,w*.36,[h*.44,h*.72,h*.3].map(v=>v*R(.88,1)));
+ // the roof: two slabs, one leaning on the back wall, bent rods at their edges, stones round them
+ const o=addChunk(scene,x-d*.08*s,z-d*.08*c,yaw,w*.66,.9,d*.5,ST[2],'rubble',9999,undefined,{bare:1,extra:(b,w,h,d)=>{const B=(cl,x,y,z,rx,ry,rz,a,hh,q)=>b.add(bgeo(),cl,x,y,z,rx,ry,rz,a,hh,q);B(0xb9b6ac,-w*.22,.5,-d*.25,-.62,.12,.08,w*.5,.2,d*.95);B(0xa89e8b,w*.26,.02,d*.1,.16,-.3,-.14,w*.46,.2,d*.7);
+   for(let i=0;i<6;i++)B(0x3a2d24,-w*.42+i*w*.085,.78+R(-.1,.15),d*.16+R(0,.2),R(.2,1.1),R(-.4,.4),R(-.5,.5),.035,.035,R(.6,1.2));
+   for(let i=0;i<14;i++){const g=R(.3,.8);B(ST[i%4],R(-.62,.62)*w,-h/2+.2+R(0,.35),R(-.6,.75)*d,R(-.4,.4),R(0,3),R(-.4,.4),g,g*.6,g*.8)}B(0x5a4a38,w*.1,.35,0,.3,.7,.2,.14,.14,3)}});if(o)o.rubble=true;return first||o}
 function dhouse(scene,x,z,yaw,style,ci){const st=style||'town';for(const r of A.M.rails)if(polyDist(x,z,r)<10)return null;
- const tall=st==='town'&&(ci%5<2),w=st==='barn'?A.rand(10,13):A.rand(7,10),d=st==='barn'?A.rand(7,9):A.rand(6,8),h=tall?A.rand(6.2,7.0):st==='town'?A.rand(3.8,4.5):A.rand(3.2,3.8);
- if(!free(x,z,Math.max(w,d)*0.55))return null;const wh=A.M.whitewash?(ci%7)!==3:(ci%4)===1;
+ const tall=st==='town'&&(ci%5<2)&&(ci%5===0||A.mapKey!=='tobruk'),w=st==='barn'?A.rand(10,13):A.rand(7,10),d=st==='barn'?A.rand(7,9):A.rand(6,8),h=tall?A.rand(6.2,7.0):st==='town'?A.rand(3.8,4.5):A.rand(3.2,3.8);
+ if(A.mapKey==='elalamein'||!free(x,z,Math.max(w,d)*0.55))return null;const wh=A.M.whitewash?(ci%7)!==3:(ci%4)===1;
  const col=wh?WHITE[ci%WHITE.length]:MUD[ci%MUD.length],pc=wh?0xf1ece0:0xa88e6a,dc=DOORS[ci%DOORS.length],tank=(ci%6)===2;
  const ox=Math.cos(yaw)*w/4,oz=-Math.sin(yaw)*w/4;
  const ex=door=>(b,ww,hh,dd)=>{flatTop(b,ww,hh,dd,pc);const fl=hh>5.5?2:1;for(let f=0;f<fl;f++){const y=-hh/2+hh*(fl===2?0.3+f*0.42:0.55);
    for(const s of[-1,1]){b.box(ww*0.2,hh*(fl===2?0.12:0.16),0.06,0x2a2622,s*ww*0.2,y,dd/2+0.02);b.box(ww*0.2,hh*(fl===2?0.12:0.16),0.06,0x2a2622,s*ww*0.2,y,-dd/2-0.02)}}
   if(door){b.box(1.0,2.0,0.07,dc,ww*0.1,-hh/2+1.0,dd/2+0.03);if(tank)b.cyl(0.55,1.1,8,0x6a6a62,ww*0.25,hh/2+0.75,-dd*0.2)}}; // water tank on some roofs
+ if(A.mapKey==='tobruk'&&(A._ruins||ci%9===4)){const o=stoneRuin(scene,x,z,yaw,w,d,wh?col:0xd9d0bd);return [o,o,w,d]}
  const a=addChunk(scene,x-ox,z-oz,yaw,w/2,h,d,col,'house',st==='barn'?700:850,undefined,{extra:ex(true)}),b2=addChunk(scene,x+ox,z+oz,yaw,w/2,h,d,col,'house',st==='barn'?700:850,undefined,{extra:ex(false)});
  a.link=b2;b2.link=a;a.style=b2.style='desert';a.half=-1;b2.half=1;a.door=[[w*0.05,d/2,1,2,dc]];return [a,b2,w,d]}
 function desertWall(scene,x,z,yaw,kind){
- if(kind==='sand')return addChunk(scene,x,z,yaw,3,1.1,1.0,0xb9a47a,'wall',420,undefined,{extra:(b,w,h,d)=>{for(let i=0;i<3;i++)b.box(w*1.02,0.04,d*1.02,0x9a855e,0,-h/2+h*(i+1)/3.3,0)}});
+ if(kind==='sand')return addChunk(scene,x,z,yaw,3,1.1,1.0,0xd2bd92,'wall',420,undefined,{extra:(b,w,h,d)=>{for(let i=0;i<5;i++)b.box(w*.19,.2+.07*((i*7)%3),d*(.62+.1*((i*5)%3)),0xd2bd92,-w*.4+w*.2*i,h/2+.02,(i%2?.07:-.06),0,(i%3-1)*.12,(i%2?.05:-.05));for(let i=0;i<4;i++){const s=i%2?1:-1;b.add(ico(),0xc8b184,(i<2?-.25:.27)*w,-h/2+.12,s*d*.5,0,i*.7,0,1.15,.38+.08*i,.55);b.add(ico(),i%3?0xa69780:0xb3a487,(i-1.5)*.24*w,-h/2+.3,-s*(d*.5+.2),i,i*2,0,.24,.18,.2)}}});
  if(kind==='fence')return addChunk(scene,x,z,yaw,4,0.8,0.7,0x9d907a,'wall',220,undefined,{extra:(b,w,h,d)=>{b.box(w*0.5,0.3,d*0.9,0x8a7e6a,-w*0.2,h/2+0.1,0,0,0.1,0);b.box(w*0.4,0.26,d*0.8,0xb0a28a,w*0.25,h/2+0.08,0)}}); // dry-stone field wall
  if(kind==='foxhole'||kind==='pit')return addChunk(scene,x,z,yaw,2.6,0.7,1.1,0xa39478,'wall',300,undefined,{extra:(b,w,h,d)=>{b.add(ico(),0x938670,-w*0.25,h/2,0,0.3,0.2,0,0.7,0.45,0.6);b.add(ico(),0xae9f84,w*0.2,h/2,0.1,0,0.6,0,0.6,0.4,0.55)}});
  const wh=A.M.whitewash;return addChunk(scene,x,z,yaw,4,1.7,0.6,wh?0xddd5c3:0xb09572,'wall',320,undefined,{extra:(b,w,h,d)=>b.box(w*1.03,0.14,d*1.15,wh?0xeee8da:0x9e8564,0,h/2,0)})}
@@ -1207,7 +1237,7 @@ function desertFeature(scene,name,x,z,M,ci){const n=name.toLowerCase();const yaw
  if(/convoy/.test(n)){const [,ry]=nearestRoad(x,z,M.roads);const ux=Math.sin(ry),uz=Math.cos(ry);for(let k=-2;k<=2;k++){const px=x+ux*k*13,pz=z+uz*k*13;if(k===0)wreckTank(px,pz,ry+0.5);else wreckTruck(px,pz,ry+A.rand(-0.5,0.5),true)}drums(x+uz*8,z-ux*8,ry);return}
  if(/quarry/.test(n)){for(let k=0;k<9;k++)drock(x+A.rand(-28,28),z+A.rand(-28,28));dhouse(scene,x+30,z+24,0.3,'barn',4);crates(scene,x+20,z+36,0.3);return}
  if(/depot/.test(n)){for(let k=0;k<3;k++){const px=x+(k-1)*24,pz=z;revet(px,pz,0.1);wreckTruck(px,pz,0.1,false)}dhouse(scene,x,z+30,0.1,'barn',6);drums(x+30,z+26,0);jerrycans(x-28,z+26,0.4);return}
- if(/hamlet|ruins|village/.test(n)){ring(x,z,26,5,yaw,(px,pz,a)=>dhouse(scene,px,pz,a+Math.PI/2,'cottage',ci+Math.round(a*3)));for(let k=0;k<3;k++){const a=yaw+k*2.1+0.5;wallLine(scene,x+Math.cos(a)*40,z+Math.sin(a)*40,x+Math.cos(a+0.25)*40,z+Math.sin(a+0.25)*40,'fence',3)}return}
+ if(/hamlet|ruins|village/.test(n)){A._ruins=/ruins/.test(n);ring(x,z,26,5,yaw,(px,pz,a)=>dhouse(scene,px,pz,a+Math.PI/2,'cottage',ci+Math.round(a*3)));A._ruins=false;for(let k=0;k<3;k++){const a=yaw+k*2.1+0.5;wallLine(scene,x+Math.cos(a)*40,z+Math.sin(a)*40,x+Math.cos(a+0.25)*40,z+Math.sin(a+0.25)*40,'fence',3)}return}
  if(/tower/.test(n)){tower(x,z,0.2);sangar(x+12,z+8,0.5);drums(x-8,z+6,0.2);return}
  if(/harbour|quay/.test(n))return M.quay&&A.tobruk?A.tobruk.quay(scene,M):harbour(scene,x,z,M);
  if(/fort/.test(n))return fort(scene,x,z,0.05);
@@ -1216,7 +1246,7 @@ function desertFeature(scene,name,x,z,M,ci){const n=name.toLowerCase();const yaw
  if(/checkpoint/.test(n))return dcheckpoint(scene,x,z);
  if(/dugout|escarpment|line/.test(n)){for(let k=-2;k<=2;k++){if(k%2)scrape(x+k*26,z+6,Math.atan2(M.hq.GER[0]-x,M.hq.GER[1]-z));else sangar(x+k*26,z,Math.PI)}return}
  for(let k=0;k<3;k++)sangar(x+A.rand(-20,20),z+A.rand(-20,20),A.sr()*6)}
-function desertFeatures(scene,M){let ci=10;
+function desertFeatures(scene,M){let ci=10;if(A.mapKey==='tobruk')for(const q of[[40,-60],[-50,-70],[70,60],[-80,50],[110,-90]]){const x=M.points[0].x+q[0],z=M.points[0].z+q[1];if(free(x,z,6)){lmTank(x,z,.1);break}} // the tall water tower over the town
  for(const p of M.pois)desertFeature(scene,p[2],p[0],p[1],M,ci+=3);
  M.points.forEach((p,i)=>{const n=p.name.toLowerCase();const e=i===2?M.hq.US:M.hq.GER;const fa=Math.atan2(e[0]-p.x,e[1]-p.z),fx=Math.sin(fa),fz=Math.cos(fa),rx=Math.cos(fa),rz=-Math.sin(fa);
   if(/halt|station/.test(n)){let best=null;for(const r of M.rails)for(let k=0;k<r.length-1;k++){const a=r[k],b=r[k+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;let t=A.clamp((p.x-a[0])*ux+(p.z-a[1])*uz,0,L);const qx=a[0]+ux*t,qz=a[1]+uz*t,d=Math.hypot(p.x-qx,p.z-qz);if(!best||d<best.d)best={d,qx,qz,ux,uz}}

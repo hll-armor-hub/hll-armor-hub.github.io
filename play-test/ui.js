@@ -2,16 +2,16 @@
 (function(A){
 const T=THREE,D2R=Math.PI/180;
 const $=id=>document.getElementById(id);
-const Q={low:{scale:0.62,far:850,inf:10,fx:170,cr:30},med:{scale:0.78,far:1050,inf:16,fx:260,cr:45},high:{scale:1,far:1350,inf:22,fx:340,cr:60}};
+const Q={low:{scale:0.62,far:1050,inf:10,fx:340,cr:30},med:{scale:0.78,far:1050,inf:16,fx:340,cr:45},high:{scale:1,far:1050,inf:22,fx:340,cr:60}};
 let renderer,scene,camera,hud,hctx,mapCv,mctx,miniCv,nctx,tacImg=null;
 const ZOOMS=[1,2,3.5];let zi=0;let quality='med',running=false,last=0,look={yaw:0,pitch:0},lv={yaw:0,pitch:0},sight=false,zoom=1,bigMap=false,mapMark=null;
 // binoculars: commander's 6x view from the cupola, looked around on its own (bl), turret stays where it was; marks: enemy tanks you marked, until A.time
 let binos=false,binoPrev=null;const bl={yaw:0,pitch:0},marks=new Map(),taps={};const BFOV=2*Math.atan(Math.tan(35*Math.PI/180)/6)*180/Math.PI;
 const keys={};let mouseDown=false,locked=false,touch=A.CTRL.touch;
-const sel={map:'carentan',team:'US',veh:'m4',q:'med',look:'retro',ps:'light',era:'ww2',stopmo:true};
-const autoQ=()=>A.CTRL.phone?'low':'med';sel.q=autoQ();sel.sens=1;sel.helper=true;
+const sel={map:'carentan',team:'US',veh:'m4',q:'med',look:'puppet',ps:'light',era:'ww2',stopmo:true};
+const autoQ=()=>A.Q.auto();sel.q=autoQ();sel.sens=1;sel.helper=true;
 // qSet: the player picked the quality. Older saves don't say, and PCs with a touchscreen got Low by mistake: what was the default then counts as not picked
-try{const s=JSON.parse(localStorage.getItem('ahtank')||'{}')||{};if(s.qSet===undefined)s.qSet=!!s.q&&s.q!==(A.CTRL.hasTouch?'low':'med');if(!s.qSet)delete s.q;Object.assign(sel,s)}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('ahtank')||'{}')||{};if(s.qSet===undefined)s.qSet=!!s.q&&s.q!==(A.CTRL.hasTouch?'low':'med');if(!s.qSet)delete s.q;if(s.lookV!==1){s.look='puppet';s.stopmo=false;s.lookV=1}Object.assign(sel,s)}catch(e){}
 // ---------- volume mixer ----------
 const VOLS=[['master','Master',1],['crew','Your crew',1],['radio','Tank radio',1],['vc','Voice chat',1],['inf','Infantry voices',0.9],['guns','Guns and explosions',0.8],['engine','Engines and tracks',0.8],['amb','Weather and distant battle',0.8],['mus','Menu music',0.7],['hmus','Helicopter music',0.7]];
 if(sel.vol&&!sel.infUp&&sel.vol.inf===0.8)delete sel.vol.inf;sel.infUp=1;if(sel.vol&&!sel.radUp&&sel.vol.radio===0.8)delete sel.vol.radio;sel.radUp=1; // the old default, saved before it went up
@@ -176,14 +176,14 @@ function menu(){eraUI();
  $('deploy').disabled=!RO.length||!ml.length;$('deploy').style.opacity=$('deploy').disabled?'.45':'';
  if(!flyOk(sel.era,sel.team)&&isFly(sel.foot)||footKinds(sel.team).indexOf(sel.foot)<0&&!isFly(sel.foot))sel.foot=null;
  $('vehs').innerHTML=(RO.length?FOOTS.filter(q=>footKinds(sel.team).indexOf(q[0])>=0).map(([g,n,t])=>`<button class="veh inf${sel.foot===g?' on':''}" data-footgun="${g}"><b>${n}</b><span>${footGun(sel.team,g)}</span><span>${t}</span><span class="cost">Free</span></button>`).join('')+flyCards('footgun',sel.foot):'')+RO.map(k=>{const v=VEH[k],c=cost(k);return `<button class="veh${sel.veh===k&&!sel.foot?' on':''}${c?' lock':''}" data-veh="${k}" ${c?'disabled':''}><b>${v.name}</b><span>${window.vehClass(v)} · ${v.gun}</span><span>${A.ARC&&A.ARC.card(v)||A.RSTATS.card(v)||`AP ${v.pct?Math.round(75*(v.dmgK||1)):v.ap}${v.apPH?'*':''} · reload ${v.reload}s · hull ${v.hp.hull}`}</span><span class="cost">${c?window.vehClass(v)+' · '+c+' points':'Free'}</span></button>`}).join('');
- $('quals').innerHTML=['low','med','high'].map(k=>`<button class="chip${sel.q===k?' on':''}" data-q="${k}">${k==='med'?'Medium':k[0].toUpperCase()+k.slice(1)}</button>`).join('');
- {const L=[['real','Realistic'],['retro','Retro']].map(([k,n])=>`<button class="chip${sel.look===k?' on':''}" data-look="${k}">${n}</button>`).join('');const K=A.ps.modes,PS=sel.look==='retro'?'<span style="flex-basis:100%;height:0"></span>'+Object.keys(K).map(k=>`<button class="chip${(K[sel.ps]?sel.ps:'light')===k?' on':''}" data-ps="${k}">${K[k].n}</button>`).join(''):'';$('looks').innerHTML=L+PS;$('slooks').innerHTML=L+PS}
+ $('quals').innerHTML=A.Q.chips();
+ {const L=[['puppet','Carved puppets'],['retro','Retro'],['real','Realistic']].map(([k,n])=>`<button class="chip${sel.look===k?' on':''}" data-look="${k}">${n}</button>`).join('');const K=A.ps.modes,PS=sel.look==='retro'?'<span style="flex-basis:100%;height:0"></span>'+Object.keys(K).map(k=>`<button class="chip${(K[sel.ps]?sel.ps:'light')===k?' on':''}" data-ps="${k}">${K[k].n}</button>`).join(''):'';$('looks').innerHTML=L+PS;$('slooks').innerHTML=L+PS}
  A.crowd.ui();$('squals').innerHTML=$('quals').innerHTML;for(const b of $('ctrls').children){const on=b.dataset.ctrl===A.CTRL.pref;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}$('voice').textContent=sel.voice!==false?'Voices: on':'Voices: off';$('voice').classList.toggle('on',sel.voice!==false);
  $('sens').value=sel.sens;$('sensv').textContent=sel.sens.toFixed(1)+'x';$('helper').textContent=sel.helper?'Aim helper: on':'Aim helper: off';$('helper').classList.toggle('on',sel.helper)}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='wxsel'){sel.wx=Object.assign({},sel.wx||{});if(e.target.value)sel.wx[sel.map]=e.target.value;else delete sel.wx[sel.map];save()}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tod&&!running){sel.wx=Object.assign({},sel.wx||{});const c=sel.wx[sel.map];if(b.dataset.tod==='night')sel.wx[sel.map]='vnight';else if(c==='vnight')delete sel.wx[sel.map];menu();save();SFX.click&&SFX.ui(0)}
- if(b.dataset.era&&(b.dataset.era==='ww2'||b.dataset.era==='vn')&&!running){if(sel.era!==b.dataset.era){sel.era=b.dataset.era;A.era=sel.era;const ml=mapList(sel.era);if(ml.length)sel.map=ml[0].key}menu();save();SFX.click&&SFX.ui(0)}if(b.dataset.map){sel.map=b.dataset.map;menu();save();if(A.preloadMap)safe('preload',()=>A.preloadMap(sel.map))}if(b.dataset.team){sel.team=b.dataset.team;menu();save()}if(b.dataset.veh){sel.veh=b.dataset.veh;sel.foot=null;menu();save()}if(b.dataset.footgun){sel.foot=b.dataset.footgun;menu();save();A.loadFoot()}if(b.dataset.fly)redeployFoot(-1,b,b.dataset.fly);if(b.dataset.helipaint&&A.HELI){SFX.resume();show('custom');const r=$('custroot');r.innerHTML='';safe('heli.menu',()=>A.HELI.menu(r,{type:isFly(sel.foot)?sel.foot:'huey',onClose:()=>{show('menu');menu()}}))}if(b.dataset.dgun){sel.footGun=b.dataset.dgun;save();showDead()}if(b.dataset.foot)redeployFoot(+b.dataset.foot,b);if(b.dataset.ctrl){sel.ctrl=b.dataset.ctrl;A.CTRL.set(sel.ctrl);save()}if(b.dataset.q){sel.q=b.dataset.q;sel.qSet=true;menu();save()}if(b.dataset.look){sel.look=b.dataset.look;menu();save();if(running)safe('look',relook)}if(b.dataset.ps){sel.ps=b.dataset.ps;menu();save();if(running)safe('look',relook)}if(b.dataset.back){if(cfgOpen)closeCfg();else show('title')}
+ if(b.dataset.era&&(b.dataset.era==='ww2'||b.dataset.era==='vn')&&!running){if(sel.era!==b.dataset.era){sel.era=b.dataset.era;A.era=sel.era;const ml=mapList(sel.era);if(ml.length)sel.map=ml[0].key}menu();save();SFX.click&&SFX.ui(0)}if(b.dataset.map){sel.map=b.dataset.map;menu();save();if(A.preloadMap)safe('preload',()=>A.preloadMap(sel.map))}if(b.dataset.team){sel.team=b.dataset.team;menu();save()}if(b.dataset.veh){sel.veh=b.dataset.veh;sel.foot=null;menu();save()}if(b.dataset.footgun){sel.foot=b.dataset.footgun;menu();save();A.loadFoot()}if(b.dataset.fly)redeployFoot(-1,b,b.dataset.fly);if(b.dataset.helipaint&&A.HELI){SFX.resume();show('custom');const r=$('custroot');r.innerHTML='';safe('heli.menu',()=>A.HELI.menu(r,{type:isFly(sel.foot)?sel.foot:'huey',onClose:()=>{show('menu');menu()}}))}if(b.dataset.dgun){sel.footGun=b.dataset.dgun;save();showDead()}if(b.dataset.foot)redeployFoot(+b.dataset.foot,b);if(b.dataset.ctrl){sel.ctrl=b.dataset.ctrl;A.CTRL.set(sel.ctrl);save()}if(b.dataset.q){A.Q.pick(b.dataset.q);menu();save()}if(b.dataset.look){sel.look=b.dataset.look;menu();save();if(running)safe('look',relook)}if(b.dataset.ps){sel.ps=b.dataset.ps;menu();save();if(running)safe('look',relook)}if(b.dataset.back){if(cfgOpen)closeCfg();else show('title')}
  if(b.dataset.re)redeploy(b.dataset.re);if(b.dataset.heavy){const k=bestHeavy(A.player.team);if(k)redeploy(k)}});
 // one tap: spend the points and spawn in that vehicle
 function redeploy(k){if(!running||A.player.alive||!VEH[k])return;const c=cost(k);if(c>A.myPoints)return;grab();A.myPoints-=c;A.nextKey=k;$('dead').classList.add('hide');if(A.player.foot){A.toTank(k);A.infCap=A.crowd.cap()}else A.respawn(A.player);sel.foot=null;onSpawn();co('newtank',{delay:2,ttl:6});SFX.ui(0)}
@@ -224,7 +224,7 @@ A.altKey=()=>{const i=rounds(A.player).findIndex(r=>r.alt);return touch||i<0?'':
 let roundSig='';function roundsHud(p){const L=rounds(p),s=p.key+L.map(r=>r.n).join(),c=L.find(r=>r.on);if(s!==roundSig){roundSig=s;guide()}if(c&&$('bAmmo').textContent!==c.a&&!c.alt)$('bAmmo').textContent=c.a;else if(c&&c.alt&&$('bAmmo').textContent!==c.n)$('bAmmo').textContent=c.n;
  return L.map((r,i)=>{const k=touch?'':keyOf(RK[i]);return `<b class="${r.on?'on':''}">${k&&k!=='–'?`<small>${k}</small> `:''}${r.n} ${r.left}</b>`}).join(' ')}
 function goreUI(){for(const k of['gore','blood']){const on=sel[k]!==false,b=$(k+'Btn');b.textContent=(k==='gore'?'Gore: ':'Blood: ')+(on?'on':'off');b.classList.toggle('on',on)}}
-{const b=$('stopmoBtn'),f=()=>{const on=!!sel.stopmo;b.textContent='Stop-motion movement: '+(on?'on':'off');b.classList.toggle('on',on)};b.addEventListener('click',()=>{sel.stopmo=!sel.stopmo;f();save()});f()}
+{const b=$('stopmoBtn'),f=()=>{const on=!!sel.stopmo;b.textContent='Stop-motion movement: '+(on?'on':'off');b.classList.toggle('on',on)};b.addEventListener('click',()=>{sel.stopmo=!sel.stopmo;f();save()});f();A.__smf=f}
 for(const k of['gore','blood'])$(k+'Btn').addEventListener('click',()=>{sel[k]=sel[k]===false;goreUI();save()});goreUI();
 function ringUI(){const on=sel.ring!==false,b=$('ringBtn');b.textContent='Tinnitus: '+(on?'on':'off');b.classList.toggle('on',on)}
 $('ringBtn').addEventListener('click',()=>{sel.ring=sel.ring===false;ringUI();save()});ringUI();
@@ -243,20 +243,20 @@ $('cfg').addEventListener('click',()=>openPause());$('kreset').addEventListener(
 // ---------- start ----------
 // Realistic or Retro: all that differs between them, so it can also be switched in the middle of a match
 let sunR=null;
-function setLook(){real=sel.look!=='retro';A.retro.value=real?0:1;A.real.value=real?1:0;A.ps.set(sel.ps,!real)}
+function setLook(){real=sel.look!=='retro';const cr=A.LOOK.of(sel.look);A.LOOK.set(sel.look);A.LOOK.css();A.retro.value=real?0:1;A.real.value=real&&!cr?1:0;A.ps.set(sel.ps,!real)}
 function lookLights(){const s=real&&A.shadows;renderer.shadowMap.enabled=s;sunR.castShadow=s;sunL=s?sunR:null;if(!s){sunR.target.position.set(0,0,0);sunR.target.updateMatrixWorld()}for(const m of A.allMats())m.needsUpdate=true}
-function relook(){if(!running||!scene||!sunR)return;setLook();lookLights();if(A.weather&&A.weather.relight)A.weather.relight(real?0.72:0.84,real?0.7:0.5);if(real&&!grass)makeGrass(quality);if(grass)grass.im.visible=real;
+function relook(){if(!running||!scene||!sunR)return;setLook();if(A.LOOK.at!==A.LOOK.mode){A.LOOK.at=A.LOOK.mode;resize()}lookLights();{const q=A.LOOK.light();if(A.weather&&A.weather.relight)A.weather.relight(q?q[0]:real?0.72:0.84,q?q[1]:real?0.7:0.5)}if(real&&!A.LOOK.mode&&!grass)makeGrass(quality);if(grass)grass.im.visible=real&&!A.LOOK.mode;
  if(cfgOpen&&!(A.ac130&&A.ac130.on)&&!A.nv.on){draw3();if(A.player.foot&&A.player.alive)A.ps.hands(renderer,A.player)}} // the game stands still behind the settings: show the new look right away
-function buildMatch(range){if(A.menuMusic)A.menuMusic(false);if(running)stopMatch();A.footStart=!range&&sel.foot&&A.footStartWith?A.footStartWith(sel.foot):null;if(A.footOverlay)A.footOverlay(0);A.range=range?sel.range=A.rangeDefaults(sel.range):null;const mapK=range?'range':sel.map;if(!range)grab();if(!sel.qSet)sel.q=autoQ();quality=sel.q;dynScale=1;const q=Q[quality];setLook();A.shadows=quality!=='low';
+function buildMatch(range){if(A.menuMusic)A.menuMusic(false);if(running)stopMatch();A.footStart=!range&&sel.foot&&A.footStartWith?A.footStartWith(sel.foot):null;if(A.footOverlay)A.footOverlay(0);A.range=range?sel.range=A.rangeDefaults(sel.range):null;const mapK=range?'range':sel.map;if(!range)grab();if(!sel.qSet)sel.q=autoQ();quality=sel.q;dynScale=1;const q=Q[quality];setLook();A.shadows=A.Q.shade>0;
  $('gl').classList.add('smooth');A.infCap=range?0:A.crowd.cap();A.fxCap=q.fx;A.craterCap=q.cr;
  scene=new T.Scene();scene.background=new T.Color(0xa9b1ab);scene.fog=new T.Fog(0xa9b1ab,q.far*0.5,q.far);
- const realL=real;scene.add(new T.HemisphereLight(0xd0d8d4,0x55574a,realL?0.72:0.84));const sun=new T.DirectionalLight(0xe6e8e0,realL?0.7:0.5);sun.position.set(-0.4,1,0.3);scene.add(sun);
+ const realL=real;scene.add(new T.HemisphereLight(0xd0d8d4,0x55574a,A.LOOK.light()?A.LOOK.light()[0]:realL?0.72:0.84));const sun=new T.DirectionalLight(0xe6e8e0,A.LOOK.light()?A.LOOK.light()[1]:realL?0.7:0.5);sun.position.set(-0.4,1,0.3);scene.add(sun);
  flashL=new T.PointLight(0xffc070,0,60,2);scene.add(flashL);bubbles.length=0;
  camera=new T.PerspectiveCamera(70,innerWidth/innerHeight,0.3,q.far+60);
- if(!renderer){renderer=new T.WebGLRenderer({canvas:$('gl'),antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(1);A.renderer=renderer}
+ if(!renderer){renderer=new T.WebGLRenderer({canvas:$('gl'),antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(1);renderer.debug.checkShaderErrors=!!A.shaderCheck;A.renderer=renderer}
  renderer.shadowMap.type=T.PCFShadowMap;sunR=sun;lookLights();
- if(A.shadows){const sz=quality==='high'?2048:1024;sun.shadow.mapSize.set(sz,sz);const c=sun.shadow.camera;c.left=c.bottom=-70;c.right=c.top=70;c.near=1;c.far=400;sun.shadow.bias=-0.0008;sun.shadow.normalBias=0.4;scene.add(sun.target)}
- {const n0=scene.children.length;A.initFX(scene);fxMeshes=scene.children.slice(n0)}A.startMatch(mapK,range?A.rangeTeam():sel.team,range?sel.range.me:sel.veh,scene);A.scene=scene;if(A.sndLoad)A.sndLoad(range?'ww2':A.era);if(A.vo)safe('vo.loadFor',()=>A.vo.loadFor(A.playerTeam||(range?A.rangeTeam():sel.team),A.era,A.allies));if(real)makeGrass(quality);else grass=null;
+ if(A.shadows){const sz=A.Q.shade,rc=A.Q.reach;sun.shadow.mapSize.set(sz,sz);const c=sun.shadow.camera;c.left=c.bottom=-rc;c.right=c.top=rc;c.near=1;c.far=400;sun.shadow.bias=-0.0008;sun.shadow.normalBias=0.4;scene.add(sun.target)}
+ {const n0=scene.children.length;A.initFX(scene);fxMeshes=scene.children.slice(n0)}A.startMatch(mapK,range?A.rangeTeam():sel.team,range?sel.range.me:sel.veh,scene);A.scene=scene;if(A.sndLoad)A.sndLoad(range?'ww2':A.era);if(A.vo)safe('vo.loadFor',()=>A.vo.loadFor(A.playerTeam||(range?A.rangeTeam():sel.team),A.era,A.allies));if(real&&!A.LOOK.mode)makeGrass(quality);else grass=null;
  let wx=null;if(A.weather){safe('weather.dispose',()=>A.weather.dispose());wx=safe('weather.init',()=>A.weather.init(scene,mapK,quality,range?'overcast':(A.resumeWx||(sel.wx||{})[mapK]||undefined)))}if(A.ambience){A.ambience.dispose();A.ambience.init(scene,mapK,quality)}if(A.callouts)safe('callouts.reset',()=>A.callouts.reset());if(A.radio)safe('radio.reset',()=>A.radio.reset());safe('night.init',()=>A.initNight(scene));safe('lamp.init',()=>A.initLamp(scene));resetStats();if(A.iwo)safe('iwo.init',()=>A.iwoInit(scene,camera,quality,A.resuming));if(A.ENT)safe('entrance.init',()=>A.ENT.begin(scene));if(A.dday)safe('dday.init',()=>A.ddInit(scene,camera,quality));if(A.applyResume)A.applyResume();
  tacImg=null;mapMark=null;marks.clear();for(const k of SCREENS)$(k).classList.add('hide');$('end').classList.add('hide');$('dead').classList.add('hide');$('hudwrap').classList.remove('hide');document.body.classList.toggle('touch',touch);
  guide();resize();onSpawn();running=true;last=performance.now();if(!rafOn){rafOn=true;requestAnimationFrame(loop)}
@@ -270,7 +270,7 @@ const MAPINFO={iwojima:['Iwo Jima, Volcano Islands','19 February 1945'],carentan
  hue:['Huế, Thừa Thiên','February 1968'],kursk:['Kursk salient, Ponyri','July 1943'],stalingrad:['Stalingrad, the Volga','November 1942'],kharkov:['Kharkov, Ukraine','March 1943'],smolensk:['Smolensk, the Dnieper','September 1943'],dakto:['Đắk Tô, Kon Tum','November 1967'],thanhhoa:['Hàm Rồng, Thanh Hóa','April 1965']};
 function mapInfo(k){if(MAPINFO[k])return MAPINFO[k];const n=mapName(k),L=window.MAP_LIST,m=Array.isArray(L)&&L.find(x=>x.key===k);if(m&&m.date)return [n,m.date];
  if(/omaha/i.test(n))return MAPINFO.omaha;if(/h[uü]rtgen/i.test(n))return MAPINFO.hurtgen;if(/purple/i.test(n))return MAPINFO.phl;if(/khe ?sanh/i.test(n))return MAPINFO.khesanh;return [n,eraOfMap(k)==='vn'?'1968':'1944']}
-const STEPS={ww2:['Map sheet','Ground and villages','Crews and vehicles','Gun sights'],vn:['Map overlay','Valley and hills','Crews and vehicles','Gun sights']};
+const STEPS={ww2:['Map sheet','Ground and villages','Crews and vehicles','Gun sights','Last checks'],vn:['Map overlay','Valley and hills','Crews and vehicles','Gun sights','Last checks']};
 let LD=null,loadTok=0,ldFrames=0;
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 function showLoading(key){const era=eraOfMap(key)==='vn'?'vn':'ww2',vn=era==='vn',box=$('ldbox');const [place,date0]=mapInfo(key),team=sel.team,date=vn&&(A.resumeWx||(sel.wx||{})[key])==='vnight'?date0+', 0300 hours':date0;
@@ -278,11 +278,11 @@ function showLoading(key){const era=eraOfMap(key)==='vn'?'vn':'ww2',vn=era==='vn
  box.className='ld'+(vn?' vn':'');
  if(!vn)box.innerHTML=`<div class="ldcard"><div class="ldhd"><span>Operations order</span><span>${team==='US'?'SECRET':curAxis()==='JPN'?'軍事極秘':'GEHEIM'}</span></div>
   <h2 class="stencil">${esc(mapName(key))}</h2><div class="lddate">${esc(place)} · ${esc(date)}</div><div class="ldtype" id="ldtype"></div>
-  <div class="ldbar"><span id="ldstep">${STEPS.ww2[0]}</span><b id="ldprog">[··········]</b></div><div class="ldst">${team==='US'?'Copy 3 of 5':curAxis()==='JPN'?'第三号':'Ausfertigung 3'}</div></div>
+  <div class="ldbar"><span id="ldstep">${STEPS.ww2[0]}</span><b id="ldprog">0%</b></div><div class="ldtrack" role="progressbar" aria-label="Loading"><i id="ldfill"></i></div><div class="ldst">${team==='US'?'Copy 3 of 5':curAxis()==='JPN'?'第三号':'Ausfertigung 3'}</div></div>
   <div class="ldsheet"><i></i><canvas id="ldcv"></canvas></div>`;
  else box.innerHTML=`<div class="vnmap"><canvas id="ldcv"></canvas></div><div class="vnlog"><div class="dim">${team==='US'?'PRC-25 · NET 46.50 · SECURE':'Đài PRC-25 · tần số 46.50'}</div>
   <h2>${esc(mapName(key))}</h2><div class="dim">${esc(place)} · ${esc(date)}</div><div class="cs">${esc(call)}</div><div class="ldtype" id="ldtype"></div>
-  <div class="ldbar"><span id="ldstep">${STEPS.vn[0]}</span><b id="ldprog">[··········]</b></div></div>`;
+  <div class="ldbar"><span id="ldstep">${STEPS.vn[0]}</span><b id="ldprog">0%</b></div><div class="ldtrack" role="progressbar" aria-label="Loading"><i id="ldfill"></i></div></div>`;
  $('loading').classList.remove('hide');for(const k of SCREENS)$(k).classList.add('hide');
  LD={key,era,team,txt:'',shown:0,step:0,timer:null};typeLines(ordersFor(key,era,team,null));drawSheet(key,era)}
 function ordersFor(key,era,team,M){const pts=M&&M.points?M.points.map(p=>Array.isArray(p)?p[0]:p.name):null;const P=pts?pts.join(', '):'A, B and C';const me=sideName(team),them=sideName(team==='US'?'GER':'US');
@@ -291,11 +291,10 @@ function ordersFor(key,era,team,M){const pts=M&&M.points?M.points.map(p=>Array.i
 // typewriter: runs alongside the loading, never holds it up
 function typeLines(t){if(!LD)return;LD.txt=t;clearInterval(LD.timer);const el=$('ldtype');if(!el)return;if(LD.shown>t.length)LD.shown=0;
  const tick=()=>{if(!LD||!$('ldtype'))return;LD.shown=Math.min(LD.txt.length,LD.shown+3);el.textContent=LD.txt.slice(0,LD.shown);if(LD.shown>=LD.txt.length)clearInterval(LD.timer)};tick();LD.timer=setInterval(tick,28)}
-function ldStep(i){if(!LD)return;LD.step=i;const n=STEPS[LD.era].length,el=$('ldstep'),pr=$('ldprog');if(el)el.textContent=i>=n?(LD.era==='vn'?(LD.team==='US'?'Roger, moving. Out.':'Rõ. Xuất phát. Hết.'):'Ready. Move out.'):STEPS[LD.era][i];
- if(pr){const f=Math.round(10*Math.min(1,i/n));pr.textContent='['+'#'.repeat(f)+'·'.repeat(10-f)+']'}}
+function ldStep(i){if(!LD)return;LD.step=i;const n=STEPS[LD.era].length,el=$('ldstep');if(el)el.textContent=i>=n?(LD.era==='vn'?(LD.team==='US'?'Roger, moving. Out.':'Rõ. Xuất phát. Hết.'):'Ready. Move out.'):STEPS[LD.era][i];}
 // one paint between steps: a frame, then a task (a timer fallback for hidden tabs and the tests)
 function paint(){return new Promise(r=>{let d=false;const f=()=>{if(!d){d=true;r()}};try{requestAnimationFrame(()=>setTimeout(f,0))}catch(e){}setTimeout(f,60)})}
-function hideLoading(){ldFrames=0;if(LD){clearInterval(LD.timer);LD=null}$('loading').classList.add('hide')}
+function hideLoading(){ldFrames=0;if(LD)A.LOAD.end();if(LD){clearInterval(LD.timer);LD=null}$('loading').classList.add('hide')}
 function loadFail(msg){if(!LD)return;const el=$('ldstep');if(el)el.textContent=msg;const box=$('ldbox');const b=document.createElement('button');b.className='back';b.textContent='‹ BACK';b.style.cssText='position:absolute;left:12px;top:12px;z-index:3';
  b.onclick=()=>{hideLoading();show('menu')};box.appendChild(b)}
 // map sheet / overlay drawn from the raw map file (0..1240 m): roads, rivers, woods, villages, the three points and both HQs
@@ -328,17 +327,24 @@ function drawSheet(key,era){const cv=$('ldcv');if(!cv)return;const M=window.MAPS
   for(const [h,col] of [[hu,'#3d6fbf'],[hg,'#8e3b2b']])if(h){c.fillStyle=col;c.fillRect(X(h[0])-R*0.35,X(h[1])-R*0.35,R*0.7,R*0.7)}
   c.fillStyle='rgba(60,50,30,.75)';c.font=`${Math.round(s/34)}px 'Courier New',monospace`;c.fillText('SHEET '+String(key).toUpperCase().slice(0,8)+' · 1:25,000',s*0.03,s*0.97)}}
 // one frame rendered in the background before the screen lifts, after compiling every material in the scene
-function warm(){if(!renderer||!scene||!camera)return;safe('warm',()=>{const p=A.player;if(p&&p.pos){camera.position.set(p.pos.x-Math.sin(p.yaw)*12,p.pos.y+5,p.pos.z-Math.cos(p.yaw)*12);camera.lookAt(p.pos.x,p.pos.y+1.5,p.pos.z);camera.updateMatrixWorld()}if(renderer.compile)renderer.compile(scene,camera);if(A.press&&A.press.warm)A.press.warm()})}
+function warm(){if(!renderer||!scene||!camera)return;safe('warm',()=>{const p=A.player;if(p&&p.pos){camera.position.set(p.pos.x-Math.sin(p.yaw)*12,p.pos.y+5,p.pos.z-Math.cos(p.yaw)*12);camera.lookAt(p.pos.x,p.pos.y+1.5,p.pos.z);camera.updateMatrixWorld()}if(renderer.compile)renderer.compile(scene,camera)})}
+// shaders: all asked for at once, then the bar follows how many the graphics driver has finished. Meanwhile the men and tanks arrive; on a slow line they may follow after the start, as before
+async function prepare(alive){const G=renderer.getContext(),x=G.getExtension('KHR_parallel_shader_compile'),P=renderer.info.programs,t0=performance.now();let men=0,t1=0;warm();
+ const left=()=>{if(!x)return 0;let n=0;for(const p of P)if(!p.ldOk){if(G.getProgramParameter(p.program,x.COMPLETION_STATUS_KHR))p.ldOk=1;else n++}return n};
+ for(;;){if(!alive())return;const n=left(),m=A.LOAD.men(),t=performance.now();A.LOAD.step('men',m);A.LOAD.step('draw',Math.min(.99,1-n/Math.max(1,P.length)));
+  if(!men&&(m>=1||t-t0>A.LOAD.wait)){men=1;if(m<1)A.LOAD.step('men',1);ldStep(3);warm();t1=t;continue} /* their materials too */
+  if(men&&!n||t-t0>20000)break;await new Promise(r=>setTimeout(r,16))}
+ A.LOAD.step('draw',1)}
 function start(range){if(range){const tok=++loadTok;hideLoading();A.era='ww2';if(sel.range&&sel.range.foot&&!A.footStartWith)return A.starting=A.loadFoot().then(()=>{if(tok!==loadTok)return false;buildMatch(true);return true});buildMatch(true);A.starting=Promise.resolve(true);return A.starting}
  if(A.menuMusic)A.menuMusic(false);const tok=++loadTok;const key=sel.map;A.era=eraOfMap(key)==='vn'?'vn':sel.era;if(running)stopMatch();showLoading(key);
  const pr=(async()=>{const alive=()=>tok===loadTok;
-  try{ldStep(0);if(A.loadMap){let to=null;try{await Promise.race([A.loadMap(key),new Promise((r,j)=>{const t0=performance.now();to=setTimeout(()=>{if(performance.now()-t0>25000)j(new Error('map load timed out'))},30000)})])}catch(e){if(!(window.MAPS&&window.MAPS[key]))throw e}finally{clearTimeout(to)}}
+  try{LD.hold=true;A.LOAD.begin();A.LOAD.warm();ldStep(0);if(A.loadMap){let to=null;try{await Promise.race([A.loadMap(key),new Promise((r,j)=>{const t0=performance.now();to=setTimeout(()=>{if(performance.now()-t0>25000)j(new Error('map load timed out'))},30000)})])}catch(e){if(!(window.MAPS&&window.MAPS[key]))throw e}finally{clearTimeout(to)}}
    if(!alive())return false;if(!(window.MAPS&&window.MAPS[key]))throw new Error('map file missing');
-   drawSheet(key,LD&&LD.era);typeLines(ordersFor(key,LD?LD.era:'ww2',sel.team,window.MAPS[key]));ldStep(1);await paint();if(!alive())return false;
+   drawSheet(key,LD&&LD.era);typeLines(ordersFor(key,LD?LD.era:'ww2',sel.team,window.MAPS[key]));ldStep(1);A.LOAD.step('map');await paint();if(A.LOOK.of(sel.look))await A.LOOK.have();if(!alive())return false;
    if(sel.foot){if(!await A.loadFoot())sel.foot=null;if(!alive())return false}
-   buildMatch(false);ldStep(2);await paint();if(!alive())return false;
-   ldStep(3);warm();await paint();if(!alive())return false;
-   ldStep(4);ldFrames=2;setTimeout(()=>{if(running&&!A.range)A.loadFoot()},6000);return true}
+   A.LOAD.glide('build',.9);await paint();if(!alive())return false;buildMatch(false);ldStep(2);A.LOAD.built();await paint();if(!alive())return false;
+   await prepare(alive);if(!alive())return false;
+   ldStep(4);await paint();if(!alive())return false;ldStep(5);LD.hold=false;ldFrames=1;setTimeout(()=>{if(running&&!A.range)A.loadFoot()},6000);return true}
   catch(e){console.error('[deploy]',e&&e.stack||e);if(alive())loadFail(LD&&LD.era==='vn'?'No signal: the map did not load. Check the connection, then try again.':'The map sheet did not arrive. Check the connection, then try again.');return false}})();
  A.starting=pr;return pr}
 A.deploy=()=>start();
@@ -404,9 +410,9 @@ function footSpawn(){sight=false;footAim=false;hitMarker=0;SFX.engineStop();docu
  $('bFire').textContent='FIRE';$('bSight').textContent='AIM';$('bAmmo').textContent='SWAP';A.CAM.labels($);$('bZoom').textContent='CROUCH';$('bSmoke').textContent='JUMP';$('bRepair').textContent='RELOAD';if(A.player.fly)A.player.labels($);for(const b of['bSmoke','bRepair'])$(b).classList.remove('dim');gunM.x=gunM.y=0}
 function footAct(c,e){const p=A.player;if(!p.fly&&p.zDown&&!e.zTap&&bound('i_zero',c)){if(!e.repeat)p.zDown(()=>footAct(c,{zTap:1}));return true}if(p.fly){if(!e.repeat){if(bound('paint',c)){openPaint();return true}if(bound('map',c))toggleMap();if(bound('nv',c))toggleNV();if(bound('cfg',c))openCfg();p.act(c,bound)}return HACTS.some(a=>bound(a[0],c))||HSH.some(a=>bound(a,c))||c==='Tab'}if(A.footAct&&A.footAct(c,e,bound,p))return true;if(!e.repeat){if(bound('i_fire',c))p.trigger();if(bound('i_crouch',c))p.crouch();if(bound('i_jump',c))p.jump();if(bound('i_reload',c))p.reload();if(bound('i_fmode',c)&&p.fireMode)p.fireMode();if(bound('i_bipod',c)&&p.bipod)p.bipod();if(bound('i_gun',c))p.swap('gun');if(bound('i_rl',c))p.swap('rocket');if(bound('i_sat',c))p.swap('satchel');if(!A.range){if(bound('map',c))toggleMap();if(bound('nv',c))toggleNV()}if(bound('i_medic',c)&&p.callMedic)p.callMedic();if(bound('i_use',c))p.use();if(bound('i_roof',c)&&!A.range&&p.roofUse)p.roofUse();if(bound('i_order',c)&&!A.range&&p.order)p.order();if(bound('gunship',c)&&A.ac130)A.ac130.call();if(bound('cfg',c))openCfg();if(bound('paint',c))openPaint()}
  return FACTS.some(a=>bound(a[0],c))||Object.keys(SHARED).some(a=>bound(a,c))||c==='Tab'}
-function fpsTick(){if(fpsN>30){const fps=fpsN/fpsA;$('fps').textContent=Math.round(fps)+' fps';fpsA=0;fpsN=0;A.crowd.fps(fps,dynScale);
+function fpsTick(){if(fpsN>30){const fps=fpsN/fpsA;$('fps').textContent=Math.round(fps)+' fps';fpsA=0;fpsN=0;A.crowd.fps(fps,dynScale);A.Q.watch(fps,dynScale,A.LOOK.floor());
   // keep phones smooth: drop the render resolution when the frame rate sags, raise it back when there's room
-  if(fps<27&&dynScale>0.7){dynScale=Math.max(0.7,dynScale*0.9);reszT=true}else if(fps>48&&dynScale<1){dynScale=Math.min(1,dynScale*1.08);reszT=true}}}
+  if(fps<A.Q.want()-1&&dynScale>A.LOOK.floor()){dynScale=Math.max(A.LOOK.floor(),dynScale*0.9);reszT=true}else if(fps>(A.CTRL.phone?48:56)&&dynScale<1){dynScale=Math.min(1,dynScale*1.08);reszT=true}}}
 let infoT=0;function footLoop(dt,p){const I=p.inp;let f=0,s=0,run=held('i_sprint');
  if(held('fwd'))f+=1;if(held('back'))f-=1;if(held('right'))s+=1;if(held('left'))s-=1;
  if(joy.id!==null){f=A.clamp(-(joy.y-joy.y0)/45,-1,1);s=A.clamp((joy.x-joy.x0)/45,-1,1);if(Math.hypot(f,s)<0.15)f=s=0;run=joy.y-joy.y0<-62}
@@ -423,7 +429,7 @@ let infoT=0;function footLoop(dt,p){const I=p.inp;let f=0,s=0,run=held('i_sprint
   if(touch)A.uiRoof();$('ammo').innerHTML=p.fly?p.ammoHtml():A.CAM.is(p)?A.CAM.hud(p):p.roof?A.RG.text(p.roof):(p.gun?`<b class="${p.cur==='gun'?'on':''}">${p.gun.name}</b> ${p.gRl>0?'RELOADING':p.gMag+(p.rng?'':' / '+p.gRes)}${A.FIREMODE?A.FIREMODE.sign(p):''}<br>`:'')+(p.kit.none?'':`<b class="${p.cur==='rocket'?'on':''}">${p.kit.name}</b> ${st.rocket}<br>`)+`<b class="${p.cur==='satchel'?'on':''}">Satchel</b> ${p.satchels?p.rng?'READY':p.satchels:p.charges.length?'SET':'NONE'}`+(p.nadeHtml&&!p.fly&&!p.roof?p.nadeHtml():'');$('rel').style.width=Math.round((p.cur==='gun'?p.gRl>0?1-p.gRl/p.gRlM:p.gMag/p.gun.mag:st.rel)*100)+'%';$('spd').textContent=p.fly?p.speedText():A.range?'':'HEALTH '+Math.max(0,Math.ceil(p.hp.hull))+(p.car?' · '+Math.round(Math.abs(p.car.v)*3.6)+' km/h':'')+(p.sqN===undefined||p.sqMax===0?'':' · SQUAD '+p.sqN+(p.sqHold?' HOLDING':''));if(p.canBipod){const b=$('bZoom'),t=p.bp?'PICK UP':p.crouched&&p.canBipod()?'BIPOD':'CROUCH';if(b.textContent!==t)b.textContent=t}if(!A.range){if(p.nearJeep){const b=$('bRepair'),t=p.medLab&&p.medLab()||(p.car?'GET OUT':p.nearJeep()?'DRIVE':p.nearTank&&p.nearTank()?'CLIMB IN':A.CAM.is(p)?'NEW FILM':'RELOAD');if(b.textContent!==t)b.textContent=t}matchHud(p);if(!p.alive&&!$('dead').classList.contains('hide')&&(deadPts!==A.myPoints||deadSig!==footSig()))showDead()}blitMaps();fpsTick()}}
 // choosing tanks: a close look at the target
 function lookOver(q,p){const s=Math.min(16,(q.z-p.z)*0.6);camera.position.set(q.x-3,q.y+4.6,q.z-Math.max(8,s));camera.fov=52;camera.updateProjectionMatrix();camera.lookAt(q.x-3.2,q.y+1,q.z)}
-function resize(){if(!renderer)return;const s=Math.min(1,Q[quality].scale*1.25)*dynScale;renderer.setSize(Math.round(innerWidth*s),Math.round(innerHeight*s),false);
+function resize(){if(!renderer)return;const s=A.LOOK.scale(Math.min(1,Q[quality].scale*1.25),dynScale,quality);renderer.setSize(Math.round(innerWidth*s),Math.round(innerHeight*s),false);
  A.snap.value.set(Math.round(innerWidth*s/1.3),Math.round(innerHeight*s/1.3));camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  hud.width=Math.round(innerWidth*DPR);hud.height=Math.round(innerHeight*DPR);miniCv.width=Math.round(miniCv.clientWidth*DPR);miniCv.height=Math.round(miniCv.clientHeight*DPR);if(bigMap){mapCv.width=Math.round(mapCv.clientWidth*DPR);mapCv.height=Math.round(mapCv.clientHeight*DPR)}tacImg=null;tacSmall=null;
  $('turn').classList.toggle('hide',!(touch&&innerHeight>innerWidth))}
@@ -846,8 +852,8 @@ function drawWorld(dt){const p=A.player;{const n=!p||p.foot||p.fly||roofOn?0.3:M
  
  A.cullVeg(camera,Q[quality].far);
  if(flashL){flashT2-=dt;if(flashT2<=0)flashL.intensity=0}updBubbles(dt);updGrass();if(A.ambience)A.ambience.update(dt,camera);if(sunL){const pp=A.player.pos;sunL.target.position.set(pp.x,pp.y,pp.z);sunL.position.set(pp.x-130,pp.y+120,pp.z+70)}if(A.weather)safe('weather.update',()=>A.weather.update(dt,camera));safe('night',()=>{A.nightTick(dt,camera);A.nv.light()});if(A.ac130)safe('ac130',()=>A.ac130.ambient(dt,camera));safe('lamp',()=>A.lampTick(dt,camera,inside?'inside':sight||binos?(sight&&!binos?'sight':'inside'):'out'));A._cam=camera;if(A.nv.on&&p.alive&&!binos&&!inside&&!A.rangeOpen){if(real||!A.ps.tube(renderer,scene,camera,{dt,sight}))A.nv.render(renderer,scene,camera,{dt,sight});if(A.REAL&&A.REAL.draw)A.REAL.draw(renderer)}else{A.nv.restore();draw3()}}
-function draw3(){if(real||!A.ps.draw(renderer,scene,camera))renderer.render(scene,camera);if(A.REAL&&A.REAL.draw)A.REAL.draw(renderer)}
-function loop(now){menuSound();if(!running){rafOn=false;return}requestAnimationFrame(loop);if(reszT){reszT=false;resize()}if(cfgOpen){const d=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;if(paintOn&&paintOn.live)safe('paint',()=>paintFrame(d));return}let dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;if(RP){replayFrame(dt);return}fpsA+=dt;fpsN++;
+A.__draw=()=>draw3();A.setView=a=>{ly=a};A.__relook=()=>relook();function draw3(){A.Q.frame(camera);if(!A.LOOK.draw(renderer,scene,camera)&&(real||!A.ps.draw(renderer,scene,camera)))renderer.render(scene,camera);if(A.REAL&&A.REAL.draw)A.REAL.draw(renderer)}
+function loop(now){menuSound();if(!running){rafOn=false;return}requestAnimationFrame(loop);if(LD&&LD.hold){last=now;return} /* behind the loading screen nothing is drawn until everything is prepared */if(reszT){reszT=false;resize()}if(cfgOpen){const d=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;if(paintOn&&paintOn.live)safe('paint',()=>paintFrame(d));return}let dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;if(RP){replayFrame(dt);return}fpsA+=dt;fpsN++;
  const p=A.player;if(A.ac130&&A.ac130.on){A.ac130.frame(dt);return} // aboard the gunship: ac130.js flies, shoots and draws
  if(p.foot){footLoop(dt,p);return}
  // drive input

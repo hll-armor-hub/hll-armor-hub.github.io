@@ -6,7 +6,7 @@
 const T=window.THREE;if(!T)return;
 const C=A.GAIT={down:2.7,up:3.0,turn:11,turnLow:6,near:45,half:70,quarter:150}; // stance steps a second (0 stands, 1 kneels, 2 hands down, 3 lies); turning a second; from half / quarter metres on a man's pose is worked out every 2nd / 4th picture
 const G=A.gait={on:true,ms:0,posed:0};
-const K=1.1,NB=14,W=NB*2,{sin,cos,abs,min,max,sqrt,hypot,PI,exp,atan2,floor}=Math;
+const K=1.1,NB=14,NT=17,W=NT*2,{sin,cos,abs,min,max,sqrt,hypot,PI,exp,atan2,floor}=Math;
 const cl=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k;
 // ---------- the figure: straight arms and legs, more rings where he bends. Made from the same boxes as the standing man of retro.js ----------
 // part numbers ride along in the x coordinate (10 metres a part) so that skins.js can cut the cloth into camouflage without knowing about them
@@ -25,12 +25,15 @@ function figure(g,plain){const X=A.ps.kitOf,{boxes,turn,kit,face,boot,PR,ACC,geo
  return geo(o)}
 // bones: 0 hips 1 chest 2 head 3 4 right arm 5 6 left arm 7 8 9 right leg 10 11 12 left leg 13 rifle. Right is -x
 const PIV=[[0,.82,0],[0,1,0],[0,1.45,0],[-.33,1.36,.06],[-.33,1.10,.06],[.33,1.36,.06],[.33,1.10,.06],[-.12,.82,0],[-.12,.43,0],[-.12,.09,0],[.12,.82,0],[.12,.43,0],[.12,.09,0],[.26,1.085,.02]];
+function held(r,b){const I=r.index&&r.index.array,p=r.attributes.position.array,n=p.length/3;if(!I)return;const u=new Int32Array(n).map((_,i)=>i),f=i=>{while(u[i]!==i)i=u[i]=u[u[i]];return i},hd=i=>b[i*3+1]===2;for(let i=0;i<I.length;i+=3)if(hd(I[i])){const a=f(I[i]);u[f(I[i+1])]=a;u[f(I[i+2])]=a}
+ const B=new Map();for(let i=0;i<n;i++)if(hd(i)){const k=f(i),y=p[i*3+1],z=p[i*3+2],q=B.get(k);if(q){q[0]=min(q[0],y);q[1]=max(q[1],y);q[2]=max(q[2],z)}else B.set(k,[y,y,z])}
+ for(let i=0;i<n;i++)if(hd(i)){const q=B.get(f(i));if(q[2]>.17&&q[0]>1.47&&q[1]<1.6)b[i*3]=2}}
 function weigh(r){const p=r.attributes.position.array,n=p.length/3,b=new Float32Array(p.length);for(let i=0;i<n;i++){const part=Math.round(p[i*3]/OFF),x=p[i*3]-=part*OFF,y=p[i*3+1];let a=0,c=0,w=0;
   if(part===BODY){a=0;c=1;w=ss(.87,1.06,y)}else if(part===HEAD){a=1;c=2;w=y<1.56&&hypot(x,p[i*3+2])<.085?ss(1.40,1.50,y):1}else if(part===GUN)a=c=13;
   else if(part===LEGR||part===LEGL){const q=part===LEGR?7:10;if(y>.66){a=0;c=q;w=1-.45*ss(.7,.86,y)}else if(y>.2){a=q;c=q+1;w=1-ss(.36,.50,y)}else{a=q+1;c=q+2;w=1-ss(.09,.15,y)}}
   else{const q=part===ARMR?3:5;if(y>1.25){a=1;c=q;w=1-.35*ss(1.3,1.41,y)}else{a=q;c=q+1;w=1-ss(1.04,1.16,y)}}
   b[i*3]=a;b[i*3+1]=c;b[i*3+2]=w}
- r.setAttribute('aB',new T.BufferAttribute(b,3));r.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),3);return r}
+ held(r,b);r.setAttribute('aB',new T.BufferAttribute(b,3));r.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),3);return r}
 // which boxes (and which outfit) a standing man was made from
 const src=new WeakMap(),far=new Map(),full=new Map();let making=0;
 G.hook=function(){if(G.hooked||!A.ps||!A.ps.stand||!A.ps.kitOf)return;G.hooked=1;const s0=A.ps.stand;A.ps.stand=function(g){if(making)return figure(g,making===2);const r=s0.apply(this,arguments);if(!src.has(r))src.set(r,{g});return r}};
@@ -44,14 +47,14 @@ const need=n=>{if(n<=rows)return;let r=max(64,rows);while(r<n)r*=2;rows=r;if(BT.
 const mats=new Map();
 function skinMat(m,kind){let q=mats.get(m);if(!q)mats.set(m,q={});if(q[kind])return q[kind];const c=new T.MeshLambertMaterial({color:m.color,vertexColors:m.vertexColors,flatShading:m.flatShading,side:m.side}),b0=m.onBeforeCompile,k0=m.customProgramCacheKey?m.customProgramCacheKey():'';if(m.emissive)c.emissive.copy(m.emissive);
  c.onBeforeCompile=(sh,rn)=>{b0.call(m,sh,rn);if(kind==='crowd'){sh.uniforms.uBo=BT;if(A.CABLIT)Object.assign(sh.uniforms,A.CABLIT);else Object.assign(sh.uniforms,{uCabP:{value:new T.Vector4()},uCabC:{value:new T.Color()}});
-   sh.fragmentShader='varying float vCabL;uniform vec3 uCabC;\n'+sh.fragmentShader.replace('#include <output_fragment>','#include <output_fragment>\nif(vCabL>0.0){float cL=dot(gl_FragColor.rgb,vec3(.3,.5,.2));gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*.2+mix(gl_FragColor.rgb,vec3(cL),.8)*uCabC*1.1,vCabL);}');
-   sh.vertexShader='uniform vec4 uCabP;varying float vCabL;\nuniform highp sampler2D uBo;\nattribute vec3 aB;\nattribute float aRow;\nvec3 qrot(vec4 q,vec3 v){return v+2.0*cross(q.xyz,cross(q.xyz,v)+q.w*v);}\n'+sh.vertexShader
+   sh.fragmentShader='varying vec3 vJ;varying float vCabL;uniform vec3 uCabC;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nif(vJ.z>0.0)diffuseColor.rgb=mix(diffuseColor.rgb,vJ.y<.35&&abs(vJ.x)<.9?vec3(.843,.804,.706):vec3(.196,.071,.063),smoothstep(.003,.009,vJ.z));').replace('#include <output_fragment>','#include <output_fragment>\nif(vCabL>0.0){float cL=dot(gl_FragColor.rgb,vec3(.3,.5,.2));gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*.2+mix(gl_FragColor.rgb,vec3(cL),.8)*uCabC*1.1,vCabL);}');
+   sh.vertexShader='varying vec3 vJ;uniform vec4 uCabP;varying float vCabL;\nuniform highp sampler2D uBo;\nattribute vec3 aB;\nattribute float aRow;\nvec3 qrot(vec4 q,vec3 v){return v+2.0*cross(q.xyz,cross(q.xyz,v)+q.w*v);}\n'+sh.vertexShader
     .replace('#include <beginnormal_vertex>','int bR=int(aRow+0.5),bA=int(aB.x+0.5)*2,bC=int(aB.y+0.5)*2;vec4 qA=texelFetch(uBo,ivec2(bA,bR),0),qC=texelFetch(uBo,ivec2(bC,bR),0);vec3 tA=texelFetch(uBo,ivec2(bA+1,bR),0).xyz,tC=texelFetch(uBo,ivec2(bC+1,bR),0).xyz;\nvec3 objectNormal=normalize(mix(qrot(qA,normal),qrot(qC,normal),aB.z)+vec3(1e-6));')
-    .replace('#include <begin_vertex>','vec3 transformed=mix(qrot(qA,position)+tA,qrot(qC,position)+tC,aB.z);\nvCabL=uCabP.w>0.0&&distance((modelMatrix*instanceMatrix*vec4(0.0,1.0,0.0,1.0)).xyz,uCabP.xyz)<6.5?uCabP.w:0.0;')}
+    .replace('#include <begin_vertex>','vec3 pJ=position;vJ=vec3(0.0);if(bC==4&&bA!=4&&aB.z>.5){float jw=texelFetch(uBo,ivec2(5,bR),0).w;if(jw>0.0){float dn=(1.0-smoothstep(1.5352,1.5375,pJ.y))*smoothstep(.06,.11,pJ.z);\n#ifdef USE_COLOR\nif(pJ.y>1.53&&pJ.y<1.5405&&distance(color.rgb,vec3(.4314,.2118,.1647))<.012){dn=clamp(.5-.9*normal.y,0.0,1.0);vJ=vec3(abs(pJ.x)>.02?sign(pJ.x):0.0,dn,jw);pJ.x*=1.0-.25*dn*smoothstep(0.0,.02,jw);}\n#endif\npJ.y-=jw*dn;}}\nvec3 transformed=mix(qrot(qA,pJ)+tA,qrot(qC,pJ)+tC,aB.z);\nvCabL=uCabP.w>0.0&&distance((modelMatrix*instanceMatrix*vec4(0.0,1.0,0.0,1.0)).xyz,uCabP.xyz)<6.5?uCabP.w:0.0;')}
   else sh.vertexShader='attribute vec2 aBend;\nvec3 bnd(vec3 v,float a){float c=cos(a),s=sin(a);return vec3(v.x,v.y*c-v.z*s,v.y*s+v.z*c);}\n'+sh.vertexShader
     .replace('#include <beginnormal_vertex>','float bW=aBend.x*(1.0-smoothstep(aBend.y-0.07,aBend.y+0.07,position.y));vec3 objectNormal=bnd(normal,bW);')
     .replace('#include <begin_vertex>','vec3 bP=vec3(0.0,aBend.y,0.0);vec3 transformed=bnd(position-bP,bW)+bP;')};
- c.customProgramCacheKey=()=>'gait'+kind+k0;return q[kind]=c}
+ c.customProgramCacheKey=()=>'gait'+kind+(m.customProgramCacheKey?m.customProgramCacheKey():'');if(A.LOOK)A.LOOK.extra.add(c);return q[kind]=c}
 // ---------- numbers: quaternions as plain arrays, a pose as a row of 48 numbers ----------
 const qe=(o,p,y,r)=>{const a=sin(p/2),b=cos(p/2),c=sin(y/2),d=cos(y/2),e=sin(r/2),f=cos(r/2);o[0]=a*d*f+b*c*e;o[1]=b*c*f-a*d*e;o[2]=b*d*e-a*c*f;o[3]=b*d*f+a*c*e;return o}; // YXZ
 const rot=(q,x,y,z,o)=>{const a=q[0],b=q[1],c=q[2],w=q[3],tx=2*(b*z-c*y),ty=2*(c*x-a*z),tz=2*(a*y-b*x);o[0]=x+w*tx+b*tz-c*ty;o[1]=y+w*ty+c*tx-a*tz;o[2]=z+w*tz+a*ty-b*tx;return o};
@@ -105,14 +108,26 @@ function limb(ja,jb,qa,qc,c,l1,l2,px,py,pz,knee){let dx=c[0]-ja[0],dy=c[1]-ja[1]
  for(let s=0;s<2;s++){const A0=s?jb:ja,B0=s?c:jb,L=s?l2:l1;vy[0]=(A0[0]-B0[0])/L;vy[1]=(A0[1]-B0[1])/L;vy[2]=(A0[2]-B0[2])/L;let zx=px*sg,zy=py*sg,zz=pz*sg;const m=zx*vy[0]+zy*vy[1]+zz*vy[2];zx-=m*vy[0];zy-=m*vy[1];zz-=m*vy[2];const l=sqrt(zx*zx+zy*zy+zz*zz)||1;vz[0]=zx/l;vz[1]=zy/l;vz[2]=zz/l;
   vx[0]=vy[1]*vz[2]-vy[2]*vz[1];vx[1]=vy[2]*vz[0]-vy[0]*vz[2];vx[2]=vy[0]*vz[1]-vy[1]*vz[0];qb(s?qc:qa,vx,vy,vz)}}
 let lhY=-.02,lhZ=.30; // where this man's gun wants his left hand
-function solve(p,out){const add=(j,a,q,x,y,z)=>{rot(q,x,y,z,v0);j[0]=a[0]+v0[0];j[1]=a[1]+v0[1];j[2]=a[2]+v0[2];return j};
+// carved men (carvedmen-game.js). BR BL: the balls of the wrists, GO: the middle of the grip, all as the hands were carved round the rifle; FR FL: a hand on its forearm when it isn't on the rifle
+const BR=[-.040,.008,-.060],BL=[.050,-.052,.235],GO=[.006,.015,.020],FR=[0,0,0,1],FL=[0,0,0,1],wR=[0,0,0],wL=[0,0,0],q1=[0,0,0,1],q2=[0,0,0,1];let fixed=false;
+const qm=(a,b,o)=>{const[x,y,z,w]=a,[X,Y,Z,V]=b;o[0]=w*X+x*V+y*Z-z*Y;o[1]=w*Y-x*Z+y*V+z*X;o[2]=w*Z+x*Y-y*X+z*V;o[3]=w*V-x*X-y*Y-z*Z;return o},qi=(a,o)=>{o[0]=-a[0];o[1]=-a[1];o[2]=-a[2];o[3]=a[3];return o};
+const bone=(out,b,q,j,v)=>{const o=b*8;out[o]=q[0];out[o+1]=q[1];out[o+2]=q[2];out[o+3]=q[3];rot(q,v[0],v[1],v[2],v0);out[o+4]=j[0]-v0[0];out[o+5]=j[1]-v0[1];out[o+6]=j[2]-v0[2]};
+function wrist(t,g,ball,dy,dz,on,spot,sh){rot(BQ[13],ball[0]+GO[0],ball[1]+GO[1]+dy,ball[2]+GO[2]+dz,v0);for(let i=0;i<3;i++)t[i]=g[i]+v0[i];if(on<1){const a=sh[0]-spot[0],b=sh[1]-spot[1],c=sh[2]-spot[2],l=.07/(hypot(a,b,c)||1);t[0]=mix(spot[0]+a*l,t[0],on);t[1]=mix(spot[1]+b*l,t[1],on);t[2]=mix(spot[2]+c*l,t[2],on)}}
+function hand(out,b,arm,fix,on,w,ball){qm(BQ[arm],fix,q1);const g=BQ[13];if(on>=1)for(let i=0;i<4;i++)q1[i]=g[i];else if(on>0){const s=(q1[0]*g[0]+q1[1]*g[1]+q1[2]*g[2]+q1[3]*g[3]<0?-1:1)*on;let l=0;for(let i=0;i<4;i++){q1[i]=q1[i]*(1-on)+g[i]*s;l+=q1[i]*q1[i]}l=sqrt(l)||1;for(let i=0;i<4;i++)q1[i]/=l}bone(out,b,q1,w,ball)}
+function fixHands(){if(fixed)return;fixed=true;const o=new Float32Array(NT*8);lhY=-.02;lhZ=.30;solve(Float32Array.from(AIM),o,true,0);qm(qi(BQ[4],q2),BQ[13],FR);qm(qi(BQ[6],q2),BQ[13],FL)}
+// a corner of the left hand, hung on a straight arm of the jointed body. w 1: a place, 0: a direction
+G.hang=(p,w)=>{fixHands();const o=[0,0,0];rot(FL,p[0]-BL[0]*w,p[1]-BL[1]*w,p[2]-BL[2]*w,o);if(w){o[0]+=.33;o[1]+=.868;o[2]+=.06}return o};
+function solve(p,out,cv,jaw){const add=(j,a,q,x,y,z)=>{rot(q,x,y,z,v0);j[0]=a[0]+v0[0];j[1]=a[1]+v0[1];j[2]=a[2]+v0[2];return j};
  J[0][0]=p[0];J[0][1]=max(.135,p[1]);J[0][2]=p[2];qe(BQ[0],p[3],p[4],p[5]);qe(BQ[1],p[6],p[7],p[8]);qe(BQ[2],p[9],p[10],p[11]);
- add(J[1],J[0],BQ[0],0,.18,0);add(J[2],J[1],BQ[1],0,.45,0);add(J[3],J[1],BQ[1],-.285,.36,.02);add(J[5],J[1],BQ[1],.285,.36,.02);
+ add(J[1],J[0],BQ[0],0,.18,0);add(J[2],J[1],BQ[1],0,.45,0);if(cv){add(J[3],J[1],BQ[1],-.232,.362,-.004);add(J[5],J[1],BQ[1],.232,.362,-.004)}else{add(J[3],J[1],BQ[1],-.285,.36,.02);add(J[5],J[1],BQ[1],.285,.36,.02)}
  const g=J[13];g[0]=p[0]+p[28];g[1]=p[1]+p[29];g[2]=p[2]+p[30];qe(BQ[13],p[31],p[32],p[33]);
  hR[0]=g[0];hR[1]=g[1]-.015;hR[2]=g[2];if(p[44]<1)for(let i=0;i<3;i++)hR[i]=mix(p[45+i],hR[i],p[44]);
  add(hL,g,BQ[13],0,lhY,lhZ);if(p[34]<1)for(let i=0;i<3;i++)hL[i]=mix(p[35+i],hL[i],p[34]);
- limb(J[3],J[4],BQ[3],BQ[4],hR,.26,.31,p[38],p[39],p[40],false);limb(J[5],J[6],BQ[5],BQ[6],hL,.26,.31,p[41],p[42],p[43],false);
- for(let s=0;s<2;s++){const b=7+s*3,i=12+s*8;add(J[b],J[0],BQ[0],s?.105:-.105,.0,0);const c=J[b+2];c[0]=p[i];{const th=p[i+3];c[1]=max(.09,p[i+1],th>0?.092*cos(th)+.205*sin(th):.09)}c[2]=p[i+2];limb(J[b],J[b+1],BQ[b],BQ[b+1],c,.39,.34,p[i+5],p[i+6],p[i+7],true);qe(BQ[b+2],p[i+3],p[i+4],0)}
+ if(cv){wrist(wR,g,BR,0,0,p[44],[p[45],p[46],p[47]],J[3]);wrist(wL,g,BL,lhY+.02,lhZ-.30,p[34],[p[35],p[36],p[37]],J[5]);
+  limb(J[3],J[4],BQ[3],BQ[4],wR,.26,.232,p[38],p[39],p[40],false);limb(J[5],J[6],BQ[5],BQ[6],wL,.26,.232,p[41],p[42],p[43],false);hand(out,14,4,FR,p[44],wR,BR);hand(out,15,6,FL,p[34],wL,BL);
+  const J_=A.CARVED.JAW,v=A.CARVED.piv,a=jaw*J_.turn*.5;q2[0]=sin(a);q2[1]=q2[2]=0;q2[3]=cos(a);qm(BQ[2],q2,q1);add(vx,J[2],BQ[2],v[0],v[1]-1.45-jaw*J_.drop,v[2]);bone(out,16,q1,vx,v)}
+ else{limb(J[3],J[4],BQ[3],BQ[4],hR,.26,.31,p[38],p[39],p[40],false);limb(J[5],J[6],BQ[5],BQ[6],hL,.26,.31,p[41],p[42],p[43],false)}
+ for(let s=0;s<2;s++){const b=7+s*3,i=12+s*8;add(J[b],J[0],BQ[0],(s?1:-1)*(cv?.12:.105),.0,0);const c=J[b+2];c[0]=p[i];{const th=p[i+3];c[1]=max(.09,p[i+1],th>0?.092*cos(th)+.205*sin(th):.09)}c[2]=p[i+2];limb(J[b],J[b+1],BQ[b],BQ[b+1],c,.39,.34,p[i+5],p[i+6],p[i+7],true);qe(BQ[b+2],p[i+3],p[i+4],0)}
  for(let b=0;b<NB;b++){const o=b*8,q=BQ[b],v=PIV[b];out[o]=q[0];out[o+1]=q[1];out[o+2]=q[2];out[o+3]=q[3];rot(q,v[0],v[1],v[2],v0);out[o+4]=J[b][0]-v0[0];out[o+5]=J[b][1]-v0[1];out[o+6]=J[b][2]-v0[2]}}
 // ---------- each man, every step: how fast, which way, how low ----------
 const ang=a=>atan2(sin(a),cos(a)),stanceOf=s=>s.engT>0&&!s.cov?s.stance|0:0;
@@ -143,7 +158,9 @@ function pose(s,m,now,near){let p=blend(P,m,m.v);if(s.gp&&s.alive&&A.gunPose)A.g
  // boots and belly on the slope, for men close enough to see it
  let tilt=0;const low=s.alive?ss(1.2,2.6,m.q):ss(.2,.6,s.deadT||0);if(!s.lift&&A.H){const fx=sin(m.yaw),fz=cos(m.yaw),h0=A.H(s.x,s.z);if(low>0){const L=!s.alive&&m.dead===2&&m.q<.6?-1.4:1.5;tilt=-atan2((A.H(s.x+fx*L,s.z+fz*L)-h0)/L,1)*low;tilt=cl(tilt,-.7,.7)}
   if(near&&low<1&&abs(s.y-h0)<.3){let d=0;for(let i=12;i<21;i+=8){const x=p[i]*K,z=p[i+2]*K,h=cl((A.H(s.x+x*fz+z*fx,s.z-x*fx+z*fz)-h0)/K,-.22,.22)*(1-low);p[i+1]+=h;d=min(d,h)}p[1]+=d;}}
- m.tilt=tilt;if(A.REALGUNS){const l=A.REALGUNS.spot(A.REALGUNS.of(s)).l;lhY=l[0];lhZ=l[1]}solve(p,m.out);
+ m.tilt=tilt;if(A.REALGUNS){const l=A.REALGUNS.spot(A.REALGUNS.of(s)).l;lhY=l[0];lhZ=l[1]}if(m.cv){fixHands();if(A.REALGUNS){const l=A.REALGUNS.spot(A.REALGUNS.of(s)).l;lhY=l[0];lhZ=l[1]}}
+ // the jaw: one block that drops with his words (X.jaw in carvedmen-game.js), 0 shut to 1 open
+ solve(p,m.out,m.cv,m.cv?A.CARVED.jaw(s,m,now):0);
  const j=m.j||(m.j=new Float32Array(NB*3+6));for(let b=0;b<NB;b++){j[b*3]=J[b][0];j[b*3+1]=J[b][1];j[b*3+2]=J[b][2]}for(let i=0;i<3;i++){j[NB*3+i]=hR[i];j[NB*3+3+i]=hL[i]}}
 // ---------- drawing: called by crowd.js instead of its own three draws ----------
 const sets=new Map();let home=null;
@@ -160,7 +177,8 @@ G.road=()=>0; // roads lie on the ground now (world.js drape)
 let frame=0;G.draw=function(far,o){if(home!==A.scene){home=A.scene;sets.clear()}tick();const t0=performance.now(),now=A.time||0,{fr,sp,zoomK,cx,cz,plain}=o;frame++;G.posed=0;let men=0;const stp=A.CLAY?A.CLAY.step():0,hld=stp>0&&A.CLAY.holds();if(A.CLAY)A.CLAY.begin();for(const q of sets.values())q.n=0;const all=A.REALGUNS?A.REALGUNS.men():A.inf;need(max(64,all.length));
  for(let i=0;i<all.length;i++){const s=all[i],r=s.mesh;if(!r||!r.isMesh)continue;if(s.legs||!r.visible||r.parent!==home){r.layers.set(0);continue}const pos=r.position,D=hypot(pos.x-cx,pos.z-cz),Z=D*zoomK,cy=A.CLAY&&A.CLAY.on?A.CLAY.shape(r.geometry,Z>A.CLAY.limit(),s,Z):null,g=cy?cy[0]:shape(r.geometry,Z>plain);if(!g){r.layers.set(0);continue}r.layers.mask=0;
   if(D>far)continue;sp.center.set(pos.x,pos.y+.9,pos.z);sp.radius=2.2;const vis=fr.intersectsSphere(sp);sp.radius=1.5;if(!vis)continue;
-  const m=s.mv||fresh(s);if(!m.out){m.out=new Float32Array(NB*8);m.t=-9}
+  const m=s.mv||fresh(s);if(!m.out){m.out=new Float32Array(NT*8);m.t=-9}
+  {const cv=!!(cy&&cy[0].userData.cv);if(cv!==!!m.cv){m.cv=cv;m.t=-9;m.done=false}}
   const ev=Z>C.quarter?4:Z>C.half?2:1;const sf=stp?floor(now*stp+m.id):0;let nw=false;if(m.t<-1||now<m.t||now!==m.t&&(stp?sf!==m.sf:(frame+i)%ev===0||now-m.t>.12)&&!(!s.alive&&s.deadT>1&&m.done)){nw=true;m.sf=sf;pose(s,m,now,Z<C.near);m.t=now;m.done=!s.alive&&s.deadT>1;G.posed++}
   const q=setFor(g,r.material);if(q.n>=q.cap)grow(q,q.cap*2);
   // the figure stands on the ground: the hop and the squeeze other files give the old stiff man don't count
@@ -169,7 +187,7 @@ let frame=0;G.draw=function(far,o){if(home!==A.scene){home=A.scene;sets.clear()}
   m.held=hld&&s.alive&&!(s.entry||s.ride||s.car||s.dd||s.pc||s.gp||s.gh);if(!m.held||nw||m.wx===undefined||hypot(pos.x-m.wx,pos.z-m.wz)>1.5){m.wx=pos.x;m.wz=pos.z;m.y=y;m.ww=m.yaw}
   const e=q.im.instanceMatrix.array,k=q.n*16,c=cos(m.ww)*K,d=sin(m.ww)*K,a=cos(m.tilt||0),b=sin(m.tilt||0);
   e[k]=c;e[k+1]=0;e[k+2]=-d;e[k+3]=0;e[k+4]=d*b;e[k+5]=K*a;e[k+6]=c*b;e[k+7]=0;e[k+8]=d*a;e[k+9]=-K*b;e[k+10]=c*a;e[k+11]=0;e[k+12]=m.wx;e[k+13]=m.y;e[k+14]=m.wz;e[k+15]=1;
-  if(s.pc&&A.pcTilt)A.pcTilt(s,e,k);bones.set(m.out,men*W*4);q.row.array[q.n]=men;q.n++;if(cy)for(let h=1;h<cy.length;h++){const u=setFor(cy[h],r.material);if(u.n>=u.cap)grow(u,u.cap*2);const w=u.im.instanceMatrix.array,j=u.n*16;for(let a=0;a<16;a++)w[j+a]=e[k+a];u.row.array[u.n++]=men}men++}
+  if(s.pc&&A.pcTilt)A.pcTilt(s,e,k);m.out[23]=Z<C.near&&A.CHAT&&s.alive&&!m.cv?A.CHAT.jaw(s):0;bones.set(m.out,men*W*4);q.row.array[q.n]=men;q.n++;if(cy)for(let h=1;h<cy.length;h++){const u=setFor(cy[h],r.material);if(u.n>=u.cap)grow(u,u.cap*2);const w=u.im.instanceMatrix.array,j=u.n*16;for(let a=0;a<16;a++)w[j+a]=e[k+a];u.row.array[u.n++]=men}men++}
  for(const q of sets.values()){q.im.count=q.n;q.im.visible=q.n>0;if(q.n){q.im.instanceMatrix.needsUpdate=true;q.row.needsUpdate=true}}if(men)BT.value.needsUpdate=true;G.ms+=(performance.now()-t0-G.ms)*.05;return men};
 // the man where the picture shows him, for the player's own shots (units.js): with stop motion he is up to a step behind
 G.seen=s=>{const m=s.mv;if(!m||!m.held||A.time-m.t>.12||!A.CLAY.holds())return s;const o=m.see||(m.see=Object.create(s));o.x=m.wx;o.y=m.y;o.z=m.wz;o.yaw=m.ww;return o};

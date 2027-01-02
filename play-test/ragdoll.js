@@ -29,7 +29,7 @@ const MID=[[SL,W],[SR,W],[PL,KL],[KL,FL],[PR,KR],[KR,FR],[SL,EL],[EL,AL],[SR,ER]
 const LIVE=[];A.dolls=LIVE;
 const v3=()=>new T.Vector3(),near=[],_n=v3();
 // ---------- cutting a part in two, with the cut closed ----------
-const KS=['position','normal','color','aT'],cache=new WeakMap();
+const KS=['position','normal','color','aT','aK'],cache=new WeakMap();
 const q=(x,y,z)=>Math.round(x*2000)+'_'+Math.round(y*2000)+'_'+Math.round(z*2000);
 function build(o,ks){const g=new T.BufferGeometry();for(const k of ks)g.setAttribute(k,new T.Float32BufferAttribute(o[k],3));return g}
 // one side of the plane y = c (up: above it), moved by dy
@@ -70,7 +70,7 @@ const EMPTY=new T.BufferGeometry();EMPTY.setAttribute('position',new T.Float32Bu
 function bake(d){const m=d.m;if(m.rag.bake||!m.visible)return;m.updateMatrixWorld(true);const inv=new T.Matrix4().copy(m.matrixWorld).invert(),L=parts(m).filter(x=>{for(let p=x;p&&p!==m;p=p.parent)if(!p.visible)return false;return true});if(!L.length)return;
  const ks=KS.filter(k=>L.every(x=>x.geometry.attributes[k]));let n=0;for(const x of L)n+=x.geometry.attributes.position.count;const g=new T.BufferGeometry();for(const k of ks)g.setAttribute(k,new T.BufferAttribute(new Float32Array(n*3),3));
  let o=0;const mt=new T.Matrix4();for(const x of L){mt.multiplyMatrices(inv,x.matrixWorld);const e=mt.elements,c=x.geometry.attributes.position.count;for(const k of ks){const s=x.geometry.attributes[k].array,t=g.attributes[k].array;
-   if(k==='color'||k==='aT')t.set(s.subarray?s.subarray(0,c*3):s,o*3);else{const w=k==='position'?1:0;for(let i=0;i<c;i++){const a=s[i*3],b=s[i*3+1],z=s[i*3+2],j=(o+i)*3;t[j]=e[0]*a+e[4]*b+e[8]*z+w*e[12];t[j+1]=e[1]*a+e[5]*b+e[9]*z+w*e[13];t[j+2]=e[2]*a+e[6]*b+e[10]*z+w*e[14]}}}o+=c}
+   if(k==='color'||k==='aT'||k==='aK')t.set(s.subarray?s.subarray(0,c*3):s,o*3);else{const w=k==='position'?1:0;for(let i=0;i<c;i++){const a=s[i*3],b=s[i*3+1],z=s[i*3+2],j=(o+i)*3;t[j]=e[0]*a+e[4]*b+e[8]*z+w*e[12];t[j+1]=e[1]*a+e[5]*b+e[9]*z+w*e[13];t[j+2]=e[2]*a+e[6]*b+e[10]*z+w*e[14]}}}o+=c}
  const b=m.rag.bake=new T.Mesh(g,m.head.material);b.castShadow=m.head.castShadow;m.add(b);/* the head's own mesh is emptied, not hidden: gore.js reads head.visible as 'still has a head' */for(const x of parts(m))if(x!==m.head)x.visible=false;m.head.geometry=EMPTY} // gore.js reads head.visible as "still has a head"
 // ---------- from joints to the picture. X: 3 numbers a joint ----------
 const r1=v3(),u1=v3(),f1=v3(),r2=v3(),u2=v3(),f2=v3(),a1=v3(),b1=v3(),c1=v3(),x1=v3(),y1=v3(),z1=v3(),mt=new T.Matrix4(),qc=new T.Quaternion(),qp=new T.Quaternion(),qi=new T.Quaternion(),qa=new T.Quaternion(),qb=new T.Quaternion();

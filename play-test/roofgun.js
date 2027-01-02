@@ -9,7 +9,7 @@ const KIND={
  M1919:{name:'.30 cal M1919',rof:0.11,v:820,cal:8,belt:200,box:3,rl:5,snd:'mmg',len:1.0,r:0.022,kick:0.5},
  MG34:{name:'MG 34',rof:0.075,v:760,cal:8,belt:50,box:9,rl:3.2,snd:'mg34',len:1.0,r:0.022,kick:0.5},
  DSHK:{name:'12.7 mm DShK',rof:0.11,v:850,cal:12.7,hmg:1,belt:50,box:7,rl:5.5,snd:'hmg',len:1.45,r:0.036,kick:1}};
-const ON={m26:'M2',kingtiger:'MG34',m4:'M2',j75:'M2',j76:'M2',m105:'M2',m4a3:'M2',m4fl:'M2',grey:'M2',m48:'M2',m5:'M1919',honey:'M1919',centurion:'M1919',fsv:'M1919',pz4:'MG34',panther:'MG34',tiger:'MG34',t54:'DSHK'};
+const ON={m26:'M2',kingtiger:'MG34',m4:'M2',m4n:'M2',j75:'M2',j76:'M2',m105:'M2',m4a3:'M2',m4fl:'M2',grey:'M2',m48:'M2',m5:'M1919',honey:'M1919',centurion:'M1919',fsv:'M1919',pz4:'MG34',panther:'MG34',tiger:'MG34',t54:'DSHK'};
 const ZERO=300; // metres
 const R=A.RG={KIND,ON,up:62*D2R,down:-25*D2R,sh:0.135,back:0.86,near:0.42,low:0.5,high:0.78,cdrRange:200,tell:null,out:null};
 R.kind=k=>KIND[ON[k]]||null;
@@ -26,7 +26,8 @@ function sights(b,k){const S=R.sh;if(k==='DSHK'){b.box(0.05,0.05,0.12,ST,0,S-0.0
  b.box(0.095,0.02,0.05,ST,0,0.075,-0.28);for(const s of[-1,1])b.box(0.007,0.115,0.008,DK,s*0.045,S-0.005,-0.28);b.box(0.097,0.007,0.008,DK,0,S+0.053,-0.28);
  for(let i=0;i<12;i++){const a=i*Math.PI/6;b.box(0.0145,0.0065,0.008,DK,Math.sin(a)*0.026,S+Math.cos(a)*0.026,-0.28,0,0,-a)}for(const s of[-1,1])b.box(0.016,0.012,0.008,DK,s*0.036,S,-0.28)}
 R.build=function(key,v,tu,GB){const K=R.kind(key);if(!K)return;const[x,z,h]=A.HATCH[key]||[0,-v.tur.l/2+.35],g=new T.Group(),p=new T.Group(),post=new T.Group(),a=new GB(),b=new GB(),H=Math.PI/2,L=K.len,r=K.r;
- a.cyl(0.028,0.5,6,ST,0,-0.25,0);
+ if(ON[key]==='DSHK'){a.cyl(0.056,0.5,8,ST,0,-0.25,0);a.cyl(0.11,0.09,10,ST,0,-0.45,0);a.box(0.17,0.05,0.2,ST,0,-0.1,0);for(const s of[-1,1])a.box(0.025,0.14,0.16,ST,s*0.075,-0.05,0)} // a heavy gun stands on a thick post with a foot and a cradle
+ else a.cyl(0.028,0.5,6,ST,0,-0.25,0);
  if(ON[key]==='MG34'){b.box(0.075,0.1,0.42,ST,0,0,-0.08);b.cyl(r*1.5,0.62,8,ST,0,0,0.42,H,0,0);b.cyl(r*0.7,L,6,DK,0,0,L/2,H,0,0);b.cyl(r*1.6,0.09,8,DK,0,0,L-0.02,H,0,0);b.box(0.05,0.11,0.24,0x3a2c20,0,-0.02,-0.4);b.cyl(0.085,0.1,10,DK,-0.09,-0.02,-0.05,0,0,H)} // belt drum on the left
  else{const big=K.hmg;b.box(big?0.1:0.08,big?0.15:0.13,big?0.62:0.48,ST,0,-0.01,-0.1);b.cyl(big?r*1.6:r*1.7,big?0.3:0.62,8,ST,0,0,big?0.34:0.44,H,0,0);b.cyl(r,L-0.1,7,DK,0,0,(L+0.1)/2,H,0,0);
   b.box(0.14,0.03,0.04,ST,0,-0.03,-0.46);for(const s of[-1,1])b.box(0.03,0.12,0.04,DK,s*0.06,-0.03,-0.48); // spade grips
@@ -75,7 +76,7 @@ R.show=function(t,yaw,pitch,who){if(!useable(t))return;const d=R.dirOf(yaw,pitch
 // ---------- computer commanders: out of the hatch and no tank fight, so he works the gun on infantry in sight ----------
 const E=new V3();
 function foe(t){R.where(t,-0.75,E);let a=null,b=null,ad=R.cdrRange,bd=ad;for(const o of A.inf){if(!o.alive||o.team===t.team||o.ride)continue;const d=hyp(o.x-E.x,o.z-E.z);if(d<ad){b=a;bd=ad;a=o;ad=d}else if(d<bd){b=o;bd=d}}
- for(const o of[a,b])if(o&&(!A.los||A.los(E,{x:o.x,y:o.y+1.2,z:o.z})))return o;return null}
+ for(const o of[a,b])if(o&&A.seesFoe(E,o))return o;return null}
 function commander(t,c,dt){const g=t._rg||(t._rg={scan:Math.random(),n:0,w:1,t:0});if((g.scan-=dt)<=0){g.scan=0.7;g.o=foe(t)}const o=g.o&&g.o.alive?g.o:null;if(!o){g.n=0;return}
  t.rgOut=A.time;R.where(t,-0.75,E);_a.set(o.x-E.x,o.y+0.9-E.y,o.z-E.z).normalize();const off=R.aim(t,_a,2.4*dt);if(off>0.1||(t.rgU||0)<0.9)return;
  if(g.n<=0){if((g.w-=dt)<=0){g.n=5+(Math.random()*7|0);g.w=A.rand(1.2,2.8)}return}

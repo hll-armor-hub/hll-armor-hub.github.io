@@ -50,7 +50,7 @@ function boom(x,y,z){if(!mesh)return;const now=rep?-1:A.time,q=A.sel&&A.sel.q,lo
  add(x+Math.cos(a0)*C.second[2]*S,y+0.2,z+Math.sin(a0)*C.second[2]*S,S*C.second[1]*R(0.9,1.1),C.life*R(0.75,0.95),1,C.second[0]);L[L.length-1].of=n;
  lamps.push({x,y:y+2.5*S,z,S,t:0,g:F&&F.glowAt?{}:null});if(lamps.length>4)end(lamps.shift());const lm=lamps[lamps.length-1];if(lm.g)lm.glow=F.glowAt(lm,x,z,20*Math.sqrt(S),0xff8a34);
  if(A.nightFlash&&!rep)A.nightFlash(x,y,z,1.3,0.9);if(far)return;
- if(!low)for(let i=0;i<C.skirts;i++){const a=a0+2.1+i*6.283/C.skirts+R(-.4,.4);add(x+Math.cos(a)*C.skirt[2]*S,y-0.5*S,z+Math.sin(a)*C.skirt[2]*S,S*C.skirt[1]*R(0.8,1.2),C.life*R(0.4,0.55),1,C.skirt[0]*i)}
+ for(let i=0;i<C.skirts;i++){const a=a0+2.1+i*6.283/C.skirts+R(-.4,.4);add(x+Math.cos(a)*C.skirt[2]*S,y-0.5*S,z+Math.sin(a)*C.skirt[2]*S,S*C.skirt[1]*R(0.8,1.2),C.life*R(0.4,0.55),1,C.skirt[0]*i)}
  if(!F)return;for(let i=low?14:C.sparks;i>0;i--)F.spark(x,y+0.4,z,R(-13,13),R(5,22),R(-13,13),R(0.7,1.8),R(0.08,0.17));
  for(let i=low?3:Math.round(R(...C.lumps));i>0;i--){const a=R(0,6.283),e=R(0.5,1.3),v=R(...C.lumpV);lumps.push({x,y:y+0.4,z,vx:Math.cos(a)*Math.cos(e)*v,vy:Math.sin(e)*v,vz:Math.sin(a)*Math.cos(e)*v,t:0,n:0,s:R(0.28,0.6),rest:0});if(lumps.length>30)lumps.shift()}
  for(let i=0;i<C.column[0];i++)lumps.push({puff:1,at:C.column[1]+i*C.column[2],t:0,x,y:y+(1.2+i*0.5)*S,z,S})}

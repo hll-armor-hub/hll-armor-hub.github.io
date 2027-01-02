@@ -57,7 +57,7 @@ function doorOk(o,D,own){const F=o.y+o.room.F0,at=d=>X.world(o,...D.out(d));let 
  return D.ok=true}
 // ---------- the picture ----------
 const IN=1.25,_c=new T.Color();
-function faces(R,V,dy,mates){const o=R.o,hx=o.hx,hz=o.hz,Q=R.tint,all=R.box.concat(mates||[]),wall=Q.out;
+function faces(R,V,dy,mates){R.dim=new Set();const o=R.o,hx=o.hx,hz=o.hz,Q=R.tint,all=R.box.concat(mates||[]),wall=Q.out;
  const inside=(p,q,B)=>p[0]>=B[0]-.004&&q[0]<=B[1]+.004&&p[1]>=B[2]-.004&&q[1]<=B[3]+.004&&p[2]>=B[4]-.004&&q[2]<=B[5]+.004;
  for(const B of R.box){const l=B[6];if(l==='x')continue;for(let ax=0;ax<3;ax++)for(const s of[-1,1]){if(ax===1&&s<0&&(l==='f'||l==='q'))continue;const e=B[ax*2+(s>0?1:0)],lo=[B[0],B[2],B[4]],hi=[B[1],B[3],B[5]];
    if(l==='f'&&ax!==1)continue;if(l==='t'&&(ax!==1||s>0)&&!o.stage)continue;lo[ax]=hi[ax]=e+s*.012;let hid=false;for(const q of all)if(q!==B&&q[6]!=='x'&&inside(lo,hi,q)){hid=true;break}if(hid)continue;
@@ -67,6 +67,7 @@ function faces(R,V,dy,mates){const o=R.o,hx=o.hx,hz=o.hz,Q=R.tint,all=R.box.conc
    else if(l==='f'){col=Q.floor;k=R.q.open?1:.8}else if(l==='t'){col=s>0?0x2b2723:Q.ceil||0xa79f8c;k=IN*.92}
    else if(l==='q'){col=Q.step||0x8d877a;k=ax===1?1:.8}else if(l==='g'){col=(ax?e*s>0&&s===sign(e):s===sign(e))?0x2c343a:B[7]||0xaab6b8;k=1.15}
    else{col=B[7]||0x5b4632;k=ax===1?.98:.8}
+   if(!outer&&!R.q.open&&(l==='w'||l==='p'||l==='t')&&ax!==1&&k>1||l==='t'&&s<0){_c.setHex(col);for(let i=0;i<8;i++)R.dim.add(Math.floor(_c.r*k*255+(i&1))<<16|Math.floor(_c.g*k*255+(i>>1&1))<<8|Math.floor(_c.b*k*255+(i>>2)))}
    face(V,B,ax,s,col,k,dy)}}}
 function face(V,B,ax,s,col,k,dy){_c.setHex(col);const r=_c.r*k,g=_c.g*k,b=_c.b*k,[x0,x1,Y0,Y1,z0,z1]=B,ya=Y0+dy,yb=Y1+dy;let P,n;
  if(ax===0){const x=s>0?x1:x0;n=[s,0,0];P=s>0?[[x,ya,z1],[x,ya,z0],[x,yb,z0],[x,yb,z1]]:[[x,ya,z0],[x,ya,z1],[x,yb,z1],[x,yb,z0]]}

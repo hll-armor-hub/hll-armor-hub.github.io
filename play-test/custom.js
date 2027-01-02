@@ -26,9 +26,9 @@ const P={od:C(0x565c37),odDark:C(0x4a4f30),black:C(0x232320),white:C(0xd8d7cc),w
  aus:C(0x4d5134),ausF:C(0x696b4b),iwoS:C(0xa08f68),iwoB:C(0x6a4130),jk:C(0x8a7c4e),jg:C(0x47542f),jb:C(0x5a3a26),jyl:C(0xb59a45)}; // Soviet 4BO protective green (1943 shade), a darker 4BO, 6K brown
 // ---------------- schemes ----------------
 // fn(p,n,ctx) -> rgb paint colour at tank-local point p (with normal n). ctx: {cov,wear,seed,rnd,face}
-function tri(p,ctx,soft,sc){const s=ctx.seed,k=sc||0.62,c=ctx.cov;
+function tri(p,ctx,soft,sc){const s=ctx.seed,k=ctx.hd?0.66:sc||0.62,c=ctx.cov;
  const g=fbm(p[0]*k+11,p[1]*k*1.25,p[2]*k,s),b=fbm(p[0]*k-7,p[1]*k*1.25+3,p[2]*k+19,s+101);
- const tg=0.6-c*0.14,tb=0.6-c*0.14,w=soft?0.04:0.006;
+ const tg=0.6-c*0.14,tb=0.6-c*0.14,w=ctx.hd?0.03:soft?0.04:0.006;
  return{g:sst(tg-w,tg+w,g),b:sst(tb-w,tb+w,b)}}
 // two paints in soft or hard patches; mud or dust thrown up from the tracks over a base coat
 const patch=(a,b,k,off,t0,w)=>(p,n,x)=>{const f=fbm(p[0]*k+off,p[1]*k*1.5,p[2]*k,x.seed+off),t=t0-x.cov*0.16;return mix3(a,b,sst(t-w,t+w,f))};
@@ -140,13 +140,14 @@ function autoScheme(k){const t=team(k),d=desert();if(A.camoDefault){const s=A.ca
  return t==='GER'?(d?'dak':'dg'):t==='UK'?(d?(CAUNTER[k]?'caunter':'ukstone'):'scc15'):t==='SOV'?(winter()?'sovwin':'sov4bo'):(d?'odmud':'od')}
 // auto:1 = the player never picked a scheme, so it follows the map (desert or not); cs: the Firefly's countershaded barrel
 function defaults(k){const t=team(k),g=t==='GER';const v=VEHS()[k]||{};return{scheme:autoScheme(k),auto:1,cs:v.cshade?1:0,cov:0.5,wear:0.3,seed:1,mark:g?'cross':t==='US'||t==='VUS'?'star':'none',num:'',numCol:g?'white':'white',deco:{}}}
-function sanitize(k,s){const d=defaults(k),o=Object.assign({},d,s||{});if(s&&!('auto' in s))o.auto=0; // saved before auto existed: the player's own pick
- if(!SCH[o.scheme]||SCH[o.scheme].team!==team(k)){o.scheme=d.scheme;o.auto=1}
+function sanitize(k,s){if(s&&s.fit&&A.camoFit)s=Object.assign(A.camoFit(k,s.fit=Math.max(1,Math.min(60,s.fit|0))),{fit:s.fit,cs:s.cs});const d=defaults(k),o=Object.assign({},d,s||{});if(s&&!('auto' in s))o.auto=0; // saved before auto existed: the player's own pick
+ if(!SCH[o.scheme]){o.scheme=d.scheme;o.auto=1}
  o.auto=o.auto?1:0;if(o.auto)o.scheme=d.scheme;o.cs=(VEHS()[k]||{}).cshade?(o.cs===0?0:1):0;
  o.cov=cl(+o.cov||0,0,1);o.wear=cl(+o.wear||0,0,1);o.seed=Math.max(1,Math.min(9999,o.seed|0||1));
  if(['none','star','starb','circle','cross','both','flash'].indexOf(o.mark)<0||o.mark==='cross'&&d.mark!=='cross')o.mark=d.mark;o.sign=['tri','sq','cir'].indexOf(o.sign)<0?'':o.sign;o.signCol=['red','yellow','blue','white'].indexOf(o.signCol)<0?'white':o.signCol;o.num=String(o.num||'').replace(/[^0-9]/g,'').slice(0,3);
  if(['white','black','red','yellow'].indexOf(o.numCol)<0)o.numCol='white';const dc={};for(const [id] of DECOS)if(o.deco&&o.deco[id])dc[id]=1;o.deco=dc;return o}
-A.custom.get=k=>sanitize(k,load()[k]);
+A.custom.get=k=>sanitize(k,load()[k]||(A.camoFit?{fit:1}:null)); // never picked: what tanks wore in this battle
+A.custom.look=sanitize;
 A.custom.set=(k,s)=>{load()[k]=sanitize(k,s);persist();return load()[k]};
 A.custom.decos=DECOS;
 // ---------------- colour classification ----------------
@@ -260,12 +261,15 @@ function rect(db,b,c,o,u0,v0,u1,v1,col){db.quad(onPlane(b,c,o,u0,v0),onPlane(b,c
 function crossDecal(db,c,n,R){const b=basis(n);const a=R,w1=R*0.36,w2=R*0.2;
  rect(db,b,c,0.02,-a,-w1/2,a,w1/2,CRW);rect(db,b,c,0.02,-w1/2,-a,-w1/2+0,-w1/2,CRW);rect(db,b,c,0.02,-w1/2,-a,w1/2,-w1/2,CRW);rect(db,b,c,0.02,-w1/2,w1/2,w1/2,a,CRW);
  const a2=a*0.86;rect(db,b,c,0.03,-a2,-w2/2,a2,w2/2,CRB);rect(db,b,c,0.03,-w2/2,-a2,w2/2,-w2/2,CRB);rect(db,b,c,0.03,-w2/2,w2/2,w2/2,a2,CRB)}
-const SEG={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg'};
-function numDecal(db,c,n,str,h,col){const b=basis(n),w=h*0.55,t=h*0.13,sp=w+h*0.22,tot=str.length*sp-h*0.22;
- for(let i=0;i<str.length;i++){const x0=-tot/2+i*sp,hh=h/2;const S={a:[x0,hh-t,x0+w,hh],g:[x0,-t/2,x0+w,t/2],d:[x0,-hh,x0+w,-hh+t],f:[x0,0,x0+t,hh],b:[x0+w-t,0,x0+w,hh],e:[x0,-hh,x0+t,0],c:[x0+w-t,-hh,x0+w,0]};
-  for(const s of SEG[str[i]]||'')rect(db,b,c,0.025,S[s][0],S[s][1],S[s][2],S[s][3],col)}}
+// numbers as crews painted them with a brush and a stencil: strokes with cut corners. Each digit: lines through points, 0 to 1 across and up
+const DIG=['.28,0 .72,0 1,.2 1,.8 .72,1 .28,1 0,.8 0,.2 .28,0','.2,.76 .55,1 .55,0','0,.78 .28,1 .72,1 1,.8 1,.62 0,0 1,0','0,.82 .28,1 .72,1 1,.84 1,.68 .74,.53 .4,.53|.74,.53 1,.37 1,.18 .72,0 .28,0 0,.18','.76,0 .76,1 0,.3 1,.3','.95,1 .1,1 .04,.55 .68,.6 1,.44 1,.18 .7,0 .28,0 0,.16',
+ '1,.84 .74,1 .28,1 0,.8 0,.2 .28,0 .72,0 1,.2 1,.4 .72,.58 .28,.58 0,.42','0,1 1,1 .38,0','.3,.53 .05,.69 .05,.85 .3,1 .7,1 .95,.85 .95,.69 .7,.53 .3,.53 0,.36 0,.17 .28,0 .72,0 1,.17 1,.36 .7,.53','0,.16 .26,0 .72,0 1,.2 1,.8 .72,1 .28,1 0,.8 0,.6 .28,.42 .72,.42 1,.58'].map(d=>d.split('|').map(l=>l.split(' ').map(q=>q.split(',').map(Number))));
+function numDecal(db,c,n,str,h,col){const b=basis(n),w=h*.5,t=h*.13,sp=w+h*.26,x0=-(str.length*sp-h*.26)/2;
+ for(let i=0;i<str.length;i++)for(const l of DIG[str[i]]||[]){const P=l.map(q=>[x0+i*sp+t/2+q[0]*(w-t),-h/2+t/2+q[1]*(h-t)]),N=P.length,loop=P[0][0]===P[N-1][0]&&P[0][1]===P[N-1][1],D=P.map((p,j)=>{if(j===N-1)return null;const q=P[j+1],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;return[(q[0]-p[0])/l,(q[1]-p[1])/l]});D[N-1]=D[N-2];
+  const E=P.map((p,j)=>{const a=j?D[j-1]:loop?D[N-2]:D[0],e=j<N-1?D[j]:loop?D[0]:D[N-2],mx=-(a[1]+e[1]),my=a[0]+e[0],m=Math.hypot(mx,my)||1,k=t/2/Math.max(.55,(mx*-e[1]+my*e[0])/m),en=loop?0:j?j===N-1?t/2:0:-t/2;return[[p[0]+mx/m*k+e[0]*en,p[1]+my/m*k+e[1]*en],[p[0]-mx/m*k+e[0]*en,p[1]-my/m*k+e[1]*en]]});
+  for(let j=0;j<N-1;j++)db.quad(onPlane(b,c,.025,...E[j][1]),onPlane(b,c,.025,...E[j+1][1]),onPlane(b,c,.025,...E[j+1][0]),onPlane(b,c,.025,...E[j][0]),col)}}
 // ---------------- decorations ----------------
-const NETC=[C(0x3e4426),C(0x4b5230),C(0x5a5136),C(0x353a22)],LEAF=[C(0x3f5524),C(0x4d6229),C(0x566b2c),C(0x34481f)],SNOWLEAF=[C(0x3b4a26),C(0x45532b),C(0x8f957f),C(0x313f20)],
+const NETC=[C(0x3e4426),C(0x4b5230),C(0x5a5136),C(0x353a22)],LEAF=[C(0x555f37),C(0x4a5430),C(0x616b40),C(0x474f2e)],SNOWLEAF=[C(0x3b4a26),C(0x45532b),C(0x8f957f),C(0x313f20)],
  BAG=C(0x8a7b58),LOG=C(0x5a4a36),LOGEND=C(0x9a8762),TRKC=C(0x34322d),CANG=C(0x4b5230),CANGER=C(0x5a5a50),WOODC=C(0x6c5a3e),ROLL=C(0x6f6a4c),TARP=C(0x6d6747),TARPG=C(0x7f7559);
 function sheet(db,geos,x0,x1,z0,z1,nx,nz,top,lift,cols,r,holes,skip){const H=[];for(let i=0;i<=nx;i++){H[i]=[];for(let j=0;j<=nz;j++){const x=lerp(x0,x1,i/nx),z=lerp(z0,z1,j/nz);
    if(skip&&skip(x,z)){H[i][j]=null;continue}const h=ray(geos,[x,top,z],[0,-1,0]);let y=h?h.p[1]+lift+(r()-0.3)*lift:null;H[i][j]=y===null?null:[x+(r()-0.5)*0.06,y,z+(r()-0.5)*0.06]}}
@@ -273,14 +277,12 @@ function sheet(db,geos,x0,x1,z0,z1,nx,nz,top,lift,cols,r,holes,skip){const H=[];
  for(let pass=0;pass<2;pass++)for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++)if(H[i][j]===null&&!(skip&&skip(lerp(x0,x1,i/nx),lerp(z0,z1,j/nz)))){const nb=[[i-1,j],[i+1,j],[i,j-1],[i,j+1]].map(q=>H[q[0]]&&H[q[0]][q[1]]).find(q=>q&&!q.d);
    if(nb){const x=lerp(x0,x1,i/nx),z=lerp(z0,z1,j/nz);H[i][j]=[x,nb[1]-0.35-r()*0.2,z];H[i][j].d=1}}
  let n=0;for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const a=H[i][j],b=H[i+1][j],c=H[i+1][j+1],d=H[i][j+1];if(!a||!b||!c||!d)continue;if(a.d&&b.d&&c.d&&d.d)continue;if(r()<holes)continue;db.quad(a,b,c,d,cols[(r()*cols.length)|0]);n++}return n}
-// leafy sprig: a short stem with narrow leaves fanning outward (low poly, double-sided)
-function branch(db,p,n,r,len,cols){const N=new T.Vector3(n[0],n[1],n[2]).normalize();const up=new T.Vector3((r()-0.5)*0.6,1,(r()-0.5)*0.6).normalize().lerp(N,0.5).normalize();
- const base=new T.Vector3(p[0],p[1],p[2]);const side0=new T.Vector3(r()-0.5,r()-0.5,r()-0.5).cross(up).normalize();
- for(let k=0;k<7;k++){const t=0.3+k*0.11,a=k*2.4+r();const along=base.clone().addScaledVector(up,len*t);const side=side0.clone().applyAxisAngle(up,a);
-  const dir=up.clone().multiplyScalar(0.35).addScaledVector(side,0.95).normalize();const l=len*(0.42+r()*0.2)*(1.15-t*0.5),w=l*0.32;const wv=dir.clone().cross(up).normalize().multiplyScalar(w);
-  const tip=along.clone().addScaledVector(dir,l),m=along.clone().addScaledVector(dir,l*0.45);const col=cols[(r()*cols.length)|0];
-  db.quad([along.x,along.y,along.z],[m.x+wv.x,m.y+wv.y-w*0.3,m.z+wv.z],[tip.x,tip.y,tip.z],[m.x-wv.x,m.y-wv.y-w*0.3,m.z-wv.z],col)}
- const tp=base.clone().addScaledVector(up,len*0.85);const sv=side0.clone().multiplyScalar(0.025);db.quad([base.x-sv.x,base.y,base.z-sv.z],[base.x+sv.x,base.y,base.z+sv.z],[tp.x+sv.x,tp.y,tp.z+sv.z],[tp.x-sv.x,tp.y,tp.z-sv.z],C(0x4a3c2a))}
+// a bundle of cut twigs lying flat on the tank, leaves about 11 cm long
+function branch(db,p,n,r,len,cols){const N=new T.Vector3(n[0],n[1],n[2]).normalize(),A0=Math.abs(N.y)>.7?new T.Vector3(r()<.5?-1:1,0,(r()-.5)*1.4):new T.Vector3(0,-.35+r()*.5,r()<.5?-1:1),D=A0.addScaledVector(N,-A0.dot(N)).normalize(),S=N.clone().cross(D),O=new T.Vector3(p[0],p[1],p[2]),v=(q,a,s,u)=>[q.x+D.x*a+S.x*s+N.x*u,q.y+D.y*a+S.y*s+N.y*u,q.z+D.z*a+S.z*s+N.z*u];
+ for(let k=0;k<4;k++){const an=(k-1.5)*.34+(r()-.5)*.3,ca=Math.cos(an),sa=Math.sin(an),L=len*(.8+r()*.35),at=(t,s,u)=>v(O,(t-.45)*L*ca-s*sa,(t-.45)*L*sa+s*ca,.03+Math.sin(t*2.6)*.07+u);
+  db.quad(at(0,-.009,0),at(0,.009,0),at(1,.005,0),at(1,-.005,0),C(0x4a3c2a));
+  for(let i=0;i<8;i++){const t=.16+i*.115,sd=i%2?1:-1,l=.115+r()*.04,w=l*.3,dt=l*.7/L,u=(r()-.35)*.07,col=cols[(r()*cols.length)|0];
+   db.quad(at(t,0,0),at(t+dt*.35,sd*(l*.35+w),u*.6),at(t+dt,sd*l*.85,u),at(t+dt*.75,sd*(l*.45-w*.4),u*.6),col)}}}
 function buildDeco(key,v,hullG,turG,s,tu,winter){const hd=new DB(),td=new DB(),r=rng(s.seed*131+7);const L=v.dim.L,W=v.dim.W,hh=v.dim.H-0.75,tp=0.55+hh,tr=Math.max(v.tur.w,v.tur.l)/2+0.15,tz=v.tur.z,ty=tu[1];
  const dc=s.deco,G=[hullG],TG=[turG],inTur=(x,z)=>Math.hypot(x,z-tz)<tr;const tw=v.dim.tw,inner=W/2-tw*0.6;
  // crates, bedrolls (rear deck)
@@ -318,32 +320,33 @@ A.custom.apply=function(root,vehKey,teamIn,parts){return applyS(root,vehKey,null
 A.custom.applyDefault=function(root,vehKey,parts){return applyS(root,vehKey,defaults(vehKey),parts)}; // bots: the map's default paint, never the player's choice
 A.custom.applyLook=function(root,vehKey,look,parts){return applyS(root,vehKey,look,parts)}; // camos.js: a computer tank's look
 // one piece (0 hull, 1 turret, 2 gun) painted ahead into the store, so a tank that comes back mid-match costs a few ms in each of four frames instead of all at once
-A.custom.warm=function(root,vehKey,look,parts,i){try{const v=VEHS()[vehKey],s=sanitize(vehKey,look),sch=SCH[s.scheme],pr=partsOf(root,parts),m=[pr.hull,pr.tur,pr.gun][i];if(!m)return;const a=pr.tu.position,b=pr.gp.position,off=i===0?[0,0,0]:i===1?[a.x,a.y,a.z]:[a.x+b.x,a.y+b.y,a.z+b.z];
+A.custom.warm=function(root,vehKey,look,parts,i){try{const v=VEHS()[vehKey],s=sanitize(vehKey,look),sch=SCH[s.scheme],pr=partsOf(root,parts),m=[pr.hull,pr.tur,pr.gun][i];if(!m)return;if(m.userData.hd){if(!i)A.SH2.warm(vehKey,sch,s);return}const a=pr.tu.position,b=pr.gp.position,off=i===0?[0,0,0]:i===1?[a.x,a.y,a.z]:[a.x+b.x,a.y+b.y,a.z+b.z];
  painted(prep(m,C(v.col),!sch.flat,vehKey+i),sch,s,off,vehKey,i)}catch(e){}};
 A.custom.autoScheme=autoScheme;
 function applyS(root,vehKey,sIn,parts){if(HEAD||!root)return root;try{
- const v=VEHS()[vehKey];if(!v)return root;const s=sIn?sanitize(vehKey,sIn):A.custom.get(vehKey);const sch=SCH[s.scheme];const pr=partsOf(root,parts);if(!pr.hull)return root;
+ const v=root.userData.oldV||VEHS()[vehKey];if(!v)return root;const s=sIn?sanitize(vehKey,sIn):A.custom.get(vehKey);const sch=SCH[s.scheme];const pr=partsOf(root,parts);if(!pr.hull)return root;
  const base=C(v.col);for(const o of root.children.slice())if(o.userData.czDeco)root.remove(o);if(pr.tu)for(const o of pr.tu.children.slice())if(o.userData.czDeco)pr.tu.remove(o);
  const tuP=pr.tu?[pr.tu.position.x,pr.tu.position.y,pr.tu.position.z]:[0,0,0],gpP=pr.gp?[tuP[0]+pr.gp.position.x,tuP[1]+pr.gp.position.y,tuP[2]+pr.gp.position.z]:tuP;
- const list=[[pr.hull,[0,0,0]],[pr.tur,tuP],[pr.gun,gpP]];const LP=pr.tu?pr.tu.children.filter(c=>c.userData.czPart):[];for(const c of LP)list.push([c.children[0],[tuP[0]+c.position.x,tuP[1]+c.position.y,tuP[2]+c.position.z]]);/* the rocket launcher */const preps=[];
- list.forEach(([m,off],pi)=>{if(!m){preps.push(null);return}const pp=prep(m,base,!sch.flat,vehKey+pi);preps.push(pp);m.geometry=painted(pp,sch,s,off,vehKey,pi)});
+ const list=[[pr.hull,[0,0,0]],[pr.tur,tuP],[pr.gun,gpP]];const LP=pr.tu?pr.tu.children.filter(c=>c.userData.czPart):[];for(const c of LP)list.push([c.children[0],[tuP[0]+c.position.x,tuP[1]+c.position.y,tuP[2]+c.position.z]]);/* the rocket launcher */const preps=[];let wait=0;
+ list.forEach(([m,off],pi)=>{if(!m){preps.push(null);return}if(m.userData.hd){if(!pi&&A.SH2.paint(root,sch,s,()=>applyS(root,vehKey,sIn,parts))===false)wait=1;preps.push({g0:m.geometry,g:m.geometry,marks:A.SH2.spots(vehKey,pi,s)});return}/* sherman2.js paints itself */const pp=prep(m,base,!sch.flat,vehKey+pi);preps.push(pp);m.geometry=painted(pp,sch,s,off,vehKey,pi)});
+ if(wait)return root; // the model is still loading: tankhd.js calls again
  // decals + decorations
  const ck=vehKey+'|'+JSON.stringify([s.deco,s.seed,s.mark,s.num,s.numCol,s.sign,s.signCol,!!sch.winter,preps[0]&&preps[0].g.attributes.position.count]);let dk=decoCache[ck];
- if(!dk){const d=buildDeco(vehKey,v,preps[0]&&preps[0].g0,preps[1]&&preps[1].g0,s,tuP,sch.winter);
+ if(!dk){const d=preps[0]&&pr.hull.userData.hd&&A.SH2.gear&&A.SH2.gear(vehKey,s,sch.winter,{DB,branch,rng,NETC,LEAF,SNOWLEAF,TRKC})||buildDeco(vehKey,v,preps[0]&&preps[0].g0,preps[1]&&preps[1].g0,s,tuP,sch.winter);
   const ger=team(vehKey)==='GER';const tm=preps[1]?preps[1].marks:[];
   const doMark=(db,ks)=>{for(const k of ks){if(k.size<0.2)continue;const R=Math.min(0.32,k.size*0.5+0.02);
    if(ger){if(s.mark!=='none')crossDecal(db,k.c,k.n,R)}else{if(s.mark==='star'||s.mark==='starb')starDecal(db,k.c,k.n,R,0,s.mark==='starb'?CRB:null);else if(s.mark==='circle')starDecal(db,k.c,k.n,R*0.88,1)}}};
   doMark(d.h,preps[0]?preps[0].marks:[]);
   // turret number: Germans put it where the turret cross was; US further back on the turret side
   const useT=s.num&&preps[1];if(useT){for(const sx of[-1,1]){const z=ger?(tm.find(k=>k.n[0]*sx>0.5)||{c:[0,0,0]}).c[2]:-v.tur.l*0.28;const h=ray([preps[1].g0],[sx*5,v.tur.h*(ger?0.5:0.52),z],[-sx,0,0]);if(h)numDecal(d.t,h.p,h.n,s.num,ger?0.36:0.26,NUMC[s.numCol])}}
-  doMark(d.t,useT&&ger?[]:tm);
+  doMark(d.t,useT?[]:tm); // a number takes the mark's place on the turret, as on the detailed tanks
   // vehicles whose model carries no mark of its own: star or squadron sign on the turret sides, recognition flash on the hull sides
   const at=(gs,o,dir)=>ray(gs,o,dir),T0=preps[1]&&[preps[1].g0],H0g=[preps[0].g0],own=tm.length||preps[0].marks.length;
   for(const sx of[-1,1]){if(T0&&(s.sign||!own&&/^(star|starb|circle)$/.test(s.mark))){const h=at(T0,[sx*5,v.tur.h*0.52,v.tur.l*0.06],[-sx,0,0]);if(h){if(s.sign)signDecal(d.t,h.p,h.n,s.sign,0.23,NUMC[s.signCol]);else starDecal(d.t,h.p,h.n,0.2,s.mark==='circle',s.mark==='starb'?CRB:null)}}
    if(s.mark==='flash'){const h=at(H0g,[sx*6,0.55+(v.dim.H-0.75)*0.72,v.dim.L*0.2],[-sx,0,0]);if(h&&Math.abs(h.n[0])>0.6)flashDecal(d.h,h.p,h.n)}}
-  dk=decoCache[ck]={l:LP.length&&A.launcherKit?A.launcherKit(LP[0],s,{DB,sheet,branch,rng,NETC,LEAF,SNOWLEAF,TARP,TARPG},sch.winter):null,h:d.h.mesh(),t:d.t.mesh(),tris:d.h.count()+d.t.count()}}
+  dk=decoCache[ck]={l:LP.length&&A.launcherKit?A.launcherKit(LP[0],s,{DB,sheet,branch,rng,NETC,LEAF,SNOWLEAF,TARP,TARPG},sch.winter):null,h:d.h.mesh(),t:d.t.mesh(),g:d.g?d.g.mesh():null,tris:d.h.count()+d.t.count()}}
  for(const c of LP)for(const o of c.children.slice())if(o.userData.czDeco)c.remove(o);if(dk.l){const m=new T.Mesh(dk.l,DMAT());m.userData.czDeco=1;LP[0].add(m)}
- if(dk.h){const m=new T.Mesh(dk.h,DMAT());m.userData.czDeco=1;root.add(m)}if(dk.t&&pr.tu){const m=new T.Mesh(dk.t,DMAT());m.userData.czDeco=1;pr.tu.add(m)}
+ if(dk.h){const m=new T.Mesh(dk.h,DMAT());m.userData.czDeco=1;root.add(m)}if(dk.t&&pr.tu){const m=new T.Mesh(dk.t,DMAT());m.userData.czDeco=1;pr.tu.add(m)}if(pr.gp){for(const c of pr.gp.children.slice())if(c.userData.czDeco)pr.gp.remove(c);if(dk.g){const m=new T.Mesh(dk.g,DMAT());m.userData.czDeco=1;pr.gp.add(m)}}
  root.userData.czTris=dk.tris;
 }catch(e){if(window.console)console.warn('custom.apply',e)}return root}
 A.custom._dbg={prep,classify,SCH};

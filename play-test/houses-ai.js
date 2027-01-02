@@ -16,7 +16,7 @@ function send(s,o,post,k){const D=doorFor(o,s);if(!D)return false;s.tac=null;s.o
 // who is in which house
 const men=new Map();function count(){men.clear();for(const s of A.inf){if(!s.alive||s.gh)continue;if(s.hs){const m=men.get(s.hs.o)||{US:[],GER:[]};m[s.team].push(s);men.set(s.hs.o,m)}}
  const p=A.footMe&&A.footMe();for(const q of[p,...((A.NET&&A.NET.peers)||[]).map(p=>p.man)])if(q&&q.alive&&q.foot){const h=A.inHouse(q.pos.x,q.pos.y+.5,q.pos.z);if(h){const m=men.get(h.o)||{US:[],GER:[]};m[q.team].push(q);men.set(h.o,m)}}}
-const inside=(o,t)=>((men.get(o)||{})[t]||[]).filter(s=>s.foot||s.hs.st==='in'||s.hs.st==='post');
+const inside=(o,t)=>((men.get(o)||{})[t]||[]).filter(s=>s.foot||s.hs&&(s.hs.st==='in'||s.hs.st==='post'));
 // the best free window towards tx,tz
 function window_(o,tx,tz,s){let b=null,bs=C.facing;for(const p of o.room.post){if(p.by&&p.by.alive&&p.by.hs&&p.by.hs.post===p)continue;const dx=tx-p.x,dz=tz-p.z,l=hyp(dx,dz)||1,v=(Math.sin(p.yaw)*dx+Math.cos(p.yaw)*dz)/l+(p.f?.18:0)+R(0,.2)-(s?hyp(p.x-s.x,p.z-s.z)*.004:0);if(v>bs){bs=v;b=p}}return b}
 // the enemy nearest to a house, kept for one round of decisions

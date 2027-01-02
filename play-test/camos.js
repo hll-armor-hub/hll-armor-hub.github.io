@@ -6,7 +6,7 @@
 const A=window.AH=window.AH||{};
 // paint: {scheme: weight}; the FIRST one is also the default for a player who never picked a paint. mark / kit: weights and chances (0-1).
 // num: chance of a turret number, its colours (one per side and match) and style. sign: British squadron sign. wear: [least, most] dirt.
-const KIT={us:{stow:.45,cans:.3,net:.12,tarp:.2,links:.2},usH:{stow:.4,cans:.25,logs:.3,sandbags:.35,links:.2,foliage:.2},ger:{foliage:.45,links:.45,stow:.3,cans:.2,net:.1},gerW:{links:.45,stow:.35,cans:.2,tarp:.2},
+/* Germans: fuel cans outside only in the desert (history check) */const KIT={us:{stow:.45,cans:.3,net:.12,tarp:.2,links:.2},usH:{stow:.4,cans:.25,logs:.3,sandbags:.35,links:.2,foliage:.2},ger:{foliage:.45,links:.45,stow:.3,net:.1},gerW:{links:.45,stow:.35,tarp:.2},
  uk:{net:.3,stow:.45,cans:.2,links:.2,tarp:.2},des:{stow:.6,cans:.6,tarp:.45,links:.25},sov:{logs:.45,stow:.25,tarp:.35,cans:.15},vus:{stow:.65,cans:.4,links:.3,tarp:.2},nva:{foliage:.6,logs:.25,net:.12,stow:.2,tarp:.2}};
 const N={us:{p:.35,col:['white','yellow'],st:'US'},ger:{p:.8,col:['white','black','red'],st:'GER'},uk:{p:.4,col:['white'],st:'US'},sov:{p:.75,col:['white'],st:'SOV'},sovW:{p:.6,col:['red','black'],st:'SOV'},gerW:{p:.8,col:['red','black'],st:'GER'},
  mar:{p:.8,col:['yellow'],st:'US'},vus:{p:.45,col:['white','yellow'],st:'US'},nva:{p:.85,col:['white'],st:'GER'},aus:{p:.5,col:['white'],st:'US'},no:{p:0,col:['white'],st:'US'}};
@@ -75,6 +75,14 @@ A.camoLook=function(key,team,slot,seed,map){const nat=A.custom.side(key),R=row(n
  if(R.sign&&b<R.sign&&s.mark!=='star')s.sign=['tri','sq','cir'][c*3|0];
  for(const k of ['net','foliage','sandbags','logs','links','cans','stow','tarp']){const x=r();if(x<(R.kit[k]||0)&&!(k==='foliage'&&s.deco.net)&&!((v.apc||v.wheels)&&(k==='sandbags'||k==='logs'||k==='links'||k==='tarp'||k==='net')))s.deco[k]=1}
  return s};
+// a player's tank in what was worn in this battle: number n of 60 looks, the same in the menu, in the match and after coming back
+A.camoFit=(key,n)=>{const m=mapKey();n=(n|0)-1;let s;for(let i=0;i<8;i++){s=A.camoLook(key,'own',n%6,'fit'+(n/6|0)+(i||''),m);if(Object.keys(s.deco).length)break} // one with something on it, where the army carried anything
+ if(n===0&&m==='tobruk'&&EARLY[key])s.scheme='caunter';return s};
+// which of our tanks really fought there, map by map: the historian's list (2027-01-02, sources in build/tank-custom/NOTES.md). Doubtful ones are left out.
+// A tank that is not named is never called "used in this battle"
+A.camoBeen={carentan:'m4 m5 pz4',sme:'m4',smdm:'m4',utah:'m4',omaha:'m4',hurtgen:'m4 m5 pz4 panther',driel:'daimler firefly',foy:'m4 panther pz4',tobruk:'pz4',elalamein:'crusader honey churchill3 bishop pz4',
+ stalingrad:'t34 t70 pz4',kharkov:'t34 t70 pz4 tiger',kursk:'t34 t70 tiger brumm pz4',smolensk:'tiger t34 t70 pz4',iwojima:'m4a3 m4fl chiha hago',iwo:'m4a3 m4fl chiha hago',khesanh:'m48',hue:'m48',longtan:'m113'};
+A.camoHere=key=>{const nat=A.custom.side(key),m=mapKey(),g=Object.keys(G).find(g=>G[g].maps.includes(m)),there=!!(g&&own(G[g],nat)),here=there&&(' '+(A.camoBeen[m]||'')+' ').includes(' '+key+' '),e=(window.MAP_LIST||[]).find(x=>x.key===m);return{here,paints:Object.keys(row(nat,m).paint),text:(e?e.name:'No map picked yet')+(g?', '+G[g].when:'')+(!e||here?'':there?(key==='kingtiger'&&/194[123]/.test(G[g].when)?'. The King Tiger came in 1944, so only the paint fits':'. No record of this tank here'):'. This army was not there')}};
 A.camoSeed=()=>A.mapSeed!=null?A.mapSeed:A._camoSeed;
 {const b0=A.buildMap;if(b0)A.buildMap=function(key){A.camoMap=key;const s=A.resumeCamo;A.resumeCamo=null;A._camoSeed=Number.isInteger(s)?s:Math.floor(Math.random()*4294967296);return b0.apply(this,arguments)}}
 const jobs=[];function work(){const j=jobs[0];if(!j)return;const t=j.t;if(t.isPlayer||!t.mesh||!t.mesh.parent||!t.alive)jobs.shift();else if(j.i<3)A.custom.warm(t.mesh,t.key,t.look,{tu:t.tu,gp:t.gp},j.i++);else{jobs.shift();wear(t)}if(jobs.length)requestAnimationFrame(work)}

@@ -27,7 +27,7 @@ A.windK=k=>({get x(){return Math.cos(wang())*k},get z(){return Math.sin(wang())*
 const R=(a,b)=>a+Math.random()*(b-a),rr=a=>R(a[0],a[1]),cl=(x,a,b)=>x<a?a:x>b?b:x,H=(x,z)=>A.H?A.H(x,z):0;
 const camD=(x,z)=>{const c=A.camPos;return c?Math.hypot(c.x-x,c.z-z):60};
 // s: puffs for guns, shells, dust and white phosphorus; e: for the clouds of smoke grenades and smoke shells (nades.js)
-const CAP={low:{s:130,e:110,n:130,far:260,glow:3,light:0},med:{s:280,e:190,n:300,far:450,glow:6,light:1},high:{s:430,e:280,n:460,far:650,glow:8,light:1}};
+const CAP={low:{s:280,e:280,n:130,far:450,glow:3,light:0},med:{s:280,e:280,n:300,far:450,glow:6,light:1},high:{s:280,e:280,n:460,far:450,glow:8,light:1}};
 let Q=CAP.med,scene=null,mesh=null,light=null,glows=[],L=[],S=[],list=[],rep=null,wind={x:0.5,z:0.2};const more=[],E=[],D=[];let en=0;
 const st=A.cookStats={cook:0,toss:0,plain:0,pops:0,bangs:0,finale:0};
 
@@ -62,14 +62,14 @@ function sprites(){const N=64,S=N*2,d=new Uint8Array(S*S*4),g=[];const n2=(s,x,y
 let tex=null;
 function build(sc){dispose();scene=sc;if(A.HEADLESS||!sc||!T)return;Q=CAP[A.sel&&A.sel.q]||CAP.med;tex=tex||sprites();
  const mat=new T.ShaderMaterial({uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{map:{value:null},day:{value:1},sun:{value:new T.Vector3(.4,.8,.4)}}]),vertexShader:VS,fragmentShader:FS,fog:true,transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation});
- mat.uniforms.map.value=tex;mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),mat,Q.n+Q.s+Q.e);mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=4;sc.add(mesh);
+ mat.uniforms.map.value=tex;mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),mat,Q.n+170+Q.s+Q.e);mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=4;sc.add(mesh);
  // light on the ground: a soft disc that follows the terrain, set down once per fire
  const gm=()=>new T.ShaderMaterial({uniforms:{c:{value:new T.Color()},k:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;uniform vec3 c;uniform float k;void main(){float r=max(0.,1.-length(u));gl_FragColor=vec4(c*k*r*r*(.6+.9*r*r),1.);}',transparent:true,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6});
  for(let i=0;i<Q.glow;i++){const m=new T.Mesh(new T.PlaneGeometry(1,1,12,12),gm());m.visible=false;m.frustumCulled=false;m.renderOrder=2;sc.add(m);glows.push({m,own:null})}
  if(Q.light){light=new T.PointLight(0xff9a40,0,40,1.5);sc.add(light)}} // always in the scene, so it never forces the shaders to be rebuilt
 function dispose(){if(mesh){if(mesh.parent)mesh.parent.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();mesh=null}for(const g of glows){if(g.m.parent)g.m.parent.remove(g.m);g.m.geometry.dispose();g.m.material.dispose()}glows=[];if(light&&light.parent)light.parent.remove(light);light=null;L=[];S=[];list=[];rep=null}
 // k: 0 fire, 1 smoke, 2 spark
-function add(k,x,y,z,vx,vy,vz,life,s0,s1,a,r,g,b,heat,grav,str){if(!mesh)return;if(L.length>=Q.n){if(k===1)return;L.shift()}
+function add(k,x,y,z,vx,vy,vz,life,s0,s1,a,r,g,b,heat,grav,str){if(!mesh)return;let sm=0;for(const p of L)if(p.k===1)sm++;if(k===1){if(sm>=170)return}else if(L.length-sm>=Q.n)L.splice(L.findIndex(p=>p.k!==1),1); // smoke has its own room, as much on every level
  L.push({k,x,y,z,vx,vy,vz,t:0,life,s0,s1,a,r,g,b,heat:heat||0,grav:grav||0,str:str||0,sp:Math.random()*4|0,rot:Math.random()*6.28,d:0})}
 // a puff of any smoke or dust that isn't a burning tank's: guns, shells, engines, phosphorus. Never crowds out the fires. false: no pictures here
 function puff(x,y,z,vx,vy,vz,life,s0,s1,a,r,g,b){if(!mesh)return false;if(camD(x,z)>Q.far*1.6)return true;if(S.length>=Q.s)S.shift();
@@ -136,7 +136,7 @@ function pop(B,big){const V=B.V,o=V[Math.random()*V.length|0],p=o.p,d=camD(p.x,p
  if(Math.random()<C.tracer){const a=R(0,6.283),e=R(0.25,1.3),s=R(35,70);add(2,p.x,p.y+0.3,p.z,Math.cos(a)*Math.cos(e)*s,Math.sin(e)*s,Math.sin(a)*Math.cos(e)*s,R(0.7,1.5),0.16,0.12,1,1,0.6,0.25,1,9,9)}}
 function bang(B){st.bangs++;const o=B.V[0],p=o.p;B.surge=1.5;B.surgeT=R(0.6,1.1);for(let i=0;i<3;i++)clip('cook_pop',p,1.25,500,R(0.7,0.85));for(let i=0;i<3;i++)pop(B,i===0);if(camD(p.x,p.z)<Q.far){if(A.fireball)A.fireball.ball(p.x,p.y+0.9,p.z,A.BOOM.bang*B.pow);for(let i=0;i<(A.fireball?3:9);i++)fire(p.x,p.y+0.4,p.z,R(-4,4),R(3,9),R(-4,4),R(0.4,0.75),0.8,R(2.2,3.6)*B.pow,0.8);for(let i=0;i<4;i++)smoke(p.x,p.y+1.5,p.z,R(-2,2),R(2,5),R(-2,2),R(3,4.5),1.2,3.8,0.6,0.09)}
  A.shake=Math.max(A.shake||0,0.25*Math.max(0,1-camD(p.x,p.z)/70))}
-function step(B,dt,share){B.T+=dt;const t=B.t,far=Q.far;if(!B.V)B.V=vents(t);const V=B.V,c=V[0].p,d=camD(c.x,c.z),lod=d>far?0:share*(d>far*0.45?0.55:1),x=B.T-B.delay;
+function step(B,dt,share){B.T+=dt;const t=B.t,far=Q.far;if(!B.V)B.V=vents(t);const V=B.V,c=V[0].p,d=camD(c.x,c.z),lod=d>far?0:share*(d>far*0.45?0.55:1),hot=lod*Math.min(1.5,Q.n/300),x=B.T-B.delay;
  const G=B.glow;
  if(x<0){ // smoke from every opening, thin and pale at first, then thick and black
   const k=B.T/B.delay;B.sm+=dt*(5+16*k)*lod;while(B.sm>1){B.sm--;const o=V[Math.random()*V.length|0];smoke(o.p.x+R(-0.1,0.1),o.p.y+0.05,o.p.z+R(-0.1,0.1),o.n.x*2+R(-0.3,0.3),R(1.5,2.5)+k*2.5,o.n.z*2+R(-0.3,0.3),R(2.2,3.6),0.35,1.3+k*1.4,0.35+k*0.4,0.42-k*0.32)}
@@ -152,13 +152,13 @@ function step(B,dt,share){B.T+=dt;const t=B.t,far=Q.far;if(!B.V)B.V=vents(t);con
  if((B.popT-=dt)<=0){B.popT=-Math.log(1-Math.random())/Math.max(0.2,(B.clR||C.popSlow)*(burn?1:k));if(x>0.3&&B.T<B.end-0.5)pop(B)}
  // the jets
  let top=0;for(const o of V){const goal=k*(burn?0.42+0.58*B.surge*(o.g===undefined?1:o.g):0.4*k)*o.w;o.s+=(goal-o.s)*Math.min(1,dt*(goal>o.s?7:3.2));const s=o.s*R(0.88,1.06),h=B.hgt*B.pow*s;top=Math.max(top,h);if(lod<=0||s<0.03)continue;
-  const sp=3+h*1.9,life=cl(h/sp*1.35,0.16,0.7);B.em+=dt*(24+34*s)*lod;let g=0;while(B.em>1&&g++<8){B.em--;const j=0.05+0.05*s,f=R(0.75,1.1)*sp;
+  const sp=3+h*1.9,life=cl(h/sp*1.35,0.16,0.7);B.em+=dt*(24+34*s)*hot;let g=0;while(B.em>1&&g++<8){B.em--;const j=0.05+0.05*s,f=R(0.75,1.1)*sp;
    fire(o.p.x+R(-0.12,0.12),o.p.y+R(-0.05,0.25),o.p.z+R(-0.12,0.12),(o.n.x+R(-j,j))*f,o.n.y*f,(o.n.z+R(-j,j))*f,life*R(0.8,1.15),0.45+0.25*s,(0.8+1.25*s)*R(0.8,1.2)*B.pow,0.92)}
   B.sm+=dt*(2.6+4.2*s)*lod*(o===V[0]?1.4:0.6);while(B.sm>1){B.sm--;smoke(o.p.x+o.n.x*h*0.8+R(-0.4,0.4),o.p.y+h*R(0.55,0.95)+0.5,o.p.z+o.n.z*h*0.8+R(-0.4,0.4),R(-0.4,0.4),R(3,5.5),R(-0.4,0.4),R(3.5,6),1.1,R(3,5)*Math.sqrt(B.pow),0.72,R(0.04,0.1))}}
  B.lv+=(cl(top/7,0,1.3)-B.lv)*Math.min(1,dt*9);glowSet(G,B,Math.max(0.02,B.lv*R(0.5,0.66)));askLight(c.x+wind.x,c.y+1+top*0.35,c.z+wind.z,1.1+B.lv*2.3,0xff8a34,34+B.lv*16);
  if(!burn&&B.finale){B.finale=false;st.finale++;if(A.tanks.includes(t)&&t.tu&&!t.flyTur&&A.cookoff){A.cookoff(t);t.cookT=2;for(const o of V)if(o.tu){o.p.copy(t.pos);o.p.y+=t.Z.turY;o.w*=0.8}}}
  if(B.T>=B.end){B.done=true;if(B.glow)glowSet(B.glow,B,0)}}
-function tick(dt){if(rep)return;const near=list.filter(B=>camD(B.t.pos.x,B.t.pos.z)<Q.far).length,share=Math.min(1.9,Q.n*0.8/(105*Math.max(1,near)));
+function tick(dt){if(rep)return;const near=list.filter(B=>camD(B.t.pos.x,B.t.pos.z)<Q.far).length,share=Math.min(1.9,240/(105*Math.max(1,near)));
  for(let i=list.length-1;i>=0;i--){const B=list[i];if(B.done||A.tanks.indexOf(B.t)<0||B.t.alive){if(B.glow)glowSet(B.glow,B,0);B.done=true;list.splice(i,1);continue}
   if(A.HEADLESS){B.T+=dt;if(B.T>=B.end)B.done=true;continue}
   try{step(B,dt,share)}catch(e){console.warn('cook-off',e);B.done=true}}

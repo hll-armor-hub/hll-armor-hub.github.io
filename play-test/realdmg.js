@@ -80,12 +80,12 @@ function enter(P,ox,oy,oz,dx,dy,dz){let a=-1e9,b=1e9,q=null;for(let i=0;i<P.leng
 const flat=(q,n)=>{const ax=Math.abs(q.nx),az=Math.abs(q.nz);if(q.id==='top'||q.id==='tt'||q.id==='floor'||q.id==='gl')return n.set(0,q.ny<0?-1:1,0);return ax>az?n.set(Math.sign(q.nx),0,0):n.set(0,0,Math.sign(q.nz))};
 const spin=(v,a)=>{const c=cos(a),s=sin(a),x=v.x*c+v.z*s;v.z=-v.x*s+v.z*c;v.x=x;return v};
 // same answer as units.js tankRay, plus what was struck: plate, mm, true normal rn; for a track also beyond = the armor behind it
-R.ray=function(t,px,py,pz,dx,dy,dz,maxT){const cx=t.pos.x-px,cy=t.pos.y+1-py,cz=t.pos.z-pz,pr=cx*dx+cy*dy+cz*dz,rr=t.v.dim.L*.75+2;if(pr<-rr||pr>maxT+rr)return null;{const a=cx-dx*pr,b=cy-dy*pr,c=cz-dz*pr;if(a*a+b*b+c*c>rr*rr)return null}
+R.plates=function(t,px,py,pz,dx,dy,dz,maxT,only){const cx=t.pos.x-px,cy=t.pos.y+1-py,cz=t.pos.z-pz,pr=cx*dx+cy*dy+cz*dz,rr=t.v.dim.L*.75+2;if(pr<-rr||pr>maxT+rr)return null;{const a=cx-dx*pr,b=cy-dy*pr,c=cz-dz*pr;if(a*a+b*b+c*c>rr*rr)return null}
  const c=cos(t.yaw),s=sin(t.yaw),Z=t.Z,G=geo(t),x=(px-t.pos.x)*c-(pz-t.pos.z)*s,z=(px-t.pos.x)*s+(pz-t.pos.z)*c,y=py-t.pos.y,lx=dx*c-dz*s,lz=dx*s+dz*c,ly=dy;
- let best=null,zone='hull',yaw=0;for(const v of G.vol){const h=enter(v.P,x,y,z,lx,ly,lz);if(h&&h.t>=0&&(!best||h.t<best.t))best=h}
+ let best=null,zone='hull',yaw=0;if(only!=='tur')for(const v of G.vol){const h=enter(v.P,x,y,z,lx,ly,lz);if(h&&h.t>=0&&(!best||h.t<best.t))best=h}
  const tx=x,ty=y-Z.turY,tz=z-Z.turZ,ca=cos(t.tur),sa=sin(t.tur),ox=tx*ca-tz*sa,oz=tx*sa+tz*ca,ex=lx*ca-lz*sa,ez=lx*sa+lz*ca;
- {const h=enter(G.tv.P,ox,ty,oz,ex,ly,ez);if(h&&h.t>=0&&(!best||h.t<best.t)){best=h;zone='turret';yaw=t.tur}}
- let tr=null;for(const b of[Z.trL,Z.trR]){const n=new V3(),q=A.rayBox(x,y,z,lx,ly,lz,{x:b.x,y:b.y,z:b.z,hx:b.hx,hy:b.hy,hz:b.hz,c:1,s:0},maxT,n);if(q>=0&&(!tr||q<tr.t))tr={t:q,n}}
+ if(only!=='hull'){const h=enter(G.tv.P,ox,ty,oz,ex,ly,ez);if(h&&h.t>=0&&(!best||h.t<best.t)){best=h;zone='turret';yaw=t.tur}}
+ let tr=null;if(only!=='tur')for(const b of[Z.trL,Z.trR]){const n=new V3(),q=A.rayBox(x,y,z,lx,ly,lz,{x:b.x,y:b.y,z:b.z,hx:b.hx,hy:b.hy,hz:b.hz,c:1,s:0},maxT,n);if(q>=0&&(!tr||q<tr.t))tr={t:q,n}}
  const ld=new V3(lx,ly,lz);let H=null;
  if(best){const q=best.q,n=new V3(),rn=new V3(q.cx,q.cy,q.cz);flat(q,n);let id=q.id,a=G.Q.armor[id],extra=0;const T0=best.t;
   if(zone==='turret'){const hx=ox+ex*T0,hy=ty+ly*T0;if(id==='tf'){const k=clamp(hx/G.tw,-1,1),h=hy/G.th;if(G.Q.armor.man&&Math.abs(hx)<G.manW&&h>.08&&h<.95){id='man';a=G.Q.armor.man;const m=a[1]*D2R;rn.set(0,sin(m),cos(m));if(t.key==='panther'){const e=clamp((h-.52)*2.1,-.94,.94);rn.set(0,e,Math.sqrt(1-e*e))}if(G.Q.armor.rot&&Math.abs(hx)<G.manW*.55)extra=G.Q.armor.rot[0]*MAT.C}
@@ -97,6 +97,13 @@ R.ray=function(t,px,py,pz,dx,dy,dz,maxT){const cx=t.pos.x-px,cy=t.pos.y+1-py,cz=
   H={t:T0,zone,n,rn,lp:new V3(x+lx*T0,y+ly*T0,z+lz*T0),ld,turYaw:yaw,plate:id,arm:a,extra:extra+(sk?sk[0]*.6:0)}}
  if(tr&&(!H||tr.t<H.t)){const h={t:tr.t,zone:'track',n:tr.n,rn:tr.n.clone(),lp:new V3(x+lx*tr.t,y+ly*tr.t,z+lz*tr.t),ld,turYaw:0,plate:'track',arm:[20,0,'R'],extra:0,beyond:H&&H.t<tr.t+1.6?H:null};H=h}
  return H&&H.t<=maxT?H:null};
+// what you see is what you hit: the model says whether and where a shot meets the tank, the plates above say which armor that is. Without a model (a server) the plates alone decide
+R.ray=function(t,px,py,pz,dx,dy,dz,maxT){const ax=t.pos.x-px,ay=t.pos.y+1-py,az=t.pos.z-pz,k=ax*dx+ay*dy+az*dz,rr=t.v.dim.L*.75+2;if(k<-rr||k>maxT+rr||ax*ax+ay*ay+az*az-k*k>rr*rr)return null;
+ const m=A.tankMesh&&t.mesh&&t.mesh.userData.sh2?A.tankMesh(t,px,py,pz,dx,dy,dz,maxT):undefined;if(m===undefined)return R.plates(t,px,py,pz,dx,dy,dz,maxT);if(m===null)return null;
+ const B=9,only=m.part==='hull'?'hull':'tur',x=px+dx*m.t,y=py+dy*m.t,z=pz+dz*m.t;let h=null,c0=t.pos,cs=cos(t.yaw),sn=sin(t.yaw),tz=only==='tur'?t.Z.turZ:clamp((x-c0.x)*sn+(z-c0.z)*cs,-t.v.dim.L*.3,t.v.dim.L*.3),cx=c0.x+sn*tz,cz=c0.z+cs*tz,cy=c0.y+(only==='tur'?t.Z.turY+t.Z.tur.hy*.9:.95);
+ // edges that the plates don't reach: the nearest plate a little further in
+ for(const f of[1,.9,.75,.5,.1]){h=R.plates(t,cx+(x-cx)*f-dx*B,cy+(y-cy)*f-dy*B,cz+(z-cz)*f-dz*B,dx,dy,dz,B*2,only);if(h)break}if(!h)return null;
+ const X=x-c0.x,Z=z-c0.z,lp=new V3(X*cs-Z*sn,y-c0.y,X*sn+Z*cs);if(h.beyond){h.beyond.lp.add(lp).sub(h.lp);h.beyond.t+=m.t-h.t}h.lp=lp;h.t=m.t;return h};
 // what the shell has to beat here
 function need(h,S){const d=Math.acos(clamp(-(h.ld.x*h.rn.x+h.ld.y*h.rn.y+h.ld.z*h.rn.z)/h.ld.length(),0,1))/D2R,mm=h.arm[0]*MAT[h.arm[2]];return {deg:d,mm:h.arm[0],need:mm*slope(S.kind,d,h.arm[0]/S.cal)+(S.kind==='HEAT'?0:h.extra*slope(S.kind,d,1))}}
 R.need=need;

@@ -31,7 +31,7 @@ const build0=A.buildMap;A.buildMap=function(){const low=A.sel&&A.sel.q==='low';i
  try{return sameMath(()=>build0.apply(this,arguments))}finally{if(low)A.sel.q='low';A.rand=r0;A.solids.forEach((o,i)=>{o.nid=i;o.hp0=o.hp});N.solids=A.solids.slice();N.mh=hash(N.solids.map(o=>[o.x,o.z,o.hy].map(v=>Math.round(v*20)).join()).join(';'))}};
 const hash=str=>{let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return h>>>0};
 const mapHash=()=>N.mh;if(A.CROWD)A.CROWD.friends=150; // men a side with friends
-const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],38])); // both must run the same version of the game
+const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],39])); // both must run the same version of the game
 
 // ---- connection ----
 // limiter: n messages a second with a burst of b; false when over it
@@ -258,7 +258,7 @@ function common(withInf){let o=0;const u8=v=>{W.setUint8(o,v);o++},i8=v=>{W.setI
  if(withInf){const L=(A.civ||[]).slice(0,20);u8(L.length);for(const c of L){if(!c.nid){N.cid=((N.cid||0)%250)+1;c.nid=N.cid}u8(c.nid);u8((c.v&3)|(c.alive?4:0)|(Math.max(0,CIV.indexOf(c.st))<<3));i2(c.x*50);i2(c.z*50);u8(q16(c.yaw)>>8)}}
  footCommon(u8,i8,i2,u2);flyCommon(u8,i8,i2,u2);
  return buf.slice(0,o)}
-let MEN=76;let menL=[];function menAll(){menL=A.inf.filter(s=>!s.car&&!s.ride&&!s.gh);for(const s of menL)if(!s.nid||s.nM!==A.M){do N.nid=(N.nid%65000)+1;while(A.manVoice&&N.nid%3!==A.manVoice(s)%3);s.nid=N.nid;s.nM=A.M}}
+let MEN=76;let menL=[];function menAll(){menL=A.inf.filter(s=>!s.car&&!s.ride&&!s.gh);for(const s of menL)if(!s.nid||s.nM!==A.M){do N.nid=(N.nid%65000)+1;while(A.manVoice&&N.nid%3!==A.manVoice(s)%3||A.CARVED&&A.CARVED.badId(s,N.nid));s.nid=N.nid;s.nM=A.M}}
 function withMen(p,c,near){MEN=76-2*Math.max(0,A.tanks.length-10);let L=menL;if(L.length<=MEN){if(!near)L=[]}else{const o=p.man?p.man.pos:A.tanks[p.idx]?A.tanks[p.idx].pos:{x:0,z:0};
   if(near||!p.nearM){const D=L.map(s=>[(s.x-o.x)*(s.x-o.x)+(s.z-o.z)*(s.z-o.z),s]).sort((a,b)=>a[0]-b[0]);p.nearM=new Set(D.slice(0,MEN).map(q=>q[1]));if(near)L=[...p.nearM]}
   if(!near){const F=L.filter(s=>!p.nearM.has(s)).sort((a,b)=>a.nid-b.nid);let i=F.findIndex(s=>s.nid>(p.farN||0));if(i<0)i=0;L=F.slice(i,i+MEN);if(L.length<MEN)L=L.concat(F.slice(0,Math.min(i,MEN-L.length)));p.farN=L.length?L[L.length-1].nid:0}}

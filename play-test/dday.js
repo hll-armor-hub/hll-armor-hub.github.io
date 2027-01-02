@@ -130,8 +130,8 @@ function plume(x,z,h){const n=h>14?14:9;for(let i=0;i<n;i++){const k=i/n,v=Math.
 function heard(x,y,z,f){const c=A.camPos;if(!c||!window.SFX||S.q.length>30)return;const d=hyp(x-c.x,z-c.z),k=Math.min(1,190/Math.max(1,d));S.q.push({t:(d-Math.min(d,190))/343,p:{x:c.x+(x-c.x)*k,y:c.y+(y-c.y)*k,z:c.z+(z-c.z)*k},f})}
 const M4=new T.Matrix4(),QT=new T.Quaternion(),V3=T.Vector3,_a=new V3(),_b=new V3(),_s=new V3(),_c=new T.Color(),UP=new V3(0,0,1);
 A.ddInit=function(scene,cam,quality){rides=[];CG=null;S=null;A.ddRide=null;if(A.HEADLESS||A.range)return;const F=A.fleet,touch=A.CTRL.phone;
- S={time:0,cap:{low:90,med:150,high:220}[quality]||150,smoke:[],fire:[],shots:[],q:[],boats:[],far:[],ships:[],near:1,back:false};cam.far=Math.max(cam.far,2100);cam.updateProjectionMatrix();buildSea(scene,quality);
- const a=A.infCap/2,load=C.load[a<16?0:a<34?1:2],nb=touch?C.touch:C.boats[quality]||10;for(let i=0;i<nb;i++)S.boats.push({c:makeCraft(false,load),i,k:null});S.load=load;S.nb=nb;
+ S={time:0,cap:150,smoke:[],fire:[],shots:[],q:[],boats:[],far:[],ships:[],near:1,back:false};cam.far=Math.max(cam.far,2100);cam.updateProjectionMatrix();buildSea(scene,quality);
+ const a=A.infCap/2,load=C.load[a<16?0:a<34?1:2],nb=touch?C.touch:C.boats.med||10;for(let i=0;i<nb;i++)S.boats.push({c:makeCraft(false,load),i,k:null});S.load=load;S.nb=nb;
  for(let i=0;i<(touch?0:C.far[quality]||0);i++)S.far.push({c:makeCraft(i%3===2,12),i,x:[690,-700,770,-790,860][i]});
  // ships: painted through the haze a little, so they stay readable at their range
  const sm=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,fog:false}),fc=scene.fog?scene.fog.color:new T.Color(0xb9c8d2),tone=(b,k)=>{const g=b.mesh().geometry,c=g.attributes.color.array;for(let i=0;i<c.length;i+=3){c[i]+=(fc.r-c[i])*k;c[i+1]+=(fc.g-c[i+1])*k;c[i+2]+=(fc.b-c[i+2])*k}return g},add=(g,x,z,yaw,kind)=>{const m=new T.Mesh(g,sm);m.position.set(x,C.sea-.4,z);m.rotation.y=yaw;scene.add(m);S.ships.push({m,x,z,yaw,kind,t:R(2,11),ph:R(0,6)})};

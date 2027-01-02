@@ -5,7 +5,7 @@ A.tanks=[];A.shells=[];A.inf=[];A.feed=[];A.time=0;
 const CLS_LETTER={Recon:'R',Light:'L',Medium:'M',Heavy:'H'};
 const FACES=['front','left','right','rear'];
 const M48TUR=1.65;
-const SLOPE={m26:46,kingtiger:50,calliope:47,m4a3:47,m4fl:47,hago:45,chiha:45,shinhoto:45,m4:40,j75:47,j76:47,m5:48,grey:30,m105:40,pz4:12,panther:55,tiger:8,luchs:20,puma:35,brumm:12,pz3n:10,m48:45,t54:45,centurion:45,t34:50,is1:30,t70:30,ba10:30,kv2:30}; // t34: real glacis is 60, 50 is an effective PH so head-on shots still pen as the hub says // front plate slope, degrees from vertical (m48/t54: PH.vn.frontSlope, effective, see data.js)
+const SLOPE={m26:46,kingtiger:50,calliope:47,m4a3:47,m4fl:47,hago:45,chiha:45,shinhoto:45,m4:40,m4n:44,j75:47,j76:47,m5:48,grey:30,m105:40,pz4:12,panther:55,tiger:8,luchs:20,puma:35,brumm:12,pz3n:10,m48:45,t54:45,centurion:45,t34:50,is1:30,t70:30,ba10:30,kv2:30}; // t34: real glacis is 60, 50 is an effective PH so head-on shots still pen as the hub says // front plate slope, degrees from vertical (m48/t54: PH.vn.frontSlope, effective, see data.js)
 // ---------- tank mesh (low-poly, PS1) ----------
 function box(w,h,d,col,x,y,z){const m=new T.Mesh(new T.BoxGeometry(w,h,d),A.mat(col));m.position.set(x,y,z);return m}
 function cyl(r1,r2,h,n,col){return new T.Mesh(new T.CylinderGeometry(r1,r2,h,n),A.mat(col))}
@@ -73,8 +73,8 @@ TP.sync=function(){if(!this.mesh)return;this.mesh.position.copy(this.pos);this.m
 TP.muzzleWorld=function(){ // position and direction of the bore, analytic (works headless)
  const v=this.v,Z=this.Z;const ty=this.yaw+this.tur;const pitch=this.pitch+this.pitchH;
  const cy=Math.cos(this.yaw),sy=Math.sin(this.yaw);const tz=Z.turZ;
- const tx=v.apc&&v.tur.x||0; // APC cupola sits off the centreline (M113: right front)
- const base=new T.Vector3(this.pos.x+sy*tz+cy*tx,this.pos.y+Z.turY+v.tur.h*0.5,this.pos.z+cy*tz-sy*tx);
+ const tx=(v.apc||v.tur.gy)&&v.tur.x||0; // APC cupola sits off the centreline (M113: right front)
+ const base=new T.Vector3(this.pos.x+sy*tz+cy*tx,this.pos.y+Z.turY+(v.tur.gy||v.tur.h*0.5),this.pos.z+cy*tz-sy*tx);if(v.tur.gx){base.x+=Math.cos(ty)*v.tur.gx;base.z-=Math.sin(ty)*v.tur.gx}
  const dir=new T.Vector3(Math.sin(ty)*Math.cos(pitch),Math.sin(pitch),Math.cos(ty)*Math.cos(pitch));
  const off=(v.casemate?v.tur.l/2+0.1:v.tur.l/2)+v.gunL+0.2;return {p:base.clone().addScaledVector(dir,off),d:dir}};
 TP.fireSmoke=function(){if(!this.alive||this.smokeLeft<=0)return false;this.smokeLeft--;const f=this.forward();const d=22;const x=this.pos.x+Math.sin(this.yaw+this.tur)*d,z=this.pos.z+Math.cos(this.yaw+this.tur)*d;
@@ -127,6 +127,7 @@ TP.updateFire=function(dt){if(!this.engineFire)return;const PH=window.PH;this.fi
 const tmpS=[];
 // ---------- driving: the hull as it is drawn, a turned rectangle (half width, half length). this.r stays for spawns and the AI's distances ----------
 const HULLX={churchill3:[1.85,4.1],churchill7:[1.85,4.1],avre:[1.85,4.1],firefly:[1.31,3.2],centurion:[1.75,3.95]}; // drawn bigger than dim says
+if(window.TANKHD)for(const k in HULLX)if(window.TANKHD[k])delete HULLX[k]; // the new models' sizes are true
 const hullOf=t=>t._hull&&t._hull.v===t.v?t._hull:(t._hull={v:t.v,w:HULLX[t.key]?HULLX[t.key][0]:t.v.dim.W/2+0.04,l:HULLX[t.key]?HULLX[t.key][1]:t.v.dim.L/2+0.08});
 // is a spot (dx,dz from the tank's middle) within m of the hull? s,c = sin and cos of its heading
 const inHull=(h,s,c,dx,dz,m)=>{const x=Math.max(0,Math.abs(dx*c-dz*s)-h.w),z=Math.max(0,Math.abs(dx*s+dz*c)-h.l);return x*x+z*z<=m*m};
@@ -580,12 +581,26 @@ A.spawnInf=function(team,fwd){let hq=A.M.hq[team];const eq=A.M.hq[team==='US'?'G
 // ---- infantry small arms: one round from s at o. Hits drop the man through killInf and the gore paths; misses kick up dirt. Tracers and flashes use the capped FX pool
 const FF_RANGE=240,_near=[],_tv=new T.Vector3();let _ffSec=0,_ffSnd=0,_ffTr=0;
 A.ffStats={shots:0,kills:0};
+// does a hedge, bush or tall grass hide the point b from the eye a? Leaves near the eye (his own hedge) don't count, nor those right by a man who has just fired (hot).
+// Fixed sizes, so every quality level plays the same. Rounds fly through: this is only for "can he see him"
+const _vr=()=>A.desert?[1,0.95]:A.tropical?[1.05,1.75]:[1.5,1.6];
+A.veil=function(ax,ay,az,bx,by,bz,hot){if(!A.bb||!A.bushes.length)return false;const dx=bx-ax,dy=by-ay,dz=bz-az,L=Math.hypot(dx,dz);if(L<4)return false;const ux=dx/L,uz=dz/L,[R,H]=_vr(),C=24,S=A.HALF,e=hot?3.5:0.7;
+ let i=Math.floor((ax+S)/C),j=Math.floor((az+S)/C);const si=ux>0?1:-1,sj=uz>0?1:-1,tx=Math.abs(ux)>1e-9?C/Math.abs(ux):1e9,tz=Math.abs(uz)>1e-9?C/Math.abs(uz):1e9;
+ let nx=tx<1e9?((i+(si>0?1:0))*C-S-ax)/ux:1e9,nz=tz<1e9?((j+(sj>0?1:0))*C-S-az)/uz:1e9;
+ for(let n=0;n<60;n++){const a=A.bb.get(A.vegKey(i,j));
+  if(a)for(let k=0;k<a.length;k++){const b=A.bushes[a[k]];if(b.flat||b.sunk)continue;const ex=b.x-ax,ez=b.z-az,p=ex*ux+ez*uz;if(p<2.5||p>L-e)continue;const c=ex*uz-ez*ux,r=R*b.s;if(c>r||c<-r)continue;const y=ay+dy*p/L-b.y;if(y<H*b.s&&y>-0.5)return true}
+  if(Math.min(nx,nz)>L)return false;if(nx<nz){nx+=tx;i+=si}else{nz+=tz;j+=sj}}
+ return false};
+const _hot=o=>o.foot?A.time-o.firedT<2:o.burst>0;
+// may a gunner at E (a tank, a roof gun) shoot at the man o? Head or chest in sight: no wall, ground, smoke or hedge between
+A.seesFoe=function(E,o){const x=o.foot?o.pos.x:o.x,y=o.foot?o.pos.y:o.y,z=o.foot?o.pos.z:o.z,st=o.foot?0:o.engT>0&&!o.cov?o.stance:0,hi=o.foot?o.eye:st===2?0.5:st===1?1.3:1.7,lo=o.foot?o.eye*0.6:st===2?0.3:st===1?0.8:1.1,h=_hot(o);
+ return los(E,{x,y:y+lo,z})&&!A.veil(E.x,E.y,E.z,x,y+lo,z,h)||los(E,{x,y:y+hi,z})&&!A.veil(E.x,E.y,E.z,x,y+hi,z,h)};
 // can soldier s see and hit soldier o (or you on foot)? Eye to chest, then to the top of the head; ground, walls and knocked-out or living tanks in between stop it
 const eyeH=s=>s.engT>0&&!s.cov?(s.stance===2?0.45:s.inCov?1.3:1.2):1.5;
 A.seesMan=function(s,o,smoke){const st=o.foot?0:o.engT>0&&!o.cov?o.stance:0,x=o.foot?o.pos.x:o.x,z=o.foot?o.pos.z:o.z,y=o.foot?o.pos.y:o.y,ax=s.x,ay=s.y+eyeH(s),az=s.z;
  const hi=o.foot?o.eye:st===2?0.5:st===1?1.3:1.7,lo=o.foot?o.eye*0.6:st===2?0.3:st===1?0.8:1.1,dx=x-ax,dz=z-az,L=Math.hypot(dx,dz);if(L<0.5)return true;
  if(smoke&&A.smokes.length&&A.smokeBlocks({x:ax,y:ay,z:az},{x,y:y+hi,z}))return false;
- if(A.wallHit(ax,ay,az,x,y+lo,z)>=0&&A.wallHit(ax,ay,az,x,y+hi,z)>=0)return false;
+ {const h=_hot(o);if((A.veil(ax,ay,az,x,y+lo,z,h)||A.wallHit(ax,ay,az,x,y+lo,z)>=0)&&(A.veil(ax,ay,az,x,y+hi,z,h)||A.wallHit(ax,ay,az,x,y+hi,z)>=0))return false}
  const n=Math.min(40,Math.ceil(L/6));for(let i=1;i<n;i++){const k=i/n;if(A.H(ax+dx*k,az+dz*k)>ay+(y+hi-ay)*k+0.35)return false}
  const l=Math.hypot(dx,y+hi-ay,dz),ux=dx/l,uy=(y+hi-ay)/l,uz=dz/l;for(const t of A.tanks){const ex=t.pos.x-ax,ez=t.pos.z-az,p=(ex*dx+ez*dz)/L;if(p<-1||p>L+1)continue;const c=(ex*dz-ez*dx)/L;if(c>t.r||c<-t.r)continue;if(tankRay(t,ax,ay,az,ux,uy,uz,l-0.3))return false}
  return true};
@@ -595,19 +610,23 @@ const _alt=[];A.seenMan=function(s,not){_alt.length=0;for(const o of A.inf){if(!
 // behind something tall there is no shooting over it: go to its corner instead, or stay in the open
 function corner(s,t){const c=s.cov,ex=c[0]-t.x,ez=c[1]-t.z,L=Math.hypot(ex,ez)||1,q={x:0,z:0,y:0,engT:1,cov:null,stance:1,inCov:true};let b=null,bd=16;
  for(const w of[0,3,-3,5,-5,7.5,-7.5]){const x=c[0]-ez/L*w,z=c[1]+ex/L*w,d=Math.hypot(x-s.x,z-s.z);if(d>=bd||A.indoors(x,z,0.4)||A.isWater(x,z))continue;q.x=x;q.z=z;q.y=A.H(x,z);if(A.seesMan(q,t)){if(!w)return c;b=[x,z];bd=d}}return b}
+// the part of a man that s can hit right now: chest, head, hips, in that order; -1 = every line ends on a wall
+function bareAt(s,o,os,th){const a=s.y+eyeH(s);for(const h of os===2?[th,0.45]:os===1?[th,1.25,0.6]:[th,1.6,0.8])if(A.wallHit(s.x,a,s.z,o.x,o.y+h,o.z)<0)return h;return -1}
 function infShot(s,o){if(A.time-(s.seeT||-9)>0.3||s.seeO!==o){s.seeT=A.time;s.seeO=o;s.see=A.seesMan(s,o)}if(!s.see){s.burst=0;return} // he went behind a wall: hold fire
- const dx=o.x-s.x,dz=o.z-s.z,d=Math.hypot(dx,dz);if(d>FF_RANGE+20||d<0.5)return;A.ffStats.shots++;
+ const dx=o.x-s.x,dz=o.z-s.z,d=Math.hypot(dx,dz);if(d>FF_RANGE+20||d<0.5)return;{const fx=Math.sin(s.yaw)*0.9,fz=Math.cos(s.yaw)*0.9;if(A.wallHit(s.x,s.y+1.5,s.z,s.x+fx,s.y+1.5,s.z+fz)>=0){s.burst=0;return}} // his barrel would stick through a wall taller than he is: wait
+ A.ffStats.shots++;
  if(A.time-_ffSec>1){_ffSec=A.time;_ffSnd=0;_ffTr=0}
  const st=s.engT>0&&!s.cov?s.stance:0,mh=eyeH(s),fx=Math.sin(s.yaw),fz=Math.cos(s.yaw),mx=s.x+fx*(st===2?1.9:0.9),mz=s.z+fz*(st===2?1.9:0.9),my=s.y+mh;
  const os=o.engT>0&&!o.cov?o.stance:0,cover=o.inCov&&o.engT>0;
- const p=(s.nest?0.17:s.mg?0.05:0.08)*(o.nest?0.4:1)*Math.max(0.35,1.3-d/FF_RANGE)*(os===2?0.45:os===1?0.7:1)*(cover?0.5:1)*(o.sq?0.24:1)*A.crowd.k()*(A.tac?A.tac.aim(s):1);const me=o.foot,hit=me?A.footShot(s,o,d):Math.random()<p; // me: the player on foot, footmatch.js decides
- const th=os===2?0.25:os===1?0.9:1.25;let ix=o.x,iy=o.y+th,iz=o.z;
+ const p=(s.nest?0.17:s.mg?0.05:0.08)*(o.nest?0.4:1)*Math.max(0.35,1.3-d/FF_RANGE)*(os===2?0.45:os===1?0.7:1)*(cover?0.5:1)*(o.sq?0.24:1)*A.crowd.k()*(A.tac?A.tac.aim(s):1);const me=o.foot;let hit=me?A.footShot(s,o,d):Math.random()<p; // me: the player on foot, footmatch.js decides
+ let th=os===2?0.25:os===1?0.9:1.25;if(hit&&!me){const h=bareAt(s,o,os,th);if(h<0)hit=false;else th=h} // the wall decides, at the moment of the shot
+ let ix=o.x,iy=o.y+th,iz=o.z;
  if(hit&&me)iy=o.y+o.eye*0.7;else if(hit){A.ffStats.kills++;A.killInf(o,null,s.mg?'MG':'rifle');if(A.wound)A.wound(o,s.mg?'MG':'rifle',{x:ix,y:iy,z:iz},{x:dx,y:0,z:dz})}
  else{if(A.tac)A.tac.miss(s,o);const sp=1+d*0.02;ix+=A.rand(-sp,sp)+dx/d*A.rand(0,6);iz+=A.rand(-sp,sp)+dz/d*A.rand(0,6);iy=A.H(ix,iz)+A.rand(0,0.6)}
  if(!A.HEADLESS)A.shotEar(s,{x:mx,y:my,z:mz},s.mg);
  if(A.HEADLESS)return;
  const mq=A.gait&&A.gait.muzzle(s);if(mq)A.muz(mq[0],mq[1],mq[2],dx,dz,0.05,s.mg?0.5:0.38);else A.muz(mx,my,mz,dx,dz,0.05,s.mg?0.5:0.38);let wall=false;
- if(_ffTr<(A.sel&&A.sel.q==='low'?10:22)&&(s.mg||Math.random()<0.6)){_ffTr++;let bx=ix,by=iy,bz=iz;const w=A.wallHit(mx,my,mz,ix,iy,iz),in1=A.wallHit(s.x,my,s.z,mx,my,mz)>=0;if(w>=0){const k=w/(Math.hypot(ix-mx,iy-my,iz-mz)||1);bx=mx+(ix-mx)*k;by=my+(iy-my)*k;bz=mz+(iz-mz)*k;wall=!hit;A.burst('puff',bx,by,bz)}
+ if(_ffTr<22&&(s.mg||Math.random()<0.6)){_ffTr++;let bx=ix,by=iy,bz=iz;const w=A.wallHit(mx,my,mz,ix,iy,iz),in1=A.wallHit(s.x,my,s.z,mx,my,mz)>=0;if(w>=0){const k=w/(Math.hypot(ix-mx,iy-my,iz-mz)||1);bx=mx+(ix-mx)*k;by=my+(iy-my)*k;bz=mz+(iz-mz)*k;wall=!hit;A.burst('puff',bx,by,bz)}
   const ex=bx-mx,ey=by-my,ez=bz-mz,el=Math.hypot(ex,ey,ez)||1;_tv.set(ex/el,ey/el,ez/el);if(A.bolt&&el>2.3&&!in1)A.bolt(mx+_tv.x*2,my+_tv.y*2,mz+_tv.z*2,_tv,el-2,s.team,s.mg)}
  if(!hit&&!wall&&Math.random()<0.5&&A.crowd.near(ix,iz,260)&&A.crowd.ok('dust'))A.fx('dust',ix,A.H(ix,iz)+0.15,iz,A.rand(-0.3,0.3),A.rand(0.6,1.4),A.rand(-0.3,0.3),0.6,0.35,0.9)}
 A.killInf=function(s,by,how){if(!s.alive)return;s.alive=false;s.deadT=0;if(by&&by.isPlayer&&A.onInfKill)A.onInfKill(s,how)};
@@ -868,7 +887,7 @@ function updRider(s,dt){const r=s.ride,t=r.t;r.k+=dt;const m=r.m;
  // with none about, at enemy armour in sight (their vicinity) or into likely positions toward the enemy (suppression)
  riderWorld(t,s);const RG=A.RG&&A.RG.useable(t)?A.RG:null;r.scan=(r.scan||0)-dt;const PH=window.PH,E={x:s.x,y:s.y+1.5,z:s.z};
  if(r.scan<=0){r.scan=0.5;const cand=[];for(const o of A.inf){if(!o.alive||o.team===s.team)continue;const d=Math.hypot(o.x-s.x,o.z-s.z);if(d<PH.riderMgRange)cand.push([d,o])}
-  cand.sort((a,b)=>a[0]-b[0]);let b=null;for(let i=0;i<Math.min(3,cand.length);i++){const o=cand[i][1];if(A.los(E,{x:o.x,y:o.y+1.2,z:o.z})){b=o;break}}
+  cand.sort((a,b)=>a[0]-b[0]);let b=null;for(let i=0;i<Math.min(3,cand.length);i++){const o=cand[i][1];if(A.seesFoe(E,o)){b=o;break}}
   if(b){r.mode='inf';r.tgt=b}else{r.tgt=null;
    if(r.mode==='inf')r.mode=null;let tk=null,td=PH.riderTankRange;
    for(const o of A.tanks){if(!o.alive||o.team===s.team)continue;const d=Math.hypot(o.pos.x-s.x,o.pos.z-s.z);if(d<td&&A.los(E,{x:o.pos.x,y:o.pos.y+1.6,z:o.pos.z})){td=d;tk=o}}
@@ -899,7 +918,7 @@ A.initPoints=function(){const M=A.M;const aT=M.a_side==='ger'?'GER':'US',bT=aT==
  M.points.forEach((p,i)=>{p.owner=null;p.prog=0;p.y=A.H(p.x,p.z);
   if(!A.HEADLESS){const fl=new T.Group();const pole=new T.Mesh(new T.CylinderGeometry(0.08,0.08,9,4),A.mat(0x4a4540));pole.position.y=4.5;fl.add(pole);if(A.propAdd)A.propAdd(fl);
    const fg=new T.Mesh(new T.BoxGeometry(0.05,1.2,2),A.mat(0xffffff,{basic:1}));fg.position.set(0,8.3,1);fl.add(fg);p.flag=fg;
-   const ring=new T.Mesh(ringOnGround(new T.RingGeometry(43,45,96).rotateX(-Math.PI/2),p),A.mat(0xffffff,{basic:1,op:0.5,side:1}));ring.position.y=0.3;fl.add(ring);p.ring=ring;
+   const ring=new T.Mesh(ringOnGround(new T.RingGeometry(43.5,44.5,96).rotateX(-Math.PI/2),p),A.mat(0xffffff,{basic:1,op:0.5,side:1}));ring.position.y=0.3;fl.add(ring);p.ring=ring;
    fl.position.set(p.x,p.y,p.z);A.scene.add(fl)}})};
 A.canCapture=function(team,i){const P=A.M.points;if(P[i].owner===team)return false;const h=A.homeIdx[team],dir=h===0?1:-1;const prev=i-dir;if(prev<0||prev>2)return true;return P[prev].owner===team};
 A.updatePoints=function(dt){const P=A.M.points;
@@ -980,6 +999,12 @@ function driveBot(t,dt,engaging){const b=t.bot,v=t.v;
  if(b.rev>0){b.rev-=dt;t.throttle=-1;t.steer=b.revSteer||1}
  if(t.repairT>0||t.immobile){t.throttle=0;t.steer=0}
 }
+// the nearest enemy soldier a tank can see, out of the closest few and the one it is on; then for 1.5 s the place where it lost him
+const _mf=[];function manFor(t,b){const E={x:t.pos.x,y:t.pos.y+2.4,z:t.pos.z},old=b.infT;_mf.length=0;
+ for(const s of A.inf){if(!s.alive||s.team===t.team)continue;const d=Math.hypot(s.x-t.pos.x,s.z-t.pos.z);if(d>=200)continue;if(_mf.length<6)_mf.push([d,s]);else{let w=0;for(let i=1;i<6;i++)if(_mf[i][0]>_mf[w][0])w=i;if(d<_mf[w][0])_mf[w]=[d,s]}}
+ _mf.sort((a,c)=>a[0]-c[0]);for(const q of _mf)if(A.seesFoe(E,q[1])){b.infAt={x:q[1].x,y:q[1].y,z:q[1].z,spot:A.time};return q[1]}
+ if(old&&!old.spot&&!old.foot&&old.alive&&A.seesFoe(E,old)){b.infAt={x:old.x,y:old.y,z:old.z,spot:A.time};return old}
+ return old&&b.infAt&&A.time-b.infAt.spot<1.5?b.infAt:null}
 A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
  b.think=(b.think||0)-dt;b.aimErr=b.aimErr??A.rand(0.76,1.61);
  if(b.think<=0){b.think=A.rand(0.4,0.8);
@@ -1024,7 +1049,7 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
    else if(b.flank){b.flank=false;b.goal=null;b.goalKey=null}}
   else if(b.flank&&(!best||role==='hold')){b.flank=false;b.goal=null;b.goalKey=null}
   const ft=A.footThreat&&A.footThreat(t,best);if(ft){b.target=null;b.infT=ft}
-  else if(!best){let bi=null,bid=200;for(const s of A.inf){if(!s.alive||s.team===t.team)continue;const d=Math.hypot(s.x-t.pos.x,s.z-t.pos.z);if(d<bid){bid=d;bi=s}}b.infT=bi}else b.infT=null}
+  else if(!best)b.infT=manFor(t,b);else b.infT=null}
  // tracks or engine knocked out while someone is shooting at me: smoke first, then fix it behind the screen
  
  if((t.immobile||t.hp.track<=0||t.hp.hull<v.hp.hull*0.45)&&!b.target&&t.startRepair()){}
@@ -1053,10 +1078,10 @@ A.updateBot=function(t,dt){const b=t.bot;if(!t.alive)return;const v=t.v;
    if(along>0&&along<d){const side=Math.abs(fx*Math.cos(t.aimYaw)-fz*Math.sin(t.aimYaw));if(side<f.r+1.2){clear=false;break}}}
   if(v.flame){const on=b.flH>A.time,pe=Math.abs(t.aimPitch-t.pitchH-t.pitch);if(clear&&d<v.range*0.92&&b.lock>1.2&&yawErr<(on?0.35:0.03)&&pe<(on?0.12:0.02)){if(!on&&t.reloadT<=0){b.flH=A.time+A.rand(2.5,5);b.flM=A.time+1.5}if(t.canFireMain())t.fireMain()}} // once lit, the gunner stays on the trigger and sweeps after the target
   else if(clear&&yawErr<0.02&&Math.abs(t.aimPitch-t.pitchH-t.pitch)<0.012&&b.lock>1.2&&(!v.lob||d<(v.range||250))&&t.canFireMain())t.fireMain()}
- else if(b.infT){const s=b.infT;const d=Math.hypot(s.x-t.pos.x,s.z-t.pos.z);t.aimYaw=Math.atan2(s.x-t.pos.x,s.z-t.pos.z);const mz=t.muzzleWorld();t.aimPitch=v.heMv&&d>60&&t.heLeft>0&&(!s.foot||s.alive&&A.footHe(t))?ballisticPitch(d,s.y+0.8-mz.p.y,v.heMv):Math.atan2(s.y+0.8-mz.p.y,d);
+ else if(b.infT){if(!b.infT.spot&&A.time>(b.infN||0)){b.infN=A.time+0.25;const q=b.infT;if(A.seesFoe({x:t.pos.x,y:t.pos.y+2.4,z:t.pos.z},q)){const p=q.foot?q.pos:q;b.infAt={x:p.x,y:p.y,z:p.z,spot:A.time}}else if(b.infAt&&A.time-b.infAt.spot<1.5)b.infT=b.infAt}const s=b.infT;const d=Math.hypot(s.x-t.pos.x,s.z-t.pos.z);t.aimYaw=Math.atan2(s.x-t.pos.x,s.z-t.pos.z);const mz=t.muzzleWorld();t.aimPitch=v.heMv&&d>60&&t.heLeft>0&&(!s.foot||s.alive&&A.footHe(t))?ballisticPitch(d,s.y+0.8-mz.p.y,v.heMv):Math.atan2(s.y+0.8-mz.p.y,d);
   const yawErr=Math.abs(Math.atan2(Math.sin(t.aimYaw-t.yaw-t.tur),Math.cos(t.aimYaw-t.yaw-t.tur)));if(yawErr<0.05&&d<220&&(!s.foot||s.alive&&A.footMg(t)))t.mg=true;
   if(v.flame){if(d<v.range*0.9&&(!s.foot||A.footMg(t))){t.aimPitch=ballisticPitch(d,s.y+0.6-mz.p.y,v.mv);if(yawErr<(b.flH>A.time?0.35:0.12)&&t.canFireMain()){if(!(b.flH>A.time)){b.flH=A.time+A.rand(2.5,5);b.flM=A.time+1.5}t.fireMain()}}}
-  else if((!s.foot||s.alive&&A.footHe(t))&&d>60&&d<300&&t.heLeft>0&&yawErr<0.03&&Math.random()<dt*0.2){t.ammo='HE';t.fireMain();t.ammo='AP'}}
+  else if((!s.foot||s.alive&&A.footHe(t))&&d>60&&d<300&&t.heLeft>0&&!s.spot&&yawErr<0.03&&Math.random()<dt*0.2){t.ammo='HE';t.fireMain();t.ammo='AP'}}
  else{t.aimYaw=A.era==='vn'?t.yaw:watchYaw(t);t.aimPitch=t.pitchH}};
 // nothing in sight: keep the turret on the nearest enemy a friend has in sight, else where we last saw one, else on the way the enemy comes from
 function watchYaw(t){const b=t.bot;if(b.watchT>A.time&&b.watchT<A.time+1)return b.watch;b.watchT=A.time+0.5;let bd=450,o=null;
@@ -1106,7 +1131,7 @@ A.updateAPC=function(t,dt){const b=t.bot,v=t.v,P=window.PH.apc;t.mg=false;if(!t.
   // MG target: nearest enemy soldier or bailed-out crewman in range and in sight
   let best=null,bd=P.mgRange;for(const q of A.inf){if(!q.alive||q.team===t.team)continue;const d=Math.hypot(q.x-t.pos.x,q.z-t.pos.z);if(d<bd){bd=d;best=q}}
   for(const c of A.crew){if(!c.alive||c.team===t.team)continue;const d=Math.hypot(c.x-t.pos.x,c.z-t.pos.z);if(d<bd){bd=d;best=c}}
-  if(best&&!los({x:t.pos.x,y:t.pos.y+t.Z.turY+0.8,z:t.pos.z},{x:best.x,y:best.y+1,z:best.z}))best=null;
+  if(best&&!A.seesFoe({x:t.pos.x,y:t.pos.y+t.Z.turY+0.8,z:t.pos.z},best))best=null;
   // no men in sight: an enemy carrier or light tank, whose sides a heavy MG can get through
   if(!best&&v.hmg){let o=null,od=P.mgRange;for(const e of A.tanks){if(!e.alive||e.team===t.team||!e.v.take||A.inSpawn(e))continue;const d=e.pos.distanceTo(t.pos);if(d<od&&los({x:t.pos.x,y:t.pos.y+t.Z.turY+0.8,z:t.pos.z},{x:e.pos.x,y:e.pos.y+1.4,z:e.pos.z})){od=d;o=e}}
    if(o)best={get x(){return o.pos.x},get y(){return o.pos.y+0.6},get z(){return o.pos.z},get alive(){return o.alive}}}
@@ -1208,9 +1233,9 @@ function vnInit(){for(const c of A.civ)if(c.mesh)freeMesh(c.mesh);for(const p of
  VL.homes=[];for(const t of M.towns||[])if(farHQ(t[0],t[1],90))VL.homes.push({x:t[0],z:t[1],r:Math.max(30,t[2]*0.8)});
  if(VL.homes.length<2&&A.paddyAt)for(let k=0;k<200&&VL.homes.length<4;k++){const x=rr(-H*0.8,H*0.8),z=rr(-H*0.8,H*0.8);if(A.paddyAt(x,z)&&farHQ(x,z,140)&&ok(x,z))VL.homes.push({x,z,r:45})}
  for(let k=0;k<100&&VL.homes.length<2;k++){const x=rr(-H*0.7,H*0.7),z=rr(-H*0.7,H*0.7);if(farHQ(x,z,160)&&ok(x,z))VL.homes.push({x,z,r:40})}
- VL.cap=A.sel&&A.sel.q==='low'?8:14;for(let i=0;i<VL.cap;i++)civSpawn(true);
+ VL.cap=14;for(let i=0;i<VL.cap;i++)civSpawn(true);
  // tunnel mouths: by hedges and the jungle edge, or on a paddy dyke; never near the bases
- const veg=(A.bushes||[]).concat(A.trees||[]);for(let k=0;k<400&&VL.tun.length<(A.sel&&A.sel.q==='low'?5:8);k++){let x,z;
+ const veg=(A.bushes||[]).concat(A.trees||[]);for(let k=0;k<400&&VL.tun.length<8;k++){let x,z;
   if(veg.length&&Math.random()<0.65){const v=veg[Math.random()*veg.length|0];if(!v)continue;const a=rr(0,6.283);x=v.x+Math.sin(a)*rr(2,4);z=v.z+Math.cos(a)*rr(2,4)}
   else{x=rr(-H*0.85,H*0.85);z=rr(-H*0.85,H*0.85);if(!A.paddyAt||!(A.paddyAt(x,z)&&!A.paddyAt(x+5,z))){continue}x+=2.5}
   if(!ok(x,z)||!farHQ(x,z,170)||VL.tun.some(t=>Math.hypot(t.x-x,t.z-z)<90))continue;let pt=false;for(const p of M.points)if(Math.hypot(p.x-x,p.z-z)<20)pt=true;if(pt)continue;

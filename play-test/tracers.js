@@ -35,7 +35,7 @@ const side=s=>col(s.owner&&s.owner.team);
 // a round struck something at p: finish its streak right there, even if it was fired this very frame, and start a fresh one from the bounce
 A.trace=function(s,p){if(!G||s.dim)return;const a=s.tp||s.org,mg=s.type==='MG';if(a)ghost(a,p,side(s),mg?0.09:0.08,mg?0.75:0.4,mg?0.05:0.08,mg?'mg':'trail');s.tp=p.clone();s.org=s.tp};
 // infantry small arms: picture only, the hit is already decided
-A.bolt=function(x,y,z,d,len,team,mg){if(!G)return;if(bolts.length>=(A.sel&&A.sel.q==='low'?20:44))bolts.shift();bolts.push({x,y,z,dx:d.x,dy:d.y,dz:d.z,len,t:0,c:col(team),mg})};
+A.bolt=function(x,y,z,d,len,team,mg){if(!G)return;if(bolts.length>=44)bolts.shift();bolts.push({x,y,z,dx:d.x,dy:d.y,dz:d.z,len,t:0,c:col(team),mg})};
 function spark(x,y,z,vx,vy,vz,life,w){if(!G)return;if(sparks.length>=(A.sel&&A.sel.q==='low'?80:230))sparks.shift();sparks.push({x,y,z,vx,vy,vz,life,max:life,w})}
 A.puff=function(x,y,z,vx,vy,vz,life,size,grow,c,k){if(!G)return;if(puffs.length>=80)puffs.shift();puffs.push({x,y,z,vx,vy,vz,life,max:life,size,grow,c,k})};
 function shower(x,y,z,c,lo,hi,up,life){if(A.sel&&A.sel.q==='low')c=Math.ceil(c*0.5);for(let i=0;i<c;i++){const a=r(0,6.283),e=r(-0.15,1),q=Math.sqrt(Math.max(0,1-e*e)),v=r(lo,hi);spark(x,y,z,Math.cos(a)*q*v,e*v*up,Math.sin(a)*q*v,life*r(0.5,1.2),r(0.02,0.05))}}

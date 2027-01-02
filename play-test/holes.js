@@ -5,7 +5,7 @@
 (function(A){'use strict';
 const T=window.THREE,hyp=Math.hypot,cl=(v,a,b)=>v<a?a:v>b?b:v;
 const C=A.HOLES={on:true,full:75,fill:45, // seconds a hole stays open, seconds it then takes to fill in
- cap:[8,14,20], // holes at once on low, medium, high graphics (with friends: the host's)
+ cap:[14,14,14], // holes at once on low, medium, high graphics (with friends: the host's)
  depth:0.36,max:1.35,rim:0.26,out:1.45, // depth as a share of the radius, deepest, rim height as a share of the depth, how far out the rim runs (in radii)
  veh:0.3,tick:0.4,min:2}; // how much of a hole a vehicle feels, seconds between two steps of filling, smallest hole
 const S=A.holeStats={dug:0,refused:{},ms:0,tris:0};
@@ -85,7 +85,7 @@ function touched(s,H,set){const g=s.g,I=s.I,P=s.P;if(s.k==='ground'){const N=s.N
 function source(d){const g=d.m.geometry,s=d.s={m:d.m,k:d.k,g,P:g.attributes.position.array,C:g.attributes.color&&g.attributes.color.array,I:g.index.array.slice(),cut:new Set(),ch:new Map()};s.n=s.I.length/3;if(d.k==='ground'){s.N=Math.round(Math.sqrt(s.n/2));A.terrain.userData.full=s.I}
  const m=d.m.material;s.mat=m;if(!s.C){s.col=m.color.clone();s.mat=A.mat(m.color.getHex(),{vc:1,gnd:1})}else s.col=null;if(m.polygonOffset&&s.mat!==m){s.mat.polygonOffset=true;s.mat.polygonOffsetFactor=m.polygonOffsetFactor-1;s.mat.polygonOffsetUnits=m.polygonOffsetUnits-1}return s}
 function cutTri(s,k){const I=s.I,P=s.P,a=I[k*3]*3,b=I[k*3+1]*3,c=I[k*3+2]*3,e=Math.max(hyp(P[a]-P[b],P[a+2]-P[b+2]),hyp(P[b]-P[c],P[b+2]-P[c+2]),hyp(P[c]-P[a],P[c+2]-P[a+2]));
- const n=cl(Math.ceil(e/(cap()<=C.cap[0]?1.2:0.85)),1,20),v=[],q=[],ix=[];for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const w=i/n,u=j/n,t=1-w-u;v.push(P[a]*t+P[b]*u+P[c]*w,P[a+1]*t+P[b+1]*u+P[c+1]*w,P[a+2]*t+P[b+2]*u+P[c+2]*w);if(s.C)q.push(s.C[a]*t+s.C[b]*u+s.C[c]*w,s.C[a+1]*t+s.C[b+1]*u+s.C[c+1]*w,s.C[a+2]*t+s.C[b+2]*u+s.C[c+2]*w);else q.push(1,1,1)}
+ const n=cl(Math.ceil(e/(A.craterCap<=30?1.2:0.85)),1,20),v=[],q=[],ix=[];for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const w=i/n,u=j/n,t=1-w-u;v.push(P[a]*t+P[b]*u+P[c]*w,P[a+1]*t+P[b+1]*u+P[c+1]*w,P[a+2]*t+P[b+2]*u+P[c+2]*w);if(s.C)q.push(s.C[a]*t+s.C[b]*u+s.C[c]*w,s.C[a+1]*t+s.C[b+1]*u+s.C[c+1]*w,s.C[a+2]*t+s.C[b+2]*u+s.C[c+2]*w);else q.push(1,1,1)}
  const id=(i,j)=>i*(n+1)-i*(i-1)/2+j;for(let i=0;i<n;i++)for(let j=0;j<n-i;j++){ix.push(id(i,j),id(i,j+1),id(i+1,j));if(j<n-i-1)ix.push(id(i,j+1),id(i+1,j+1),id(i+1,j))}return{v,q,ix}}
 function put(s,k,on){const J=s.g.index.array,a=k*3;for(let i=0;i<3;i++)J[a+i]=on?s.I[a+i]:s.I[a];s.lo=Math.min(s.lo,a);s.hi=Math.max(s.hi,a+3);if(s.k==='ground'&&A.lensCut)A.lensCut(k,on?null:s.I[a])}
 // every hole has its own small piece of each layer; only the pieces near a change are worked out again

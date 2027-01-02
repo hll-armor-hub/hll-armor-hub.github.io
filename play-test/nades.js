@@ -129,7 +129,7 @@ function show(g,hp,wet){const e=g.room?g.hole:hp,cam=A.camPos,d=cam?cam.distance
  if(window.SFX)SFX.heBurst(e,g.room?.4:.55,g.room?1800:g.wet?600:20000);A.shake=Math.max(A.shake||0,.55*Math.max(0,1-d/26));if(A.onMuzzle&&!g.room)A.onMuzzle(hp,30)}
 
 // ---------- smoke ----------
-function pop(g,seed,t){const c={x:g.p.x,y:g.p.y,z:g.p.z,t:t||0,life:F.burn+F.fade,g:g.K?g:null,seed:seed===undefined?Math.random()*99:seed,r:0,dx:0,dz:0,hs:0};N.clouds.push(c);if(N.clouds.length>(A.sel&&A.sel.q==='low'&&!shared()?7:12))N.clouds.shift();if(g.ghost&&N.clock)c.born=N.evAt-c.t;g.cloud=c;if(N.onSmoke&&!g.ghost)N.onSmoke(c);return c}
+function pop(g,seed,t){const c={x:g.p.x,y:g.p.y,z:g.p.z,t:t||0,life:F.burn+F.fade,g:g.K?g:null,seed:seed===undefined?Math.random()*99:seed,r:0,dx:0,dz:0,hs:0};N.clouds.push(c);if(N.clouds.length>12)N.clouds.shift();if(g.ghost&&N.clock)c.born=N.evAt-c.t;g.cloud=c;if(N.onSmoke&&!g.ghost)N.onSmoke(c);return c}
 N.pop=pop;N.boom=boom;N.drop=drop;
 function fizz(g){if(N.onFizz&&!g.ghost)N.onFizz(g);if(g.room){for(let j=0;j<8;j++)A.fx('smoke',g.hole.x,g.hole.y,g.hole.z,g.hn.x*R(.5,2),R(.3,1),g.hn.z*R(.5,2),R(3,6),.6,.8);g.room.nadeT=A.time}drop(g)}
 N.fizz=fizz;
@@ -146,10 +146,10 @@ function cloud(c,R0,burn,grow,L,put){const cam=A.camPos,S=A.fireFx.sunDir(),K=c.
   const x=c.x+Math.cos(a)*rr+N.wind.x*age*.9,z=c.z+Math.sin(a)*rr+N.wind.z*age*.9,g=A.H(x,z),size=R0*(.24+.8*Math.pow(Math.min(1,age/4.5),.6))*(.8+.45*H(i+7,s))*(.5+.5*open),y=Math.max(g,Math.min(c.y===undefined?g:c.y,g+8))+size*.36+(R0*.2*H(i+13,s)+.3)*u*1.6;
   const al=Math.min(1,age/.5)*Math.min(1,(LIFE-age)/2.6)*ca,lit=clamp(((x-c.x-N.wind.x*4)*S.x+(z-c.z-N.wind.z*4)*S.z+(y-g-R0*.35)*S.y)/R0,-1,1),b=(.83+.06*H(i+3,s))*(.88+(lit>0?.3:.14)*lit);put(x,y,z,size,al*2.6,b,b,b*(.955-.02*lit),i&3,H(i+5,s)*6.283+(H(i+9,s)-.5)*age*.12,tear,g);
   if(cam){const d=hyp(cam.x-x,(cam.y-y)*1.15,cam.z-z)*2;if(d<size)in_+=al*(1.1-d/size)*1.5}}}
-function draw(put){const q=A.sel&&A.sel.q,L=q==='low'?9:q==='high'?22:16,cam=A.camPos;in_=0;
+function draw(put){const q=A.sel&&A.sel.q,L=16,cam=A.camPos;in_=0;
  const few=c=>{const d=cam?hyp(cam.x-c.x,cam.z-c.z):0;return d>700?0:d>260?Math.ceil(L*.6):L}; // far off fewer, bigger ones do
  for(const c of N.clouds)cloud(c,F.r,F.burn,7,few(c),put);
- for(const c of A.smokes)if(!c.wreck&&!c.nd&&!c.wp){if(c.seed===undefined)c.seed=Math.random()*99;c.k=c.t>c.life-6?Math.max(0,(c.life-c.t)/6):1;cloud(c,c.r,c.life-4,2.5,Math.ceil(few(c)*(q==='low'?1:1.25)),put)}
+ for(const c of A.smokes)if(!c.wreck&&!c.nd&&!c.wp){if(c.seed===undefined)c.seed=Math.random()*99;c.k=c.t>c.life-6?Math.max(0,(c.life-c.t)/6):1;cloud(c,c.r,c.life-4,2.5,Math.ceil(few(c)*1.25),put)}
  // inside a cloud there is only grey
  fog+=(Math.min(.94,in_)-fog)*.12;const k=Math.round(fog*40)/40;if(k!==vK){vK=k;if(!veil){veil=document.createElement('div');veil.id='smokeveil';veil.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0';document.body.appendChild(veil)}veil.style.background=A.nv&&A.nv.on?'#2f6b38':A.night&&A.night()?'#3b3f46':'#bdbcb4';veil.style.opacity=k}}
 if(A.fireFx&&A.fireFx.more)A.fireFx.more.push(draw);

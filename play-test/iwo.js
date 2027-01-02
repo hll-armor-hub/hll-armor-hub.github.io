@@ -109,9 +109,17 @@ A.iwoBuild=function(scene,M){const W=A._w;guns=[];
  for(const x of[-150,-120,118,176,262,318]){const n=2+Math.floor(A.rand(0,3));for(let i=0;i<n;i++){const px=x+A.rand(-9,9),pz=344+A.rand(-14,10);if(W.free(px,pz,1.6))W.tchunk(px,pz,A.rand(0,3),2.2,1.1,1.5,'wall',90,(b,w,h,d,y0)=>{b.box(w*0.5,h*0.6,d*0.9,0x5b5a3c,-w*0.24,y0+h*0.3,0);b.box(w*0.44,h*0.9,d*0.7,0x6a6040,w*0.24,y0+h*0.45,0.1,0,0.2,0);b.box(w*0.4,h*0.34,d*0.6,0x51533a,-w*0.2,y0+h*0.78,0,0,0.3,0)})}}
  // the airfield: revetments, wrecked planes, a burnt-out hangar frame
  for(const [x,z,y] of[[-150,-20,0.5],[-85,-112,0.5],[110,-118,0.5],[178,-40,0.5]]){plane(W,x+A.rand(-6,6),z+A.rand(-6,6),y+A.rand(-0.8,0.8));revet(W,scene,x,z,y)}
- const hx=70+A.rand(-8,8),hz=-140;if(W.free(hx,hz,10))W.tchunk(hx,hz,0.4,18,7,12,'house',1500,(b,w,h,d,y0)=>{b.box(w,h*0.5,0.3,0x5e5a50,0,y0+h*0.25,-d/2+0.2);b.box(0.3,h*0.62,d,0x5a564c,-w/2+0.2,y0+h*0.31,0);b.box(0.3,h*0.4,d*0.6,0x5a564c,w/2-0.2,y0+h*0.2,-d*0.2);for(let i=0;i<5;i++){b.box(0.22,h,0.22,RUST,-w/2+0.3+i*(w-0.6)/4,y0+h/2,d/2-0.3);b.box(0.2,0.2,d,RUST,-w/2+0.3+i*(w-0.6)/4,y0+h-0.1,0);b.box(0.22,h,0.22,RUST,-w/2+0.3+i*(w-0.6)/4,y0+h/2,-d/2+0.3)}b.box(w*0.4,0.08,d*0.7,0x6a5a48,-w*0.25,y0+h,0,0.05,0,0.1)});
+ const hx=70+A.rand(-8,8),hz=-140;if(W.free(hx,hz,10)){const c4=Math.cos(.4),s4=Math.sin(.4),at=(a,b)=>[hx+a*c4+b*s4,hz-a*s4+b*c4],CC=[0x5f5b54,0x54504a,0x666159];
+  W.tchunk(hx,hz,.4,15,.5,10,'wall',99999,(b,w,h,d,y0)=>{b.box(w,h,d,0x54504a,0,y0+h/2,0);const X=i=>-w/2+.4+i*(w-.8)/4;for(let i=0;i<5;i++){b.box(.2,i===3?2.6:5.6,.2,RUST,X(i),y0+(i===3?1.3:2.8),d/2-.3,0,0,i===3?.12:0);b.box(.2,i===1?3.4:5.6,.2,RUST,X(i),y0+(i===1?1.7:2.8),-d/2+.3,i===1?.1:0,0,0);if(i!==3&&i!==1)b.box(.16,.18,d-.6,RUST,X(i),y0+5.6,0)}
+   b.box(w*.52,.16,.18,RUST,-w*.22,y0+5.6,-d/2+.3);b.box(w*.5,.16,.18,RUST,-w*.2,y0+5.6,d/2-.3);
+   b.box(.18,.18,6.4,RUST,X(3)-.6,y0+1.5,.6,.32,.5,0);b.box(.18,.18,5,RUST,X(1)+1.2,y0+.75,-.8,.12,-.9,0);b.box(4.6,.16,.16,RUST,1.4,y0+.62,2.2,0,.4,.05);
+   for(const[x,z,a,c,y,t]of[[-4.6,-1.2,.3,0x86664a,.62,.1],[2.6,-2.6,1.2,0x6e6d68,.7,.22],[5.2,1.6,-.5,0x7a5a40,.6,.14],[-1.2,3.2,.8,0x86664a,.6,-.12]])b.box(1.9,.05,1.1,c,x,y0+y,z,t,a,.12);b.box(1.5,1.7,.05,0x86664a,X(0)+.9,y0+4.7,d/2-.3,0,0,.2)});
+  const stump=(a,b,ry,L,hs)=>{const p=at(a,b),H=Math.max(...hs),o=W.tchunk(p[0],p[1],.4+ry,L,H,.85,'bunker',5200,(g,w,h,d,y0)=>{const n=hs.length;for(let i=0;i<n;i++){const t=hs[i],x=-w/2+w*(i+.5)/n;g.box(w/n+.02,t,d,CC[i%3],x,y0+t/2,0);g.box(w/n*.7,.34,d*.8,CC[(i+1)%3],x+.1,y0+t+.05,0,.1,.2*i,i%2?.2:-.18);if(i%2)g.box(.035,.9,.035,0x3a2d24,x,y0+t+.4,.1,.5,0,.3)}})};
+  stump(-9.5,-3,Math.PI/2,6,[1.5,1.1,.7,1.3]);stump(-4,-8,0,8,[.9,1.4,1.0,.6,1.5]);stump(7.5,-7,.1,4,[1.3,.8,.5]);stump(10.5,4,Math.PI/2-.1,4.5,[.6,1.2,2.6]);
+  {const p=at(13.5,-3.5);W.tchunk(p[0],p[1],0,4.4,3,4.4,'bunker',6000,(b,w,h,d,y0)=>{b.cyl(2.2,2.7,14,0x5f5b54,0,y0+1.35,0);b.cyl(1.85,.1,14,0x1c1a18,0,y0+2.72,0);for(const y of[.7,1.9])b.cyl(2.27,.16,14,0x4a4640,0,y0+y,0);for(let i=0;i<5;i++)b.box(.9,.5,.5,CC[i%3],Math.cos(i*.8)*2.1,y0+2.8,Math.sin(i*.8)*2.1,.2,i,.2)})}
+  {const p=at(4,8.6);W.tchunk(p[0],p[1],.9,4.2,.9,2.8,'wall',500,(b,w,h,d,y0)=>{for(let i=0;i<26;i++){const u=Math.sin(i*2.4)*Math.sqrt(i/26),v=Math.cos(i*2.4)*Math.sqrt(i/26);b.box(.62,.3,.4,[0x7c5042,0x734a3d,0x84584a][i%3],u*w*.48,y0+.15+(1-i/26)*.75,v*d*.48,.3*Math.sin(i),i,.3*Math.cos(i*3))}})}}
  // Motoyama village: a few ruined walls; the radar post on Hill 382; the Japanese start line's cover
- for(let i=0;i<7;i++){const x=340+A.rand(-46,46),z=-60+A.rand(-40,40);if(W.free(x,z,6))W.tchunk(x,z,A.rand(0,1.5),7.5,3.2,6,'house',700,(b,w,h,d,y0)=>{b.box(w,h*0.8,0.35,0x7b7466,0,y0+h*0.4,-d/2+0.2);b.box(0.35,h,d,0x71695c,-w/2+0.2,y0+h/2,0);b.box(w*0.4,h*0.45,0.35,0x7b7466,w*0.2,y0+h*0.22,d/2-0.2);b.box(w*0.7,0.3,d*0.6,0x4a4136,0.4,y0+0.2,0,0.1,0.3,0.05);b.box(0.25,0.25,d*1.1,0x3b2f24,w*0.2,y0+1.4,0,0.4,0.2,0)})}
+ for(let i=0;i<7;i++){const x=340+A.rand(-46,46),z=-60+A.rand(-40,40);if(W.free(x,z,6))W.tchunk(x,z,A.rand(0,1.5),7.5,1.4,6,'house',1400,(b,w,h,d,y0)=>{for(let k=0;k<5;k++){const t=[1.5,1.1,.55,.8,1.25][(k+i)%5];b.box(w/5+.02,t,.7,k%2?0x54504a:0x666159,-w/2+w*(k+.5)/5,y0+t/2,-d/2+.35);if(k<4){const q=[1.3,.5,.9,1.45][(k+i)%4];b.box(.7,q,d/4+.02,k%2?0x5f5b54:0x666159,-w/2+.35,y0+q/2,-d/2+d*(k+.5)/4)}}b.box(w*.3,.7,.7,0x54504a,w*.28,y0+.35,d/2-.35);b.box(w*.7,.14,d*.5,0x4a4136,.4,y0+.25,0,.1,.3,.05);b.box(.18,.18,d*1.05,0x3b2f24,w*.2,y0+.8,0,.2,.2,0);b.box(1.5,.05,1,0x86664a,-.8,y0+.5,1,.15,.6,.1);for(const q of[-1,1])b.box(.2,.9,.2,0x3b2f24,q*w*.3,y0+.45,.6,.1*q,0,.1)})}
  {const x=205,z=-352;if(W.free(x,z,5))W.tchunk(x,z,0.4,5,6.5,5,'house',900,(b,w,h,d,y0)=>{b.box(w,2.4,d,CON,0,y0+1.2,0);b.cyl(0.18,3.4,8,0x3a3c38,0,y0+4,0);b.box(3.4,2.2,0.14,0x44473f,0,y0+5.3,0.4,-0.3,0,0);for(let i=0;i<5;i++)b.box(3.4,0.05,0.2,0x2c2e29,0,y0+4.4+i*0.45,0.55-i*0.1)})}
  const h=M.hq.GER;for(const [f,l] of[[56,-26],[56,0],[56,26],[74,-13],[74,13]])W.tchunk(h[0]+l,h[1]+f,0,12,5.4,7,'bunker',99999,(b,w,h,d,y0)=>{const g=new T.IcosahedronGeometry(1,0);b.add(g,0x51493f,0,y0+h*0.35,0,0.2,l,0.1,w*0.62,h*0.72,d*0.66);b.add(g,0x453e35,w*0.25,y0+h*0.3,0.6,0.5,1,0.3,w*0.36,h*0.7,d*0.6);b.box(3,2.2,0.4,DK,0,y0+1.1,d*0.55)},true);
  for(const s of[-1,1])pillbox(W,h[0]+s*42,h[1]+44,s*0.2,true)};
@@ -210,7 +218,7 @@ function sent(m,n){const g=m.geometry;g.setDrawRange(0,n);for(const k of['positi
 const S={cap:150,time:0};
 // a far bang is heard late and from its own side, close enough to carry
 function heard(x,y,z,f){const c=A.camPos;if(!c||!window.SFX)return;const d=hyp(x-c.x,z-c.z),k=Math.min(1,190/Math.max(1,d));S.q.push({t:(d-Math.min(d,190))/343,p:{x:c.x+(x-c.x)*k,y:c.y+(y-c.y)*k,z:c.z+(z-c.z)*k},f})}
-A.iwoInit=function(scene,cam,quality){rides=[];CR.length=0;G=null;ships=[];smoke=[];fire=[];shots=[];waves=[];flag=null;S.q=[];S.done=false;S.time=0;S.cap={low:70,med:130,high:190}[quality]||130;if(A.HEADLESS)return;A.fxAsh();
+A.iwoInit=function(scene,cam,quality){rides=[];CR.length=0;G=null;ships=[];smoke=[];fire=[];shots=[];waves=[];flag=null;S.q=[];S.done=false;S.time=0;S.cap=130;if(A.HEADLESS)return;A.fxAsh();
  cam.far=Math.max(cam.far,2100);cam.updateProjectionMatrix();const mt=A.mat(0xffffff,{vc:1});
  // ships: painted through the haze a little, so they stay readable at their range
  const sm=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,fog:false}),add=(g,x,z,yaw,k,kind)=>{const m=new T.Mesh(g,sm);m.position.set(x,-0.4,z);m.rotation.y=yaw;m.scale.setScalar(k);scene.add(m);ships.push({m,x,z,yaw,k,kind,t:R(2,12),ph:R(0,6)})};
@@ -225,7 +233,7 @@ A.iwoInit=function(scene,cam,quality){rides=[];CR.length=0;G=null;ships=[];smoke
  imT=new T.InstancedMesh(new T.OctahedronGeometry(1,0).scale(.48,.48,8.5),new T.MeshBasicMaterial({color:0xff7a22,fog:false}),24);
  imT.count=0;for(const m of[imS,imF,imT]){m.frustumCulled=false;scene.add(m)}
  // more craft going in and coming back, on the outer beaches
- for(let i=0;i<(quality==='low'?5:9);i++){const lcm=i%3===2,c=makeCraft(lcm,!lcm);waves.push({c,x:[-160,-135,150,205,260,310,360,-110,120][i],t:-i*7,dly:R(0,6)})}
+ for(let i=0;i<9;i++){const lcm=i%3===2,c=makeCraft(lcm,!lcm);waves.push({c,x:[-160,-135,150,205,260,310,360,-110,120][i],t:-i*7,dly:R(0,6)})}
  // first landing: you, and the tanks of your side that start with you
  if(A.playerTeam==='US'&&!A.resumeLay){}
  let k=1;if(!guest())for(const t of A.tanks)if(t.team==='US'&&!t.v.apc){if(t===A.player)board(t,172,0);else board(t,172+k*13,LANE[k++%5]||34)}

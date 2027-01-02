@@ -73,7 +73,7 @@ const _p=window.THREE?new THREE.Vector3():null,_v=window.THREE?new THREE.Vector3
 function guns(h,dt,live){for(const g of h.guns){g.cd-=dt;
  if(g.b>0){g.bt-=dt;if(g.bt<=0){g.b--;g.bt=0.105;fire(h,g)}continue}
  if(g.cd>0||!live)continue;g.cd=rnd(0.5,1.4);g.tg=null;let bd=280;const c=Math.cos(h.yaw),s=Math.sin(h.yaw);
- for(const q of A.inf){if(!q.alive||q.team==='US'||q.ride)continue;const dx=q.x-h.x,dz=q.z-h.z,d=Math.hypot(dx,dz);if(d>=bd||d<6)continue;if((dx*c-dz*s)*g.s<d*0.25)continue;bd=d;g.tg=q}
+ for(const q of A.inf){if(!q.alive||q.team==='US'||q.ride)continue;const dx=q.x-h.x,dz=q.z-h.z,d=Math.hypot(dx,dz);if(d>=bd||d<6)continue;if((dx*c-dz*s)*g.s<d*0.25)continue;if(!A.seesFoe({x:h.x,y:h.y,z:h.z},q))continue;bd=d;g.tg=q}
  if(!g.tg)for(const t of A.tanks){if(!t.alive||t.team==='US')continue;const dx=t.pos.x-h.x,dz=t.pos.z-h.z,d=Math.hypot(dx,dz);if(d>=220||(dx*c-dz*s)*g.s<d*0.25)continue;g.tg={x:t.pos.x,z:t.pos.z,y:t.pos.y,alive:true,soft:1};break}
  if(!g.tg&&Math.random()<(h.st==='land'?0.35:0.55)){const r=rnd(60,160),w=toW(h,g.s*r,rnd(-60,60));g.tg={x:w[0],z:w[1],y:gh(w[0],w[1])+rnd(0,3),alive:true,soft:2}}
  if(g.tg){g.b=g.tg.soft===2?rnd(5,10)|0:rnd(7,15)|0;g.bt=0;g.first=true;if(!g.tg.soft&&Math.random()<0.5)speak(h,'gun')}}}

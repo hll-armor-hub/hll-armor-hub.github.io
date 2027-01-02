@@ -23,7 +23,7 @@ function perch(s){const p=front(s.team),h=A.M.hq[s.team],a0=Math.atan2(h[0]-p.x,
 // ---------- whom ----------
 function target(s){let b=null,bd=1e9;const me=A.footMe&&A.footMe(s);
  for(const o of A.inf){if(!o.alive||o.team===s.team||o.ride||o.car)continue;const d=hyp(o.x-s.x,o.z-s.z),w=d*(o.snp?.6:o.mg?.75:1)*(o===s.snp.o?.5:1);if(d>C.range||w>=bd||home(o.x,o.z))continue;if(!A.seesMan(s,o,true))continue;bd=w;b=o}
- if(me&&me.team!==s.team&&!A.inSpawn(me)&&!home(me.pos.x,me.pos.z)&&A.time-me.bornT>C.grace){const d=hyp(me.pos.x-s.x,me.pos.z-s.z),dark=A.night&&A.night()?.6:1,see=(A.time-me.firedT<4?380:me.crouched&&me.speed<1?120:me.speed>5?270:210)*dark;
+ if(me&&me.gunKind!=='cam'&&me.team!==s.team&&!A.inSpawn(me)&&!home(me.pos.x,me.pos.z)&&A.time-me.bornT>C.grace){const d=hyp(me.pos.x-s.x,me.pos.z-s.z),dark=A.night&&A.night()?.6:1,see=(A.time-me.firedT<4?380:me.crouched&&me.speed<1?120:me.speed>5?270:210)*dark;
   let n=0;for(const q of A.inf)if(q!==s&&q.alive&&q.snp&&q.snp.o===me)n++;if(!n&&d<see&&d*.8<bd&&A.seesMan(s,me,true))b=me}
  return b}
 const pos=o=>o.foot?o.pos:o;

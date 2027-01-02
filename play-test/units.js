@@ -905,7 +905,7 @@ A.canCapture=function(team,i){const P=A.M.points;if(P[i].owner===team)return fal
 A.updatePoints=function(dt){const P=A.M.points;
  P.forEach((p,i)=>{let us=0,ger=0;for(const t of A.tanks)if(t.alive&&Math.hypot(t.pos.x-p.x,t.pos.z-p.z)<45){if(t.team==='US')us+=3;else ger+=3}
   for(const s of A.inf)if(s.alive&&Math.hypot(s.x-p.x,s.z-p.z)<45){if(s.team==='US')us++;else ger++}
-  {const m=A.footMe&&A.footMe();if(m&&Math.hypot(m.pos.x-p.x,m.pos.z-p.z)<45){if(m.team==='US')us+=3;else ger+=3}} // the player on foot takes a point like a tank does
+  {const m=A.footMe&&A.footMe();if(m&&m.gunKind!=='cam'&&Math.hypot(m.pos.x-p.x,m.pos.z-p.z)<45){if(m.team==='US')us+=3;else ger+=3}} // the player on foot takes a point like a tank does
   p.us=us;p.ger=ger;let rate=0;
   if(us>ger&&(p.owner==='US'||A.canCapture('US',i)))rate=0.035;else if(ger>us&&(p.owner==='GER'||A.canCapture('GER',i)))rate=-0.035;
   p.prog=A.clamp(p.prog+rate*dt,-1,1);const was=p.owner;if(p.prog>=1)p.owner='US';else if(p.prog<=-1)p.owner='GER';else if(p.owner==='US'&&p.prog<0.5)p.owner=null;else if(p.owner==='GER'&&p.prog>-0.5)p.owner=null;

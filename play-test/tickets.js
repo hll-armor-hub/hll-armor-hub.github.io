@@ -16,7 +16,7 @@ A.ticketBleed=function(){const o={US:0,GER:0};if(!A.M||!A.M.points||A.range)retu
 const seen=new WeakSet();let plane=null;
 A.ticketStep=function(dt){if(!mine())return;const K=A.tickets,b=A.ticketBleed();for(const t of['US','GER'])K[t]=Math.max(0,K[t]-b[t]*K.burn*dt);
  // deaths no single function reports: you on foot or in a helicopter, the Hueys, the AC-130
- const p=A.player;if(p&&p.foot&&!p.alive&&!(p.down&&!p.fly)&&!seen.has(p)){seen.add(p);A.ticketLoss(p.team,p.fly?'heli':'man')}
+ const p=A.player;if(p&&p.foot&&!p.alive&&!(p.down&&!p.fly)&&!seen.has(p)){seen.add(p);if(p.gunKind!=='cam')A.ticketLoss(p.team,p.fly?'heli':'man')}
  const L=A.helis&&A.helis.state&&A.helis.state.list;if(L)for(const h of L)if((h.st==='fall'||h.st==='wreck')&&!seen.has(h)){seen.add(h);A.ticketLoss('US','heli')}
  const f=A.ac130&&A.ac130.far,dn=f&&f.ph==='down'?f:null;if(dn&&plane!==dn)A.ticketLoss('US','plane');plane=dn;
  A.ticketWarn()};

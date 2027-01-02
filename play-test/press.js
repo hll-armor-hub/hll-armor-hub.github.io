@@ -10,7 +10,7 @@
 // A.ambience.state (napalm, crashes), A.wp._W.clouds and A.fires. units.js calls A.press.ev for traps and vomiting. Load after wp.js.
 window.AH=window.AH||{};
 (function(A){'use strict';const T=window.THREE;
-const PW=640,PH=420,MAXP=12,GAP=3.5;
+const PW0=640,PH0=420,PW=PW0,PH=PH0,MAXP=12,GAP=3.5;
 const R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 const P={on:false,force:false,ph:null,photos:[],q:[],last:-99,kinds:{},stats:{kills:0,lost:0,inf:0,civP:0,civPSeen:0,civS:0,civSSeen:0,wp:0,nap:0,crash:0},
  map:'',mapKey:'',era:'ww2',side:'US',film:0,lineT:8,duckLineT:0,seenW:new WeakSet(),infK:[],fireK:[],nFires:0,lastNap:-99};
@@ -76,7 +76,7 @@ const CAP={
 const PRIO={civ:100,civS:90,loss:70,cookoff:60,toss:62,crash:55,napalm:52,kill:48,wp:45,trap:40,infkill:32,tank:30,fire:28,kill2:26,road:16,vomit:22,candid:18};
 const KMAX={road:2,tank:2,fire:2,candid:2,vomit:2,kill2:2,wp:2,napalm:2,crash:2,trap:2,civ:2,civS:2};
 const DATE={iwojima:'FEBRUARY 1945',carentan:'JUNE 1944',sme:'JUNE 1944',smdm:'JUNE 1944',utah:'JUNE 1944',omaha:'JUNE 1944',foy:'JANUARY 1945',hurtgen:'NOVEMBER 1944',phl:'JUNE 1944',driel:'SEPTEMBER 1944',elalamein:'OCTOBER 1942',tobruk:'JUNE 1942',kursk:'JULY 1943',stalingrad:'NOVEMBER 1942',kharkov:'MARCH 1943',smolensk:'SEPTEMBER 1943',khesanh:'FEBRUARY 1968'};
-function fill(s,o){const p=A.player;return s.replace(/\{(veh|enemy|own)\}/g,'\u0001$&').replace(/\{veh\}/g,(p&&p.v.name)||'tank').replace(/\{own\}/g,(o&&o.own)||'tank').replace(/\{enemy\}/g,(o&&o.enemy)||'enemy tank').replace(/\{map\}/g,P.map||'the front').replace(/\{date\}/g,dateStr().toLowerCase().replace(/^\w/,c=>c.toUpperCase())).replace(/\b([Aa]) \u0001(?=[AEIOU]|[FHLMNRSX][\d\-A-Z ])/g,'$1n ').replace(/\u0001/g,'')}
+function fill(s,o){const p=o&&o.veh?{v:{name:o.veh}}:A.player;return s.replace(/\{(veh|enemy|own)\}/g,'\u0001$&').replace(/\{veh\}/g,(p&&p.v&&p.v.name)||'tank').replace(/\{own\}/g,(o&&o.own)||'tank').replace(/\{enemy\}/g,(o&&o.enemy)||'enemy tank').replace(/\{map\}/g,P.map||'the front').replace(/\{date\}/g,dateStr().toLowerCase().replace(/^\w/,c=>c.toUpperCase())).replace(/\b([Aa]) \u0001(?=[AEIOU]|[FHLMNRSX][\d\-A-Z ])/g,'$1n ').replace(/\u0001/g,'')}
 function dateStr(){return DATE[P.mapKey]||(P.era==='vn'?'1968':'1944')}
 function caption(kind,o){const vn=P.era==='vn';let L;
  if(kind==='candid')L=CAP.candid[vn?(P.side==='GER'?'nva':'vn'):P.side==='GER'?(A.axis==='JPN'?'jpn':'ger'):A.axis==='JPN'?'mar':A.allies==='UK'?'uk':A.allies==='SOV'?'sov':'ww2'];
@@ -128,7 +128,7 @@ function move(dt){const ph=P.ph,pl=A.player;if(!ph||!pl)return;ph.sayT-=dt;
 // ---------- seeing and shooting ----------
 function sees(x,y,z,maxD){const ph=P.ph;if(!ph)return false;const d=Math.hypot(x-ph.x,z-ph.z);if(d>maxD)return false;const ey=ph.y+1.6;
  for(let i=1;i<12;i++){const k=i/12,px=ph.x+(x-ph.x)*k,pz=ph.z+(z-ph.z)*k,ly=ey+(y-ey)*k;if(ground(px,pz)>ly+0.25)return false}return true}
-function ev(kind,x,y,z,o){if(!P.on||!P.ph||P.photos.length>=MAXP)return;o=o||{};if((P.kinds[kind]||0)>=(KMAX[kind]||3))return;
+function ev(kind,x,y,z,o){if(P.on&&A.CAM&&A.CAM.on()){A.CAM.note(kind,x,y,z,o);return}if(!P.on||!P.ph||P.photos.length>=MAXP)return;o=o||{};if((P.kinds[kind]||0)>=(KMAX[kind]||3))return;
  if(P.q.length>6)P.q.sort((a,b)=>b.p-a.p).length=6;P.q.push({kind,x,y,z,o,t:A.time+(o.delay||0),end:A.time+(o.delay||0)+(o.keep||2.5),p:PRIO[kind]||10,far:o.far||170})}
 function step(){if(!P.on||!P.ph||P.ph.off||!P.q.length)return;let best=-1;
  P.q=P.q.filter(e=>A.time<=e.end);for(let i=0;i<P.q.length;i++){const e=P.q[i];if(A.time<e.t)continue;if(best<0||e.p>P.q[best].p)best=i}
@@ -153,12 +153,12 @@ function capture(x,y,z,film,o){const Rr=A.renderer,S=A.scene;if(A.HEADLESS||!Rr|
  return buf}
 // darkroom: auto exposure, film look, grain, vignette, then the print or film-strip border
 function darkroom(){for(const p of P.photos)if(p.raw&&!p.canvas){try{p.canvas=develop(p.raw,p.film,p.frame)}catch(e){}p.raw=null}}
-function develop(src,film,no){const c=document.createElement('canvas'),bw=film!=='kodachrome',vn=P.era==='vn';
+function develop(src,film,no,PW=PW0,PH=PH0,top){const c=document.createElement('canvas'),bw=film!=='kodachrome',vn=P.era==='vn';
  const W=vn?PW+40:PW+48,H=vn?PH+96:PH+48,ox=vn?20:24,oy=vn?48:24;c.width=W;c.height=H;c._crop=[ox,oy,PW,PH];const g=c.getContext('2d');if(!g||!g.createImageData)return null;
  let sum=0,n=0;for(let i=0;i<src.length;i+=4*97){sum+=0.299*src[i]+0.587*src[i+1]+0.114*src[i+2];n++}const gain=Math.max(0.75,Math.min(2.4,(film==='trix'?122:bw?112:120)/Math.max(8,sum/n)));
  const im=g.createImageData(PW,PH),D=im.data,cx=PW/2,cy=PH/2;let sd=(Math.random()*1e9)|1;const rnd=()=>{sd^=sd<<13;sd^=sd>>>17;sd^=sd<<5;return (sd>>>0)/4294967296};
  const con=film==='trix'?1.42:film==='bw'?1.22:1.12,gr=film==='trix'?30:film==='bw'?22:9,vg=film==='bw'?0.8:0.6;
- for(let y=0;y<PH;y++){const sy=(PH-1-y)*PW*4,dy=(y-cy)/cy;for(let x=0;x<PW;x++){const s=sy+x*4,o=(y*PW+x)*4,dx=(x-cx)/cx;const v=1-vg*(dx*dx*0.55+dy*dy*0.7)*0.62,nz=(rnd()+rnd()-1)*gr;
+ for(let y=0;y<PH;y++){const sy=(top?y:PH-1-y)*PW*4,dy=(y-cy)/cy;for(let x=0;x<PW;x++){const s=sy+x*4,o=(y*PW+x)*4,dx=(x-cx)/cx;const v=1-vg*(dx*dx*0.55+dy*dy*0.7)*0.62,nz=(rnd()+rnd()-1)*gr;
   let r=src[s]*gain,gg=src[s+1]*gain,b=src[s+2]*gain;
   if(bw){let l=0.3*r+0.59*gg+0.11*b;l=((l-128)*con+128)*v+nz;if(film==='bw'){r=l*1.03+5;gg=l;b=l*0.9}else{r=gg=b=l}}
   else{const l=0.3*r+0.59*gg+0.11*b;r=l+(r-l)*1.18;gg=l+(gg-l)*1.1;b=l+(b-l)*1.05;r=((r-128)*con+138)*v+nz+6;gg=((gg-128)*con+132)*v+nz;b=((b-128)*con+122)*v+nz-4;r=r*0.9+18;gg=gg*0.9+14;b=b*0.88+16} // Kodachrome, a few years in a shoebox: warm, punchy reds, lifted blacks
@@ -204,9 +204,9 @@ function reset(){if(P.ph){undress(P.ph);if(P.ph.mesh&&A.freeMesh)A.freeMesh(P.ph
 function quiet(){const ph=P.ph;if(ph.off||A.time-Math.max(P.last,0)<40||A.time<(P.qT||0))return;P.qT=A.time+5;
  for(const s of A.inf||[])if(s.alive&&!s.ride&&s.team===P.side&&near(s.x,s.z,22)&&!near(s.x,s.z,2)&&!enemyNear(ph,50)&&(P.kinds.candid||0)<KMAX.candid){ev('candid',s.x,s.y+1.1,s.z,{keep:3,far:30,at:()=>({x:s.x,y:s.y+1.1,z:s.z})});return}
  for(const t of A.tanks||[])if(t.alive&&!t.foot&&t.team===P.side&&near(t.pos.x,t.pos.z,70)&&!near(t.pos.x,t.pos.z,8)){ev('road',t.pos.x,t.pos.y+1.5,t.pos.z,{own:t.v&&t.v.name,keep:3,far:80,at:()=>({x:t.pos.x,y:t.pos.y+1.5,z:t.pos.z})});return}}
-function update(dt){if(!P.ph)return;move(dt);pollAmb();pollWP();quiet();step();P.lineT-=dt;
+function update(dt){if(!P.ph)return;if(A.CAM&&A.CAM.on()){const p=A.player;if(!P.ph.off)away(P.ph,true);P.ph.x=p.pos.x;P.ph.z=p.pos.z;P.ph.y=ground(p.pos.x,p.pos.z);P.q.length=0;pollAmb();pollWP();return}move(dt);pollAmb();pollWP();quiet();step();P.lineT-=dt;
  if(P.lineT<=0){const first=!P.saidStart;P.saidStart=true;P.lineT=R(26,45);say(first?'start':P.ph.duck>A.time?'duck':'idle')}}
-A.press={get on(){return P.on},get photos(){return P.photos},get ph(){return P.ph},stats:P.stats,force:false,reset,update,tick,warm(){const p=A.player;if(P.on&&P.ph&&p&&p.pos)try{capture(p.pos.x,p.pos.y+1.6,p.pos.z,'bw',{})}catch(e){}},ev,snap,debrief,newspaper:()=>paper()};
+A.press={get on(){return P.on},get photos(){return P.photos},get ph(){return P.ph},stats:P.stats,force:false,reset,update,tick,warm(){const p=A.player;if(P.on&&P.ph&&p&&p.pos)try{capture(p.pos.x,p.pos.y+1.6,p.pos.z,'bw',{})}catch(e){}},ev,snap,debrief,newspaper:()=>paper(),lab:{fill,caption,develop:(s,f,n,w,h)=>develop(s,f,n,w,h,true),view,print,paper,get map(){return P.map}}};
 // ---------- debrief: photos, viewer, front page ----------
 function wrap(g,text,x,y,w,lh,max){const words=text.split(' ');let line='',n=0;for(const wd of words){const t=line?line+' '+wd:wd;if(g.measureText(t).width>w&&line){g.fillText(line,x,y+n*lh);n++;line=wd;if(max&&n>=max)return n}else line=t}if(line){g.fillText(line,x,y+n*lh);n++}return n}
 function headline(e){const vn=P.era==='vn',M=(P.map||'THE FRONT').toUpperCase(),S=P.stats,win=e&&e.win,mine=A.player&&win===A.player.team;
@@ -215,7 +215,7 @@ function headline(e){const vn=P.era==='vn',M=(P.map||'THE FRONT').toUpperCase(),
  if(win==='draw')return ['DEADLOCK AT '+M,'Both sides dig in after a day of armored fighting'];
  if(mine)return [vn?'ARMOR HOLDS THE LINE AT '+M:'ARMOR SMASHES THROUGH AT '+M,S.kills>0?S.kills+' enemy tank'+(S.kills>1?'s':'')+' knocked out by a single crew, front-line correspondent reports':'Tanks and infantry press the attack, front-line correspondent reports'];
  return [vn?'TANKS PULL BACK NEAR '+M+' AFTER HEAVY FIGHTING':'ARMOR TURNED BACK AT '+M,'Heavy losses as the enemy holds; '+(S.lost?'crews knocked out under fire':'the line wavers')]}
-function paper(e){const best=P.photos.filter(p=>p.canvas&&(p.kind!=='civ'||P.stats.civPSeen>0)).sort((a,b)=>b.score-a.score)[0];const c=document.createElement('canvas');c.width=760;c.height=1000;const g=c.getContext('2d');if(!g||!g.fillRect)return null;
+function paper(e,own){const best=own||P.photos.filter(p=>p.canvas&&(p.kind!=='civ'||P.stats.civPSeen>0)).sort((a,b)=>b.score-a.score)[0];const c=document.createElement('canvas');c.width=760;c.height=1000;const g=c.getContext('2d');if(!g||!g.fillRect)return null;
  const vn=P.era==='vn',H=headline(e);g.fillStyle=vn?'#efeadf':'#e9e1cc';g.fillRect(0,0,760,1000);g.fillStyle='#161410';g.textAlign='center';g.textBaseline='alphabetic';
  g.font=vn?'bold 58px Georgia, "Times New Roman", serif':'bold 62px "Old English Text MT", Georgia, "Times New Roman", serif';g.fillText(vn?(P.side==='GER'?'Voice of the Front':'The Saigon Dispatch'):(P.side==='GER'?(A.axis==='JPN'?'戦線新聞':'Die Frontzeitung'):A.allies==='SOV'?'Фронтовая газета':'The Frontline Gazette'),380,82);
  g.fillRect(30,98,700,3);g.fillRect(30,128,700,1);g.font='13px Georgia, serif';g.fillText(dateStr()+'   ·   LATE CITY EDITION   ·   '+(vn?'TEN CENTS':'FIVE CENTS'),380,119);
@@ -229,21 +229,24 @@ function paper(e){const best=P.photos.filter(p=>p.canvas&&(p.kind!=='civ'||P.sta
   'The men this reporter walked with were tired, filthy, and very young.'].filter(Boolean).join(' ');
  const cw=335,top=y+8;let k=0;const words=body.split(' ');let line='',col=0,yy=top;for(const wd of words){const t=line?line+' '+wd:wd;if(g.measureText(t).width>cw&&line){g.fillText(line,30+col*365,yy);yy+=18;line=wd;if(yy>985){if(col)break;col=1;yy=top}}else line=t;k++}if(line&&yy<=985)g.fillText(line,30+col*365,yy);
  return c}
-function saveCanvas(c,name,cap){try{let out=c;if(cap){out=document.createElement('canvas');out.width=c.width;out.height=c.height+64;const g=out.getContext('2d');const vn=P.era==='vn';g.fillStyle=vn?'#0c0b0a':'#ece5d2';g.fillRect(0,0,out.width,out.height);g.drawImage(c,0,0);
-  g.fillStyle=vn?'#e9e3d4':'#2a2418';g.font='italic 17px Georgia, serif';g.textBaseline='top';wrap(g,cap,24,c.height+10,out.width-48,21,2)}
+function saveCanvas(c,name,cap){try{const out=print(c,cap);
   const go=u=>{const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();if(u.startsWith('blob:'))URL.revokeObjectURL(u)},2000)};
   if(out.toBlob)out.toBlob(b=>{if(b)go(URL.createObjectURL(b))},'image/jpeg',0.92);else go(out.toDataURL('image/jpeg',0.92));return out}catch(e){return null}}
+// the picture with its caption underneath, as it is saved
+function print(c,cap){let out=c;if(cap){out=document.createElement('canvas');out.width=c.width;out.height=c.height+64;const g=out.getContext('2d');const vn=P.era==='vn';g.fillStyle=vn?'#0c0b0a':'#ece5d2';g.fillRect(0,0,out.width,out.height);g.drawImage(c,0,0);
+  g.fillStyle=vn?'#e9e3d4':'#2a2418';g.font='italic 17px Georgia, serif';g.textBaseline='top';wrap(g,cap,24,c.height+10,out.width-48,21,2)}return out}
 let viewer=null;
 function view(c,cap,name){if(!viewer){viewer=document.createElement('div');viewer.id='pview';viewer.className='hide';viewer.innerHTML='<div class="pvbox"><img alt=""><p></p><div class="pvb"><button data-pv="save">SAVE</button><button data-pv="close">CLOSE</button></div></div>';document.body.appendChild(viewer);
   viewer.addEventListener('click',ev2=>{const b=ev2.target.dataset&&ev2.target.dataset.pv;if(b==='close'||ev2.target===viewer)viewer.classList.add('hide');else if(b==='save'&&viewer._c)saveCanvas(viewer._c,viewer._n,viewer._cap)})}
  viewer._c=c;viewer._n=name;viewer._cap=cap;viewer.querySelector('img').src=c.toDataURL('image/jpeg',0.9);viewer.querySelector('p').textContent=cap||'';viewer.classList.remove('hide')}
-function debrief(e){const el=document.getElementById('press');if(!el)return;el.innerHTML='';el.classList.add('hide');if(!P.on||!P.ph)return;
+function debrief(e){const el=document.getElementById('press');if(!el)return;el.innerHTML='';el.classList.add('hide');
+ if(A.CAM&&A.CAM.debrief(e,el)){el.classList.remove('hide');const d=el.closest('.debrief');if(d)d.classList.add('haspress');if(!P.photos.length)return}if(!P.on||!P.ph)return;const mine=!!el.firstChild;
  const T1=(A.tanks||[]).filter(t=>t.team===P.side&&!t.foot&&t.alive).sort((a,b)=>Math.hypot(a.pos.x-P.ph.x,a.pos.z-P.ph.z)-Math.hypot(b.pos.x-P.ph.x,b.pos.z-P.ph.z))[0];if(!P.photos.length&&T1&&!P.ph.off)snap('road',T1.pos.x,T1.pos.y+1.5,T1.pos.z,{own:T1.v&&T1.v.name}); // never home without a picture
  darkroom();
  const vn=P.era==='vn',ph=P.photos.filter(p=>p.canvas);el.classList.remove('hide');
  const who=vn?(P.side==='GER'?'Front correspondent':'Combat photographer'):P.side==='GER'?(A.axis==='JPN'?'Army press corps':'PK photographer'):'War correspondent';
- el.innerHTML='<div class="dtag">PRESS · '+who.toUpperCase()+' · '+P.photos.length+' EXPOSURE'+(P.photos.length===1?'':'S')+'</div><div class="pthumbs"></div>';const box=el.querySelector('.pthumbs');
- let np=null;try{np=paper(e)}catch(x){np=null}
+ const sec=document.createElement('div');el.appendChild(sec);sec.innerHTML='<div class="dtag">PRESS · '+who.toUpperCase()+' · '+P.photos.length+' EXPOSURE'+(P.photos.length===1?'':'S')+'</div><div class="pthumbs"></div>';const box=sec.querySelector('.pthumbs');
+ let np=null;if(!mine)try{np=paper(e)}catch(x){np=null}
  const add=(c,cap,name,cls)=>{const b=document.createElement('button');b.className='pth'+(cls?' '+cls:'');let src='';try{src=c.toDataURL('image/jpeg',0.7)}catch(x){}b.innerHTML='<img alt="">';b.querySelector('img').src=src;b.title=cap||'';b.addEventListener('click',()=>view(c,cap,name));box.appendChild(b)};
  if(np)add(np,headline(e)[0],'front-page.jpg','paper');ph.forEach((p,i)=>add(p.canvas,p.cap,'photo-'+(i+1)+'.jpg'));
  if(!ph.length){const s=document.createElement('p');s.className='pnone';s.textContent=P.photos.length?'The film did not survive the trip back.':'He never got a clear shot this time.';el.appendChild(s)}

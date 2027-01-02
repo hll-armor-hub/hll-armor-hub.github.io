@@ -32,7 +32,7 @@ function rally(team){const p=front(team),h=A.M.hq[team],dx=h[0]-p.x,dz=h[1]-p.z,
 // i: 0-2 a point you hold, anything else behind the lines
 function place(team,i){if(i>=0&&i<3&&A.footHold(team,i)){const p=A.M.points[i],f=front(team),h=A.M.hq[other(team)],to=f===p?{x:h[0],z:h[1]}:f,a=Math.atan2(p.x-to.x,p.z-to.z),e=A.ENTRY.forPlayer(team,p.x+Math.sin(a)*14,p.z+Math.cos(a)*14,to,70,45);if(e)return {x:e.x,z:e.z,yaw:0,e};const at=open(p.x+Math.sin(a)*14,p.z+Math.cos(a)*14,0,12,to);return {x:at[0],z:at[1],yaw:Math.atan2(to.x-at[0],to.z-at[1])}}
  const at=rally(team),f=front(team);if(!at.e)at.e=A.ENTRY.onTruck(team,{x:at[0],z:at[1]});return {e:at.e,x:at[0],z:at[1],yaw:Math.atan2(f.x-at[0],f.z-at[1])}}
-function soldier(team,gun,at){const old=A.player&&A.player.foot?A.player:null,p=new A.Soldier(kitFor(team),at.x,at.z,at.yaw,30,A.gunFor(team,gun,A.era,A.allies));p.gunKind=gun;p.slot='foot';p.bornT=A.time;p.hitT=-99;p.firedT=-99;p.arcs=[];
+function soldier(team,gun,at){const old=A.player&&A.player.foot?A.player:null,p=new A.Soldier(A.CAM.kit(kitFor(team),gun),at.x,at.z,at.yaw,30,A.gunFor(team,gun,A.era,A.allies));p.gunKind=gun;A.CAM.dress(p);p.slot='foot';p.bornT=A.time;p.hitT=-99;p.firedT=-99;p.arcs=[];
  if(old){p.charges=old.charges;p.rockets=old.rockets;old.charges=[];old.rockets=[];old.dispose();if(p.charges.length&&!p.kit.none)p.satchels=0}A.player=p;overlay(0);if(at.e)A.ENTRY.playerIn(p,at.e);return p}
 {const m0=S.move;S.move=function(dt){if(this.entry&&!this.car)return A.ENTRY.playerMove(this,dt);return m0.call(this,dt)}}
 // at the start of a match: an AI crew takes your place in the tank line
@@ -48,7 +48,7 @@ const eyeOf=s=>s.y+(s.engT>0&&!s.cov?(s.stance===2?0.35:1.1):1.55);
 const dark=()=>A.night&&A.night()?0.62:1;
 const sight=me=>A.time-me.firedT<3?230:(me.crouched&&me.speed<1?62:me.speed>5?150:112)*dark();
 // may soldier s pick you instead of the target he has at distance bd?
-A.footTarget=function(s,bd){const me=A.footMe();if(!me||s.team===me.team||A.time-me.bornT<F.grace||A.inSpawn(me))return null;const d=hyp(me.pos.x-s.x,me.pos.z-s.z),mine=s.ft===me;if(d>sight(me)||d*(mine?0.65:0.85)>bd)return null;
+A.footTarget=function(s,bd){const me=A.footMe();if(!me||me.gunKind==='cam'||s.team===me.team||A.time-me.bornT<F.grace||A.inSpawn(me))return null;const d=hyp(me.pos.x-s.x,me.pos.z-s.z),mine=s.ft===me;if(d>sight(me)||d*(mine?0.65:0.85)>bd)return null;
  if(!mine&&d>30){let n=0;for(const q of A.inf)if(q.alive&&q.ft===me&&q.engT>0)n++;if(n>=F.shooters)return null}
  if(!clear(s.x,eyeOf(s),s.z,me.pos.x,me.pos.y+me.eye,me.pos.z)||!A.seesMan(s,me))return null;if(!mine)s.footT=A.time;return {o:me,d}};
 // one round at you: true when it hits. Aim settles over two seconds; running, crouching and cover all spoil it
@@ -63,7 +63,7 @@ A.footBlast=function(hp,R,own,vx,vz){const me=A.footMe();if(!me||own===me||own&&
  me.hurt(190*k*(me.crouched?0.75:1)*(open?1:0.3),hp,own&&own.v?`a shell from a ${own.v.name}`:'an explosion',own);A.shake=Math.max(A.shake||0,0.9*k)};
 S.hurt=function(n,from,what,by){if(!this.alive||A.inSpawn(this)||A.range)return;this.hp.hull-=n;this.hitT=A.time;this.punch+=A.rand(0.004,0.012);if(from){this.arcs.push({x:from.x,z:from.z,t:1.3});if(this.arcs.length>5)this.arcs.shift()}if(window.SFX)SFX.thud(this.eyePos(),0.45);if(this.hp.hull<=0)this.die(what,by)};
 // which soldier should tank t shoot at when it has no tank to fight, or when you just hit it with a rocket
-A.footThreat=function(t,best){const me=A.footMe();if(!me||me.team===t.team||A.inSpawn(me)||A.time-me.bornT<F.grace)return null;const d=t.pos.distanceTo(me.pos),hot=A.time-(t.rockT===undefined?-99:t.rockT)<8&&d<170;if(best&&!hot)return null;
+A.footThreat=function(t,best){const me=A.footMe();if(!me||me.gunKind==='cam'||me.team===t.team||A.inSpawn(me)||A.time-me.bornT<F.grace)return null;const d=t.pos.distanceTo(me.pos),hot=A.time-(t.rockT===undefined?-99:t.rockT)<8&&d<170;if(best&&!hot)return null;
  if(!hot){if(d>Math.min(170,sight(me)))return null;for(const s of A.inf)if(s.alive&&s.team!==t.team&&!s.ride&&hyp(s.x-t.pos.x,s.z-t.pos.z)<d*0.7)return null}
  return clear(t.pos.x,t.pos.y+2.4,t.pos.z,me.pos.x,me.pos.y+me.eye,me.pos.z)?me:null};
 // its machine gun comes in bursts and needs a moment first; no high explosive in your face at once either
@@ -81,7 +81,7 @@ S.vitals=function(dt){if(this.rng)return;for(const a of this.arcs)a.t-=dt;while(
  if(A.time-this.hitT>F.regenAfter&&this.hp.hull<100)this.hp.hull=Math.min(100,this.hp.hull+F.regen*dt);overlay(Math.pow(clamp(1-this.hp.hull/100,0,1),0.8));
  for(const t of A.tanks){if(!t.alive||t.team===this.team||Math.abs(t.speed)<3)continue;const c=Math.cos(t.yaw),s=Math.sin(t.yaw),dx=this.pos.x-t.pos.x,dz=this.pos.z-t.pos.z,lx=dx*c-dz*s,lz=(dx*s+dz*c)*Math.sign(t.speed),v=t.v.dim;if(Math.abs(lx)<v.W/2+0.1&&lz>v.L/2-0.6&&lz<v.L/2+0.75&&this.pos.y<t.pos.y+1.2){this.hurt(400,t.pos,`the tracks of a ${t.v.name}`,t);return}}
  // restock on a point your side holds without an enemy on it, or at the start line
- if((this.rsT=(this.rsT||0)-dt)<=0){this.rsT=0.4;const G=this.gun,k=this.kit,sat=(k.none?2:1)-this.charges.length,need=this.rk<(k.none?0:k.carry)||this.satchels<sat||this.gRes<G.res*0.85;let at=false;if(need){const h=A.M.hq[this.team];at=hyp(this.pos.x-h[0],this.pos.z-h[1])<62;for(let i=0;i<3&&!at;i++){const p=A.M.points[i];at=hyp(this.pos.x-p.x,this.pos.z-p.z)<45&&A.footHold(this.team,i)}}
+ if((this.rsT=(this.rsT||0)-dt)<=0){this.rsT=0.4;const G=this.gun,k=this.kit,sat=(k.none?2:1)-this.charges.length,need=this.gunKind!=='cam'&&(this.rk<(k.none?0:k.carry)||this.satchels<sat||this.gRes<G.res*0.85);let at=false;if(need){const h=A.M.hq[this.team];at=hyp(this.pos.x-h[0],this.pos.z-h[1])<62;for(let i=0;i<3&&!at;i++){const p=A.M.points[i];at=hyp(this.pos.x-p.x,this.pos.z-p.z)<45&&A.footHold(this.team,i)}}
   this.rsK=at?(this.rsK||0)+0.4:0;this.rsOn=at;if(this.rsK>=2.4){this.rsK=0;this.rsOn=false;this.rk=k.none?0:k.carry;this.satchels=Math.max(this.satchels,sat);this.gRes=G.res;this.say('Rockets, satchel and ammunition restocked','good');if(window.SFX)SFX.reload()}}};
 A.onFootDead=function(p,by){overlay(0.75);A.feed.unshift({t:A.time,txt:(by&&by.v?by.v.name:by&&by.pname||'The enemy')+' killed you',team:by&&by.team===p.team?p.team:other(p.team)});if(A.feed.length>5)A.feed.pop();if(A.footDeadUI)A.footDeadUI()};
 

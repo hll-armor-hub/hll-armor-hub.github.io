@@ -1,6 +1,6 @@
 // Your squad: four men who keep up with you, fight beside you, hold a spot when told to and come back after you lose them.
 (function(A){'use strict';
-const S=A.Soldier.prototype,hyp=Math.hypot,F=A.SQUAD={size:4,back:14,rejoin:55};
+const sizeOf=p=>p.sqMax??F.size,S=A.Soldier.prototype,hyp=Math.hypot,F=A.SQUAD={size:4,back:14,rejoin:55};
 // where each man walks: metres to the right of you and behind you
 const SLOT=[[-3.6,2.2],[3.8,2.6],[-6.6,5.8],[6.8,6.4]];
 const free=(x,z)=>!A.isWater(x,z)&&!A.indoors(x,z,0.6);
@@ -15,17 +15,17 @@ const due=p=>p.sqDue||(p.sqDue=new Set());
 function recruit(p,k,d,first){if(p.ride)return false;const N=A.ENTRY,e=first&&p.from&&A.time-p.bornT<4?p.from:N.pick(p.team,p.pos.x,p.pos.z,{reach:80,man:35});
  if(e){due(p).add(k);N.send(e,p.team,s=>{due(p).delete(k);if(p.alive&&A.player===p||p.net)join(s,p,k)},null,true);return true}
  const at=behind(p,k,first?d:d+14);if(!at||!first&&N.seen(at[0],at[1]))return false;const s=A.spawnInf(p.team);put(s,at,p);join(s,p,k);return true}
-const slotFree=p=>{const u=list(p).map(s=>s.slot).concat([...due(p)]);for(let k=0;k<F.size;k++)if(!u.includes(k))return k;return -1};
+const slotFree=p=>{const u=list(p).map(s=>s.slot).concat([...due(p)]);for(let k=0;k<sizeOf(p);k++)if(!u.includes(k))return k;return -1};
 // a new life: whoever is left of the old squad comes along, friends close by join, the rest are fresh
-A.squadForm=function(p,old){let k=0;for(const s of A.inf)if(s.sq&&s.sq!==p)if(s.alive&&s.sq===old&&k<F.size&&!s.ride){if(p.from&&p.entry)A.ENTRY.send(p.from,p.team,null,s);else{const at=behind(p,k,5);if(at)put(s,at,p)}join(s,p,k++)}else s.sq=null;
- for(const s of A.inf){if(k>=F.size)break;if(s.alive&&!s.sq&&!s.ride&&!s.nest&&!s.pc&&s.team===p.team&&hyp(s.x-p.pos.x,s.z-p.pos.z)<18)join(s,p,k++)}
- for(;k<F.size;k++)recruit(p,k,5,true);p.sqHold=null};
+A.squadForm=function(p,old){let k=0;for(const s of A.inf)if(s.sq&&s.sq!==p)if(s.alive&&s.sq===old&&k<sizeOf(p)&&!s.ride){if(p.from&&p.entry)A.ENTRY.send(p.from,p.team,null,s);else{const at=behind(p,k,5);if(at)put(s,at,p)}join(s,p,k++)}else s.sq=null;
+ for(const s of A.inf){if(k>=sizeOf(p))break;if(s.alive&&!s.sq&&!s.ride&&!s.nest&&!s.pc&&s.team===p.team&&hyp(s.x-p.pos.x,s.z-p.pos.z)<18)join(s,p,k++)}
+ for(;k<sizeOf(p);k++)recruit(p,k,5,true);p.sqHold=null};
 A.squadDrop=()=>{for(const s of A.inf)s.sq=null};
 S.order=function(){if(!this.alive||this.rng||!list(this).length)return;if(this.sqHold)this.sqHold=null;else this.sqHold={x:this.pos.x,z:this.pos.z,yaw:this.yaw};this.say(this.sqHold?'Squad: hold here':'Squad: on me','good');if(window.SFX)SFX.ui(this.sqHold?0:1);for(const s of list(this))s.sqT=Math.random()*0.35};
 {const v0=S.vitals;S.vitals=function(dt){v0.call(this,dt);if(this.rng||!this.alive||A.HEADLESS)return;if(!this.sqOn){this.sqOn=true;A.squadForm(this,A._sqOld);A._sqOld=this}
  const L=list(this);this.sqN=L.length;
  // one new man at a time, on a point you hold or well away from the enemy
- if(L.length<F.size){this.sqR=(this.sqR||0)+dt;if(this.sqR>(this.rsNear?4:10)){this.sqR=0;const k=slotFree(this);if(k>=0&&(this.rsNear||!foe(this,70))&&recruit(this,k,F.back))this.say('A man joins your squad','good')}}else this.sqR=0;
+ if(L.length<sizeOf(this)){this.sqR=(this.sqR||0)+dt;if(this.sqR>(this.rsNear?4:10)){this.sqR=0;const k=slotFree(this);if(k>=0&&(this.rsNear||!foe(this,70))&&recruit(this,k,F.back))this.say('A man joins your squad','good')}}else this.sqR=0;
  if((this.rsNT=(this.rsNT||0)-dt)<=0){this.rsNT=1;this.rsNear=A.M.points.some((p,i)=>hyp(this.pos.x-p.x,this.pos.z-p.z)<45&&A.footHold(this.team,i))}
  const o=this.sqHold||{x:this.pos.x,z:this.pos.z,yaw:this.yaw};
  // the formation turns with your walk, not with every look around

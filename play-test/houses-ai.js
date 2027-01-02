@@ -43,7 +43,7 @@ const _n=[];function strays(){for(const s of A.inf){if(busy(s)||s.sq){s.strayT=0
 {const u0=A.updateInf;A.updateInf=function(dt){A.houseStep(dt);return u0.apply(this,arguments)}}
 {const k0=A.killInf;A.killInf=function(s){if(s&&s.hs&&s.alive&&s.hs.post&&s.hs.post.by===s)s.hs.post.by=null;return k0.apply(this,arguments)}}
 // an enemy he can see in the same house, or one close by outside the door
-function threat(s,h){let b=null,bd=13;const m=men.get(h.o);const L=m&&m[other(s.team)];if(L)for(const o of L){if(!o.alive)continue;const d=hyp((o.foot?o.pos.x:o.x)-s.x,(o.foot?o.pos.z:o.z)-s.z);if(d<bd&&A.seesMan(s,o)){bd=d;b=o}}return b}
+function threat(s,h){let b=null,bd=13;const m=men.get(h.o);const L=m&&m[other(s.team)];if(L)for(const o of L){if(!o.alive||o.gunKind==='cam')continue;const d=hyp((o.foot?o.pos.x:o.x)-s.x,(o.foot?o.pos.z:o.z)-s.z);if(d<bd&&A.seesMan(s,o)){bd=d;b=o}}return b}
 // the nearest enemies he could see from his window; `near` = the nearest of all, whichever side he is on
 let near=null;const _c=[];function scan(s,p){const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);near=null;let nd=C.sight;_c.length=0;for(const o of A.inf){if(!o.alive||o.team===s.team||o.ride||o.hs&&o.hs.o===s.hs.o)continue;const dx=o.x-s.x,dz=o.z-s.z,d=hyp(dx,dz);if(d>C.sight)continue;if(d<nd){nd=d;near=o}if((dx*fx+dz*fz)/d>.5)_c.push([d,o])}
  for(let k=0;k<4&&_c.length;k++){let b=0;for(let i=1;i<_c.length;i++)if(_c[i][0]<_c[b][0])b=i;const q=_c[b][1];_c[b]=_c[_c.length-1];_c.pop();if(A.seesMan(s,q,true))return q}return null}

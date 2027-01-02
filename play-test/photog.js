@@ -1,6 +1,6 @@
 // You are the cameraman (Kevin, 01-01: "legit just be a camera man like we already have and just take pictures the whole game").
 // Class 'cam' in classes.js, gun kind 'cam' in ui.js and net.js. No weapon and no squad: the trigger is the shutter, aiming is the viewfinder, the wheel is the lens, reloading is new film.
-// Computer soldiers and tanks never aim at a cameraman; shells, mines and other players still hurt. Pictures stay on this computer, nothing goes over the network.
+// Computer soldiers and tanks never aim at a cameraman; shells, mines and other players still hurt. Pictures stay on this computer; only what you hold in your hands goes to friends, small (prints.js).
 // Loaded after press.js and classes.js, before ui.js. press.js lends the captions, the darkroom, the viewer and the front page. All tuning in C.
 (function(A){'use strict';
 const T=window.THREE,D2R=Math.PI/180,clamp=A.clamp,hyp=Math.hypot,now=()=>performance.now();
@@ -50,7 +50,7 @@ function take(rn){const q=want;want=null;const c=A._cam,S=A.scene;if(!c||!S||!rn
  finally{sh.autoUpdate=au;rn.autoClear=ac;rn.setRenderTarget(old);if(sn)sn.set(sx,sy);for(const [v,a]of pts)v.value=a;if(A.crowd)A.crowd.redraw(c);for(const o of hid)o.visible=true}
  const b=subject(pc),p={film:A.era==='vn'?color?'kodachrome':'trix':'bw',frame:q.no,kind:b.kind,score:b.s,cap:caption(b),mm:q.mm,no:++n,blob:null,out:null,thumb:null};L.push(p);button();
  const cv=document.createElement('canvas');cv.width=PW;cv.height=PH;const g=cv.getContext('2d'),im=g.createImageData(PW,PH);for(let y=0;y<PH;y++)im.data.set(buf.subarray((PH-1-y)*PW*4,(PH-y)*PW*4),y*PW*4);for(let i=3;i<im.data.length;i+=4)im.data[i]=255;g.putImageData(im,0,0);
- show(cv,p.film==='kodachrome');const my=job;p.ready=new Promise(ok=>cv.toBlob(b=>{if(my===job)p.blob=b;ok()},'image/jpeg',.93))}
+ show(cv,p.film==='kodachrome');if(X.onTake)X.onTake(p,cv);const my=job;p.ready=new Promise(ok=>cv.toBlob(b=>{if(my===job)p.blob=b;ok()},'image/jpeg',.93))}
 // the print in the corner for a moment
 let print=null,lastPrint=0;function show(cv,col){if(!print){print=document.createElement('canvas');print.id='camPrint';print.className='hide';print.width=216;print.height=144;document.body.appendChild(print)}print.getContext('2d').drawImage(cv,0,0,216,144);print.style.filter=col?'saturate(1.15) contrast(1.05)':'grayscale(1) contrast(1.2)';print.classList.remove('hide');lastPrint=now()}
 // ---------- at the end: every picture goes through the darkroom, the best one first, for the front page ----------
@@ -141,7 +141,7 @@ function models(F){const {Part,H}=F;
    b.use('black',5).rod(0,-.004,[[-.018,.031],[-.03,.031],[-.031,.029],[-.06,.029],[-.061,.027],[-.066,.027]],26);b.use('bright',1).rod(0,-.004,[[-.035,.0316],[-.041,.0316]],26);b.use('black',5).rod(0,-.004,[[-.065,.019],[-.0668,.019]],20)}};
  body.fed=b=>body.leica(b,'grey');
  const SH={speed:{hip:[.25,-.43,-.78],sight:[.02,.11,.03,.06],R:[[.105,-.02,.02],[-.28,.12,-.95],[.96,.10,-.25]],L:[[-.05,-.095,-.01],[.45,.2,-.87],[-.1,-.98,-.18]]},leica:{hip:[.005,-.135,-.31],sight:[.004,.042,.016,.05],R:[[.072,-.012,.014],[-.5,.22,-.84],[.84,.38,-.38]],L:[[-.062,-.03,.004],[.52,.3,-.8],[-.72,-.66,.2]]}};SH.fed=SH.leica;SH.nikon={...SH.leica,hip:[.005,-.15,-.33],sight:[0,.057,.022,.05],L:[[-.05,-.052,-.02],[.52,.3,-.8],[-.5,-.84,.2]]};
- for(const k in KIT){const s=SH[k];F.GUN['cam_'+k]={fit:'cam_'+k,hip:s.hip,lean:[.03,.02,0],sight:s.sight,muz:[0,0,-.06],flash:.0001,noShell:1,kick:[.002,.004],val:['seen'],
+ for(const k in KIT){const s=SH[k];A.GUNS['cam_'+k].hipAt=s.hip;F.GUN['cam_'+k]={fit:'cam_'+k,hip:s.hip,lean:[.03,.02,0],sight:s.sight,muz:[0,0,-.06],flash:.0001,noShell:1,kick:[.002,.004],val:['seen'],
   make(){const b=new Part();body[k](b);return {body:b}},R:H('grip',...s.R),L:H('hold',...s.L),pose(){},
   // the thumb winds the film on: the camera dips and turns a little
   cycle(){return {g:[[0,0,0,0,0,0,0],[.35,.004,-.008,.006,.10,-.05,-.05],[.6,-.002,-.005,.004,.07,.04,.03],[1,0,0,0,0,0,0]],ev:[]}},

@@ -408,7 +408,7 @@ function fpsTick(){if(fpsN>30){const fps=fpsN/fpsA;$('fps').textContent=Math.rou
 let infoT=0;function footLoop(dt,p){const I=p.inp;let f=0,s=0,run=held('i_sprint');
  if(held('fwd'))f+=1;if(held('back'))f-=1;if(held('right'))s+=1;if(held('left'))s-=1;
  if(joy.id!==null){f=A.clamp(-(joy.y-joy.y0)/45,-1,1);s=A.clamp((joy.x-joy.x0)/45,-1,1);if(Math.hypot(f,s)<0.15)f=s=0;run=joy.y-joy.y0<-62}
- if(A.rangeOpen||bigMap){f=s=0;run=false}I.fire=!A.rangeOpen&&!bigMap&&(held('i_fire')||!!keys.FT);I.f=f;I.s=s;I.sprint=run;I.hb=!A.rangeOpen&&!bigMap&&!cfgOpen&&held('i_breath');I.ads=!A.rangeOpen&&!bigMap&&(footAim||!p.fly&&held('i_aim'));if(p.fly)p.input(held,{open:A.rangeOpen||bigMap||cfgOpen,FT:!!keys.FT,joy:joy.id===null?null:[(joy.x-joy.x0)/55,(joy.y-joy.y0)/55]});
+ if(A.rangeOpen||bigMap){f=s=0;run=false}I.fire=!A.rangeOpen&&!bigMap&&(held('i_fire')||!!keys.FT);I.f=f;I.s=s;I.sprint=run;I.hb=!A.rangeOpen&&!bigMap&&!cfgOpen&&held('i_breath');I.ads=!A.rangeOpen&&!bigMap&&(footAim||!p.fly&&held('i_aim'));if(A.PRINTS)A.PRINTS.input(I);if(p.fly)p.input(held,{open:A.rangeOpen||bigMap||cfgOpen,FT:!!keys.FT,joy:joy.id===null?null:[(joy.x-joy.x0)/55,(joy.y-joy.y0)/55]});
  if(p.zTick)p.zTick(held('i_zero')&&!cfgOpen&&!bigMap&&!A.rangeOpen);
  if(!A.rangeOpen)p.tick(dt);if(!A.range)p.tickRockets();A.step(dt);if(!running)return;A.shake=Math.max(0,(A.shake||0)-dt*1.8);
  const q=A.rangeOpen&&A.rangeTarget();if(q)lookOver(q.pos,p.pos);else{camera.fov=p.fov();camera.updateProjectionMatrix();p.cam(camera)}
@@ -600,7 +600,7 @@ function toggleHatch(quiet){const p=A.player;if(!running||RP||!p)return;if(p.v.r
 // climbing in and out: climb.js does the work
 function leaveTank(){const p=A.player;if(!running||RP||A.range||!p||p.foot||!p.alive||A.ac130&&A.ac130.on)return;if(A.leaveTank)safe('leaveTank',()=>A.leaveTank());else{flash('Loading…');A.loadFoot().then(ok=>{if(ok)leaveTank();else flash('Did not load, try again','bad')})}}
 A.uiLeave=()=>{if(A.callouts)safe('callouts.reset',()=>A.callouts.reset(A.player.team));if(binos)toggleBinos();if(inside)toggleInside();sight=false;hatchOn=false;hatch=0};
-A.uiSwap=foot=>{A.infCap=A.crowd.cap();sel.foot=foot?A.player.gunKind:null;onSpawn()};
+A.uiGuide=guide;A.uiSwap=foot=>{A.infCap=A.crowd.cap();sel.foot=foot?A.player.gunKind:null;onSpawn()};
 // the machine gun on the roof (roofgun.js): the key turns him out if he is not yet, and gives him the gun once he stands
 let roofOn=false,roofK=0,roofTg=false;const roofAim=()=>roofOn&&(roofTg!==(held('mg')&&!bigMap&&!A.rangeOpen)); // zoom: hold the machine gun button (right mouse) or press the sight key; the wheel goes closer still
 A.hatchOpen=t=>t===A.player&&hatchOn;

@@ -31,7 +31,7 @@ const build0=A.buildMap;A.buildMap=function(){const low=A.sel&&A.sel.q==='low';i
  try{return sameMath(()=>build0.apply(this,arguments))}finally{if(low)A.sel.q='low';A.rand=r0;A.solids.forEach((o,i)=>{o.nid=i;o.hp0=o.hp});N.solids=A.solids.slice();N.mh=hash(N.solids.map(o=>[o.x,o.z,o.hy].map(v=>Math.round(v*20)).join()).join(';'))}};
 const hash=str=>{let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return h>>>0};
 const mapHash=()=>N.mh;if(A.CROWD)A.CROWD.friends=150; // men a side with friends
-const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],35])); // both must run the same version of the game
+const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],36])); // both must run the same version of the game
 
 // ---- connection ----
 // limiter: n messages a second with a burst of b; false when over it
@@ -121,7 +121,9 @@ function keyOk(k,team,pts){const V=window.VEH;if(typeof k!=='string'||!Object.pr
  return v.team===team&&(v.era||'ww2')===A.era&&!v.apc&&(team!=='US'||(v.nat||'US')===(A.allies||'US'))&&(A.era!=='ww2'||!window.vehFits||window.vehFits(k,A.axis))&&window.vehCost(k)<=pts}
 const pickOk=k=>typeof k==='string'&&(GUNK.includes(k)||isHeli(k)||Object.prototype.hasOwnProperty.call(window.VEH,k))?k:'';
 const reply=(p,o)=>put(p.r,JSON.stringify(o));
-function onAsk(p,d){if(typeof d!=='string'||d.length>300)return strike(p);const m=JSON.parse(d);if(!m||typeof m!=='object')return strike(p);p.seen=now();
+// what a cameraman holds in his hands (prints.js)
+N.picPut=(p,o)=>{if(N.mode==='guest')put(N.r,JSON.stringify(o));else if(p)put(p.r,JSON.stringify(o))};
+function onAsk(p,d){if(typeof d!=='string'||d.length>300&&!(A.PRINTS&&p.man&&A.PRINTS.fits(d)))return strike(p);const m=JSON.parse(d);if(!m||typeof m!=='object')return strike(p);p.seen=now();
  if(m.t==='hello'&&!p.hi){p.hi=true;p.name=cleanName(m.name);if(p.name==='Player')p.name='Player '+(p.id+1);if(m.rules!==rules())return turnAway(p,1);p.dev=typeof m.dev==='string'&&/^[a-z0-9]{8,24}$/.test(m.dev)?m.dev:'';if(p.dev&&(N.outs||[]).some(q=>q[0]===p.dev))return turnAway(p,4);p.pick=pickOk(m.key);p.side=emptier(p);if(N.phase==='lobby'){note(p.name+' joined the lobby');tellAll(lobbyMsg());ui();lobbyFill()}else{note(p.name+' is picking a side...');p.wait=true;tellWaiting();ui()}}
  else if(m.t==='here'&&p.hi);
  else if(m.t==='pick'&&p.hi){p.pick=pickOk(m.key);if(SIDES.includes(m.side))p.side=m.side;if(N.phase==='lobby'){tellAll(lobbyMsg());lobbyFill()}else tellWaiting()}
@@ -135,6 +137,7 @@ function onAsk(p,d){if(typeof d!=='string'||d.length>300)return strike(p);const 
  else if(m.t==='fly'&&p.hi){if(p.ready&&N.phase==='play'&&isDown(p)&&heliOk(m.k,p.team)&&A.flyers.length)giveHeli(p,m.k)}
  else if(m.t==='sl'&&p.hi){const t=p.idx!=null&&A.tanks[p.idx];if(p.ready&&t&&t.net===p&&t.alive&&!p.man&&!t.slDead&&A.hasLamp&&A.hasLamp(t)&&[0,1,2].includes(m.v))t.sl=m.v}
  else if(m.t==='en'&&p.hi){if(p.ready&&N.phase==='play'&&A.TOG)A.TOG.asked(p,m)} // landing craft and parachutes (together.js)
+ else if(m.t==='pic'&&p.hi){if(p.ready&&N.phase==='play'&&p.man&&A.PRINTS&&!A.PRINTS.asked(p,m))strike(p)}
  else if(m.t==='ac'&&p.hi)acAsk(p);
  else if(m.t==='nd'&&p.hi)nadeAsk(p,m);
  else if(m.t==='aci'&&p.hi)acHits(p,m.q);
@@ -292,6 +295,7 @@ function onTell(d,ok,stop){if(typeof d!=='string'||d.length>65536)return;const m
   if(A.holesClear){A.holesClear();for(const q of(Array.isArray(m.holes)?m.holes:[]).slice(0,40))A.holeIn(q)}
   N.you=-1;N.you0=m.you;for(const q of(Array.isArray(m.pl)?m.pl:[]).slice(0,8))if(Array.isArray(q)&&Number.isInteger(q[0])&&q[0]!==N.id)N.who.set(q[0],{i:null,name:cleanName(q[1])});for(const r of m.roster)setTank(r);for(const q of(Array.isArray(m.ch)?m.ch:[]).slice(0,20))if(Array.isArray(q))N.chq.push([now(),q]);if(Array.isArray(m.tun)&&A.vnLife){const P=A.vnLife.props||[];P.forEach((g,i)=>{const t=m.tun[i];if(Array.isArray(t)&&fin(t[0],t[1]))g.position.set(t[0],A.H(t[0],t[1]),t[1]);else g.visible=false})}
   if(Array.isArray(m.ships)&&fin(m.at))for(const q of m.ships.slice(0,2))if(Array.isArray(q))shipMsg(q,m.at/1000);N.flq=(Array.isArray(m.pads)?m.pads:[]).slice(0,8).filter(Array.isArray);N.up=true;clearTimeout(N.ansT);N.heard=now();N.t0=now();if(N.ws){const w=N.ws;N.ws=null;w.close()}ui();ok(true)}
+ else if(m.t==='pic'){if(N.phase==='play'&&N.up&&A.PRINTS)A.PRINTS.told(m)}
  else if(m.t==='paint'){const x=paintOk(m);if(x&&Number.isInteger(m.id)&&m.id>=0&&m.id<99)N.paint.set(m.id,x)}
  else if(m.t==='ev'&&N.phase==='play'&&Array.isArray(m.ev)&&m.ev.length<400&&fin(m.at)){for(const e of m.ev)if(Array.isArray(e)&&e[0]==='H'&&N.up)try{shipMsg(e.slice(1),m.at/1000)}catch(x){console.warn('net ship',x)}N.evq.push(m)}}
 function setTank(r){const[i,key,team,slot,gen,who,name,x,z,yaw,nm,ls]=r;if(!Number.isInteger(i)||i<0||i>A.tanks.length||i>=MAXT||!Object.prototype.hasOwnProperty.call(window.VEH,key)||(team!=='US'&&team!=='GER')||!Number.isInteger(slot)||slot<0||slot>14)return;

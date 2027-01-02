@@ -12,7 +12,7 @@
 // only when something changes. Switch: Settings, "Team portraits" (A.sel.portraits). Blood follows the Blood switch.
 (function(A){'use strict';
 if(typeof document==='undefined'||window.__HEADLESS||!A.FACES)return;
-const FW=96,FH=112,CALM=0,LEFT=1,RIGHT=2,TALK=3,TEETH=4,SHOUT=5,DEAD=6,DERP=7,GA=8,GB=9,TORN=10,TORNS=11,ALL=20; // from GA on: gore. ALL+0..6 are the same for every man: 0 spine, 1 fountain, 2 burnt, 3 on fire, 4 duck, 5 cool, 6 flag
+const FW=96,FH=112,CALM=0,LEFT=1,RIGHT=2,TALK=3,TEETH=4,SHOUT=5,DEAD=6,DERP=7,GA=8,GB=9,TORN=10,TORNS=11,GRIN=12,ALL=20; // from GA on: gore. ALL+0..6 are the same for every man: 0 spine, 1 fountain, 2 burnt, 3 on fire, 4 duck, 5 cool, 6 flag
 const $=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(x,a,b)=>x<a?a:x>b?b:x;
 const css=`#pf,#pfme{position:fixed;left:10px;bottom:8px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;align-items:flex-end;width:max-content;--s:58px;pointer-events:none;z-index:4;padding:4px;background:linear-gradient(180deg,#59643c,#3c4529 45%,#2c331e);border:2px solid;border-color:#76824f #23291a #1b2014 #69744a;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 #pf.off,#pfme.off{display:none}#pfme{left:50%;transform:translateX(-50%);--s:90px;padding:5px}.pf{width:var(--s);position:relative;background:#12150d;border:2px solid;border-color:#1b2013 #5f6a42 #68744a #1b2013;border-radius:2px;transform-origin:50% 100%;transition:transform .12s,filter .15s}
@@ -54,10 +54,10 @@ function hurt(g,man,stage,dead){const im=g.getImageData(0,0,FW,FH),d=im.data,mas
  g.putImageData(im,0,0)}
 // the Retro look: half the size, few colours and an ordered dither, like a picture of that time
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
-function picture(sd,foot,man,frame,stage){if(man===XM&&sd==='US'){sd='USX';man=0}const re=retro(),k=[sd,foot,man,frame,stage,blood()?1:0,re?1:0].join();let c=done.get(k);if(c)return c;const s=sheet(sd),gs=frame>=GA?sheet(sd+'-gore'):null;if(!s)return null;if(frame>=GA&&!gs)return picture(sd,foot,man,frame>=ALL||frame<TORN?DEAD:TEETH,stage);
+function picture(sd,foot,man,frame,stage){if(man===XM&&sd==='US'){sd='USX';man=0}const re=retro(),k=[sd,foot,man,frame,stage,blood()?1:0,re?1:0].join();let c=done.get(k);if(c)return c;const s=sheet(sd),gs=frame>=GA?sheet(sd+'-gore'):null;if(!s)return null;if(frame>=GA&&frame!==GRIN&&!gs)return picture(sd,foot,man,frame>=ALL||frame<TORN?DEAD:TEETH,stage);
  const n=s.naturalHeight/FH/2;c=document.createElement('canvas');c.width=FW;c.height=FH;let g=c.getContext('2d',{willReadFrequently:true});{const y=(man%n+(foot?n:0))*FH,part=(im,f,y)=>{const[x0,y0,w,h,a,b]=PART[f];g.drawImage(im,a,y+b,w,h,x0,y0,w,h)};
-  if(frame>=ALL){const j=frame-ALL+(foot?7:0);g.drawImage(gs,j%3*FW,(gs.naturalHeight/FH-5+(j/3|0))*FH,FW,FH,0,0,FW,FH)}else{if(frame!==DEAD&&frame!==GA&&frame!==GB)part(s,CALM,y);if(frame!==CALM)part(frame>=GA?gs:s,frame,y)}}g.setTransform(1,0,0,1,0,0);
- if(frame===TORN||frame===TORNS)stage=1;if(frame<GA&&stage>0||frame===DEAD||frame===TORN||frame===TORNS)hurt(g,man,stage,frame===DEAD);
+  if(frame>=ALL){const j=frame-ALL+(foot?7:0);g.drawImage(gs,j%3*FW,(gs.naturalHeight/FH-5+(j/3|0))*FH,FW,FH,0,0,FW,FH)}else{if(frame!==DEAD&&frame!==GA&&frame!==GB)part(s,CALM,y);if(frame===GRIN){const t=document.createElement('canvas');t.width=FW;t.height=FH;const h=t.getContext('2d'),[x0,y0,w,q,a,b]=PART[TALK];h.drawImage(c,0,0);h.drawImage(s,a,y+b,w,q,x0,y0,w,q);if(A.grinPic)A.grinPic(c,t)}else if(frame!==CALM)part(frame>=GA?gs:s,frame,y)}}g.setTransform(1,0,0,1,0,0);
+ if(frame===TORN||frame===TORNS)stage=1;if((frame<GA||frame===GRIN)&&stage>0||frame===DEAD||frame===TORN||frame===TORNS)hurt(g,man,stage,frame===DEAD);
  if(re){const w=FW/2,h=FH/2,b=document.createElement('canvas');b.width=w;b.height=h;g=b.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(c,0,0,w,h);const im=g.getImageData(0,0,w,h),d=im.data;for(let i=0;i<w*h;i++){const t=(BAY[(i%w&3)+((i/w|0)&3)*4]/16-.47)*17;for(let j=0;j<3;j++)d[i*4+j]=Math.round(clamp(d[i*4+j]*1.06+t,0,255)/17)*17}g.putImageData(im,0,0);c=b}
  done.set(k,c);return c}
 // the gauge: a small tank (or helicopter, or a plain bar for a man) that empties as the hull goes
@@ -152,7 +152,7 @@ function show(c,q,now,sp){c.e.style.display='';const talk=q.me?sp.crew&&(seat===
  if(c.who!==(q.s||q.slot+'|'+q.me)){c.who=q.s||q.slot+'|'+q.me;c.hull=null}if(c.hull!=null&&q.f<c.hull-.004)c.hitT=now+850;c.hull=q.f;
  if((c.lookT-=.1)<=0){if(c.look===CALM){c.look=Math.random()<.006?DERP:Math.random()<.5?LEFT:RIGHT;c.lookT=rnd(.5,1.1)+(c.look===DERP?.8:0)}else{c.look=CALM;c.lookT=rnd(2.5,7)}}
  const stage=q.f>.7?0:q.f>.4?1:q.f>.18?2:3,bad=stage>1||now<c.hitT||q.busy;
- const wet=blood(),fr=!q.alive?(wet?deathOf(q.o||q.s,q.foot):DEAD):wet&&stage===3?(talk&&(now/130|0)%2?TORNS:TORN):talk&&(now/130|0)%2?(bad||sp.shout||q.me&&sp.scared?SHOUT:TALK):now<c.hitT||stage===3||q.busy&&c.look===CALM?TEETH:talk?(bad?TEETH:CALM):c.look;
+ const wet=blood(),grin=q.alive&&q.foot&&(q.s?q.s.grin:q.o&&(q.o.grin||q.o.man&&q.o.man.grin||q.me&&A.PRINTS&&A.PRINTS.up&&A.PRINTS.back)),fr=grin?GRIN:!q.alive?(wet?deathOf(q.o||q.s,q.foot):DEAD):wet&&stage===3?(talk&&(now/130|0)%2?TORNS:TORN):talk&&(now/130|0)%2?(bad||sp.shout||q.me&&sp.scared?SHOUT:TALK):now<c.hitT||stage===3||q.busy&&c.look===CALM?TEETH:talk?(bad?TEETH:CALM):c.look;
  const k=[q.sd,q.foot?1:0,q.man,fr,q.alive?stage:3,blood(),retro()].join();if(k!==c.key){const im=picture(q.sd,q.foot,q.man,fr,q.alive?stage:3);if(im){c.key=k;if(c.c.width!==im.width){c.c.width=im.width;c.c.height=im.height}c.c.getContext('2d').drawImage(im,0,0);c.c.className=im.width<FW?'px':''}}
  const cl='pf'+(q.me?' me':'')+(q.pal?' pal':'')+(q.alive?'':fr>=GA?' dead gore':' dead')+(q.fire&&q.alive?' fire':'')+(talk&&q.alive?' on':'');if(cl!==c.cls)c.e.className=c.cls=cl;
  // your own crew: the name plate says which of them is talking

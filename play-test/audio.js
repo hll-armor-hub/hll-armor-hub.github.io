@@ -487,7 +487,10 @@ window.SFX=(function(){
  function click(){if(!ctx)return;if(ctx.state==='running'&&enabled&&ear('clb',1,0.05))return;curB=null;tone(master,ctx.currentTime,0.03,1800,1500,0.15,'square')}
  // press camera: kind 'speed' (Speed Graphic: the big focal-plane curtain thunks, then the dark slide scrapes), 'leica' (soft cloth-shutter tick, knob wind),
  // 'nikon' (Nikon F: mirror slap and shutter, then the lever's ratchet as the film advances)
- function shutter(p,kind){if(!ctx||ctx.state!=='running'||!enabled)return;const b=bus(p,1.0,90);if(!b)return;const g=b.g;let t=b.t;
+ const CAMV={me:1,other:1.1};let camG=null;const CAMSND={speed:'cam_press',leica:'cam_small',fed:'cam_small',nikon:'cam_viet'};
+ function shutter(p,kind){if(!ctx||ctx.state!=='running'||!enabled)return;{const r=sample(CAMSND[kind]||'cam_viet');if(r){const me=dist(p)<1.5,was=nearGun;nearGun=true;let b;try{b=me?bus(p,CAMV.me,90,1):bus(p,CAMV.other,45)}finally{nearGun=was}if(!b)return; // real cameras, snd/camera.js
+  const n=ctx.currentTime,g=ctx.createGain();g.connect(b.g);if(me){if(camG)camG.gain.setTargetAtTime(0,n,0.01);camG=g}curB=b;buf(g,b.t,r,0.98+Math.random()*0.04,r.gn);return}} // the next picture cuts off the film still winding from the last
+  const b=bus(p,1.0,90);if(!b)return;const g=b.g;let t=b.t;
   if(kind==='speed'){noise(g,t,0.05,2600,700,1.2,0.75,'bandpass');tone(g,t,0.06,180,90,0.5,'triangle');noise(g,t+0.07,0.04,3800,1400,1.5,0.45,'bandpass');
    for(let i=0;i<5;i++)noise(g,t+0.45+i*0.07,0.05,1800+i*120,900,2,0.22,'bandpass')}
   else if(kind==='leica'){noise(g,t,0.025,5200,2600,2.5,0.5,'bandpass');noise(g,t+0.035,0.02,4200,2000,2.5,0.35,'bandpass');

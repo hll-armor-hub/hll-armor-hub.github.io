@@ -31,7 +31,7 @@ const build0=A.buildMap;A.buildMap=function(){const low=A.sel&&A.sel.q==='low';i
  try{return sameMath(()=>build0.apply(this,arguments))}finally{if(low)A.sel.q='low';A.rand=r0;A.solids.forEach((o,i)=>{o.nid=i;o.hp0=o.hp});N.solids=A.solids.slice();N.mh=hash(N.solids.map(o=>[o.x,o.z,o.hy].map(v=>Math.round(v*20)).join()).join(';'))}};
 const hash=str=>{let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return h>>>0};
 const mapHash=()=>N.mh;if(A.CROWD)A.CROWD.friends=150; // men a side with friends
-const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],37])); // both must run the same version of the game
+const rules=()=>hash(JSON.stringify([window.ARC_SIG||[window.VEH,window.PH],38])); // both must run the same version of the game
 
 // ---- connection ----
 // limiter: n messages a second with a burst of b; false when over it
@@ -123,7 +123,7 @@ const pickOk=k=>typeof k==='string'&&(GUNK.includes(k)||isHeli(k)||Object.protot
 const reply=(p,o)=>put(p.r,JSON.stringify(o));
 // what a cameraman holds in his hands (prints.js)
 N.picPut=(p,o)=>{if(N.mode==='guest')put(N.r,JSON.stringify(o));else if(p)put(p.r,JSON.stringify(o))};
-function onAsk(p,d){if(typeof d!=='string'||d.length>300&&!(A.PRINTS&&p.man&&A.PRINTS.fits(d)))return strike(p);const m=JSON.parse(d);if(!m||typeof m!=='object')return strike(p);p.seen=now();
+function onAsk(p,d){if(!(typeof d==='string'&&d.length<14000&&d.startsWith('{"t":"vs"')&&A.VOICE&&A.VOICE.wants(p))&&(typeof d!=='string'||d.length>300&&!(A.PRINTS&&p.man&&A.PRINTS.fits(d))))return strike(p);const m=JSON.parse(d);if(!m||typeof m!=='object')return strike(p);p.seen=now();
  if(m.t==='hello'&&!p.hi){p.hi=true;p.name=cleanName(m.name);if(p.name==='Player')p.name='Player '+(p.id+1);if(m.rules!==rules())return turnAway(p,1);p.dev=typeof m.dev==='string'&&/^[a-z0-9]{8,24}$/.test(m.dev)?m.dev:'';if(p.dev&&(N.outs||[]).some(q=>q[0]===p.dev))return turnAway(p,4);p.pick=pickOk(m.key);p.side=emptier(p);if(N.phase==='lobby'){note(p.name+' joined the lobby');tellAll(lobbyMsg());ui();lobbyFill()}else{note(p.name+' is picking a side...');p.wait=true;tellWaiting();ui()}}
  else if(m.t==='here'&&p.hi);
  else if(m.t==='pick'&&p.hi){p.pick=pickOk(m.key);if(SIDES.includes(m.side))p.side=m.side;if(N.phase==='lobby'){tellAll(lobbyMsg());lobbyFill()}else tellWaiting()}
@@ -139,11 +139,18 @@ function onAsk(p,d){if(typeof d!=='string'||d.length>300&&!(A.PRINTS&&p.man&&A.P
  else if(m.t==='en'&&p.hi){if(p.ready&&N.phase==='play'&&A.TOG)A.TOG.asked(p,m)} // landing craft and parachutes (together.js)
  else if(m.t==='pic'&&p.hi){if(p.ready&&N.phase==='play'&&p.man&&A.PRINTS&&!A.PRINTS.asked(p,m))strike(p)}
  else if(m.t==='ac'&&p.hi)acAsk(p);
+ else if((m.t==='vc'||m.t==='vt'||m.t==='vm'||m.t==='vs')&&p.hi&&A.VOICE){if(!A.VOICE.ask(p,m))strike(p)}
+ else if(m.t==='chat'&&p.hi)chatAsk(p,m.x);
  else if(m.t==='nd'&&p.hi)nadeAsk(p,m);
  else if(m.t==='aci'&&p.hi)acHits(p,m.q);
  else if(m.t==='med'&&p.hi){const s=p.man;if(!p.ready||N.phase!=='play'||!s||s.fly||p.climb||now()-(p.medAt||-9)<0.3)return;p.medAt=now();if(m.a==='skip'){if(s.down&&s.body)quiet(()=>A.medicTest.finish(s.body))}else if(m.a==='call'&&s.alive&&s.callMedic)quiet(()=>s.callMedic())}
  else if(m.t==='out'&&p.hi){if(p.ready&&N.phase==='play'&&p.idx!=null)climbOut(p,gunIx(m.gun,p.team))}
  else strike(p)}
+// ---- text chat (chat.js): a friend sends only the words; the host cleans them, limits how many, and says who wrote them ----
+function chatTell(id,n,s,x){tellAll({t:'chat',w:id,n,s,x});if(A.CHAT)A.CHAT.add(id,n,s===hostSide(),x,id===0)}
+function chatAsk(p,x){if(typeof x!=='string'||!A.CHAT)return strike(p);if(!(p.chOk=p.chOk||bucket(0.5,5))())return;const t=A.CHAT.tidy(x);if(t)chatTell(p.id,p.name,N.phase==='play'&&p.team||p.side,t)}
+N.chat=x=>{x=A.CHAT?A.CHAT.tidy(x):'';if(!x)return;if(N.mode==='host'){const n=cleanName(N.name);chatTell(0,n==='Player'?'Host':n,hostSide(),x)}else if(N.mode==='guest'&&N.hi)put(N.r,JSON.stringify({t:'chat',x}))};
+N.vsend=(p,o)=>p?reply(p,o):put(N.r,JSON.stringify(o)); // voice chat (voice.js): who talks, who is muted, and the two messages that open the sound on the direct line
 // down for a moment: only then may a player pick a new tank or come back on foot
 const isDown=p=>{const b=p.man||A.tanks[p.idx];return !!b&&!b.alive&&!(b.down&&!b.fly)&&b.deadT>=1.5};
 // puts the player in a new tank at their base
@@ -282,6 +289,8 @@ const WHYNO=['','You and the host have different versions of the game.','You and
 const devMark=()=>{let d=null;try{d=localStorage.getItem('ahmark')}catch(e){}if(!/^[a-z0-9]{8,24}$/.test(d||'')){d=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>(b+256).toString(16).slice(1)).join('');try{localStorage.setItem('ahmark',d)}catch(e){}}return d};
 function onTell(d,ok,stop){if(typeof d!=='string'||d.length>65536)return;const m=JSON.parse(d);
  if(m.t==='no')return stop(Object.assign(new Error(WHYNO[m.why]||'The host said no.'),{differ:m.why===1||m.why===2}));
+ if(m.t==='chat'){if(N.hi&&A.CHAT&&Number.isInteger(m.w)&&m.w>=0&&m.w<=200&&typeof m.x==='string'&&SIDES.includes(m.s))A.CHAT.add(m.w,cleanName(m.n),m.s===N.side,m.x,m.w===(N.phase==='lobby'?N.myId:N.id));return}
+ if(m.t==='vs'||m.t==='vt'||m.t==='vl'){if(N.hi&&A.VOICE)A.VOICE.tell(m);return}
  if(m.t==='lobby'){if(!(window.MAP_LIST||[]).some(x=>x.key===m.map)||!Array.isArray(m.L))return;if(m.end&&N.up){setTimeout(()=>{if(N.mode==='guest')onTell(JSON.stringify({...m,end:false}),ok,stop)},1500);return} // the round's last moments are still being shown
   const first=!N.phase,was=N.phase;N.hi=true;N.heard=now();N.phase='lobby';N.up=false;N.myId=m.id;N.room={map:m.map,go:m.go===true,on:m.on===true,wx:wxList(m.map).some(o=>o[0]===m.wx)?m.wx:'',men:Number.isInteger(m.men)&&m.men>0&&m.men<=200?m.men:0,tix:Number.isInteger(m.tix)&&m.tix>0&&m.tix<65536?m.tix:0,len:A.matchset&&A.matchset.mins.includes(m.len)?m.len:0,bots:Number.isInteger(m.bots)&&m.bots>=3&&m.bots<=15?m.bots:0,real:m.real===true};
   if(first){N.keep=myPick();if(N.ws){const w=N.ws;N.ws=null;w.close()}}
@@ -926,17 +935,18 @@ function ui(msg){if(!box){box=el('div');box.id='netbox';document.body.appendChil
   if(A.isRunning())btn(box,'Invite friends to this match',()=>agree('Invite friends',()=>{ui('Getting a code...');N.host().catch(err)}));
   else{btn(box,'Host a match',hostAsk);
    const i=el('input','',box,FIELD);i.maxLength=9;i.placeholder='Code from a friend';i.className='netcode';i.value=linked()||'';btn(box,'Join',()=>{const c=i.value;agree('Join a friend',()=>enter(c),null,null,codeOf(c))})}}
+ if(A.VOICE&&N.mode&&(N.mode==='host'||N.up))A.VOICE.box(box);
  if(A.isRunning())el('div','U hides this. Friends can join while you play.',box,'margin-top:8px;font-size:13px;color:#b5ad8f');if(msg)el('div',msg,box)}
 addEventListener('keydown',e=>{if(e.code!==PKEY||e.repeat||e.ctrlKey||e.metaKey||!A.isRunning()||/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))return;shownBox=!shownBox;if(shownBox&&document.pointerLockElement)document.exitPointerLock();ui()});
 // the key list on screen gets a line for it
-function guideRow(){const g=document.getElementById('guide');if(!g||!g.children.length||g.querySelector('.netkey'))return;const b=el('b','U',g);b.className='netkey';el('span','Players',g)}
+function guideRow(){const g=document.getElementById('guide');if(!g||!g.children.length||g.querySelector('.netkey'))return;const ck=N.mode&&A.chatKey&&A.chatKey(),vk=ck&&A.VOICE&&A.voiceKey().replace(' (left of 1)',''),b=el('b',ck?'U · '+ck+(vk?' · '+vk:''):'U',g);b.className='netkey';el('span',ck?'Players · Chat'+(vk?' · Talk':''):'Players',g)}
 // who is in the match and how good each line is
 function outRows(w){for(const[dev,n]of N.outs||[]){const r=el('div','',w,'margin:3px 0;color:#b5ad8f');el('span',n+' (removed)',r);const b=el('button','let back in',r,'margin-left:8px;font-size:12px');b.addEventListener('click',()=>N.letIn(dev))}}
 function fill(){if(!list)return;const t=now(),L=[];
  if(N.mode==='host'){L.push([-1,N.name==='Player'?'You':N.name+' (you)','host','#9fd08a']);for(const p of N.peers){const gap=t-p.seen;L.push([p.id,p.name,!p.hi?'connecting':p.wait?'picking a side':!p.ready?'loading the map':gap>2?'not answering, '+Math.round(gap)+' s':'connected'+(p.team===A.playerTeam?'':' · other side')+(p.via?' · through the server':p.rtt?' · '+p.rtt+' ms':''),!p.ready?'#e8c860':gap>2?'#e07a6a':'#9fd08a'])}}
- else if(N.up){const gap=t-N.heard;L.push([-1,N.name==='Player'?'You':N.name+' (you)',gap>2?'connection lost, '+Math.round(gap)+' s':'connected'+(N.rtt?' · '+N.rtt+' ms':''),gap>2?'#e07a6a':'#9fd08a']);for(const[id,q]of N.who)L.push([-1,id===0&&q.name==='Player'?'Your friend':q.name,(id===0?'host':'in the match')+(A.player&&bodyOf(id,q)&&bodyOf(id,q).team!==A.player.team?' · other side':''),'#9fd08a'])}
+ else if(N.up){const gap=t-N.heard;L.push([-1,N.name==='Player'?'You':N.name+' (you)',gap>2?'connection lost, '+Math.round(gap)+' s':'connected'+(N.rtt?' · '+N.rtt+' ms':''),gap>2?'#e07a6a':'#9fd08a']);for(const[id,q]of N.who)L.push([-1,id===0&&q.name==='Player'?'Your friend':q.name,(id===0?'host':'in the match')+(A.player&&bodyOf(id,q)&&bodyOf(id,q).team!==A.player.team?' · other side':''),'#9fd08a',id])}
  const key=JSON.stringify([L,N.sound(),N.mode==='host'?N.outs:0]);if(key===listKey)return;listKey=key;list.textContent='';if(N.sound())el('div',N.sound(),list,'font-size:13px;color:#b5ad8f');el('b','In this match: '+L.length+' of '+N.max,list,'display:block;margin-top:8px');
- for(const[id,n,st,c]of L){const r=el('div','',list,'margin:3px 0');el('span','● ',r,'color:'+c);el('span',n,r,'font-weight:700');el('span',' '+st,r,'color:'+c+';font-size:13px');if(id>=0){const b=el('button','remove',r,'margin-left:8px;font-size:12px');b.addEventListener('click',()=>N.kick(id))}}
+ for(const[id,n,st,c,vid]of L){const r=el('div','',list,'margin:3px 0');el('span','● ',r,'color:'+c);el('span',n,r,'font-weight:700');el('span',' '+st,r,'color:'+c+';font-size:13px');if(A.VOICE)A.VOICE.tag(r,vid===undefined?id:vid);if(id>=0){const b=el('button','remove',r,'margin-left:8px;font-size:12px');b.addEventListener('click',()=>N.kick(id))}}
  if(N.mode==='host')outRows(list);
  if(N.mode==='host'&&!N.peers.length)el('div','Nobody has joined yet.',list,'color:#e8c860')}
 let ago=0;const ping=(pc,o)=>pc.getStats().then(S=>S.forEach(x=>{if(x.type==='candidate-pair'&&x.state==='succeeded'&&x.currentRoundTripTime>0&&(x.nominated||x.selected))o.rtt=Math.round(x.currentRoundTripTime*1000)})).catch(()=>{});
@@ -1015,10 +1025,10 @@ function lobbyFill(){if(!lob||N.phase!=='lobby'||menDrag)return;const host=N.mod
    else btn(w,'Get a new code for more friends',e=>{e.target.disabled=true;N.recode().then(()=>lobbyFill(),x=>{note(x.message,'bad');lobKey='';lobbyFill()})},'padding:8px 12px;cursor:pointer;background:#3a3828;color:#e8e2cc;border:1px solid #6b6545;font:600 15px '+FONT);
   warnIn(c,'Send it only to people you know: they can see your internet (IP) address.')}
  head('Players: '+seats.length+' of '+N.max);const two=el('div','',c,'display:flex;flex-wrap:wrap;gap:12px');
- const line=(w,[id,n,k,tm,p])=>{const d=el('div','',w,'margin:3px 0');el('span','● ',d,'color:'+(tm===team?'#3fdc4a':tm?'#e07a6a':'#e8c860'));el('span',(n==='Player'?(id===0?'Host':'Player'):n)+(id===(host?0:N.myId)?' (you)':id===0?' (host)':''),d,'font-weight:700');el('span',k===null?' connecting':GUNK.includes(k)?'  on foot':heliOk(k,tm,eraOf(map))?'  '+heliName(k):k&&freeTanks(map,tm).includes(k)?'  '+window.VEH[k].name:'',d,'color:#b5ad8f');if(p)btn(d,'remove',()=>N.kick(id),'margin-left:10px;font-size:12px')};
+ const line=(w,[id,n,k,tm,p])=>{const d=el('div','',w,'margin:3px 0');el('span','● ',d,'color:'+(tm===team?'#3fdc4a':tm?'#e07a6a':'#e8c860'));el('span',(n==='Player'?(id===0?'Host':'Player'):n)+(id===(host?0:N.myId)?' (you)':id===0?' (host)':''),d,'font-weight:700');el('span',k===null?' connecting':GUNK.includes(k)?'  on foot':heliOk(k,tm,eraOf(map))?'  '+heliName(k):k&&freeTanks(map,tm).includes(k)?'  '+window.VEH[k].name:'',d,'color:#b5ad8f');if(A.VOICE&&k!==null)A.VOICE.tag(d,id);if(p)btn(d,'remove',()=>N.kick(id),'margin-left:10px;font-size:12px')};
  for(const tm of SIDES){const w=el('div','',two,'flex:1 1 280px;border:1px solid '+(tm===team?'#c9b36a':'#6b6545')+';padding:10px 12px'),L=seats.filter(q=>q[3]===tm);w.className='netside';el('div',sideName(map,tm),w,'font:700 20px '+FONT);for(const q of L)line(w,q);if(!L.length)el('div','Only AI soldiers and tanks',w,'color:#b5ad8f');
   if(tm===team)el('div','You fight here. AI tanks and soldiers fill the rest.',w,'margin-top:8px;font-size:14px;color:#b5ad8f');else btn(w,'Fight for the '+sideName(map,tm),()=>N.setSide(tm),'margin-top:8px;padding:9px 14px;cursor:pointer;font:600 15px '+FONT+';background:#3a3828;color:#e8e2cc;border:1px solid #6b6545')}
- for(const q of seats)if(!q[3])line(c,q);if(host)outRows(c);
+ for(const q of seats)if(!q[3])line(c,q);if(host)outRows(c);if(A.VOICE)A.VOICE.box(c);
  if(host){for(const era of['ww2','vn']){head(era==='vn'?'Vietnam maps':'World War II maps');const m=el('div','',c);for(const e of maps)if((e.era||'ww2')===era)pick(m,e.name||e.key,e.key===map,()=>{A.sel.map=e.key;setEra(e.key);sync()})}
   head('Time of day and weather');{const w=el('div','',c),cur=wxSel(map);w.id='netwx';for(const[k,n]of[['','Random'],...wxList(map)])pick(w,n,k===cur,()=>{const o=A.sel.wx={...A.sel.wx};if(k)o[map]=k;else delete o[map];sync()})}
   if(A.crowd){head('Soldiers');const w=el('label','',c,'display:flex;flex-wrap:wrap;gap:12px;align-items:center'),i=el('input','',w,'flex:0 1 320px;height:32px;accent-color:#c9b36a'),t=el('span','',w),say=()=>{t.textContent=menNow()+' a side'};i.id='netmen';i.type='range';i.min=A.CROWD.min;i.max=menMax();i.step=A.CROWD.step;i.value=menNow();i.setAttribute('aria-label','Soldiers a side');say();

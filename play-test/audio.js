@@ -49,6 +49,7 @@ window.SFX=(function(){
  const duckLevel=()=>Math.min(1,...Object.values(ducks));
  function setMix(m){for(const k in m)if(Number.isFinite(+m[k]))mix[k]=+m[k];applyMix()}
  // everything but the voices drops to `level` while a speaker (crew, radio, inf) is talking; null ends it
+ function crewDip(k){if(ctx&&voiceOut)voiceOut.gain.setTargetAtTime(0.25*1.25*k,ctx.currentTime,k<1?0.04:0.12)} // crew and radio step back while a friend talks (voice.js)
  function duck(who,level){if(!Number.isFinite(level))delete ducks[who];else ducks[who]=level;applyMix()}
  // recorded battle sounds (sounds.js), decoded once at the start; until then, or if one fails, the synthesized sound plays
  const smp={};
@@ -125,7 +126,7 @@ window.SFX=(function(){
  const cutters=new Set();
  function voice(b64,vol,done,onNet,rate,at){if(!ctx||ctx.state!=='running'||!enabled)return null;let src=null,dead=false;const cut=()=>{if(src&&!dead)try{src.stop()}catch(e){}end()},end=()=>{if(!dead){dead=true;talking.delete(end);cutters.delete(cut);done&&done()}};talking.add(end);cutters.add(cut);
   const play=b=>{if(dead)return;src=ctx.createBufferSource();src.buffer=b;src.playbackRate.value=(0.985+Math.random()*0.03)*(rate||1);const g=ctx.createGain();if(onNet&&onNet.input&&NETFX){g.gain.value=evenGain(b);src.connect(g);g.connect(onNet.input);src.onended=()=>{g.disconnect();end()};src.start(Math.max(ctx.currentTime,onNet.t0));return}if(onNet&&NETFX){const e=ctx.createGain();e.gain.value=evenGain(b);src.connect(e);g.gain.value=vol;netFx(e).connect(g)}else{g.gain.value=vol*evenGain(b);src.connect(g)}let sv=null;if(at&&!onNet){const cv=cover(at),vf=ctx.createBiquadFilter();vf.type='lowpass';vf.Q.value=0.5;vf.frequency.value=Math.max(1800,Math.max(4000,16000/(1+dist(at)/50))*(1-0.75*cv));g.gain.value*=MONO*(1-0.3*cv);sv=placed(at,voiceOut);g.connect(vf);vf.connect(sv.in);spots.add(sv)}else g.connect(voiceOut);src.onended=()=>{g.disconnect();if(sv){sv.out.disconnect();spots.delete(sv)}end()};src.start()};
-  if(takes.has(b64))play(takes.get(b64));else{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);ctx.decodeAudioData(u.buffer,b=>{takes.set(b64,b);play(b)},end)}
+  if(typeof b64!=="string")play(b64);else if(takes.has(b64))play(takes.get(b64));else{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);ctx.decodeAudioData(u.buffer,b=>{takes.set(b64,b);play(b)},end)}
   return cut}
  // ---------- shells in flight (Kevin's picks, snd/shell.js): what you hear is worked out from the shell you see ----------
  const FLYV=1.8,CLOSEV=1.5,RICV=1.2,OWNRIC=0.5,movers=new Set(),lastOf={};
@@ -591,6 +592,6 @@ window.SFX=(function(){
  setInterval(()=>{try{watch()}catch(e){}},700);
  // one sound that fails is skipped; it never stops the game step or the sounds after it
  const safe=(n,f)=>(...a)=>{try{return f(...a)}catch(e){if(!safe[n]){safe[n]=1;console.warn('[audio] '+n,e)}return null}};
- const api={air,ringing,trap,hullHit,engineDead,hushVoices,from,cover,usePack,addPack,clip,hand,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,hold,peek,held:()=>hk,setMix,duck,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
+ const api={air,ringing,trap,hullHit,engineDead,hushVoices,from,cover,usePack,addPack,clip,hand,infMg,handMg,flame,hitTick,casing,turret,scream,sample,whiz,splat,retch,thud,init,resume,hold,peek,held:()=>hk,setMix,duck,crewDip,voice,own,flyby,moveShells,setListener,setEnv,otherEngine,cannon,mg,rifle,pen,ricochet,ping,heBurst,trackHit,divot,crumble,tower,tree,wall,reload,loadSeq,click,shutter,engineStart,engineSet,engineStop};for(const k in api)api[k]=safe(k,api[k]);
  return Object.defineProperties(api,Object.getOwnPropertyDescriptors({get spatial(){return spatial},set spatial(v){spatial=!!v},coverStats:cSt,get ctx(){return ctx},get ambOut(){return ambOut},get musOut(){return musOut},get menuOut(){return menuOut},get preOut(){return SFXpre},get ownOut(){return ownOut},get footOut(){return footOut},punch:safe('punch',punch),ui:safe('ui',ui),radio:safe('radio',radio),netDip:safe('netDip',netDip),netSet(n){if(NETS[n])netLv=n;return netLv},netLevels:NETS,evenGain,get health(){return {nsrc,live:live.length,own:mine.length,rebuilds,state:ctx&&ctx.state}},set enabled(v){enabled=v}}));
 })();

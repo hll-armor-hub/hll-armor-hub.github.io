@@ -52,7 +52,7 @@ function crumple(o,quiet){const h0=o.h0=o.h0||o.hy,base=o.y-o.hy;o.stage=2;o.hp=
  if(quiet||A.HEADLESS||!o.geo){flat(o);return}
  A.burst('collapse',o.x,base,o.z);for(let i=0;i<10;i++)A.fx('dust',o.x+A.rand(-1,1)*o.hx*1.3,base+A.rand(0,2),o.z+A.rand(-1,1)*o.hz*1.3,A.rand(-4,4),A.rand(.5,2.5),A.rand(-4,4),6,2.2,1.6);
  if(window.SFX)SFX.crumble(o);const c=A.camPos;A.shake=Math.max(A.shake||0,c?0.9*Math.max(0.05,1-Math.hypot(c.x-o.x,c.z-o.z)/170):0.3);if(A.onCollapse)A.onCollapse(o);
- if(busy>=C.anims){flat(o);return}busy++;const cr=o.cr=A.debrisOff?null:strips(o,h0);o.mesh=new T.Mesh(cr?cr.g:o.geo,A.mat(0xffffff,{vc:1}));o.mesh.matrixAutoUpdate=false;o.mesh.matrix.copy(o.m4);A.scene.add(o.mesh);o.collapsing=0.001;W.dirty(o);falling.push(o)}
+ if(busy>=C.anims){flat(o);return}busy++;const cr=o.cr=A.debrisOff?null:strips(o,h0);o.mesh=new T.Mesh(W.tagK(o,cr?cr.g:o.geo,-h0,h0),A.mat(0xffffff,{vc:1}));o.mesh.matrixAutoUpdate=false;o.mesh.matrix.copy(o.m4);A.scene.add(o.mesh);o.collapsing=0.001;W.dirty(o);falling.push(o)}
 const GR=12;
 function strips(o,h0){const g0=o.geo.index?o.geo.toNonIndexed():o.geo,a=g0.attributes,src=[a.position.array,a.normal.array,a.color.array],P=src[0],cs=a.color.itemSize,N=P.length/3,n=A.clamp(Math.round(o.hx/.9),3,7),w=o.hx*2/n,r=rnd({x:o.x+11,z:o.z}),hit=A.clamp(o.hitX||0,-o.hx,o.hx),S=[],out=[[],[],[]],id=[];let top=-1e9,last=0;
  for(let i=0;i<n;i++){const t=Math.abs(-o.hx+(i+.5)*w-hit)/(o.hx*2)*.38+r(0,.13);S.push([t,r(-.02,.02),r(-.07,.07)]);last=Math.max(last,t)}

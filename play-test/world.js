@@ -484,7 +484,7 @@ function dirty(o){const t=tiles.get(o.tile);if(t)t.dirty=true}
 A.flushTiles=function(){for(const t of tiles.values())if(t.dirty)rebuildTile(t)};
 A.tileCount=()=>tiles.size;
 const chips=[];
-function chipDecal(x,y,z,o){if(A.HEADLESS)return;if(o&&A.holeVerts&&!A.debrisOff){const H=A.holeVerts(o,x,y,z,A.rand(.6,.95),A.holeCol(o),true);if(!H)return;const q=new T.Mesh(vertsGeo(H),A.mat(0xffffff,{vc:1}));q.matrixAutoUpdate=false;if(o.m4)q.matrix.copy(o.m4);else q.matrix.makeRotationY(o.yaw||0).setPosition(o.x,o.y,o.z);q.position.set(x,y,z);A.scene.add(q);chips.push(q);if(chips.length>60){const c=chips.shift();A.scene.remove(c);if(!c.matrixAutoUpdate)c.geometry.dispose()}return}const q=new T.Mesh(bgeo(),A.mat(0x3a3733));q.scale.set(A.rand(0.8,1.8),A.rand(0.8,1.6),A.rand(0.8,1.6));q.position.set(x,y,z);A.scene.add(q);chips.push(q);if(chips.length>60)A.scene.remove(chips.shift())}
+function chipDecal(x,y,z,o){if(A.HEADLESS)return;if(o&&A.holeVerts&&!A.debrisOff){const H=A.holeVerts(o,x,y,z,A.rand(.6,.95),A.holeCol(o),true);if(!H)return;const q=new T.Mesh(tagK(o,vertsGeo(H),-o.hy,o.hy,2),A.mat(0xffffff,{vc:1}));q.matrixAutoUpdate=false;if(o.m4)q.matrix.copy(o.m4);else q.matrix.makeRotationY(o.yaw||0).setPosition(o.x,o.y,o.z);q.position.set(x,y,z);A.scene.add(q);chips.push(q);if(chips.length>60){const c=chips.shift();A.scene.remove(c);if(!c.matrixAutoUpdate)c.geometry.dispose()}return}const q=new T.Mesh(bgeo(),A.mat(0x3a3733));q.scale.set(A.rand(0.8,1.8),A.rand(0.8,1.6),A.rand(0.8,1.6));q.position.set(x,y,z);A.scene.add(q);chips.push(q);if(chips.length>60)A.scene.remove(chips.shift())}
 // ---------- buildings: 2 destructible halves each; church is a landmark that only chips ----------
 let boxGeo=null;function bgeo(){return boxGeo||(boxGeo=new T.BoxGeometry(1,1,1))}
 function roofGeo(){ // gable prism: ridge along z, unit size, base at y=0, apex at y=1
@@ -1324,7 +1324,7 @@ function desertInstances(scene,g0,g1,g2){g0.dispose();g1.dispose();g2.dispose();
 // Any solid with its own mesh can be one: the mesh is cut where it breaks, so each landmark falls in its own shape.
 // c: hp; stump: metres left standing; cuts: heights where the rest parts (xs, zs: also across); mat: stone, steel or wood; col: wall colour;
 // round; bell; avoid [x,z]: a direction it never falls in; axis x or z: falls only that way; also: a second solid that takes hits for it; rig: a loose mesh on top
-function fallable(o,c){const h=o.hy*2;o.chip=true;o.kind='landmark';o.tower=Object.assign({hp:9000,stump:9,cuts:[],mat:'stone',col:0xaea591,x:o.x,y:o.y,z:o.z,h,base:o.m4?o.m4.elements[13]-h/2:o.y-o.hy,ex:o.hx,ez:o.hz},c);const w=o.tower;w.left=w.max=w.hp;if(w.also)w.also.fwd=o;return o}
+function fallable(o,c){const h=o.hy*2;o.chip=true;o.kind='landmark';o.tower=Object.assign({hp:9000,stump:9,cuts:[],mat:'stone',col:o.sk&&o.sk.col!==undefined?o.sk.col:0xaea591,x:o.x,y:o.y,z:o.z,h,base:o.m4?o.m4.elements[13]-h/2:o.y-o.hy,ex:o.hx,ez:o.hz},c);const w=o.tower;w.left=w.max=w.hp;if(w.also)w.also.fwd=o;return o}
 const FALLC={stone:[0,0x8d8576,0x4a463f],steel:[0x4e524c,0x3a3d39,0x6a4a38],wood:[0x5a4630,0x6b5236,0x3f3324]};
 function towerHit(o,dmg,x,y,z){const w=o.tower;if(w.t!==undefined)return false;w.left-=dmg;const px=w.mat==='stone'?'stone':'dust';
  if(w.left<w.max*0.5&&!w.warn){w.warn=1;o.cracked=true;dirty(o);if(window.SFX)SFX.tower(w,0,w.mat);for(let i=0;i<10;i++)A.fx(px,w.x+A.rand(-w.ex,w.ex),w.base+w.h*A.rand(0.4,0.9),w.z+A.rand(-w.ez,w.ez),A.rand(-2,2),0,A.rand(-2,2),3,0.5,0,16)}
@@ -1335,38 +1335,61 @@ function towerHit(o,dmg,x,y,z){const w=o.tower;if(w.t!==undefined)return false;w
  let l=Math.hypot(dx,dz);if(l<0.3){dx=o.c;dz=-o.s;l=1}
  w.t=0;w.dx=dx/l;w.dz=dz/l;w.parts=[];w.hinge=0.9*(Math.abs(w.dx*o.c-w.dz*o.s)*w.ex+Math.abs(w.dx*o.s+w.dz*o.c)*w.ez);A.towerDown.push(o);if(window.SFX)SFX.tower(w,0,w.mat);return false}
 // meshes as flat vertex lists [x,y,z, normal, colour], so they can be cut with a plane
+// what each corner is made of (looks.js), for meshes that leave the map's tiles: falling pieces, houses going down, holes. Without it brick turned into planks and the torn core into window glass
+function tagK(o,g,y0,y1,f){if(!A.LOOK||!g||g.attributes.aK)return g;const P=g.attributes.position,C=g.attributes.color;if(!C)return g;const n=P.count,a=new Float32Array(n*3);let lc=-1,lk=0;for(let i=0,j=0;i<n;i++,j+=3){const h=Math.round(C.getX(i)*255)<<16|Math.round(C.getY(i)*255)<<8|Math.round(C.getZ(i)*255);if(h!==lc){lc=h;lk=A.LOOK.kind(h);if(A.LOOK.kindOf)lk=A.LOOK.kindOf(o,lk,h);if(!lk&&f)lk=f}a[j]=lk;a[j+1]=Math.max(0,P.getY(i)-y0);a[j+2]=Math.max(0,y1-P.getY(i))}
+ g.setAttribute('aK',new T.BufferAttribute(a,3));return g}
 function geoVerts(g){if(g.index)g=g.toNonIndexed();const P=g.attributes.position,N=g.attributes.normal,C=g.attributes.color,out=[];for(let i=0;i<P.count;i++)out.push([P.getX(i),P.getY(i),P.getZ(i),N.getX(i),N.getY(i),N.getZ(i),C.getX(i),C.getY(i),C.getZ(i)]);return out}
 function vertsGeo(v){const n=v.length,p=new Float32Array(n*3),q=new Float32Array(n*3),c=new Float32Array(n*3);for(let i=0;i<n;i++)for(let k=0;k<3;k++){p[i*3+k]=v[i][k];q[i*3+k]=v[i][3+k];c[i*3+k]=v[i][6+k]}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(q,3));g.setAttribute('color',new T.BufferAttribute(c,3));return g}
 function cutVerts(v,ax,at,sg){if(!isFinite(at))return v;const out=[],mix=(a,b)=>{const k=(at-a[ax])/(b[ax]-a[ax]);return a.map((q,i)=>q+(b[i]-q)*k)}; // keeps the side where sg*(x-at)>0
  for(let i=0;i<v.length;i+=3){const P=[];for(let k=0;k<3;k++){const a=v[i+k],b=v[i+(k+1)%3],da=sg*(a[ax]-at),db=sg*(b[ax]-at);if(da>=0)P.push(a);if(da*db<0)P.push(mix(a,b))}for(let k=2;k<P.length;k++)out.push(P[0],P[k-1],P[k])}return out}
 function vertBox(v,ax,at){const b=[1e9,-1e9,1e9,-1e9,1e9,-1e9];for(const q of v)if(ax===undefined||Math.abs(q[ax]-at)<0.02)for(let k=0;k<3;k++){b[k*2]=Math.min(b[k*2],q[k]);b[k*2+1]=Math.max(b[k*2+1],q[k])}return b[0]>b[1]?null:b}
+const stoneAt=(b,w,h,d,c,x,y,z,rx,ry,rz)=>b.add(A.rockGeo&&!A.debrisOff?A.rockGeo():bgeo(),c,x,y,z,rx||0,ry||0,rz||0,w*1.15,h*1.25,d*1.15);
 // cut the solid and its mesh down to the stump, and hang the broken-off pieces above it
-function towerBreak(o){const w=o.tower,H=w.h,S=w.stump,D=0x4a463f,solid=w.mat==='stone';
+function towerBreak(o){const w=o.tower,H=w.h,S=w.stump,solid=w.mat==='stone',M=masonry(o),D=M.core;if(S&&A.rooms&&A.rooms.crush)A.rooms.crush(o,w.base+S-1.7);
  if(S){const y0=o.y;o.hy=S/2;o.y=w.base+S/2;o.roof=null;if(o.room&&A.halls)A.halls.broke(o,y0)}else{o.alive=false;if(w.also)w.also.alive=false}
  for(let i=chips.length-1;i>=0;i--){const q=chips[i];if(q.position.y>w.base+S-0.5&&Math.hypot(q.position.x-w.x,q.position.z-w.z)<Math.hypot(w.ex,w.ez)+2){A.scene.remove(q);chips.splice(i,1)}}
  const q=new T.Quaternion().setFromEuler(new T.Euler(0,o.yaw,0)),V=o.geo?geoVerts(o.geo):null,ys=[S,...w.cuts,Infinity],band=(a,f)=>{const L=[-Infinity,...(a||[]),Infinity];for(let i=0;i<L.length-1;i++)f(L[i],L[i+1])};
  for(let i=0;i<ys.length-1;i++)band(w.xs,(x0,x1)=>band(w.zs,(z0,z1)=>{const last=i===ys.length-2,y0=ys[i]-H/2,y1=ys[i+1]-H/2;let v=null,cx=0,cy=(ys[i]+Math.min(ys[i+1],H))/2-H/2,cz=0,sy=Math.min(ys[i+1],H)-ys[i],r=Math.max(w.ex,w.ez);
   if(V){v=cutVerts(cutVerts(V,1,y0,1),1,y1,-1);v=cutVerts(cutVerts(v,0,x0,1),0,x1,-1);v=cutVerts(cutVerts(v,2,z0,1),2,z1,-1);const B=vertBox(v);if(!B)return;cx=(B[0]+B[1])/2;cy=(B[2]+B[3])/2;cz=(B[4]+B[5])/2;sy=B[3]-B[2];r=Math.max(B[1]-B[0],B[5]-B[4])/2;
-   if(solid){const b=new A.GB();let n=0;for(const [at,s] of[[y0,1],[y1,-1]]){const F=isFinite(at)&&vertBox(v,1,at);if(!F)continue;n++;const fw=(F[1]-F[0])*0.96,fd=(F[5]-F[4])*0.96,fx=(F[0]+F[1])/2,fz=(F[4]+F[5])/2; // the torn faces: dark core, broken masonry hanging out
-      if(w.round)b.cyl(fw/2,0.3,10,D,fx,at+s*0.1,fz);else b.box(fw,0.3,fd,D,fx,at+s*0.1,fz);for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++)b.box(fw*0.28,A.rand(0.6,1.5),fd*0.28,(a+c)%2?D:w.col,fx+a*fw*0.3,at,fz+c*fd*0.3)}if(n)v=v.concat(geoVerts(b.mesh().geometry))}
+   if(solid){const b=new A.GB();let n=0;for(const [at,s] of[[y0,1],[y1,-1]]){const F=isFinite(at)&&vertBox(v,1,at);if(!F)continue;n++;const fw=Math.min(F[1]-F[0],w.ex*2)*0.95,fd=Math.min(F[5]-F[4],w.ez*2)*0.95,fx=A.clamp((F[0]+F[1])/2,-w.ex,w.ex),fz=(F[4]+F[5])/2; // the torn faces: dark core, broken masonry hanging out
+      if(w.round)b.cyl(fw/2,0.3,10,D,fx,at+s*0.1,fz);else b.box(fw,0.3,fd,D,fx,at+s*0.1,fz);for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++)stoneAt(b,fw*0.34,A.rand(0.8,1.7),fd*0.34,(a+c)%2?D:M.wall,fx+a*fw*0.3,at,fz+c*fd*0.3)}if(n)v=v.concat(geoVerts(b.mesh().geometry))}
    if(last&&w.rig){const m=w.rig.mesh,R=w.rig.at;if(m.parent)m.parent.remove(m);v=v.concat(geoVerts(m.geometry).map(a=>[a[0]+R[0],a[1]+R[1],a[2]+R[2],...a.slice(3)]))}
    v=v.map(a=>[a[0]-cx,a[1]-cy,a[2]-cz,...a.slice(3)])}
-  const p={h:sy,r,last,on:true,p:new T.Vector3(cx,cy+H/2,cz).applyQuaternion(q).add(_pv.set(w.x,w.base,w.z)),v:new T.Vector3(),q:q.clone(),me:null};
-  if(v){p.me=new T.Mesh(vertsGeo(v),A.mat(0xffffff,{vc:1}));p.me.castShadow=A.shadows;A.scene.add(p.me)}w.parts.push(p)}));
+  const p={h:sy,r,last,on:true,y:cy,p:new T.Vector3(cx,cy+H/2,cz).applyQuaternion(q).add(_pv.set(w.x,w.base,w.z)),v:new T.Vector3(),q:q.clone(),me:null};
+  if(v){p.me=new T.Mesh(tagK(o,vertsGeo(v),-H/2-cy,H/2-cy),A.mat(0xffffff,{vc:1}));p.me.castShadow=A.shadows;A.scene.add(p.me)}w.parts.push(p)}));
  if(!V)return;if(!S){dirty(o);return}
  // the stump: walls end in broken teeth around a dark, rubble-filled shaft; steel and timber legs end torn and bent
  const y1=S-H/2,yc=solid?y1-1.2:y1-0.6,b=new A.GB();let v=cutVerts(V,1,yc,-1);const F=vertBox(v,1,yc);
  if(F){const ex=(F[1]-F[0])/2,ez=(F[5]-F[4])/2,mx=(F[0]+F[1])/2,mz=(F[4]+F[5])/2;
   if(!solid){for(const s of[-1,1])for(const t of[-1,1]){const l=A.rand(0.5,2.2);b.box(0.24,l,0.24,FALLC[w.mat][1],mx+s*(ex-0.15),yc+l/2,mz+t*(ez-0.15),A.rand(-.5,.5),0,A.rand(-.5,.5))}for(let i=0;i<5;i++)b.box(0.14,A.rand(1.5,3.5),0.14,FALLC[w.mat][i%3],mx+A.rand(-ex,ex),yc-0.3,mz+A.rand(-ez,ez),A.rand(-1.4,1.4),0,A.rand(-1.4,1.4))}
-  else{if(w.round){b.cyl(ex*0.96,0.2,10,0x2a2723,mx,yc+0.02,mz);for(let i=0;i<12;i++){const a=i/12*6.283,l=A.rand(0.4,2);b.box(ex*0.5,l,0.6,w.col,mx+Math.sin(a)*(ex*0.93-0.3),yc+l/2,mz+Math.cos(a)*(ez*0.93-0.3),0,a,0)}}
-   else{b.box(ex*1.92,0.2,ez*1.92,0x2a2723,mx,yc+0.02,mz);const side=(L,f)=>{const n=Math.max(2,Math.round(L/1.4));for(let i=0;i<n;i++)f(-L/2+(i+0.5)*L/n,L/n+0.02,A.rand(0.5,2))};
+  else{if(w.round){b.cyl(ex*0.96,0.2,10,M.dark,mx,yc+0.02,mz);for(let i=0;i<12;i++){const a=i/12*6.283,l=A.rand(0.4,2);b.box(ex*0.5,l,0.6,w.col,mx+Math.sin(a)*(ex*0.93-0.3),yc+l/2,mz+Math.cos(a)*(ez*0.93-0.3),0,a,0)}}
+   else{b.add(bgeo(),M.dark,mx,yc+0.02,mz,0,0,0,ex*1.92,0.2,ez*1.92);const side=(L,f)=>{const n=Math.max(2,Math.round(L/1.4));for(let i=0;i<n;i++)f(-L/2+(i+0.5)*L/n,L/n+0.02,A.rand(0.5,2))};
     for(const s of[-1,1]){side(ex*2,(u,l,h)=>b.box(l,h,0.7,w.col,mx+u,yc+h/2,mz+s*(ez-0.35)));side(ez*2,(u,l,h)=>b.box(0.7,h,l,w.col,mx+s*(ex-0.35),yc+h/2,mz+u))}}
-   for(let i=0;i<9;i++)b.box(A.rand(0.6,1.5),A.rand(0.4,0.9),A.rand(0.6,1.5),i%3?D:w.col,mx+A.rand(-.6,.6)*ex,yc+0.3,mz+A.rand(-.6,.6)*ez,A.rand(-.4,.4),A.rand(0,3),A.rand(-.4,.4))}
+   for(let i=0;i<14;i++)stoneAt(b,A.rand(0.6,1.5),A.rand(0.4,0.9),A.rand(0.6,1.5),i%3?D:M.wall,mx+A.rand(-.6,.6)*ex,yc+0.3,mz+A.rand(-.6,.6)*ez,A.rand(-.4,.4),A.rand(0,3),A.rand(-.4,.4))}
   v=v.concat(geoVerts(b.mesh().geometry))}
  o.geo=vertsGeo(v);dirty(o)}
 // low rubble where a piece came down: under half a metre, so nothing needs to collide with it
-function rubble(x,z,r,w){if(A.HEADLESS)return;const b=new A.GB(),L=w.mat!=='stone';for(let i=0;i<26;i++){const a=A.rand(0,6.283),d=r*Math.sqrt(A.rand(0,1)),px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d;if(A.indoors(px,pz,0.2))continue;const s=A.rand(0.4,1.5),c=FALLC[w.mat][i%3]||w.col;
+// the tower's own masonry: its wall colour, the broken core behind it, and what that is made of
+function masonry(o){const w=o.tower;if(w.m)return w.m;let k=2;if(A.LOOK){k=A.LOOK.kind(w.col);if(A.LOOK.kindOf)k=A.LOOK.kindOf(o,k,w.col)||k;k=Math.floor(k)||2}const c=new T.Color(w.col),b=k===3||(!!A.east||!!A.tropical)&&w.mat==='stone',mix=(h,t)=>new T.Color(w.col).lerp(new T.Color(h),t).getHex();const red=b&&k!==3,name=(h,t)=>{if(A.LOOK&&A.LOOK.KIND&&!A.LOOK.KIND.has(h))A.LOOK.KIND.set(h,t);return h};return w.m={kind:w.mat==='stone'?(k===3?3:2):w.mat==='wood'?8:0,wall:w.col,brick:b,core:name(red?0x83594a:mix(b?0x5a3c30:0x6a6254,.72),b?3:2),dark:name(mix(0x3c3830,.85),b?3:2),pale:mix(0xc9c0ac,.35),bed:name(mix(b?0x6b5347:0x77705f,.8),14)}}
+// what a stone or brick tower leaves where a piece came down: big slabs of its own wall, lying flat, blocks, and a bed of broken stone and mortar between them
+function heap(x,z,r,o,p){const w=o.tower,M=masonry(o),b=new A.GB(),R=A.rand,g=(a,b)=>A.H(a,b),ok=(a,b,q)=>!A.indoors(a,b,q||.2),put=(px,pz,sx,sy,sz,c,up,t)=>b.add(A.rockGeo&&!A.debrisOff?A.rockGeo():bgeo(),c,px,g(px,pz)+up+.4*Math.max(0,1-Math.hypot(px-x,pz-z)/r),pz,R(-t,t),R(0,6.28),R(-t,t),sx*1.15,sy*1.3,sz*1.15);
+ {const n=12,P=[],rim=[],at=(i,j)=>{const u=i/n*2-1,v=j/n*2-1,e=Math.max(Math.abs(u),Math.abs(v)),q=e?e/Math.hypot(u,v):0,an=Math.atan2(v,u),k=r*(.84+.09*Math.sin(an*3+x)+.05*Math.sin(an*7+z)+(e>.99?R(-.1,.12):0)),px=x+u*q*k+R(-.25,.25),pz=z+v*q*k+R(-.25,.25);return[px,g(px,pz)+(e>.99?-.08:e>.8?R(-.02,.1):.5*(1-e*e*.8)+R(-.14,.1)),pz]},G=[];for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)G.push(at(i,j));
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=G[j*(n+1)+i],s=G[j*(n+1)+i+1],t=G[(j+1)*(n+1)+i],m=G[(j+1)*(n+1)+i+1];const ed=i<1||j<1||i>n-2||j>n-2;if((!ed||R(0,1)>.3)&&ok((q[0]+m[0])/2,(q[2]+m[2])/2,.5))P.push(...q,...t,...s,...s,...t,...m)}
+  if(P.length){const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(P,3));q.computeVertexNormals();b.add(q,M.bed);
+   // towards the grass the dust gets thinner: earth shows
+   const c=b.parts[b.parts.length-1].attributes.color,f0=new T.Color(M.bed),f1=new T.Color(A.winter?0xb9bcbc:A.desert?0x9a8560:0x55533a),f=new T.Color();for(let i=0;i<c.count;i++){const px=P[i*3],pz=P[i*3+2],u=A.clamp((Math.hypot(px-x,pz-z)/r-.55)/.3,0,1);f.copy(f0).lerp(f1,Math.round(u*6)/6);f.setHex(f.getHex());if(A.LOOK&&A.LOOK.KIND&&!A.LOOK.KIND.has(f.getHex()))A.LOOK.KIND.set(f.getHex(),14);c.setXYZ(i,f.r,f.g,f.b)}}
+  // small bricks, stones and bits of plaster break up the rim
+  for(let i=0;i<(p?110:60);i++){const a=R(0,6.283),d=r*R(.72,1.12),px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d;if(!ok(px,pz))continue;const s=R(.08,.24);M.brick?b.add(bgeo(),i%3?M.core:M.wall,px,g(px,pz)+.03,pz,R(-.4,.4),R(0,3),R(-.4,.4),s*1.4,s*.55,s*.8):b.add(A.rockGeo&&!A.debrisOff?A.rockGeo():bgeo(),i%3?M.wall:M.pale,px,g(px,pz)+.03,pz,R(0,3),R(0,3),0,s*1.3,s*.9,s*1.1)}} // the bed: a low mound
+ const big=p?1:.5,slab=Math.round((3+r)*big);for(let i=0;i<slab;i++){const a=R(0,6.28),d=r*R(.15,.8),px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d;if(!ok(px,pz,.8))continue;const hf=i%3===1?.5:1,L=R(1.5,2.9)*hf,W=R(1,1.9)*hf,t=.34,ry=R(0,6.28),rx=R(-.1,.1),rz=R(-.1,.1),y=g(px,pz)+.3+.2*(1-d/r);
+  b.add(slabGeo(i),M.wall,px,y,pz,rx,ry,rz,L,t,W);b.add(slabGeo(i),M.core,px,y-.07,pz,rx,ry,rz,L*1.05,t*.8,W*1.06)} // wall face up, the broken core showing round its edge
+ for(let i=0;i<Math.round(170*big);i++){const d=r*1.25*Math.pow(R(0,1),.6),a=R(0,6.283),px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d;if(!ok(px,pz))continue;const s=i<30?R(.45,1.1):R(.16,.5);M.brick&&i>=30?b.add(bgeo(),i%3?M.wall:M.core,px,g(px,pz)+.05,pz,R(-.5,.5),R(0,3),R(-.5,.5),.34*R(.7,1.3),.12,.18):put(px,pz,s,s*R(.5,.8),s*R(.6,1),[M.wall,M.core,M.pale,M.wall,M.dark][i%5],s*.14,.5)}
+ if(p&&p.last&&w.bell){const a=R(0,6.28),px=x+Math.cos(a)*r*.45,pz=z+Math.sin(a)*r*.45;if(ok(px,pz,.6)){const y=g(px,pz);b.add(bellGeo(),0x6a5a34,px,y+.3,pz,1.35,a,.1,.95,.95,.95);for(let i=0;i<4;i++)b.add(bgeo(),0x4a3826,px+R(-2,2),g(px,pz)+.16,pz+R(-2,2),R(-.08,.08),R(0,3),R(-.08,.08),.2,.2,R(1.6,3.2))}}
+ if(!b.parts.length)return;const q=b.mesh().geometry;if(q.attributes.aK)q.deleteAttribute('aK');const y=g(x,z);tagK(o,q,y-3,y+6);const m=new T.Mesh(q,A.mat(0xffffff,{vc:1}));m.receiveShadow=m.castShadow=A.shadows;A.scene.add(m)}
+// a piece of wall that broke off: flat, with a ragged outline. Four of them, unit size
+const _sl=[];function slabGeo(i){i%=6;if(_sl[i])return _sl[i];const n=i>3?6:9,s=new T.Shape();for(let k=0;k<n;k++){const a=k/n*6.283,h=Math.abs(Math.sin((k+1)*12.9+i*7.3)*43758.5)%1,q=.5*(i>3?.42+.7*h:.68+.36*h)/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)))**.6,x=Math.cos(a)*q,y=Math.sin(a)*q;k?s.lineTo(x,y):s.moveTo(x,y)}s.closePath();const g=new T.ExtrudeGeometry(s,{depth:1,bevelEnabled:false});g.translate(0,0,-.5);g.rotateX(-Math.PI/2);g.deleteAttribute('uv');g.clearGroups&&g.clearGroups();return _sl[i]=g}
+let _bl=null;function bellGeo(){if(_bl)return _bl;const V=(x,y)=>new T.Vector2(x,y);_bl=new T.LatheGeometry([V(.55,0),V(.47,.12),V(.4,.3),V(.35,.55),V(.32,.8),V(.24,.95),V(0,1)].reverse(),14);_bl.deleteAttribute('uv');return _bl}A.bellGeo=bellGeo;
+function rubble(x,z,r,w,o,p){if(A.HEADLESS)return;if(o&&w.mat==='stone'){heap(x,z,r,o,p);return}const b=new A.GB(),L=w.mat!=='stone';for(let i=0;i<26;i++){const a=A.rand(0,6.283),d=r*Math.sqrt(A.rand(0,1)),px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d;if(A.indoors(px,pz,0.2))continue;const s=A.rand(0.4,1.5),c=FALLC[w.mat][i%3]||w.col;
   if(L)b.box(0.22,0.22,s*3,c,px,A.H(px,pz)+0.15,pz,A.rand(-.12,.12),A.rand(0,3),0);else b.box(s,A.rand(0.25,0.6),s*A.rand(0.6,1),c,px,A.H(px,pz)+0.08,pz,A.rand(-.25,.25),A.rand(0,3),A.rand(-.25,.25))}
  if(!b.parts.length)return;const m=new T.Mesh(b.mesh().geometry,A.mat(0xffffff,{vc:1}));m.receiveShadow=A.shadows;A.scene.add(m)}
 function dustAt(x,y,z,n,s){for(let i=0;i<n;i++)A.fx('dust',x+A.rand(-s,s),y+A.rand(0,s),z+A.rand(-s,s),A.rand(-3,3),A.rand(0.5,3),A.rand(-3,3),7,A.rand(2,3.4),1.3)}
@@ -1384,10 +1407,10 @@ function updateTower(o,dt){const w=o.tower,t0=w.t;w.t+=dt;const t=w.t,LEAN=1.3,F
   let any=false;for(const p of w.parts){if(!p.on)continue;any=true;p.v.y-=9.81*dt;p.p.addScaledVector(p.v,dt);_dq.setFromAxisAngle(_ax,(p.last?1.1:0.7)*dt);p.q.premultiply(_dq);const g=A.H(p.p.x,p.p.z);
    if(p.p.y-g<Math.min(p.h,14)*0.28){p.on=false;if(p.me){A.scene.remove(p.me);p.me.geometry.dispose()}
     dustAt(p.p.x,g,p.p.z,16,4);for(let i=0;i<22;i++)A.fx(i%2?'stone':fxk,p.p.x+A.rand(-3,3),g+A.rand(0.5,4),p.p.z+A.rand(-3,3),A.rand(-7,7),A.rand(2,10),A.rand(-7,7),3,A.rand(0.4,1.2),0,16);
-    rubble(p.p.x,p.p.z,A.clamp(p.r+1.5,4,7),w);if(window.SFX)SFX.tower({x:p.p.x,y:g,z:p.p.z},w.bell&&p.last?3:2,w.mat);A.shake=Math.max(A.shake||0,1.1*near(p.p,260));
+    rubble(p.p.x,p.p.z,A.clamp(p.r+1.5,4,7),w,o,p);if(window.SFX)SFX.tower({x:p.p.x,y:g,z:p.p.z},w.bell&&p.last?3:2,w.mat);A.shake=Math.max(A.shake||0,1.1*near(p.p,260));
     A.solidsNear(p.p.x,p.p.z,4,_near);for(const s of _near.slice())if((s.kind==='house'||s.kind==='wall')&&A.circleBox(p.p.x,p.p.z,3,g,s))A.damageSolid(s,900,p.p.x,g+2,p.p.z); // it crushes what it lands on
     for(const s of A.inf)if(s.alive&&!s.ride&&Math.hypot(s.x-p.p.x,s.z-p.p.z)<Math.max(4.5,p.r)){A.killInf(s,null,'HE');if(A.wound)A.wound(s,'crush',p.p,null,0)}}}
-  if(!any&&!w.end){w.end=t;rubble(w.x+w.dx*(w.hinge+2),w.z+w.dz*(w.hinge+2),4,w)}
+  if(!any&&!w.end){w.end=t;rubble(w.x+w.dx*(w.hinge+2),w.z+w.dz*(w.hinge+2),4,w,o)}
   if(w.end){if(Math.random()<dt*5)A.fx('dust',w.x+A.rand(-6,6),w.base+A.rand(0,w.stump||3),w.z+A.rand(-6,6),A.rand(-1,1),A.rand(0.3,1),A.rand(-1,1),6,2,0.8);end=t>w.end+6}}
  for(const p of w.parts)if(p.on&&p.me){p.me.position.copy(p.p);p.me.quaternion.copy(p.q)}
  return end}
@@ -1427,7 +1450,7 @@ A.damageSolid=function(o,dmg,x,y,z,isHE){if(!o.alive)return;if(o.fwd)o=o.fwd;
  if(o.hp<=0){o.alive=false;
   if(o.kind==='wall'){A.burst('chip',o.x,o.y,o.z);for(let i=0;i<6;i++)A.fx('stone',o.x,o.y,o.z,A.rand(-4,4),A.rand(2,6),A.rand(-4,4),3,0.5,0,16);if(window.SFX)SFX.wall(o);dirty(o)}
   else{A.burst('collapse',o.x,o.y-o.hy,o.z);if(window.SFX)SFX.crumble(o);A.shake=Math.max(A.shake||0,0.9);if(A.onCollapse)A.onCollapse(o);
-   if(o.geo&&!A.HEADLESS){o.mesh=new T.Mesh(o.geo,A.mat(0xffffff,{vc:1}));o.mesh.matrixAutoUpdate=false;o.mesh.matrix.copy(o.m4);A.scene.add(o.mesh);o.collapsing=1;dirty(o)}
+   if(o.geo&&!A.HEADLESS){o.mesh=new T.Mesh(o.geo,A.mat(0xffffff,{vc:1}));o.mesh.matrixAutoUpdate=false;o.mesh.matrix.copy(o.m4);A.scene.add(o.mesh);o.collapsing=1;tagK(o,o.geo,-o.hy,o.hy);dirty(o)}
    // the other half loses its support: it buckles and may go too
    if(o.link&&o.link.alive){const l=o.link;setTimeout(()=>A.damageSolid(l,l.max*0.55,l.x,l.y,l.z),900)}}}
  else if(o.kind==='house'||o.kind==='bunker'){const k=o.hp/o.max;if(k<0.5&&!o.cracked){o.cracked=true;dirty(o)}A.burst('chip',x,y,z)}};
@@ -1440,7 +1463,7 @@ A.updateSolids=function(dt){for(let i=A.towerDown.length-1;i>=0;i--)if(updateTow
 // Eight fixed arrangements per map, the same eight as in the Unreal version. A.rand sets house sizes and spacing, so it runs from one of these seeds
 // while a map is built; adding or removing an A.rand call in the map building changes every arrangement. A new match never gets the one that map had last;
 // a resumed match gets its own back (A.resumeLay, resume.js). The shooting range always uses the first.
-A._w={tchunk,flatTop,dome,drums,jerrycans,dcrates:crates,free,nearestRoad,fallable,featureFor,wreckTank,roofGeoW,eastWire:M=>{DW.lines=[];DW.signs=[]; // wire and minefield signs on Eastern Front maps, same as in the desert
+A._w={tagK,bellGeo,tchunk,flatTop,dome,drums,jerrycans,dcrates:crates,free,nearestRoad,fallable,featureFor,wreckTank,roofGeoW,eastWire:M=>{DW.lines=[];DW.signs=[]; // wire and minefield signs on Eastern Front maps, same as in the desert
   for(const P of M.minefields)for(const sd of[-1,1]){const O=P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[p[0]-(b[1]-a[1])/L*sd*9,p[1]+(b[0]-a[0])/L*sd*9]});DW.lines.push(O);
    for(let i=0;i<O.length-1;i++){const a=O[i],b=O[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=18;t<L;t+=40)DW.signs.push([a[0]+(b[0]-a[0])*t/L,a[1]+(b[1]-a[1])*t/L,Math.atan2(-(b[1]-a[1])*sd,(b[0]-a[0])*sd)])}}
   for(const P of M.wire)DW.lines.push(P);wireMesh(A.scene,M)},gunPit,farm,cemetery,foxholes,bunker,windmill,checkpoint,ferry,railBridge,factory,dugoutBarn,addChunk,wallLine,fallable,buildSpawnCover,bgeo,geoVerts,vertsGeo,cutVerts,dirty,free,tchunk,ribbon,stripInto,roadInto,mergedStrips,visMesh}; // for iwo.js

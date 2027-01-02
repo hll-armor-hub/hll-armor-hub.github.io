@@ -193,7 +193,7 @@ E.crew=crew;E.amtrac=amtrac;E.opening=opening;
 // ---------- start, step, reload ----------
 let fresh=false;
 const need=f=>{if(typeof document==='undefined'||A.HEADLESS||need[f])return;need[f]=1;const s=document.createElement('script');s.src=f;s.async=true;s.onerror=()=>{need[f]=0};document.head.appendChild(s)}; // sounds and voices of this file; already there in the one-file game
-E.begin=function(){if(A.vo&&!A.vo.clips('entr',['Get ready!']))need('vo/entr.js');if(!A.seaIn&&/boat|amtrac/.test(E.kind('US')))need('snd/sea.js');if(!A.c47In&&E.kind('US')==='chute')need('snd/c47.js');hookResume();late.length=shots.length=0;TR=null;wings.length=0;if(D)E.stop();fresh=!back()&&!A.range&&!A.HEADLESS&&!guest()&&E.on};
+E.begin=function(){if(A.vo&&!A.vo.clips('entr',['Get ready!']))need('vo/entr.js');if(!A.seaIn&&/boat|amtrac/.test(E.kind('US')))need('snd/sea.js');if(!A.c47In&&E.kind('US')==='chute')need('snd/c47.js');if(A.vo&&!A.JUMPV&&E.kind('US')==='chute'&&A.mapKey!=='driel')need('vo/jump.js');hookResume();late.length=shots.length=0;TR=null;wings.length=0;if(D)E.stop();fresh=!back()&&!A.range&&!A.HEADLESS&&!guest()&&E.on};
 E.frame=function(dt){if(A.HEADLESS||A.range)return;if(fresh){fresh=false;if(!D){const k=E.kind(A.player.team);if(k==='amtrac'&&A.iwoRide)amtrac();else if(E.other&&E.other(k));else opening()}}
  E.step(dt);wait(dt);wing(dt);fly(dt);for(let i=late.length-1;i>=0;i--)if((late[i][0]-=dt)<=0){const f=late.splice(i,1)[0][1];try{f()}catch(e){if(!E.err){E.err=1;console.warn('entrance',e)}}}};
 {const f=A.step;A.step=function(dt){f.apply(this,arguments);E.frame(dt)}} // chute.js wraps E.frame, E.begin and E.other

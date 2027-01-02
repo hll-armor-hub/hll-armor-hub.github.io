@@ -139,6 +139,7 @@ function pose(s,m,now,near){let p=blend(P,m,m.v);if(s.gp&&s.alive&&A.gunPose)A.g
   const a=s.nd;if(a&&m.q<1.6){const t=a.t||0;if(t<.5)into(p,p,BACKSWING,ss(0,.28,t)*(1-ss(.36,.5,t)));if(t>.36&&t<1.05)into(p,p,THROW,ss(.36,.5,t)*(1-ss(.62,1.05,t)))}
   if(s.entry&&s.mesh&&s.mesh.rotation.x>.1){p[6]+=.35;p[3]+=.15}}
  else{const t=s.deadT||0;if(m.dead===undefined){m.dead=m.id<.62?1:2;m.v=0}if(m.q>1.6)into(p,p,FACE,ss(0,.55,t));else{const E=m.dead===2&&m.q<.6?BACK:FACE;into(p,p,KNEES,ss(0,.30,t)*(E===BACK?.55:1));into(p,p,E,ss(.16,.68,t)*ss(0,.68,t))}}
+ if(s.lk&&s.alive&&A.lookPose)A.lookPose(p,s.lk); // a friend looking around in the boat or plane (together.js)
  // boots and belly on the slope, for men close enough to see it
  let tilt=0;const low=s.alive?ss(1.2,2.6,m.q):ss(.2,.6,s.deadT||0);if(!s.lift&&A.H){const fx=sin(m.yaw),fz=cos(m.yaw),h0=A.H(s.x,s.z);if(low>0){const L=!s.alive&&m.dead===2&&m.q<.6?-1.4:1.5;tilt=-atan2((A.H(s.x+fx*L,s.z+fz*L)-h0)/L,1)*low;tilt=cl(tilt,-.7,.7)}
   if(near&&low<1&&abs(s.y-h0)<.3){let d=0;for(let i=12;i<21;i+=8){const x=p[i]*K,z=p[i+2]*K,h=cl((A.H(s.x+x*fz+z*fx,s.z-x*fx+z*fz)-h0)/K,-.22,.22)*(1-low);p[i+1]+=h;d=min(d,h)}p[1]+=d;}}

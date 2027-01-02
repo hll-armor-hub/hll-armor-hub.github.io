@@ -131,8 +131,22 @@ const spotOn=(r,n,s)=>{const w=seatPos(r,n);s.pos.set(w[0],w[1],w[2]);s.floor=w[
 // a friend's place in the plane: the bench opposite the door, then the line. The same shuffle as everyone else's
 function seatAt(q,r,n){const o=(q.H=q.H||{})[n]=q.H&&q.H[n]||{i:C.you+n,seat:C.seatOf(C.you+n),up:r.up&&r.base<18?1:0,pl:r,st:0,pal:1};if(!q.q&&!(r.pals||(r.pals=[])).some(m=>m.pc===o))r.pals.push({pc:o});if(o.f!==G.fn){o.f=G.fn;const dt=o.t?cl(now()-o.t,0,.1):0;o.t=now();if(q.q){o.lx=-.05;o.lz=-3.6}else C.manAt(null,o,dt)}return r.at(o.lx,C.FL,o.lz)}
 // where another player is to be drawn while something carries him; null: where the host's states say
-G.ghost=function(id,g){if(g)g.pc=null;if(id===me())return null;const a=air.get(id);if(a)for(const q of recs)if(q.H){const s=q.S.find(s=>s[0]===id);if(s&&q.H[s[1]])q.H[s[1]].st=1}let w=a?[a.x,a.y,a.z]:null;if(!w)for(let i=recs.length-1;i>=0;i--){const q=recs[i],s=q.S.find(s=>s[0]===id),r=q.r;if(!s||!r||q.k==='tank')continue;if(q.k==='boat'){if(r.st<2&&!r.out&&q.T-now()>-1.3)w=seatPos(r,s[1])}else if(!r.gone&&q.T-now()+s[1]*.55>-.8){w=seatAt(q,r,s[1]);if(g&&!q.q)g.pc=q.H[s[1]]}break}
+G.ghost=function(id,g){if(g){g.pc=null;g.rd=null}if(id===me())return null;const a=air.get(id);if(a)for(const q of recs)if(q.H){const s=q.S.find(s=>s[0]===id);if(s&&q.H[s[1]])q.H[s[1]].st=1}let w=a?[a.x,a.y,a.z]:null;if(w&&g)g.rd=AIR;if(!w)for(let i=recs.length-1;i>=0;i--){const q=recs[i],s=q.S.find(s=>s[0]===id),r=q.r;if(!s||!r||q.k==='tank')continue;if(q.k==='boat'){if(r.st<2&&!r.out&&q.T-now()>-1.3){w=seatPos(r,s[1]);if(g)g.rd=r.dir<0?BOATB:BOAT}}else if(!r.gone&&q.T-now()+s[1]*.55>-.8){w=seatAt(q,r,s[1]);if(g){g.rd=AIR;if(!q.q)g.pc=q.H[s[1]]}}break}
  if(!w)return null;if(g){if(g.mv){g.mv.x+=w[0]-g.x;g.mv.z+=w[2]-g.z}g.x=w[0];g.y=w[1];g.z=w[2]}return w};
+// Kevin, 2027-01-02: you see where your friends look. His view comes with every state already (yaw, pitch). Seated or standing in line his body keeps its place and
+// head and chest turn; in the boat he turns round on his feet once he looks far to the side. Maps without a ride: during the opening call the head leads and the body follows.
+// Called by figure() in net.js, drawn by gait.js through A.lookPose. Numbers from the puppeteer and the art director: small looks are the head alone, the head leads and the chest comes after
+const BOAT={b:0,lim:1.15},BOATB={b:Math.PI,lim:1.15},AIR={b:null,lim:.55},STAND={b:null,lim:0},ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
+G.LOOK={on:true,head:1.05,chest:.8,from:.26,part:.45,up:.85,upSide:.43,down:.8,fast:13,cap:6,slow:5,feet:2.5}; // radians and per second: head past the chest, most the chest turns, where it starts, its part; up straight ahead and far to the side
+const chestOf=y=>Math.sign(y)*cl((Math.abs(y)-G.LOOK.from)*G.LOOK.part,0,G.LOOK.chest);
+G.look=function(g,s,face,dt){const D=E.live(),K=G.LOOK,rd=!K.on||s.alive===false?null:g.rd||(D&&D.kind==='open'&&!s.car&&!s._car&&!s.lying&&!(A.prone&&s.slots&&A.prone(s))?STAND:null),yaw=s.yaw;let l=g.lk;if(!rd){if(l&&((l.w-=dt*4)<=0))g.lk=null;return face===null?yaw:face}
+ if(!l)l=g.lk={y:0,c:0,p:0,w:0,f:0,ph:0,b:rd.b===null?yaw:rd.b,rd};l.w=Math.min(1,l.w+dt*4);if(l.rd!==rd){l.rd=rd;l.b=rd.b===null?yaw:rd.b}
+ let b=face,go=0;if(face===null){const d=ang(yaw-l.b);if(Math.abs(d)>rd.lim)l.tn=1;if(l.tn){const v=rd===STAND?9:K.feet;const t=cl(d*(1-Math.exp(-dt*5)),-v*dt,v*dt);l.b=ang(l.b+t);l.y-=t;if(Math.abs(d)<.2)l.tn=0;else go=rd===BOAT||rd===BOATB?1:0}b=l.b}
+ l.f+=(go-l.f)*(1-Math.exp(-dt*9));l.ph+=dt*8;
+ let y=ang(yaw-b);if(Math.abs(y)>2.5&&y*l.y<0)y=-y;const c=chestOf(y),c1=Math.sign(y)*Math.min(Math.abs(y),Math.abs(c)+K.head),k=1-Math.exp(-dt*K.fast),m=K.cap*dt;l.y+=cl((c1-l.y)*k,-m,m);l.c+=(chestOf(l.y)-l.c)*(1-Math.exp(-dt*K.slow));
+ const up=K.up-(K.up-K.upSide)*Math.min(1,Math.abs(l.y)/1.6);l.p+=cl((cl(s.pitch||0,-K.down,up)-l.p)*k,-m,m);return b};
+// the pose: numbers 6-8 chest, 9-11 head (pitch + is down, yaw + is to his left), 13 and 21 how high the boots are: he steps round instead of sliding
+A.lookPose=function(p,l){const w=l.w,K=G.LOOK,h=cl(l.y,l.c-K.head,l.c+K.head);p[7]+=l.c*w;p[6]-=l.p*.15*w;p[9]+=(-l.p-p[9])*w;p[10]+=(h-p[10])*w;p[11]*=1-w;if(l.f>.02){const a=Math.sin(l.ph);p[13]+=.07*Math.max(0,a)*l.f;p[21]+=.07*Math.max(0,-a)*l.f}};
 // corrections from the host wait while something carries you, and until it has heard where you landed
 G.free=()=>{const p=own();return !!(p.foot&&p.ride)||ack>now()};
 // men running off a craft on Iwo Jima stand on its deck, not under it
